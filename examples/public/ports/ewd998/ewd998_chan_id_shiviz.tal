@@ -1,0 +1,29 @@
+# Port of tlaplus/Examples specifications/ewd998/EWD998ChanID_shiviz.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Model: EWD998ChanID_shiviz.cfg (scenario ewd998_chan_id_shiviz): CONSTANTS Node = {n1,n2,n3,n4,n5,n6,n7}, Init <- MCInit;
+# SPECIFICATION Spec; CHECK_DEADLOCK FALSE. INVARIANT Inv (TLCGet("level") < 666) and ALIAS Alias are not ported (PORT-NOTES.md).
+# The module itself is ewd998_chan_id.tal (init_kind "shiviz" is the MCInit of EWD998ChanID_shiviz.tla);
+# its state is the instance id. There is no CONSTRAINT, so the model is unbounded.
+
+use ewd998_chan_id { N1, N2, N3, N4, N5, N6, N7 }
+
+inst id = ewd998_chan_id(node = {N1, N2, N3, N4, N5, N6, N7}, init_kind = "shiviz")
+
+step {
+  choose x in id.nodes {
+    choose {
+      id.system(x)
+      id.environment(x)
+    }
+  }
+}
+
+scenario ewd998_chan_id_shiviz {}
+
+# Spec == Init /\ [][\E n \in Node: Next(n)]_vars /\ \A n \in Node: WF_vars(System(n))
+spec main {
+  fair id.system
+  allow Deadlock
+  run ewd998_chan_id_shiviz
+}

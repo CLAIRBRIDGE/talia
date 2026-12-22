@@ -1,0 +1,30 @@
+use abs
+
+param ids: Set(Int)
+
+state c[ids]: Int
+
+init {
+  c |-> 0
+}
+
+action tick(i: Int) {
+  require c[i] < 2
+  next { c'[i] = c[i] + 1 }
+}
+
+step {
+  choose i in ids { tick(i) }
+}
+
+inst a = abs(ids = ids) maps {
+  c = c
+}
+
+scenario two { ids = {1, 2} }
+
+spec main {
+  refines a
+  allow Deadlock
+  run two
+}

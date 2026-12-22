@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/nbacg_guer01/APnbacg_guer01.tla",
+  "upstream_config": "specifications/nbacg_guer01/APnbacg_guer01.cfg",
+      "properties": ["type_ok"],
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_ok",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/nbacg_guer01/APnbacg_guer01.tla",
+      "upstream_config": "specifications/nbacg_guer01/APnbacg_guer01.cfg",
+      "scenario": "cfg_ap_nbacg_guer01",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 24922,
+        "seconds": 1.6,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/nbacg_guer01/nbacg_guer01.tla",
+      "upstream_config": "specifications/nbacg_guer01/nbacg_guer01.cfg",
+      "scenario": "cfg_nbacg_guer01",
+      "manifest_result": "success",
+      "manifest_distinct_states": 24922,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 24922,
+        "seconds": 3.9,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

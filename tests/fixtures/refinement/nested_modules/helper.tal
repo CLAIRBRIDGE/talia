@@ -1,0 +1,3 @@
+use base *
+
+update bump_count() { count' = count + 1 }

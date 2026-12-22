@@ -1,0 +1,11 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action go { next { n' = 1 - n } }
+
+invariant up { n' > n }
+
+temporal often { always { eventually { up } } }
+
+temporal idle { always { eventually { n' == n } } }

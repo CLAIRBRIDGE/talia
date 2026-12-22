@@ -1,0 +1,12 @@
+param limit: 0..2
+
+pub state count: Int
+
+init { count = 0 }
+
+pub action inc {
+  require count < limit
+  next { count' = count + 1 }
+}
+
+invariant grows { count' >= count }

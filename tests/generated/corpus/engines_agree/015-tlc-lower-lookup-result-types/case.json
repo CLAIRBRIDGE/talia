@@ -1,0 +1,22 @@
+{
+  "id": "engines_agree/015-tlc-lower-lookup-result-types",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["tlc", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "tlc",
+    "length": 3
+  },
+  "signature": "tlc vs native: invN tlc ToolError native Counterexample: The invariant of def_invN is equal to FALSE",
+  "failure_mode": "tool-result-misread",
+  "root": "tlc-invariant-false-misread",
+  "count": 8,
+  "seeds": [35, 142, 156, 198, 215, 221, 252, 269],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": false,
+  "origin": "generated seed 35",
+  "first_finding": "0057-seed35-base",
+  "note": "After the lowering crash was fixed, TLC found a constant-FALSE invariant counterexample but Talia reported ToolError. Not minimized: the replay checks the whole model."
+}

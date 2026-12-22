@@ -1,0 +1,26 @@
+# Strong fairness in refines. The concrete model has no fairness, so x may
+# stay 0 forever. The mapped take is enabled in each state of that behavior and is
+# never taken, so the abstract strong fair take fails: the answer is Counterexample.
+# The concrete graph has two fair components, {x = 1} and {x = 0}. Only {x = 0} has
+# take enabled. The check must not stop at the first component it finds.
+use abs
+
+state x: Int
+
+inst m = abs() maps {
+  a = x
+}
+
+init { x = 0 }
+
+action go {
+  require x == 0
+  next { x' = 1 }
+}
+
+step { go }
+
+spec main {
+  refines m
+  allow Deadlock
+}

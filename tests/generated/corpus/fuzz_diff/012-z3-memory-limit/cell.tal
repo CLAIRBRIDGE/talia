@@ -1,0 +1,41 @@
+pub state n: Int
+
+init {
+  n = 0
+}
+
+pub action go(k: Int) {
+  assert ok { n == 0 || k != 1 }
+  require n < 2 && k in 1..3
+  choose j in {0, 1} {
+    require j <= 2
+    next {
+      n' = n + 1
+    }
+  }
+}
+
+pub action tick {
+  require n < 2
+  next { n' = 2 }
+}
+
+action unused {
+  assert never_ok { n < 0 }
+  next { n' = 0 }
+}
+
+step {
+  choose {
+    choose k in 1..2 { go(k) }
+    tick
+    next {}
+  }
+}
+
+invariant bounded { n <= 2 }
+invariant grows { n' >= n }
+
+spec behavior {
+  allow Deadlock
+}

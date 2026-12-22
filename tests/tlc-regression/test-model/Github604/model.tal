@@ -1,0 +1,57 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Github604.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github604Test.java.
+state x: Int
+init {
+  x = 0 }
+step {
+  choose value in 0..3 {
+  next {
+  x' = value } } }
+temporal prop01 { eventually { True } }
+temporal prop02 { always { True } }
+temporal prop03 { eventually { always { True } } }
+temporal prop04 { always {
+  False => eventually { True } } }
+temporal prop05 { always {
+  False => eventually { False } } }
+temporal prop06 { always {
+  True => eventually { True } } }
+temporal prop07 { always {
+  False => eventually { True } } }
+temporal prop08 { always {
+  False => eventually { False } } }
+temporal prop09 { always {
+  False => eventually { x == x } } }
+temporal prop10 { always {
+  False => eventually { x != x } } }
+temporal prop11 { eventually { x == x } }
+temporal prop12 { always { x == x } }
+temporal prop13 { eventually { always { x == x } } }
+temporal prop14 { always {
+  True => eventually { (always { True }) && (always {
+  False => eventually { always { True } } }) } } }
+temporal prop15 { always {
+  True => eventually { (eventually { True }) && (always {
+  False => eventually { eventually { True } } }) } } }
+temporal prop16 { always {
+  True => eventually { (eventually { always { True } }) && (always {
+  False => eventually { eventually { always { True } } } }) } } }
+temporal prop17 { always {
+  True => eventually { (always { x == x }) && (always {
+  False => eventually { always { x == x } } }) } } }
+temporal prop18 { always {
+  True => eventually { (eventually { x == x }) && (always {
+  False => eventually { eventually { x == x } } }) } } }
+temporal prop19 { always {
+  True => eventually { (eventually { always { x == x } }) && (always {
+  False => eventually { eventually { always { x == x } } } }) } } }
+temporal prop20 { always { (False && x == x) => eventually { eventually { always { x != x } } } } }
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  check prop01, prop02, prop03, prop04, prop05, prop06, prop07, prop08, prop09, prop10, prop11, prop12, prop13, prop14, prop15, prop16, prop17, prop18, prop19, prop20
+  expect Holds for prop01, prop02, prop03, prop04, prop05, prop06, prop07, prop08, prop09, prop10, prop11, prop12, prop13, prop14, prop15, prop16, prop17, prop18, prop19, prop20
+  allow Deadlock
+}

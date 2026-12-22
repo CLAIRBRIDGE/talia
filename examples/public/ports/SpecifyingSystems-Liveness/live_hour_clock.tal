@@ -1,0 +1,31 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/Liveness/LiveHourClock.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# LiveHourClock.cfg: SPECIFICATION LSpec, PROPERTIES AlwaysTick AllTimes TypeInvariance.
+#   LSpec == HC /\ WF_hr(HCnxt)
+
+use hour_clock *
+
+# AlwaysTick == []<><<HCnxt>>_hr
+temporal always_tick { always { eventually { hc_nxt } } }
+
+# AllTimes == \A n \in 1..12 : []<>(hr = n)
+temporal all_times {
+  all n in 1..12 { always { eventually { hr == n } } }
+}
+
+# TypeInvariance == []HCini
+temporal type_invariance {
+  always { hr in 1..12 }
+}
+
+# LiveHourClock.cfg
+scenario live_hour_clock {}
+
+# LSpec == HC /\ WF_hr(HCnxt)
+spec main {
+  check always_tick, all_times, type_invariance
+  fair hc_nxt
+  run live_hour_clock
+  expect Holds for always_tick, all_times, type_invariance
+}

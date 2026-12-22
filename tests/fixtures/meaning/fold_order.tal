@@ -1,0 +1,20 @@
+# A fold over a set takes the elements in the order of TLC's CHOOSE, as `pick` does,
+# also in a model with no `pick`. On TLC an enum value is a model value, ordered by the
+# configuration, and a string is ordered by the text of the module.
+use talia:functions { fold_set }
+type Shade {
+  Red
+  Green
+  Blue
+}
+const words = {"pear", "apple", "fig"}
+state x: 0..1
+init { x = 0 }
+step { next {} }
+invariant enum_fold {
+  fold_set({Blue, Red, Green}, fn(seen, s) { list.append(seen, s) }, []) == [Red, Green, Blue]
+}
+invariant string_fold {
+  fold_set(words, fn(seen, w) { list.append(seen, w) }, []) == ["pear", "apple", "fig"]
+}
+spec main {}

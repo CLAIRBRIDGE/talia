@@ -1,0 +1,16 @@
+valid	1.0.0-beta.1
+valid	1.2.3
+valid	10.20.30-rc.2.final
+valid	1.0.0-beta.123456
+refused	abc1234
+refused	0123456789abcdef0123456789abcdef01234567
+refused	
+refused	1.0
+refused	v1.0.0
+refused	1.0.0-
+refused	1.0.0-rc..1
+refused	1.0.0+build
+refused	1.0.0-3f9a1c2
+refused	1.0.0-3F9A1C2
+refused	1.0.0-beta.3f9a1c2d
+refused	1.0.0-1234567

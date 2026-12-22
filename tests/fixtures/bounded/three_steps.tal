@@ -1,0 +1,31 @@
+# The counter reaches 3 after three steps. `below_three` fails there, and `three`
+# is reachable there. A bounded engine finds both only with `--length 3` or more.
+# `in_range` holds.
+state count: 0..5
+
+init { count = 0 }
+
+action tick {
+  require count < 5
+  next { count' = count + 1 }
+}
+
+step {
+  choose {
+    tick
+    action { next {} }
+  }
+}
+
+invariant below_three { count < 3 }
+invariant in_range { count <= 5 }
+reach three { count == 3 }
+
+spec fails {
+  check below_three, three
+  expect Counterexample for below_three
+}
+
+spec holds {
+  check in_range
+}

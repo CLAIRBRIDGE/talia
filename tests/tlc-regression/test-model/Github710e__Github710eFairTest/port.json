@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github710e.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github710eFair.cfg",
+  "manifest_result": "temporal",
+  "manifest_distinct_states": null,
+  "comparison_property": "VisitsTwoThenStaysSmall,neg_VisitsTwoThenStaysSmall,EventuallyTwo,Tautology",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github710eFairTest.java",
+    "model": "Github710e",
+    "subdirectory": null,
+    "exit_status": "VIOLATION_LIVENESS",
+    "constructor_exit_status": "VIOLATION_LIVENESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"Github710e\", new String[] { \"-config\", \"Github710eFair.cfg\" }, ExitStatus.VIOLATION_LIVENESS",
+    "inherited_driver": null,
+    "asserted_verdict": "temporal",
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": "Github710eFair.cfg",
+    "arguments": ", new String[] { \"-config\", \"Github710eFair.cfg\" }, ExitStatus.VIOLATION_LIVENESS",
+    "check_deadlock": false
+  },
+  "notes": "Same implication, nested eventualities, negated property, selected cfg and (only in FairSpec) weak fairness. Extra unselected helper properties are excluded by check.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github710e.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github710eFair.cfg",
+      "scenario": "regression",
+      "manifest_result": "temporal",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "temporal",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github710eFairTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_LIVENESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github710eFairTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "Next": "next_value",
+    "VisitsTwoThenStaysSmall": "visits_two_then_stays_small",
+    "neg_VisitsTwoThenStaysSmall": "neg_visits_two_then_stays_small",
+    "EventuallyZero": "eventually_zero",
+    "EventuallyTwo": "eventually_two",
+    "Tautology": "tautology"
+  }
+}

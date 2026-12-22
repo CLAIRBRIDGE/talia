@@ -1,0 +1,27 @@
+use cell
+
+fn max(a: Int, b: Int) -> Int { a + b }
+
+state cn: Int
+
+init { cn = 0 }
+
+action up {
+  require cn < 2
+  next { cn' = cn + 1 }
+}
+
+inst c = cell() maps { n = cn }
+
+step {
+  choose {
+    up
+    next {}
+  }
+}
+
+invariant own_max { max(cn, 1) == cn + 1 }
+
+invariant never_two { cn != 2 }
+
+spec main { refines c }

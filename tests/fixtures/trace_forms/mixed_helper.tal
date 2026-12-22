@@ -1,0 +1,35 @@
+# A helper that both calls actions and has a next branch: TLC names the step
+# step_all, and both go(1) and tick reach y = 1. The replay must accept
+# TLC's real counterexample y: 0 -> 1 -> 2.
+state y: 0..3
+
+init {
+  y = 0
+}
+
+action go(k: Int) {
+  require y < 3
+  
+  next { y' = y + k }
+}
+
+action tick {
+  require y < 3
+  next { y' = y + 1 }
+}
+
+pub action step_all {
+  choose {
+    choose k in {1, 1 + y % 2} { go(k) }
+    tick
+    next {}
+  }
+}
+
+step { step_all }
+
+invariant low { y <= 1 }
+
+spec main {
+  allow Deadlock
+}

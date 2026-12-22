@@ -1,0 +1,7 @@
+#!/bin/sh
+# Runs the real Apalache, except for a run whose config names `zzbadzz`: that run
+# never ends, as a slow run that times out.
+if grep -qs zzbadzz ./*.cfg; then
+  exec sleep 600
+fi
+exec "$REAL_APALACHE" "$@"

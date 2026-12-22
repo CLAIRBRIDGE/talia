@@ -1,0 +1,15 @@
+# A state reaches unreachable("...") in an action argument that the body does not read: the run stops with the located error.
+state n: Int
+
+init { n = 0 }
+
+action go(v: Int) {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+
+
+step { go(if n < 1 { 0 } else { unreachable("unread arg") }) }
+
+spec main { allow Deadlock }

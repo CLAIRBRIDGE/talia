@@ -1,0 +1,12 @@
+use lib *
+
+pub state n: 0..lim
+
+init { n = 0 }
+
+pub action go {
+  require n < lim
+  next { n' = n + 1 }
+}
+
+pub invariant small { n <= 1 }

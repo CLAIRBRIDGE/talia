@@ -1,0 +1,42 @@
+# The mapping is a sum: count = x + y. shift adds one to x and takes one from y, so
+# the sum stays and shift is a stutter of the instance a: the frame is the value
+# x + y, not the states x and y. a.by_one is not checked at shift.
+use counter
+
+state x: Int
+state y: Int
+
+inst a = counter() maps {
+  count = x + y
+}
+
+init {
+  x = 0
+  y = 0
+}
+
+action inc {
+  require x + y < 3
+  next { y' = y + 1 }
+}
+
+action shift {
+  require x < 2
+  next {
+    x' = x + 1
+    y' = y - 1
+  }
+}
+
+step {
+  choose {
+    inc
+    shift
+  }
+}
+
+spec main {
+  allow Deadlock
+  refines a
+  expect Holds for a.by_one
+}

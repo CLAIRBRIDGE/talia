@@ -1,0 +1,55 @@
+# unreachable("...") where no state reaches it: the unread side of &&, || and =>, the arm of an
+# if that is not taken, a fn body arm, a generic fn body arm, a require that comes first, a derived
+# value that nothing reads; at the place of each type. Each job keeps its verdict.
+type Color {
+  Red
+  Green
+}
+
+type Pt {
+  Pt(x: Int)
+}
+
+fn f(x: Int) -> Int { if x < 2 { x } else { unreachable("fn") } }
+
+fn pick(x: a, ok: Bool) -> a { if ok { x } else { unreachable("generic") } }
+
+state n: Int
+
+init { n = if 1 > 0 { 0 } else { unreachable("init") } }
+
+derived unread = if n < 2 { n } else { unreachable("derived") }
+
+action inc {
+  require n >= 0 || unreachable("require")
+  require n < 2
+  next { n' = if n < 2 { n + 1 } else { unreachable("step") } }
+}
+
+invariant orskip { n <= 2 || unreachable("or") }
+
+invariant andskip { n > 5 && unreachable("and") }
+
+invariant impskip { n > 2 => unreachable("imp") }
+
+invariant intplace { (if n < 5 { n } else { unreachable("int") }) >= 0 }
+
+invariant enumplace { (if n < 5 { Red } else { unreachable("enum") }) == Red }
+
+invariant recordplace { (if n < 5 { Pt(x: n) } else { unreachable("record") }).x >= 0 }
+
+invariant optionplace { (if n < 5 { Some(n) } else { unreachable("option") }) != None }
+
+invariant setplace { n in (if n < 5 { {n} } else { unreachable("set") }) }
+
+invariant listplace { list.length(if n < 5 { [n] } else { unreachable("list") }) == 1 }
+
+invariant mapplace { (if n < 5 { {n: 1} } else { unreachable("map") })[n] == 1 }
+
+invariant fnskip { n < 2 => f(n) >= 0 }
+
+invariant genericplace { pick(n, n < 5) >= 0 && pick({n}, n < 5) != {} }
+
+step { inc }
+
+spec main { allow Deadlock }

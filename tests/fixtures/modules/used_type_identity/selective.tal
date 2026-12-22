@@ -1,0 +1,11 @@
+use types { Color }
+
+state color: Color
+init { color = types.Red }
+step { next { color' = types.Blue } }
+
+invariant selected_type {
+  color == types.Red || color == types.Blue
+}
+
+spec main { expect Holds for selected_type }

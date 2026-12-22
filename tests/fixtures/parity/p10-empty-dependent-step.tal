@@ -1,0 +1,24 @@
+param edges: Set(Int)
+
+state x: Int
+
+init {
+  x = 0
+}
+
+action take(e: Int) {
+  next { x' = e }
+}
+
+step {
+  choose e in edges { take(e) }
+}
+
+invariant small { x <= 3 }
+
+scenario none { edges = {} }
+
+spec main {
+  allow Deadlock
+  run none
+}

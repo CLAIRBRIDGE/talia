@@ -1,0 +1,127 @@
+name: Deploy the site
+run-name: Deploy talia.run / ${{ inputs.tag || github.event.release.tag_name }}
+
+# Publishes talia.run when a release is published. It deploys the files that the Release workflow built and checked
+# on the tag (the site's archive on the release) to Cloudflare Pages: the site is not built again here, so the deployed site is
+# the checked one, with the install script of the tag at /install. By hand, it deploys the site of a tag again;
+# start a hand run from the tag itself (the environment `site` admits only refs `v*`).
+# A published release that is not the newest by version deploys nothing: an older line does not replace the site.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag whose checked site is deployed, for example v0.7.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: site
+    env:
+      REPO: ${{ github.repository }}
+      EVENT: ${{ github.event_name }}
+      TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: Bun 1.4.3
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/bun"
+          asset=bun-linux-x64.zip
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 --max-time 300 -o "$dir/$asset" \
+            "https://github.com/oven-sh/bun/releases/download/bun-v1.4.3/$asset"
+          echo "3e730528d89775f03f87f05c06787c4df4099d0a37f3f252e7b829cb23816e18  $dir/$asset" | shasum -a 256 -c -
+          unzip -q "$dir/$asset" -d "$dir"
+          echo "$dir/bun-linux-x64" >> "$GITHUB_PATH"
+      - name: The checked site of the tag
+        id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ || "$GITHUB_REF" != "refs/tags/$TAG" ]]; then
+            echo "expected a release tag matching the workflow ref ($GITHUB_REF)"
+            exit 1
+          fi
+          gh release view "$TAG" --repo "$REPO" --json isDraft --jq '.isDraft' | grep -qx false ||
+            { echo "the release $TAG is not published"; exit 1; }
+          if [ "$EVENT" = release ]; then
+            newest=$(gh release list --repo "$REPO" --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName' |
+              bun scripts/release/newest_release.ts)
+            if [ "$newest" != "$TAG" ]; then
+              echo "$TAG is not the newest release ($newest is): the site is not deployed. A hand run deploys it."
+              echo "deploy=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          sha=$(git rev-parse HEAD)
+          test "$sha" = "$GITHUB_SHA"
+          archive="talia-site-${TAG#v}.tar.gz"
+          gh release download "$TAG" --repo "$REPO" --dir "$RUNNER_TEMP" --pattern "$archive" --pattern SHA256SUMS
+          (
+            cd "$RUNNER_TEMP"
+            # Require exactly one matching checksum. The other entries describe the native archives.
+            sha256sum -- "$archive" | diff - <(awk -v name="$archive" '$2 == name' SHA256SUMS)
+            tar -xOzf "$archive" site-source | diff - <(printf '%s\n%s\n' "$TAG" "$sha")
+          )
+          mkdir site/out
+          tar -xzf "$RUNNER_TEMP/$archive" -C site out
+          test -f site/out/index.html
+          test -f site/out/index.txt
+          cmp scripts/install.sh site/out/install
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
+      # Wrangler and all that it needs come from site/bun.lock, in a step that has no token.
+      - name: Wrangler, as site/bun.lock pins it
+        if: steps.site.outputs.deploy == 'true'
+        working-directory: site
+        run: bun install --frozen-lockfile
+      - name: Deploy to Cloudflare
+        if: steps.site.outputs.deploy == 'true'
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+        # --branch main: the production branch of the Pages project. Without it the checkout of a tag gives a
+        # preview deployment, which is not served at talia.run.
+        run: |
+          set -euo pipefail
+          [ -n "$PROJECT" ] || { echo "the variable CLOUDFLARE_PAGES_PROJECT of the environment site is not set"; exit 1; }
+          bunx --no-install wrangler pages deploy out --project-name "$PROJECT" --branch main \
+            --commit-hash "$(git rev-parse HEAD)" --commit-message "$TAG" --commit-dirty=true
+      # index.txt holds the build id, which the site's framework makes anew for each build. The install script alone
+      # does not show which build is served: it is the same in most releases.
+      - name: talia.run serves this build, with the install script of the tag
+        if: steps.site.outputs.deploy == 'true'
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            echo "Checking the deployed build (attempt $attempt of 6)"
+            if curl -fsSL --max-time 60 -o "$RUNNER_TEMP/served-index.txt" https://talia.run/index.txt &&
+              cmp "$RUNNER_TEMP/served-index.txt" site/out/index.txt &&
+              curl -fsSL --max-time 60 -o "$RUNNER_TEMP/served-install.sh" https://talia.run/install &&
+              cmp "$RUNNER_TEMP/served-install.sh" scripts/install.sh; then
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "talia.run does not serve this build: the deploy may have become a preview: check the project's production branch."
+          echo "If the build is served and only https://talia.run/install differs from scripts/install.sh of $TAG, the new site is live."
+          echo "Go back: run this workflow by hand from the previous tag, with that tag."
+          exit 1

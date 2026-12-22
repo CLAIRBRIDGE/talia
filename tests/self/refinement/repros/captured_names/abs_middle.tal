@@ -1,0 +1,10 @@
+# Passes its parameter `q` to `abs_inner` as `p`.
+use abs_inner
+
+param q: Int
+
+inst b = abs_inner(p = q)
+
+pub derived inner_x = b.x
+
+pub action go { b.t(1) }

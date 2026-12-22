@@ -1,0 +1,25 @@
+# Lambda parameters named like a state (`total`) and a param (`n`).
+# Expected: `ok` holds, `bad` fails.
+use talia:functions { fold_set }
+
+param n: Int
+
+state total: Int
+
+init { total = 0 }
+
+step { next { total' = if total < 6 { total + 3 } else { 0 } } }
+
+fn apply(op: fn(Int) -> Int, v: Int) -> Int { op(v) }
+
+invariant ok {
+  fold_set({1, 2}, fn(total, n) { total + n }, total) == total + 3 &&
+    apply(fn(total) { total * 2 }, n) == 2 * n &&
+    apply(fn(v) { v + total }, n) == n + total
+}
+
+invariant bad { fold_set({1, 2}, fn(total, n) { total + n }, total) == total + n }
+
+scenario small { n = 2 }
+
+spec main { run small }

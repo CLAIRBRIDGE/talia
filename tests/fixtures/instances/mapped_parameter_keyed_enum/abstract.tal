@@ -1,0 +1,10 @@
+type Phase {
+  B0
+  B1
+}
+
+param procs: Set(Int)
+pub state pc[procs]: Phase
+init { pc = {proc in procs |-> B0} }
+step { choose chosen in procs { next { pc'[chosen] = B1 } } }
+spec main {}

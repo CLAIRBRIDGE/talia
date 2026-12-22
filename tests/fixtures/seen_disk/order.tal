@@ -1,0 +1,37 @@
+# The order of the records of a level after the move of the seen set.
+# Each level n holds the ten states (n, x); each state reaches all ten of the next level. In
+# the expansion of level 4 the first parent (x = 0) reaches (5, 7) by its eighth transition:
+# `late_bad` fails there, and the step check `into_bad` fails on that same transition. The last
+# parent (x = 9) fails the step check `step_bad` by its first transition: a larger key, found
+# first in time when (5, 7) is a late state. With --stop-at-first the RAM run at one worker
+# stops at `late_bad`. Level 8 has no successor: a deadlock.
+state n: Int
+state x: Int
+
+init {
+  n = 0
+  x = 0
+}
+
+action move(value: Int) {
+  require n < 8
+  next {
+    n' = n + 1
+    x' = value
+  }
+}
+
+step {
+  choose value in 0..9 {
+    move(value)
+  }
+}
+
+invariant late_bad { !(n == 5 && x == 7) }
+invariant into_bad { !(n' == 5 && x' == 7) }
+invariant step_bad { !(n == 4 && x == 9 && x' == 0) }
+invariant small { n <= 8 }
+
+spec main {
+  check late_bad, into_bad, step_bad, small
+}

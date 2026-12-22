@@ -1,0 +1,6 @@
+state value: Int
+init { value = 0 }
+update set_value(next_value: Int) { value' = next_value }
+action advance { next { set_value() } }
+step { advance }
+spec main {}

@@ -1,0 +1,55 @@
+# Port of tlaplus/Examples specifications/ewd998/EWD998.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Model: EWD998.cfg (scenario ewd998): CONSTANTS N = 4; CONSTRAINTS StateConstraint;
+# SPECIFICATION Spec; INVARIANT TerminationDetection, Inv, TypeOK; PROPERTIES Liveness, TDSpec;
+# CHECK_DEADLOCK FALSE. The module itself is ewd998.tal; its state is the instance ewd.
+
+use ewd998
+use async_termination_detection
+
+param n: Int
+
+inst ewd = ewd998(n = n, init_kind = "default")
+
+# TD == INSTANCE AsyncTerminationDetection; TDSpec == TD!Spec is refines td.
+inst td = async_termination_detection(n = n) maps {
+  active               = ewd.active
+  pending              = ewd.pending
+  termination_detected = (
+    ewd.token_pos == 0
+    && ewd.token_color == "white"
+    && ewd.token_q + ewd.counter[0] == 0
+    && ewd.color[0] == "white"
+    && !ewd.active[0]
+  )
+}
+
+step {
+  choose {
+    ewd.system
+    ewd.environment
+  }
+}
+
+invariant termination_detection { ewd.termination_detection }
+
+invariant inv { ewd.inv }
+
+invariant type_ok { ewd.type_ok }
+
+# Liveness == Termination ~> terminationDetected
+temporal liveness { always { ewd.termination => eventually { ewd.termination_detected } } }
+
+scenario ewd998 { n = 4 }
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(System)
+spec main {
+  constraint ewd.state_constraint
+  check termination_detection, inv, type_ok, liveness
+  fair ewd.system
+  refines td
+  allow Deadlock
+  expect Holds for termination_detection, inv, type_ok, liveness
+  run ewd998
+}

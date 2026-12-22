@@ -1,0 +1,14 @@
+state left: Int
+state right: Int
+
+init {
+  choose value in {0} {
+    left = value
+    choose other in {value} {
+      right = other
+    }
+  }
+}
+
+step { next {} }
+spec behavior {}

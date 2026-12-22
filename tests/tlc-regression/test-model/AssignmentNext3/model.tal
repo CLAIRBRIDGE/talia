@@ -1,0 +1,18 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/AssignmentNext3.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/AssignmentNext3Test.java.
+state s: Int
+init {
+  s = 0 }
+step {
+  choose value in 0..9 {
+  require value % 2 == 0
+  next {
+  s' = value } } }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  allow Deadlock
+}

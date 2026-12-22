@@ -1,0 +1,72 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SpecifyingSystems/HourClock/APHourClock.tla",
+  "upstream_config": "specifications/SpecifyingSystems/HourClock/APHourClock.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "hc_ini",
+  "sources": ["model.tal", "hourclock2.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/SpecifyingSystems/HourClock/APHourClock.tla",
+      "upstream_config": "specifications/SpecifyingSystems/HourClock/APHourClock.cfg",
+      "scenario": "ap_hour_clock",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 12,
+        "seconds": 1.0,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/HourClock/APHourClock2.tla",
+      "upstream_config": "specifications/SpecifyingSystems/HourClock/APHourClock2.cfg",
+      "scenario": "ap_hour_clock2",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 12,
+        "seconds": 1.2,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/HourClock/HourClock.tla",
+      "upstream_config": "specifications/SpecifyingSystems/HourClock/HourClock.cfg",
+      "scenario": "hour_clock",
+      "manifest_result": "success",
+      "manifest_distinct_states": 12,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 12,
+        "seconds": 1.3,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/HourClock/HourClock2.tla",
+      "upstream_config": "specifications/SpecifyingSystems/HourClock/HourClock2.cfg",
+      "scenario": "hour_clock2",
+      "manifest_result": "success",
+      "manifest_distinct_states": 12,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 12,
+        "seconds": 1.2,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

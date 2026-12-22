@@ -1,0 +1,15 @@
+use mid1
+use mid2
+
+inst a = mid1()
+
+inst b = mid2()
+
+step {
+  choose {
+    a.go
+    b.go
+  }
+}
+
+spec main { allow Deadlock }

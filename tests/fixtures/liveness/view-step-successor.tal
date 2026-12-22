@@ -1,0 +1,18 @@
+# A view edge must evaluate its temporal step predicate on the generated
+# successor, not on the stored representative with the same view value.
+state x: Int
+
+init { x = 0 }
+
+action inc { next { x' = x + 1 } }
+
+step { inc }
+
+derived parity = x % 2
+
+temporal grows_from_now_on { eventually { always { x' > x } } }
+
+spec main {
+  view parity
+  expect Holds for grows_from_now_on
+}

@@ -1,0 +1,12 @@
+# The same call of an env action.
+state n: Int
+init { n = 0 }
+env action bump(x: 0..1) { next { n' = n + x } }
+step {
+  require n < 3
+  bump(n + 1)
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

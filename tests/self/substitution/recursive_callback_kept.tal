@@ -1,0 +1,25 @@
+# A recursive function that passes its function parameter on unchanged. The
+# lambda reads the quantifier binder `m` where it is made. count(3, p) counts the
+# numbers in 1..3 that p accepts: two odd numbers (m = 1), one even number (m = 2).
+# Expected: `ok` holds, `bad` fails.
+param k: Int
+
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn count(n: Int, p: fn(Int) -> Bool) -> Int
+  decreases n
+{
+  if n <= 0 { 0 } else { count(n - 1, p) + (if p(n) { 1 } else { 0 }) }
+}
+
+invariant ok { all m in 1..2 { count(k, fn(y) { y % 2 == m % 2 }) == 3 - m } || s > 5 }
+
+invariant bad { all m in 1..2 { count(k, fn(y) { y % 2 == m % 2 }) == m } || s > 5 }
+
+scenario three { k = 3 }
+
+spec main { run three }

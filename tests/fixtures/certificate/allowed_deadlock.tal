@@ -1,0 +1,20 @@
+# The certificate of a counterexample: the spec allows the
+# deadlock at count 2. The test certificate::reference::tool_lean::corrupt gives a
+# trace that claims a Deadlock, and the Lean check must reject it.
+state count: 0..2
+
+init { count = 0 }
+
+action tick {
+  require count < 2
+  next { count' = count + 1 }
+}
+
+step { tick }
+
+invariant fine { count <= 2 }
+
+spec main {
+  allow Deadlock
+  expect Holds for fine
+}

@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "general/tests/test43.tla",
+  "upstream_config": "general/tests/test43.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 1,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "All thirteen Inv assertions preserved. Finite FApply recursion and SortSeq are explicit helpers; BoundedSeq is list.bounded. Integer sequence domains stay one-based for FApply.",
+  "models": [
+    {
+      "upstream_module": "general/tests/test43.tla",
+      "upstream_config": "general/tests/test43.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 1,
+        "source": "general/tests/README and paired .cfg; All thirteen Inv assertions preserved. Finite FApply recursion and SortSeq are explicit helpers; BoundedSeq is list.bounded. Integer sequence domains stay one-based for FApply.; identical suite model: tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test43.java"
+      }
+    }
+  ],
+  "property_renames": {
+    "FApply": "f_apply",
+    "SortSeq": "sort_seq",
+    "Inv": "inv"
+  }
+}

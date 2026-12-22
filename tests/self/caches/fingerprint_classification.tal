@@ -1,0 +1,67 @@
+# The worker charges every fingerprint-keyed state-constraint lookup, even a hit
+# or a rejected successor. The raw key omits the action's stopped flag.
+param collide: Bool
+const states = 0..1
+
+fn key(raw: Int) -> Int { if collide { 0 } else { raw } }
+fn allowed(raw: Int) -> Bool { raw == 0 }
+
+state cache: Map(Int, Bool)
+state examined: Int
+state classified: Int
+state hits: Int
+state admitted: Int
+state incorrect: Bool
+
+init {
+  cache      = {:}
+  examined   = 0
+  classified = 0
+  hits       = 0
+  admitted   = 0
+  incorrect  = False
+}
+
+action successor(raw: Int, action_stopped: Bool) {
+  require examined < 3
+  let k      = key(raw)
+  let hit    = k in map.keys(cache)
+  let answer = if hit { cache[k] } else { allowed(raw) }
+  next {
+    cache'      = {i in map.keys(cache) union {k} |-> if i == k { answer } else { cache[i] }}
+    examined'   = examined + 1
+    classified' = classified + 1
+    hits'       = hits + (if hit { 1 } else { 0 })
+    admitted'   = admitted + (if answer && !action_stopped { 1 } else { 0 })
+    incorrect'  = incorrect || answer != allowed(raw)
+  }
+}
+
+step {
+  choose raw in states {
+    choose stopped in {True, False} { successor(raw, stopped) }
+  }
+}
+
+invariant all_lookups_counted { classified == examined }
+invariant results_agree { !incorrect }
+reach charged_hit_and_rejection { hits > 0 && admitted < examined }
+reach collision_changes_answer { incorrect }
+
+scenario independent_keys { collide = False }
+scenario equal_keys { collide = True }
+
+spec results {
+  allow Deadlock
+  run independent_keys
+  check all_lookups_counted, results_agree, charged_hit_and_rejection
+  expect Holds for all_lookups_counted, results_agree
+  expect Witness for charged_hit_and_rejection
+}
+
+spec collision {
+  allow Deadlock
+  run equal_keys
+  check collision_changes_answer
+  expect Witness for collision_changes_answer
+}

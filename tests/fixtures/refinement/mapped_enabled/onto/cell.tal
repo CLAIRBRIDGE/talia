@@ -1,0 +1,11 @@
+pub state n: Int
+init { n = 0 }
+pub action go {
+  require n == 0
+  next { n' = 1 }
+}
+step { go }
+spec main {
+  fair go
+  allow Deadlock
+}

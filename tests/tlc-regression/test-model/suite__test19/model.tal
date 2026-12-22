@@ -1,0 +1,23 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/suite/test19.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+state x: Int
+state y: Int
+state z: Int
+init {
+  choose a in 1..100, b in 1..200, c in 1..20 {
+    x = a
+    y = b
+    z = c
+  }
+}
+step {
+  next {} }
+invariant inv { True }
+
+scenario regression {}
+
+spec regression_spec {
+  allow Deadlock
+  run regression
+  expect Holds for inv
+}

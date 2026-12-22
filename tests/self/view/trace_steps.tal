@@ -1,0 +1,74 @@
+# Q2 of NOTES.md: which kinds of trace can show a step to the kept state.
+#
+# The view shows x and hides h. h is written only from an action argument, so no
+# guard and no write to x reads h. `up(1)` and `up(2)` reach x = 1 and x = 2 with
+# h = 1 and h = 2. `join` goes to x = 3 and keeps h. The view stores (3, 1), found
+# first from (1, 1); the step `join` from (2, 2) produces (3, 2), which has the same
+# view value and is not stored. Each verdict here is true of the model; only a trace
+# can differ (NOTES.md, Q2).
+state x: 0..3
+state h: 0..2
+
+init {
+  x = 0
+  h = 0
+}
+
+action up(k: Int) {
+  require x == 0
+  next {
+    x' = k
+    h' = k
+  }
+}
+
+action join {
+  require x == 1 || x == 2
+  next { x' = 3 }
+}
+
+step {
+  choose {
+    choose k in 1..2 {
+      up(k)
+    }
+    join
+  }
+}
+
+derived shown = x
+
+invariant not_three { x != 3 }
+
+invariant x_known { x >= 0 }
+
+reach at_three { x == 3 }
+
+# A step invariant: it reads the step, so it fails on the step from (2, 2) only.
+invariant join_from_one { x' == 3 => h' == 1 }
+
+# Fails at (2, 2). `fair join` makes each run leave (2, 2), so the lasso takes `join`.
+temporal avoid_two { always { x != 2 } }
+
+spec with_view {
+  view shown
+  check not_three, at_three, join_from_one, avoid_two
+  fair join
+  allow Deadlock
+  expect Counterexample for not_three, join_from_one, avoid_two
+  expect Witness for at_three
+}
+
+spec deadlock_with_view {
+  view shown
+  check x_known
+  expect Deadlock for x_known
+}
+
+spec without_view {
+  check not_three, at_three, join_from_one, avoid_two
+  fair join
+  allow Deadlock
+  expect Counterexample for not_three, join_from_one, avoid_two
+  expect Witness for at_three
+}

@@ -1,0 +1,22 @@
+state picked: Int
+state m[1..2]: Map(Int, Int)
+
+init {
+  picked = 0
+  m      = {i in 1..2 |-> {k in 3..3 |-> 0}}
+}
+
+step {
+  require picked == 0
+  choose i in 1..2 {
+    next {
+      picked'  = i
+      m'[i][4] = 7
+    }
+  }
+}
+
+invariant selected_value { picked == 0 || m[picked] == {3: 0, 4: 7} }
+invariant first_value { picked != 1 || m[1] == {3: 0, 4: 8} }
+
+spec main { allow Deadlock }

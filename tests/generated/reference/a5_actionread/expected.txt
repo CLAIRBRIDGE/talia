@@ -1,0 +1,48 @@
+main.tal	<structural>	Holds
+main.tal	a.ng	Holds
+main.tal	a.isgo	Holds
+main.tal	a.k3	Holds
+main.tal	a.k3i	Holds
+main.tal	a.k3n	Holds
+main.tal	a.k2	Counterexample
+main.tal	a.k2i	Counterexample
+main.tal	a.k2n	Counterexample
+main.tal	b.isgo	Holds
+main.tal	b.k3	Holds
+main.tal	b.k3i	Holds
+main.tal	b.k3n	Holds
+main.tal	b.ng	Counterexample
+main.tal	b.k2	Counterexample
+main.tal	b.k2i	Counterexample
+main.tal	b.k2n	Counterexample
+idx.tal	<structural>	Holds
+idx.tal	cs.ng	Counterexample	cs[1].ng
+idx.tal	cs.isgo	Holds
+idx.tal	cs.k3	Holds
+idx.tal	cs.k3i	Holds
+idx.tal	cs.k3n	Holds
+idx.tal	cs.k2	Counterexample	cs[0].k2, cs[1].k2
+idx.tal	cs.k2i	Counterexample	cs[0].k2i, cs[1].k2i
+idx.tal	cs.k2n	Counterexample	cs[0].k2n, cs[1].k2n
+min.tal	<structural>	Holds
+min.tal	a.k2	Counterexample
+min.tal	a.k3	Holds
+min.tal	b.k2	Counterexample
+min.tal	b.k3	Holds
+maps.tal	<structural>	Holds
+maps.tal	a.k2	Counterexample
+maps.tal	a.k2i	Counterexample
+maps.tal	a.k2n	Counterexample
+maps.tal	a.k3	Holds
+maps.tal	a.k3i	Holds
+maps.tal	a.k3n	Holds
+maps.tal	a.ng	Holds
+maps.tal	a.isgo	Holds
+maps.tal	b.k2	Counterexample
+maps.tal	b.k2i	Counterexample
+maps.tal	b.k2n	Counterexample
+maps.tal	b.ng	Counterexample
+maps.tal	b.k3	Holds
+maps.tal	b.k3i	Holds
+maps.tal	b.k3n	Holds
+maps.tal	b.isgo	Holds

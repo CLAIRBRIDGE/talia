@@ -1,0 +1,13 @@
+use abstract
+
+state values: Set(Int)
+
+init { values = {0} }
+
+step { next { values' = {value + 1 for value in values} } }
+
+inst target = abstract() maps {
+  value = pick values
+}
+
+spec main {}

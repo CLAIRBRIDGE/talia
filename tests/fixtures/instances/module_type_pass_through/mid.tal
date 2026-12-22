@@ -1,0 +1,12 @@
+use inner
+
+param middle: Type
+param initial: middle
+
+inst a = inner(item = middle, initial = initial)
+
+pub state exposed: List(middle)
+init { exposed = [initial] }
+pub action replace(next_values: List(middle)) { a.replace(next_values) }
+pub action sync { next { exposed' = a.values } }
+step { next {} }

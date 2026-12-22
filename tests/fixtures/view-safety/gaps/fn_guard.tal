@@ -1,0 +1,30 @@
+# Gap test: a hidden read through a function call in a guard.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+fn hidden_is(k: Int) -> Bool { y == k }
+
+action go {
+  require x == 0 && hidden_is(1)
+  next { x' = 1 }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant stays_zero { x == 0 }
+
+spec main { view v }

@@ -1,0 +1,2 @@
+main.tal	<structural>	Holds
+main.tal	a.small	Counterexample

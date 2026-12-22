@@ -1,0 +1,66 @@
+# Tuple key (Bool, Mode), nested map, equality under a bound variable, negation and a temporal
+# property on the Z3 engine (tests/it/symbolic/symbolic/tool_z3/map_equality.rs).
+type Mode {
+  A
+  B
+  C
+}
+
+state m: Map((Bool, Mode), 0..1)
+state h: Map(Mode, Map((Bool, Mode), 0..1))
+state t: 0..3
+
+init {
+  m = {:}
+  h = {:}
+  t = 0
+}
+
+action one {
+  require t == 0
+  next {
+    m' = map.insert(m, (True, B), 1)
+    h' = map.insert(h, A, {(False, C): 0})
+    t' = 1
+  }
+}
+
+action two {
+  require t == 1 && any x in {A, B, C} { m == {(True, x): 1} }
+  next {
+    m' = map.insert(m, (False, A), 0)
+    t' = 2
+  }
+}
+
+action three {
+  require t == 2 && h != {B: {(False, C): 0}}
+  next {
+    h' = map.insert(h, A, {(False, C): 0, (True, C): 1})
+    t' = 3
+  }
+}
+
+step {
+  choose {
+    one
+    two
+    three
+  }
+}
+
+invariant neg_holds { t < 2 || m != {(True, B): 1} }
+invariant bound_fails { all x in {A, B, C} { h != {x: {(False, C): 0}} } }
+invariant bound_holds { t != 1 || any x in {A, B, C} { m == {(True, x): 1} } }
+invariant nested_fails { t < 3 || h == {A: {(False, C): 0}} }
+invariant absent_ok { t < 2 || m == {(False, A): 0, (True, B): 1} }
+
+temporal alw_eq { always { t != 2 || m == {(True, B): 1, (False, A): 0} } }
+temporal alw_bad { always { h == {:} } }
+
+spec main {
+  fair one
+  fair two
+  fair three
+  allow Deadlock
+}

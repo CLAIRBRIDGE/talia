@@ -1,0 +1,30 @@
+# 1,500 initial states, so the first level is wider than the 512 positions at which the sorted protocol leaves memory for the file
+# protocol; each state then counts up to 3. The invariant fails at the state (777, 3). A stop or a limit cuts a wide level; the one-thread order (the
+# sorted protocol at one worker) is the oracle, and the new route must give it at every count of workers.
+state v: Int
+state k: Int
+
+init {
+  choose n in 0..1499 {
+    v = n
+    k = 0
+  }
+}
+
+action up {
+  require k < 3
+  next { k' = k + 1 }
+}
+
+step {
+  choose {
+    up
+  }
+}
+
+invariant not_bad { !(v == 777 && k == 3) }
+
+spec s {
+  allow Deadlock
+  check not_bad
+}

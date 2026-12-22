@@ -1,0 +1,21 @@
+use outer
+
+fn max(a: Int, b: Int) -> Int { a * 0 }
+
+inst a = outer()
+
+step {
+  choose {
+    a.go
+    a.bump
+    next {}
+  }
+}
+
+invariant le { a.b.n <= 2 && a.m <= 1 && max(5, 5) == 0 }
+
+invariant never_two { a.b.n != 2 }
+
+invariant m_never_two { a.m != 2 }
+
+spec main {}

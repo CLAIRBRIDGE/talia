@@ -1,0 +1,149 @@
+# Port of tlaplus/Examples specifications/ewd840/EWD840.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module EWD840 (CONSTANT N): state, initial states, actions, step and fairness spec.
+# The entry files instantiate it as `inst ewd = ewd840(n = n, token_at_last = ...)`; their properties are written
+# on the instance (see mc_ewd840.tal, model.tal, ewd840_anim.tal and ewd840_json.tal).
+
+type Color {
+  White
+  Black
+}
+
+param n: Int
+
+# AnimInit of EWD840_anim starts the token at N - 1; Init lets it start anywhere.
+param token_at_last: Bool
+
+# ASSUME NAssumption == N \in Nat \ {0}
+assume n_assumption { n > 0 }
+
+# Node == 0 .. N-1
+pub const node = 0..(n - 1)
+
+# active: status of nodes (active or passive); color: color of nodes;
+# tpos: token position; tcolor: token color
+pub state active[node]: Bool
+pub state color[node]: Color
+pub state tpos: Int
+pub state tcolor: Color
+
+# Init: initially the token is black. The other variables may take any "type-correct" values.
+# With token_at_last (AnimInit of EWD840_anim), the token starts at N - 1.
+init {
+  choose active_nodes in set.subsets(node) {
+    choose black_nodes in set.subsets(node) {
+      choose position in (if token_at_last { {n - 1} } else { node }) {
+        active = {i in node |-> i in active_nodes}
+        color  = {i in node |-> if i in black_nodes { Black } else { White }}
+        tpos   = position
+        tcolor = Black
+      }
+    }
+  }
+}
+
+# terminated == \A i \in Node : ~ active[i]
+pub derived terminated = all i in node { !active[i] }
+
+# terminationDetected
+pub derived termination_detected = (
+  tpos == 0 && tcolor == White && color[0] == White && !active[0]
+)
+
+# Dijkstra's inductive invariant. Inv is a disjunction of the labelled formulas P0, P1, P2.
+pub derived inv = (
+  (all i in node { tpos < i => !active[i] })
+  || (any j in 0..tpos { color[j] == Black })
+  || tcolor == Black
+)
+
+# Node 0 may initiate a probe when it has the token and when either it is black or the
+# token is black. It passes a white token to node N-1 and paints itself white.
+pub derived probe_enabled = tpos == 0 && (tcolor == Black || color[0] == Black)
+
+pub update probe_initiated() {
+  tpos'     = n - 1
+  tcolor'   = White
+  color'[0] = White
+}
+
+pub action initiate_probe {
+  require probe_enabled
+  next { probe_initiated() }
+}
+
+# A node i different from 0 that possesses the token may pass it to node i-1 when node i is
+# inactive, or colored black, or the token is black. The token is stained if node i is black,
+# otherwise its color is unchanged. Node i is made white.
+pub fn token_passable(i: Int) -> Bool {
+  tpos == i && (!active[i] || color[i] == Black || tcolor == Black)
+}
+
+pub update token_passed(i: Int) {
+  tpos'     = i - 1
+  tcolor'   = if color[i] == Black { Black } else { tcolor }
+  color'[i] = White
+}
+
+pub action pass_token(i: Int) {
+  require token_passable(i)
+  next { token_passed(i) }
+}
+
+# System == InitiateProbe \/ \E i \in Node \ {0} : PassToken(i)
+# (token passing actions controlled by the termination detection algorithm)
+pub action system {
+  choose {
+    initiate_probe
+    choose i in node - {0} { pass_token(i) }
+  }
+}
+
+# An active node i may activate another node j by sending it a message. If j > i (hence
+# activation goes against the direction of the token being passed), then node i becomes black.
+pub update msg_sent(i: Int, j: Int) {
+  active'[j] = True
+  color'[i]  = if j > i { Black } else { color[i] }
+}
+
+pub action send_msg(i: Int) {
+  require active[i]
+  choose j in node - {i} {
+    next { msg_sent(i, j) }
+  }
+}
+
+# Any active node may become inactive at any moment.
+pub update deactivated(i: Int) {
+  active'[i] = False
+}
+
+pub action deactivate(i: Int) {
+  require active[i]
+  next { deactivated(i) }
+}
+
+# Environment == \E i \in Node : SendMsg(i) \/ Deactivate(i)
+# (actions performed by the underlying algorithm)
+pub env action environment {
+  choose i in node {
+    choose {
+      send_msg(i)
+      deactivate(i)
+    }
+  }
+}
+
+# Next == System \/ Environment
+step {
+  choose {
+    system
+    environment
+  }
+}
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(System)
+spec main {
+  fair system
+}

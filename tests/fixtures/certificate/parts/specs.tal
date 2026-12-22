@@ -1,0 +1,34 @@
+# The certificate check of two specs in one file (the tutorial bar, part 5): each spec has its own
+# clauses. Under `capped` the action constraint stops the state 2, so 3 is not reached.
+
+state x: 0..5
+
+init {
+  x = 0
+}
+
+action up {
+  require x < 5
+  next {
+    x' = x + 1
+  }
+}
+
+step {
+  up
+}
+
+invariant below_three {
+  x < 3
+}
+
+spec open {
+  allow Deadlock
+  expect Counterexample for below_three
+}
+
+spec capped {
+  allow Deadlock
+  action constraint x' <= 1
+  expect Holds for below_three
+}

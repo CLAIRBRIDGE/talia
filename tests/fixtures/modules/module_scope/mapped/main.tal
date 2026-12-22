@@ -1,0 +1,30 @@
+# The concrete counter stops at 2, as the module's go does with its own `top` and the
+# `step_size` of defs.tal: the refinement holds. With the values of this file it
+# would fail.
+use cell
+
+const top = 9
+
+const step_size = 5
+
+state cn: Int
+
+init { cn = 0 }
+
+action up {
+  require cn < 2
+  next { cn' = cn + 1 }
+}
+
+inst c = cell() maps { n = cn }
+
+step {
+  choose {
+    up
+    next {}
+  }
+}
+
+invariant never_two { cn != 2 }
+
+spec main { refines c }

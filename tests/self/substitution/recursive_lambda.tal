@@ -1,0 +1,25 @@
+# A recursive function passes a lambda that reads its own parameter `n` to the
+# recursive call. The lambda must read the `n` of the call that made it.
+# walk(1, id) = walk(0, y -> y + 1) = 1, and walk(2, id) = walk(1, y -> y + 2)
+# = walk(0, y -> y + 1) = 1. A dynamic read of `n` at the use gives 0.
+# Expected: `ok` holds, `bad` fails.
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn walk(n: 0..2, g: fn(Int) -> Int) -> Int
+  decreases n
+{
+  if n <= 0 { g(0) } else { walk(n - 1, fn(y) { y + n }) }
+}
+
+invariant ok { walk(s + 1, fn(y) { y }) == 1 }
+
+# The same with constant arguments, so the Z3 engine can bound the recursion.
+invariant ok_constant { walk(2, fn(y) { y }) == 1 || s > 5 }
+
+invariant bad { walk(s + 1, fn(y) { y }) == 0 }
+
+spec main {}

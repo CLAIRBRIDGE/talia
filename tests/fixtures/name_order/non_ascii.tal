@@ -1,0 +1,11 @@
+# One string outside ASCII against ASCII strings (merge gate F2). "é" has no letter or digit
+# of ASCII, but TLA+ operator symbols are ASCII, so it is a literal (class S), no error.
+# Prediction: no error on any engine; native and TLC both hold `picks_aq`: "aq" is a TLA+
+# name (class N) and ranks before the literal "é", which ranks before the literal "a b".
+const words = {"é", "a b", "aq"}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks_aq { pick words == "aq" }
+invariant literal_order { pick {w in words | w != "aq"} == "é" }
+spec main {}

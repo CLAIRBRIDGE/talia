@@ -1,0 +1,41 @@
+# Q2 and Q4 of NOTES.md: abstract fairness of `refines` under a view.
+#
+# The concrete model is the abstract one: each step is `advance`, so each step is an
+# abstract `advance` step and the abstract fairness holds. The view `started` keeps
+# only n == 0: the search stores n = 0 and n = 1. The step from 1 produces 2, which has
+# the view value of 1, so the graph has an edge from 1 to the stored 1.
+#
+# `advances` is the same claim as the abstract fairness, written as a temporal
+# property. Its step is read on the generated successor (liveness/atoms.rs).
+#
+# The refinement fairness job always expects Holds (src/plan/jobs.rs), and no `expect`
+# clause can name it. Native today reports Counterexample for `target.fairness`: a
+# FALSE ALARM (NOTES.md, Q4). `refine_plain.tal` is the same model without the view.
+# The two specs are in two files because one file with both specs gives TLC a module
+# that does not parse (NOTES.md, side finding S1).
+use refine_abstract
+
+state n: 0..3
+
+init { n = 0 }
+
+action advance {
+  next { n' = (n + 1) % 4 }
+}
+
+step { advance }
+
+inst target = refine_abstract() maps {
+  n = n
+}
+
+derived started = n == 0
+
+temporal advances { always { eventually { advance } } }
+
+spec with_view {
+  view started
+  fair advance
+  refines target
+  expect Holds for advances
+}

@@ -1,0 +1,18 @@
+{
+  "engines": [
+    "apalache"
+  ],
+  "failure_mode": "cli-inconsistent",
+  "form": "model",
+  "id": "fuzz_diff/010-apalache-past-time-limit",
+  "note": "The Apalache run does not end at --timeout 60; it is stopped from outside at 150 s.",
+  "replay": {
+    "length": 5,
+    "run": "new apalache",
+    "timeout": 60
+  },
+  "root": "apalache-past-time-limit",
+  "signature": "ignores the time limit: apalache: the run is stopped from outside, long after --timeout",
+  "status": "open",
+  "test": "fuzz_diff"
+}

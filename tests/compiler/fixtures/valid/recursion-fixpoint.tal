@@ -1,0 +1,12 @@
+fn close(current: Set(Int), universe: Set(Int)) -> Set(Int)
+  requires current subseteq universe
+  decreases set.size(universe - current)
+{
+  if current == universe { current } else { close(current union {1}, universe) }
+}
+
+state closed: Set(Int)
+init { closed = close({}, {1}) }
+step { next {} }
+invariant complete { closed == {1} }
+spec main {}

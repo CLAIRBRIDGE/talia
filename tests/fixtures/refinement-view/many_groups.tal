@@ -1,0 +1,22 @@
+# Each state maps to its own value: 20,001 groups, too many to show.
+use counter_ref
+
+state x: 0..20000
+
+inst count = counter_ref() maps {
+  c = x
+}
+
+init { x = 0 }
+
+action up {
+  require x < 20000
+  next { x' = x + 1 }
+}
+
+step { up }
+
+spec main {
+  allow Deadlock
+  refines count.main
+}

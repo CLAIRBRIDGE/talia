@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/TemporalDoubleNegation.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/TemporalDoubleNegationFairLeadsToDual.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "FairLeadsToDual",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/TemporalDoubleNegationFairLeadsToDualTest.java",
+    "model": "TemporalDoubleNegation",
+    "subdirectory": null,
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"TemporalDoubleNegationFairLeadsToDual\"",
+    "inherited_driver": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/AbstractTemporalDoubleNegationTest.java",
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": "TemporalDoubleNegationFairLeadsToDual",
+    "arguments": ", new String[] { \"-config\", \"TemporalDoubleNegationFairLeadsToDual\" }, ExitStatus.SUCCESS",
+    "check_deadlock": false
+  },
+  "notes": "Exact selected cfg/property from the concrete Java subclass. Double negation, temporal duality, and weak fairness remain explicit; no property is replaced with True.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/TemporalDoubleNegation.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/TemporalDoubleNegationFairLeadsToDual.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/TemporalDoubleNegationFairLeadsToDualTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/TemporalDoubleNegationFairLeadsToDualTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "Next": "next_value",
+    "FairLeadsToDual": "fair_leads_to_dual"
+  }
+}

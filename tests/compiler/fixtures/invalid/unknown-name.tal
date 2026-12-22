@@ -1,0 +1,8 @@
+state x
+init { x = 0 }
+step {
+  require nonexistent
+  next {}
+}
+
+spec main {}

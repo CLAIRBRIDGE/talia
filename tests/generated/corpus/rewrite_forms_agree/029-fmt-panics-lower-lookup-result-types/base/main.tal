@@ -1,0 +1,30 @@
+type Kind0 {
+  A0
+  B0
+}
+
+fn head_or_14(x10: List(a), x11: a) -> a {
+  x10[0]
+}
+
+state v18: Set(Kind0)
+
+init {
+  v18 = {}
+  choose b19 in (0..1) {
+  }
+}
+
+action act31(q22: Kind0) {
+  when (False in {False, True}) {
+    next {}
+  } else {
+    next {}
+  }
+}
+
+step { choose q22 in Kind0 { act31(q22) } }
+
+spec main {
+  fair act31
+}

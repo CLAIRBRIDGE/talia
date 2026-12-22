@@ -1,0 +1,20 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/EvalOrder/InitEvalOrderBasic.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/evalorder/InitEvalOrderBasicTest.java.
+state x: Int
+state y: Int
+init {
+  choose xx in {0}, yy in {value in {0} | value == xx} {
+    y = yy
+    x = xx
+  }
+}
+step {
+  next {} }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  allow Deadlock
+}

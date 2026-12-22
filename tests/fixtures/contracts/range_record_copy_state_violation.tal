@@ -1,0 +1,8 @@
+# A copy of a state record with a field outside its range; the copy is not stored.
+type Slot { Slot(id: 0..1, n: Int) }
+state s: Slot
+state x: Int
+init { s = Slot(id: 0, n: 0)
+       x = 0 }
+step { next { x' = Slot(..s, id: x + 5).n } }
+spec main {}

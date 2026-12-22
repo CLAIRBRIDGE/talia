@@ -1,0 +1,19 @@
+const c1 = False
+
+state v7: List(Bool)
+
+init {
+  v7 = []
+  choose b10 in (0..3) {
+  }
+}
+
+action act18(q16: Bool) {
+  next {}
+}
+
+step { choose q16 in ({True, False}) { act18(q16) } }
+
+invariant inv20 { c1 }
+
+spec main {}

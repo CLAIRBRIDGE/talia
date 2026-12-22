@@ -1,0 +1,14 @@
+state slots[0..1]: Int
+state key: Int
+
+init {
+  slots |-> 1
+  key   = 0
+}
+
+step {
+  require slots[key] == 1
+  next { key' = key + 1 }
+}
+
+spec main {}

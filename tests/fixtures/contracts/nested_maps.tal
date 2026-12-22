@@ -1,0 +1,8 @@
+# The outer map has a fixed domain. Updating one row preserves the other row.
+state grid[0..1]: Map(Int, Bool)
+init { grid = { row in 0..1 |-> { { col in 0..1 |-> False } } } }
+step { next { grid'[0] = map.insert(grid[0], 1, True) } }
+invariant untouched_row { !grid[1][0] && !grid[1][1] }
+invariant untouched_cell { !grid[0][0] }
+reach written { grid[0][1] }
+spec main {}

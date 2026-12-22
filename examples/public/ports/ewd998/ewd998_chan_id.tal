@@ -1,0 +1,286 @@
+# Port of tlaplus/Examples specifications/ewd998/EWD998ChanID.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module EWD998ChanID (CONSTANT Node): EWD998Chan with node identifiers organized into a
+# ring, an arbitrary initiator, vector clocks and a count of token passes. mc_ewd998_chan_id.tal
+# instantiates it for EWD998ChanID.cfg and checks its refinements; ewd998_chan_id_export.tal and
+# ewd998_chan_id_shiviz.tal instantiate it for EWD998ChanID_export.cfg and
+# EWD998ChanID_shiviz.cfg, which replace Init with MCInit: the param init_kind selects the
+# initial states ("default" is Init, "export" and "shiviz" are the MCInit of those modules).
+# EWD998ChanStateConstraint is the derived value state_constraint (named by `constraint`).
+# Indexes into an inbox are zero-based here (TLA+ uses 1..Len).
+
+# talia:functions and talia:graphs are not used. follow, inverse_ring and node2nat below stand in for
+# graphs.is_simple_cycle and functions.inverse.
+
+# The model values n1..n7 of the .cfg files
+type NodeId {
+  N1
+  N2
+  N3
+  N4
+  N5
+  N6
+  N7
+}
+
+# CONSTANT Node, ASSUME IsFiniteSet(Node) /\ Node # {}
+param node: Set(NodeId)
+
+# "default": Init; "export": MCInit of EWD998ChanID_export; "shiviz": MCInit of EWD998ChanID_shiviz
+param init_kind: String
+
+assume node_assumption { node != {} }
+
+assume init_kind_assumption { init_kind in {"default", "export", "shiviz"} }
+
+# N == Cardinality(Node)
+pub const nodes = node
+
+# N == Cardinality(Node)
+pub const node_count = node.size
+
+# EWD998ChanStateConstraint == EWD998Chan!StateConstraint: fewer than 3 payload messages in
+# every inbox and counter[i] <= 3 for every node.
+pub derived state_constraint = all x in node {
+  [message in inbox[x] | case message {
+    Pl(..)  -> { True }
+    Tok(..) -> { False }
+  }].size < 3 && counter[x] <= 3
+}
+
+# Choose a node to be the initiator of a fresh token. We don't care which one it is as long as
+# it is always the same: Initiator == CHOOSE n \in Node : TRUE
+pub const initiator = pick node
+
+# Organize Nodes in a ring: RingOfNodes == CHOOSE r \in [ Node -> Node ]: IsSimpleCycle(Node, r).
+# The simple cycles of Node are the functions that send each node to the next one in a
+# permutation of Node.
+pub const ring_of_nodes = pick {
+  {x in node |-> perm[(list.index_of(perm, x) + 1) % node_count]} for perm in list.permutations(node)
+}
+
+# The node reached from x after k steps of the successor map r.
+fn follow(r: Map(NodeId, NodeId), x: NodeId, k: Int) -> NodeId {
+  if k <= 0 { x } else { follow(r, r[x], k - 1) }
+}
+
+# IsSimpleCycle(Node, r): r maps Node into Node, and the N steps from one node visit every
+# node and come back, so r is one cycle through all of Node.
+assume ring_is_simple_cycle {
+  ring_of_nodes.keys == node
+  && all x in node { ring_of_nodes[x] in node }
+  && {follow(ring_of_nodes, initiator, k) for k in 0..(node_count - 1)} == node
+  && follow(ring_of_nodes, initiator, node_count) == initiator
+}
+
+# The permutation that starts at the initiator and follows the ring
+const cycle = pick {
+  perm in list.permutations(node) | perm[0] == initiator
+  && {x in node |-> perm[(list.index_of(perm, x) + 1) % node_count]} == ring_of_nodes
+}
+
+# AntiFunction(RingOfNodes)
+const inverse_ring = {x in node |-> pick {y in node | ring_of_nodes[y] == x}}
+
+# nat2node[ i \in 0..N-1 ] == IF i = 0 THEN Initiator ELSE AntiFunction(RingOfNodes)[nat2node[i-1]]
+# is the predecessor chain from the initiator, i.e. cycle[(N - i) % N].
+pub const nat2node = {i in 0..(node_count - 1) |-> cycle[(node_count - i) % node_count]}
+
+assume nat2node_definition {
+  nat2node[0] == initiator
+  && all i in 1..(node_count - 1) { nat2node[i] == inverse_ring[nat2node[i - 1]] }
+}
+
+# node2nat == AntiFunction(nat2node)
+pub const node2nat = {x in node |-> pick {i in nat2node.keys | nat2node[i] == x}}
+
+# Color == {"white", "black"}: the strings "white" and "black".
+
+# Messages: [type |-> "tok", q, color, vc] and [type |-> "pl", src, vc]
+type Message {
+  Tok(q: Int, color: String, vc: Map(NodeId, Int))
+  Pl(src: NodeId, vc: Map(NodeId, Int))
+}
+
+pub state active[node]: Bool
+pub state color[node]: String
+pub state counter[node]: Int
+pub state inbox[node]: List(Message)
+pub state clock[node]: Map(NodeId, Int)
+pub state passes: Int
+
+# The node n has no payload message in its inbox and is inactive, for every node. The
+# in-flight "pl" messages are those of the inboxes: the inbox variable represents a node's
+# network interface that receives arbitrary messages, while EWD998 only "tracks" payload
+# messages.
+pub derived terminated = all x in node { !active[x] && all Pl(..) in list.to_set(inbox[x]) { False } }
+
+pub derived termination_detected = (
+  (any j in 0..(inbox[initiator].size - 1) {
+    any Tok(q: tq, color: tc, ..) in {inbox[initiator][j]} { tc == "white" && tq + counter[initiator] == 0 }
+  })
+  && color[initiator] == "white"
+  && !active[initiator]
+)
+
+# Each node maintains a (local) vector clock, https://en.wikipedia.org/wiki/Vector_clock
+# For MCInit of EWD998ChanID_export the clocks are all zero.
+const initial_clock = {
+  x in node |-> {
+    m in node |-> if init_kind != "export" && x == initiator && m == initiator { 1 } else { 0 }
+  }
+}
+
+# Worst-case WRT Max3TokenRounds, token is at node N-2 (Init); MCInit starts it at the Initiator.
+const token_start = if init_kind == "default" { nat2node[node_count - 2] } else { initiator }
+
+# Init has active \in [Node -> {FALSE}] and color \in [Node -> {"black"}]; the MCInits have
+# active \in [Node -> {TRUE}] and color \in [Node -> {"white"}] to reduce the number of
+# initial states.
+const initially_active = init_kind != "default"
+
+init {
+  clock = initial_clock
+  # Rule 0: c properly initialized
+  counter = {x in node |-> 0}
+  # with empty channels
+  inbox = {
+    x in node |-> if x == token_start {
+      [Tok(q: 0, color: "black", vc: initial_clock[x])]
+    } else {
+      []
+    }
+  }
+  # EWD840
+  active = {x in node |-> initially_active}
+  color  = {x in node |-> if initially_active { "white" } else { "black" }}
+  # passes = IF terminated THEN 0 ELSE -1, and no node is active exactly when terminated
+  passes = if initially_active { -1 } else { 0 }
+}
+
+pub action initiate_probe(x: NodeId) {
+  require x == initiator
+  # Rule 1
+  choose j in 0..(inbox[initiator].size - 1) {
+    # Token is at node the Initiator.
+    choose Tok(q: tq, color: tc, vc: tvc) in {inbox[initiator][j]} {
+      # Merge(n, inbox[n][j].vc, clock[n])
+      let merged = {m in node |-> if m == x { clock[x][m] + 1 } else { max(tvc[m], clock[x][m]) }}
+      # Previous round inconsistent, if:
+      require tc == "black" || color[initiator] == "black" || counter[initiator] + tq != 0
+      let successor = ring_of_nodes[initiator]
+      next {
+        clock'[x] = merged
+        # Rule 6, and consume the token message from the inbox of the initiator.
+        inbox'[successor] = list.append(inbox[successor], Tok(q: 0, color: "white", vc: merged))
+        inbox'[initiator] = list.remove_at(inbox[initiator], j)
+        color'[initiator] = "white"
+        passes'           = if passes >= 0 { passes + 1 } else { passes }
+      }
+    }
+  }
+}
+
+pub action pass_token(x: NodeId) {
+  require x != initiator
+  # Rule 2: If machine i is active, keep the token.
+  require !active[x]
+  choose j in 0..(inbox[x].size - 1) {
+    choose Tok(q: tq, color: tc, vc: tvc) in {inbox[x][j]} {
+      let merged    = {m in node |-> if m == x { clock[x][m] + 1 } else { max(tvc[m], clock[x][m]) }}
+      let successor = ring_of_nodes[x]
+      next {
+        clock'[x] = merged
+        # pass on the token.
+        inbox'[successor] = list.append(inbox[successor], Tok(
+          q: tq + counter[x],
+          color: if color[x] == "black" { "black" } else { tc },
+          vc: merged,
+        ))
+        inbox'[x] = list.remove_at(inbox[x], j)
+        # Rule 7
+        color'[x] = "white"
+        passes'   = if passes >= 0 { passes + 1 } else { passes }
+      }
+    }
+  }
+}
+
+pub action system(x: NodeId) {
+  choose {
+    initiate_probe(x)
+    pass_token(x)
+  }
+}
+
+# Only allowed to send msgs if node x is active.
+pub action send_msg(x: NodeId) {
+  require active[x]
+  # Non-deterministically choose a receiver node and send a message (not the token) to it.
+  choose j in node - {x} {
+    let ticked = {..clock[x], x: clock[x][x] + 1}
+    next {
+      # Rule 0
+      counter'[x] = counter[x] + 1
+      clock'[x]   = ticked
+      inbox'[j]   = list.append(inbox[j], Pl(src: x, vc: ticked))
+    }
+  }
+}
+
+pub action recv_msg(x: NodeId) {
+  # Consume a message (not the token!).
+  choose j in 0..(inbox[x].size - 1) {
+    choose Pl(vc: pvc, ..) in {inbox[x][j]} {
+      next {
+        # Rule 0
+        counter'[x] = counter[x] - 1
+        # Rule 3
+        color'[x] = "black"
+        # Receipt of a message activates node x.
+        active'[x] = True
+        inbox'[x]  = list.remove_at(inbox[x], j)
+        clock'[x]  = {m in node |-> if m == x { clock[x][m] + 1 } else { max(pvc[m], clock[x][m]) }}
+      }
+    }
+  }
+}
+
+pub action deactivate(x: NodeId) {
+  require active[x]
+  # terminated' of this step: x is inactive and the inboxes are unchanged
+  let terminated_next = all y in node { (y == x || !active[y]) && all Pl(..) in list.to_set(inbox[y]) { False } }
+  next {
+    active'[x] = False
+    clock'[x]  = {..clock[x], x: clock[x][x] + 1}
+    passes'    = if terminated_next { 0 } else { passes }
+  }
+}
+
+pub action environment(x: NodeId) {
+  choose {
+    send_msg(x)
+    recv_msg(x)
+    deactivate(x)
+  }
+}
+
+# Idiomatic/canonical TLA+ has existential quantification down in System and Next.
+step {
+  choose x in node {
+    choose {
+      system(x)
+      environment(x)
+    }
+  }
+}
+
+# Max3TokenRounds: termination is detected within a maximum of three token rounds after the
+# system is terminated.
+pub derived max_3_token_rounds = passes <= 3 * node_count
+
+# Spec == Init /\ [][\E n \in Node: Next(n)]_vars /\ \A n \in Node: WF_vars(System(n))
+spec main {
+  fair system
+}

@@ -1,0 +1,184 @@
+# Port of tlaplus/Examples specifications/StaleViewShrink/StaleShrink.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+#
+# StaleShrink.tla has no license notice. Its README (specifications/StaleViewShrink/README.md)
+# says: "Written by Ceri John with AI assistance (Claude, Anthropic). Apache-2.0, as in the source
+# repository." The source repository is https://github.com/ValiChord/polite-shrink. This file is a
+# modified port of that work under the Apache License 2.0 (text: ../../upstream/LICENSE.StaleViewShrink-Apache-2.0,
+# the LICENSE of that repository at commit 1b949b9060b732641292356253ac4f86339aa9bf).
+
+type Rule {
+  Tb
+  Patient
+}
+
+type Decision {
+  Go
+  Wait
+  Withdraw
+}
+
+param nodes: Set(Int)
+param r: Int
+param l: Int
+param d: Int
+param rule: Rule
+
+assume nodes_ok { nodes != {} && all n in nodes { n >= 0 } }
+assume constants_ok { r >= 0 && l >= 1 && d >= 1 }
+
+const span    = d + 2 * l + 1
+const horizon = span + d + 2 + (if rule == Patient { nodes.size * (d + 2 * l + 2) } else { 0 })
+
+state now: Int
+state holds: Set(Int)
+state intent[nodes]: Int
+state announced: Set(Int)
+state snapshots: List((Set(Int), Set(Int)))
+
+init {
+  now       = 0
+  holds     = nodes
+  intent    |-> 0
+  announced = {}
+  snapshots = []
+}
+
+fn announcers() -> Set(Int) {
+  {n in nodes | intent[n] != 0}
+}
+
+invariant type_ok {
+  now >= 0 && now <= horizon &&
+    holds subseteq nodes &&
+    all n in nodes { intent[n] >= 0 && intent[n] <= horizon + d } &&
+    announced subseteq nodes &&
+    all i in 0..(snapshots.size - 1) {
+      snapshots[i].0 subseteq nodes && snapshots[i].1 subseteq nodes
+    } &&
+    snapshots.size <= l
+}
+
+fn view(age: Int) -> (Set(Int), Set(Int)) {
+  if now >= age { snapshots[snapshots.size - age] } else { (nodes, {}) }
+}
+
+fn decide(n: Int, seen: (Set(Int), Set(Int))) -> Decision {
+  let hs     = seen.0
+  let its    = seen.1
+  let lower  = {m in its | m < n}
+  let higher = {m in its | m > n}
+  if rule == Tb {
+    if ((hs - {n}) - lower).size >= r { Go } else { Withdraw }
+  } else {
+    let eff = ((hs - {n}) - (its - {n})).size
+    if eff >= r {
+      Go
+    } else {
+      if higher != {} && lower == {} { Wait } else { Withdraw }
+    }
+  }
+}
+
+action announce(n: Int) {
+  require now < span
+  require n in holds
+  require n notin announced
+  next {
+    intent'[n] = now + d
+    announced' = announced union {n}
+  }
+}
+
+action recheck(n: Int) {
+  require n in holds
+  require intent[n] == now
+  require intent[n] != 0
+  choose age in 1..l {
+    let decision = decide(n, view(age))
+    next {
+      holds'     = if decision == Go { holds - {n} } else { holds }
+      intent'[n] = if decision == Wait { now + 1 } else { 0 }
+    }
+  }
+}
+
+action advance_time {
+  require now < horizon
+  require all n in holds { intent[n] != now || intent[n] == 0 }
+  let appended = list.append(snapshots, (holds, announcers()))
+  next {
+    now'       = now + 1
+    snapshots' = if appended.size > l { appended[1:] } else { appended }
+  }
+}
+
+action done {
+  require now == horizon
+  next {}
+}
+
+step {
+  choose {
+    choose n in nodes {
+      choose {
+        announce(n)
+        recheck(n)
+      }
+    }
+    advance_time
+    done
+  }
+}
+
+invariant safety { holds.size >= r }
+
+invariant progress {
+  (now == horizon && announced != {} && nodes.size > r) => holds != nodes
+}
+
+scenario stale_shrink {
+  nodes = {1, 2, 3, 4}
+  r     = 1
+  l     = 2
+  d     = 2
+  rule  = Patient
+}
+
+scenario stale_shrink_v6_wait_2x {
+  nodes = {1, 2, 3, 4}
+  r     = 1
+  l     = 2
+  d     = 4
+  rule  = Patient
+}
+
+scenario stale_shrink_v3_cascade {
+  nodes = {1, 2, 3, 4}
+  r     = 1
+  l     = 2
+  d     = 4
+  rule  = Tb
+}
+
+scenario stale_shrink_v6_too_short {
+  nodes = {1, 2, 3, 4}
+  r     = 1
+  l     = 2
+  d     = 1
+  rule  = Patient
+}
+
+spec holds_cases {
+  run stale_shrink, stale_shrink_v6_wait_2x
+}
+
+spec v3_cascade {
+  expect Counterexample for safety
+  run stale_shrink_v3_cascade
+}
+
+spec v6_too_short {
+  expect Counterexample for safety
+  run stale_shrink_v6_too_short
+}

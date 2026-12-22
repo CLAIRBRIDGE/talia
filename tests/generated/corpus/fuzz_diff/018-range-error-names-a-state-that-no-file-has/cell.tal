@@ -1,0 +1,27 @@
+use cell_abs
+
+pub state v: 0..3
+
+inst target = cell_abs() maps {
+  v = v
+}
+
+init {
+  v = 2
+}
+
+pub action up {
+  require v < 5
+  next {
+    v' = v + 1
+  }
+}
+
+step { up }
+
+invariant cell_ok { True }
+
+spec behavior {
+  refines target
+  allow Deadlock
+}

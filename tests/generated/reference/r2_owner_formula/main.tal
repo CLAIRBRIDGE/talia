@@ -1,0 +1,45 @@
+use cell
+
+inst a = cell()
+
+inst b = cell()
+
+step { b.go }
+
+invariant q { a.up }
+
+invariant r { q }
+
+invariant qn { !a.up }
+
+invariant qb { b.up }
+
+invariant ql { a.low }
+
+invariant qlb { b.low }
+
+invariant qk { a.upn }
+
+temporal t { always { eventually { q } } }
+
+temporal ti { always { eventually { a.up } } }
+
+temporal tr { always { eventually { r } } }
+
+temporal tn { eventually { always { qn } } }
+
+temporal tne { always { eventually { qn } } }
+
+temporal tb { always { eventually { qb } } }
+
+temporal tl { always { eventually { ql } } }
+
+temporal tlb { always { eventually { qlb } } }
+
+temporal tk { always { eventually { qk } } }
+
+temporal tea { eventually { always { q } } }
+
+temporal teb { eventually { always { qb } } }
+
+spec main { fair b.go }

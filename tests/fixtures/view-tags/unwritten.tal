@@ -1,0 +1,18 @@
+state busy: Bool
+state spare: Bool
+
+init {
+  busy  = False
+  spare = False
+}
+
+action go {
+  require !busy
+  next { busy' = True }
+}
+
+step { go }
+
+invariant fine { !spare }
+
+spec main { allow Deadlock }

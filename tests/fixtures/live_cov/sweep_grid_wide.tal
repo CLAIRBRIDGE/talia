@@ -1,0 +1,27 @@
+# A grid of 800 x 500 = 400,000 states with an invariant that holds, for the tight sweep-ceiling tests of
+# `default_ceiling.rs` in exact mode (the exact sweep of R needs far more memory than the flat sweep of the ring).
+state x: Int
+state y: Int
+init {
+  x = 0
+  y = 0
+}
+action right {
+  require x < 799
+  next { x' = x + 1 }
+}
+action up {
+  require y < 499
+  next { y' = y + 1 }
+}
+step {
+  choose {
+    right
+    up
+  }
+}
+invariant inside { x >= 0 && x <= 799 && y >= 0 && y <= 499 }
+spec main {
+  allow Deadlock
+  check inside
+}

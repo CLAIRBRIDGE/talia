@@ -1,0 +1,7 @@
+type Reply {
+  Reply(items)
+}
+
+state reply: Reply
+init { reply = Reply(items: list.empty()) }
+step { next {} }

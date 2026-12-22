@@ -1,0 +1,64 @@
+# The level on disk: a grid of two counters, 0 to 40 each, that a step raises by 1, or both
+# by 1. Level k holds the states with max(a, b) = k (2k + 1 states). The state constraint
+# stops the states on the line a == 20 with b > 0: they are stored, and wait in no level, so
+# a level file has records of length 0 between its waiting states. `corner` fails only at
+# the far corner, in the last level; `bounded` holds. Spec `live` checks a temporal property:
+# its graph takes the ordered path and keeps its parent links in RAM.
+const side = 40
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+derived off_line = a != 20 || b == 0
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action both_up {
+  require a < side && b < side
+  next {
+    a' = a + 1
+    b' = b + 1
+  }
+}
+
+step {
+  choose {
+    a_up
+    b_up
+    both_up
+  }
+}
+
+invariant bounded { a <= side && b <= side }
+invariant corner { !(a == side && b == side) }
+
+spec main {
+  allow Deadlock
+  constraint off_line
+  check bounded, corner
+}
+
+spec safe {
+  allow Deadlock
+  check bounded
+}
+
+temporal reaches_far { eventually { a + b >= 10 } }
+
+spec live {
+  allow Deadlock
+  check reaches_far
+}

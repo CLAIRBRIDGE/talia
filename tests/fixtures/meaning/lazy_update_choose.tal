@@ -1,0 +1,18 @@
+# A bad argument under a choose binder: m has no key 1, so tick(m[k]) fails for k = 1.
+state n: Int
+state m: Map(Int, Int)
+init {
+  n = 0
+  m = {0: 5}
+}
+update tick(v: Int) { n' = n + 1 }
+step {
+  require n < 2
+  choose k in {0, 1} {
+    next { tick(m[k]) }
+  }
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

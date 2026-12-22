@@ -1,0 +1,11 @@
+use red_light
+
+type Phase { Local }
+
+inst red = red_light()
+
+state local: Phase
+init { local = Local }
+step { next { local' = red.phase } }
+
+spec main {}

@@ -1,0 +1,2 @@
+# A known limit of the symbolic engine: Z3 can answer "unknown" on a question that has a quantifier ("for all") over a finite known set, and that the planned repair writes out the members of the set.
+Model	Job	Question	Seeds	Outcome	Reason

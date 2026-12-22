@@ -1,0 +1,19 @@
+# rule: distinct
+# expect: indexed update targets overlap
+const nodes = 0..2
+state m[nodes]: Int
+init { m = {i in nodes |-> 0} }
+action write2 {
+  choose a in nodes {
+    choose c in nodes {
+      choose b in nodes - {c} {
+        next {
+          m'[a] = 1
+          m'[b] = 2
+        }
+      }
+    }
+  }
+}
+step { write2 }
+spec main {}

@@ -1,0 +1,5 @@
+fn duplicate(n: Int, n: Int) { n }
+state value
+init { value = 0 }
+step { next {} }
+spec main {}

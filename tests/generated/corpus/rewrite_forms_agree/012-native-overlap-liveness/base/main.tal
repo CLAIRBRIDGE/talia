@@ -1,0 +1,36 @@
+type Kind0 {
+  A0
+  B0
+  C0
+}
+
+type Kind1 {
+  A1
+  B1
+  C1
+}
+
+state v7[{A0, B0, C0}]: 0..1
+
+init {
+  v7 = {b14 in ({A0, B0, C0}) |-> 1}
+}
+
+action act30 {
+  let t27 = True
+  next {
+    if t27 {
+      v7'[C0] = 0
+    } else {
+      v7'[if False { A0 } else { C0 }] = {b29 in ({A1, B1, C1}) |-> 0}[A1]
+    }
+  }
+}
+
+step { act30 }
+
+temporal live34 { eventually { False } }
+
+spec main {
+  fair act30
+}

@@ -1,0 +1,90 @@
+# Port of tlaplus/Examples specifications/Disruptor/Disruptor_SPMC.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Models a Single Producer, Multi Consumer Disruptor (SPMC). The producer
+# publishes the sequence number as value into the ring buffer and the model
+# verifies that no data races occur between the producer and the consumers.
+# Use this module with `inst`.
+
+use disruptor_common *
+use ring_buffer { Ring }
+
+param thread: Type
+param writers: Set(thread)
+param readers: Set(thread)
+param size: Int
+
+assume at_least_one_reader { readers.size >= 1 }
+assume size_is_positive { size >= 1 }
+assume writers_readers_disjoint { (writers intersect readers).size == 0 }
+
+state ringbuffer: Ring(thread)
+state published: Int
+state read[readers]: Int
+state pc[writers union readers]: Pc
+state consumed[readers]: List(Int)
+
+init {
+  ringbuffer = ring_buffer.initial(size, writers)
+  published  = -1
+  read       = {r in readers |-> -1}
+  consumed   = {r in readers |-> []}
+  pc         = {a in writers union readers |-> Advance}
+}
+
+derived min_read_sequence = set.min({read[r] for r in readers})
+
+action begin_write(writer: thread) {
+  let next_write = published + 1
+  let index      = ring_buffer.index_of(next_write, size)
+  # Are we clear of all consumers? (Potentially a full cycle behind).
+  require min_read_sequence >= next_write - size
+  require pc[writer] == Advance
+  next {
+    pc'[writer] = Access
+    ringbuffer' = ring_buffer.write(ringbuffer, index, writer, next_write)
+  }
+}
+
+action end_write(writer: thread) {
+  let next_write = published + 1
+  let index      = ring_buffer.index_of(next_write, size)
+  require pc[writer] == Access
+  next {
+    pc'[writer] = Advance
+    ringbuffer' = ring_buffer.end_write(ringbuffer, index, writer)
+    published'  = next_write
+  }
+}
+
+action begin_read(reader: thread) {
+  let next_read = read[reader] + 1
+  let index     = ring_buffer.index_of(next_read, size)
+  require published >= next_read
+  require pc[reader] == Advance
+  next {
+    pc'[reader] = Access
+    ringbuffer' = ring_buffer.begin_read(ringbuffer, index, reader)
+    # Track what we read from the ringbuffer.
+    consumed'[reader] = consumed[reader] + [ring_buffer.read(ringbuffer, index)]
+  }
+}
+
+action end_read(reader: thread) {
+  let next_read = read[reader] + 1
+  let index     = ring_buffer.index_of(next_read, size)
+  require pc[reader] == Access
+  next {
+    pc'[reader]   = Advance
+    ringbuffer'   = ring_buffer.end_read(ringbuffer, index, reader)
+    read'[reader] = next_read
+  }
+}
+
+derived no_data_races = ring_buffer.no_data_races(ringbuffer, size)
+
+# Buffer!TypeOk, then that `consumed` holds only natural numbers. The Int, Seq and pc
+# memberships of TypeOk are carried by the declared types.
+derived type_ok = ring_buffer.type_ok(ringbuffer, size, readers, writers) && all r in readers {
+  all event in list.to_set(consumed[r]) { event >= 0 }
+}

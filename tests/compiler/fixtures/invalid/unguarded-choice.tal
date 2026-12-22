@@ -1,0 +1,10 @@
+state x
+init { x = 0 }
+step {
+  choose {
+    require x == 0
+    next { x' = 1 }
+  }
+}
+
+spec main {}

@@ -1,0 +1,21 @@
+state count
+init { count = 0 }
+action increase {
+  require count == 0
+  next { count' = 1 }
+}
+action blocked {
+  require count > 0
+  choose { increase }
+}
+step {
+  choose {
+    blocked
+    next {}
+  }
+}
+reach changed { count == 1 }
+
+spec main {
+  expect Unreachable for changed
+}

@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "general/tests/test24.tla",
+  "upstream_config": "general/tests/test24.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 2,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "All eleven UNCHANGED-expression branches preserved by substituting each branch's explicit after-value. Talia guards cannot read primed state. The final set {1,2,y} is unchanged by y:1->2. Two states derived from Next.",
+  "models": [
+    {
+      "upstream_module": "general/tests/test24.tla",
+      "upstream_config": "general/tests/test24.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 2,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 2,
+        "source": "general/tests/README and paired .cfg; All eleven UNCHANGED-expression branches preserved by substituting each branch's explicit after-value. Talia guards cannot read primed state. The final set {1,2,y} is unchanged by y:1->2. Two states derived from Next.; identical suite model: tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test24.java"
+      }
+    }
+  ],
+  "property_renames": {
+    "Inv": "inv"
+  }
+}

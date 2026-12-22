@@ -1,0 +1,11 @@
+param configured: Int
+
+state count: Int
+
+init { count = 0 }
+step { next {} }
+
+scenario small { configured = 3 }
+scenario large { configured = 5 }
+
+spec main {}

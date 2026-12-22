@@ -1,0 +1,14 @@
+# Control: each argument can be evaluated, and the functions do not all read them.
+state x: 0..3
+init { x = 0 }
+fn ignore(v: 0..4) -> Int { 1 }
+action g(v: Int) {
+  next { x' = x }
+}
+step {
+  choose {
+    g(x + 1)
+    next {}
+  }
+}
+invariant p { ignore(x + 1) == 1 }

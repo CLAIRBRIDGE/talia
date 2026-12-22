@@ -1,0 +1,42 @@
+# --inductive must start the step from every map from a subset of an enum to 0..2, and
+# from nothing else (tests/it/apalache/apalache/tool_apalache_inductive_types.rs).
+type Mode {
+  Idle
+  Busy
+  Done
+}
+
+state table: Map(Mode, 0..2)
+state hits: 0..1
+
+init {
+  table = {:}
+  hits  = 0
+}
+
+# Only a start with table == {Busy: 2, Done: 0} takes this step.
+action from_special {
+  require table == {Busy: 2, Done: 0} && hits == 0
+  next { hits' = 1 }
+}
+
+# No map of the type takes this step; a start with a value outside 0..2 would.
+action outside {
+  require any k in map.keys(table) { table[k] > 2 || table[k] < 0 }
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special { hits == 0 && table != {Busy: 2, Done: 0} }
+
+spec main {
+  allow Deadlock
+}

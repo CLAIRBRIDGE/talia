@@ -1,0 +1,21 @@
+use abstract
+
+state concrete: 0..3
+
+init { concrete = 0 }
+
+action inc {
+  require concrete < 2
+  next { concrete' = concrete + 1 }
+}
+
+inst c = abstract(limit = 5) maps { count = concrete }
+
+step {
+  choose {
+    inc
+    next {}
+  }
+}
+
+spec main { refines c }

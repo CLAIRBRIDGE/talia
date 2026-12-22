@@ -1,0 +1,39 @@
+# The binding of the Lean check of a trace to the model: this model has the
+# names of counter.tal and one other bound (x < 4), so that each trace of counter.tal is
+# also a path here. The report of counter.tal checked against this file is not bound.
+state x: Int
+
+init { x = 0 }
+
+action up {
+  require x < 4
+  next { x' = x + 1 }
+}
+
+action down {
+  require x > 0
+  next { x' = x - 1 }
+}
+
+action jump {
+  require x == 2
+  next { x' = 0 }
+}
+
+step {
+  choose {
+    up
+    down
+    jump
+  }
+}
+
+invariant small { x < 3 }
+
+invariant no_drop { x' >= x - 1 }
+
+reach two { x == 2 }
+
+spec main {
+  expect Counterexample for small, no_drop
+}

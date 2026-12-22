@@ -1,0 +1,27 @@
+# The common power of two at its edges: a zero numerator, a negative numerator, and
+# the largest listed denominator.
+use talia:dyadic { Rational }
+
+const big = 1073741824
+
+state correct: Bool
+
+init {
+  correct =
+    dyadic.add(Rational(num: 0, den: 4), Rational(num: 0, den: 4)) == Rational(num: 0, den: 1) &&
+    dyadic.add(Rational(num: 0, den: big), Rational(num: 0, den: big)) == Rational(num: 0, den: 1) &&
+    dyadic.half(Rational(num: 0, den: 2)) == Rational(num: 0, den: 1) &&
+    dyadic.half(Rational(num: 3, den: 2)) == Rational(num: 3, den: 4) &&
+    dyadic.half(Rational(num: 2, den: 1)) == Rational(num: 1, den: 1) &&
+    dyadic.add(Rational(num: 1, den: 2), Rational(num: 1, den: 2)) == Rational(num: 1, den: 1) &&
+    dyadic.add(Rational(num: -1, den: 2), Rational(num: -1, den: 2)) == Rational(num: -1, den: 1) &&
+    dyadic.add(Rational(num: -3, den: 4), Rational(num: 1, den: 4)) == Rational(num: -1, den: 2) &&
+    dyadic.add(Rational(num: 3, den: 8), Rational(num: 1, den: big)) == Rational(num: 402653185, den: big) &&
+    dyadic.is_dyadic(Rational(num: 1, den: big)) &&
+    !dyadic.is_dyadic(Rational(num: 1, den: 0)) &&
+    !dyadic.is_dyadic(Rational(num: 1, den: 6))
+}
+
+step { next {} }
+invariant library_results { correct }
+spec main {}

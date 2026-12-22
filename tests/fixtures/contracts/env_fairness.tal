@@ -1,0 +1,22 @@
+state ready: Bool
+init { ready = False }
+
+env action deliver {
+  next { ready' = True }
+}
+
+env action environment {
+  choose { deliver }
+}
+
+step { environment }
+
+temporal eventually_ready { eventually { ready } }
+
+spec main {
+  fair environment
+}
+
+spec direct {
+  fair deliver
+}

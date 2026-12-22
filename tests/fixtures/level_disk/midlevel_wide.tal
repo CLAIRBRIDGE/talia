@@ -1,0 +1,28 @@
+# CALCULATED: one initial state, one level of eight states, one terminal state.
+# Each wide-level guard allocates a distinct temporary list before the same destination.
+# An unsplit RAM level retains the temporary arena storage until the whole level joins.
+const indices = set.to_list(0..499999)
+state lane: Int
+state depth: Int
+state data: List(Int)
+init { lane = 0
+  depth = 0
+  data  = [] }
+action spread {
+  require depth == 0
+  choose n in 0..7 {
+    next { lane' = n
+      depth' = 1 }
+  }
+}
+action finish {
+  require depth == 1
+  require list.length([i + lane + 1 for i in indices]) == 500000
+  next { lane' = 0
+    depth' = 2 }
+}
+step { choose { spread
+  finish } }
+invariant bounded { depth <= 2 }
+spec main { allow Deadlock
+  check bounded }

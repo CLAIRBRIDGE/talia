@@ -1,0 +1,243 @@
+# glibc 2.39 thread exit against pthread_detach. See NOTES.md.
+# Dropped: a ScopedJoinHandle dropped without a join calls pthread_detach.
+# Joined: the handle is joined, as worker_pool.rs does for every thread.
+# This models glibc 2.39's exit and stack-cache protocol, not other runtimes.
+type Handle {
+  Dropped
+  Joined
+}
+
+param handle: Handle
+# The stack cache total stays at or below 40 MiB (nptl-stack.c:23). False: every
+# queue_stack trims the cache, as with one 128 MiB stack.
+param cached: Bool
+# Another thread frees a stack at some time, and so runs __nptl_free_stacks.
+param sibling: Bool
+
+type ParentPc {
+  ValidCheck
+  Mark
+  ReadAfterMark
+  ParentFree
+  JoinMark
+  JoinWait
+  Returned
+}
+
+type ChildPc {
+  Running
+  SetExiting
+  CheckDetached
+  ChildFree
+  KernelExit
+  Gone
+}
+
+state parent: ParentPc
+state child: ChildPc
+# pd->joinid == pd (IS_DETACHED).
+state detached: Bool
+# pd->cancelhandling: EXITING_BITMASK, TERMINATED_BITMASK.
+state exiting: Bool
+state terminated: Bool
+# The stack is on the stack cache list.
+state queued: Bool
+# pd->tid == 0, written by the kernel. __nptl_stack_in_use tests this.
+state tid_cleared: Bool
+state unmapped: Bool
+state sibling_done: Bool
+# Ghost: the parent read the descriptor while its stack was not mapped.
+state bad_read: Bool
+
+init {
+  parent       = ValidCheck
+  child        = Running
+  detached     = False
+  exiting      = False
+  terminated   = False
+  queued       = False
+  tid_cleared  = False
+  unmapped     = False
+  sibling_done = False
+  bad_read     = False
+}
+
+# pthread_detach.c:29 and pthread_join_common.c:43: the descriptor check reads pd.
+action parent_valid_check {
+  require parent == ValidCheck
+  next {
+    bad_read' = bad_read || unmapped
+    parent'   = if handle == Dropped { Mark } else { JoinMark }
+  }
+}
+# pthread_detach.c:36: compare-and-swap of pd->joinid marks it detached.
+action parent_mark_detached {
+  require parent == Mark
+  next {
+    detached' = True
+    bad_read' = bad_read || unmapped
+    parent'   = ReadAfterMark
+  }
+}
+# pthread_detach.c:48: the read of pd->cancelhandling after the mark.
+action parent_read_after_mark {
+  require parent == ReadAfterMark
+  next {
+    bad_read' = bad_read || unmapped
+    parent'   = if exiting { ParentFree } else { Returned }
+  }
+}
+# nptl_free_tcb.c:27: only the first caller queues the stack. In queue_stack
+# (nptl-stack.c:105-107) a stack whose thread has gone is unmapped at once.
+action parent_free_tcb {
+  require parent == ParentFree
+  next {
+    bad_read'   = bad_read || unmapped
+    terminated' = True
+    queued'     = queued || !terminated
+    unmapped'   = unmapped || (!terminated && !cached && tid_cleared)
+    parent'     = Returned
+  }
+}
+# pthread_join_common.c:74: the join takes pd->joinid, so the child is not detached.
+action parent_join_mark {
+  require parent == JoinMark
+  next {
+    bad_read' = bad_read || unmapped
+    parent'   = JoinWait
+  }
+}
+# pthread_join_common.c:94-108, then :125: wait for pd->tid == 0, then free. No
+# read of the descriptor follows the free.
+action parent_join_wait_and_free {
+  require parent == JoinWait && tid_cleared
+  next {
+    bad_read'   = bad_read || unmapped
+    terminated' = True
+    queued'     = True
+    unmapped'   = !cached
+    parent'     = Returned
+  }
+}
+action child_finish_work {
+  require child == Running
+  next { child' = SetExiting }
+}
+# pthread_create.c:492: EXITING_BITMASK.
+action child_set_exiting {
+  require child == SetExiting
+  next {
+    exiting' = True
+    child'   = CheckDetached
+  }
+}
+# pthread_create.c:573: IS_DETACHED(pd).
+action child_check_detached {
+  require child == CheckDetached
+  next { child' = if detached { ChildFree } else { KernelExit } }
+}
+# pthread_create.c:575; nptl_free_tcb.c:27; nptl-stack.c:100-107. The thread still
+# runs on this stack and pd->tid is not 0, so __nptl_free_stacks passes it over:
+# the stack stays mapped until a later trim.
+action child_free_tcb {
+  require child == ChildFree
+  next {
+    terminated' = True
+    queued'     = queued || !terminated
+    child'      = KernelExit
+  }
+}
+# The kernel clears pd->tid at thread exit (CLONE_CHILD_CLEARTID).
+action child_kernel_exit {
+  require child == KernelExit
+  next {
+    tid_cleared' = True
+    child'       = Gone
+  }
+}
+# nptl-stack.c:57-88, 105-107: any later queue_stack over the limit unmaps a
+# queued stack whose tid is 0.
+action sibling_trims_stack_cache {
+  require sibling && !sibling_done
+  next {
+    sibling_done' = True
+    unmapped'     = unmapped || (!cached && queued && tid_cleared)
+  }
+}
+action all_ended {
+  require parent == Returned && child == Gone && (sibling_done || !sibling)
+  next {}
+}
+step {
+  choose {
+    parent_valid_check
+    parent_mark_detached
+    parent_read_after_mark
+    parent_free_tcb
+    parent_join_mark
+    parent_join_wait_and_free
+    child_finish_work
+    child_set_exiting
+    child_check_detached
+    child_free_tcb
+    child_kernel_exit
+    sibling_trims_stack_cache
+    all_ended
+  }
+}
+
+invariant parent_never_reads_unmapped_descriptor { !bad_read }
+invariant unmapped_only_after_queue { unmapped => queued }
+# The window, with the child's own free behind it.
+reach detach_window_open {
+  parent == ReadAfterMark && detached && queued && tid_cleared && !unmapped
+}
+reach stack_gets_unmapped { unmapped }
+
+spec crash {
+  check parent_never_reads_unmapped_descriptor, detach_window_open
+  expect Counterexample for parent_never_reads_unmapped_descriptor
+  run dropped_uncached
+}
+spec no_crash_with_cached_stack {
+  check parent_never_reads_unmapped_descriptor, detach_window_open
+  run dropped_cached
+}
+spec no_crash_without_a_later_trim {
+  check parent_never_reads_unmapped_descriptor, detach_window_open
+  run dropped_uncached_alone
+}
+spec no_crash_with_join {
+  check parent_never_reads_unmapped_descriptor, unmapped_only_after_queue
+  run joined_cached, joined_uncached
+}
+spec join_frees_the_stack {
+  check stack_gets_unmapped
+  run joined_uncached
+}
+
+scenario dropped_uncached {
+  handle  = Dropped
+  cached  = False
+  sibling = True
+}
+scenario dropped_cached {
+  handle  = Dropped
+  cached  = True
+  sibling = True
+}
+scenario dropped_uncached_alone {
+  handle  = Dropped
+  cached  = False
+  sibling = False
+}
+scenario joined_cached {
+  handle  = Joined
+  cached  = True
+  sibling = True
+}
+scenario joined_uncached {
+  handle  = Joined
+  cached  = False
+  sibling = True
+}

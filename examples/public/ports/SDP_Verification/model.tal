@@ -1,0 +1,226 @@
+# Port of tlaplus/Examples specifications/SDP_Verification/SDP_Attack_New_Solution_Spec/MC.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+#
+# Copyright (c) 2022 Dong Luming
+# MIT License (text: ../../upstream/LICENSE.SDP_Verification-MIT).
+#
+# Also ports SDP_Attack_Spec/MC.tla (the same commit). The two MC.cfg files are the
+# scenarios at the end of this file. `new` is SPA_Attack_New and `old` is
+# SPA_Attack; `new_solution` selects which of the two takes steps, and the other
+# stays at its initial state (see PORT-NOTES.md).
+
+use sdp_common *
+use spa_attack_new
+use spa_attack
+
+param new_solution: Bool
+param client_cfg: ClientConfig
+param sdp_svr_cfg: Endpoint
+param svr_cfg: Endpoint
+param attacker_cfg: AttackerConfig
+param match_any: Int
+param user_baseport: Int
+param attacker_baseport: Int
+param nat_flag: Bool
+param unknown_auth_id: Int
+
+inst new = spa_attack_new(
+  client_cfg = client_cfg,
+  sdp_svr_cfg = sdp_svr_cfg,
+  svr_cfg = svr_cfg,
+  attacker_cfg = attacker_cfg,
+  match_any = match_any,
+  user_baseport = user_baseport,
+  attacker_baseport = attacker_baseport,
+  nat_flag = nat_flag,
+  unknown_auth_id = unknown_auth_id,
+)
+
+inst old = spa_attack(
+  client_cfg = client_cfg,
+  sdp_svr_cfg = sdp_svr_cfg,
+  svr_cfg = svr_cfg,
+  attacker_cfg = attacker_cfg,
+  match_any = match_any,
+  user_baseport = user_baseport,
+  attacker_baseport = attacker_baseport,
+  nat_flag = nat_flag,
+  unknown_auth_id = unknown_auth_id,
+)
+
+# SPA_Attack_New!Next
+action new_next {
+  require new_solution
+  choose {
+    # User's next state actions
+    new.usr_connect_server_enhance
+    new.usr_rcv_syn_ack
+    new.usr_re_connect_server
+    # SDP controller's next state actions
+    new.sdp_svr_proc_spa_auth_ex
+    # Firewall's next state actions
+    new.fw_proc_acl_cfg
+    new.fw_proc_end_point_access_ex
+    # Attacker's next state actions
+    new.attacker_sniff_auth_channel
+    new.attacker_spoof_auth
+    new.attacker_replay_auth
+    new.attacker_brutal_attck
+    new.attacker_sniff_data_channel
+    new.attacker_probe_svr
+    new.attacker_rcv_syn_ack
+    # Target service server's next state actions
+    new.server_rcv_tcp_syn
+    new.server_rcv_tcp_ack
+  }
+}
+
+# SPA_Attack!Next
+action old_next {
+  require !new_solution
+  choose {
+    old.usr_commit_spa_auth
+    old.usr_connect_svr
+    old.usr_rcv_syn_ack
+    old.sdp_svr_proc_spa_auth
+    old.fw_proc_acl_cfg
+    old.fw_proc_end_point_access
+    old.fw_proc_acl_time_out
+    old.attacker_sniff_auth_channel
+    old.attacker_spoof_auth
+    old.attacker_replay_auth
+    old.attacker_brutal_attck
+    old.attacker_sniff_data_channel
+    old.attacker_probe_svr
+    old.attacker_rcv_syn_ack
+    old.server_rcv_tcp_syn
+    old.server_rcv_tcp_ack
+  }
+}
+
+step {
+  choose {
+    new_next
+    old_next
+  }
+}
+
+# The idle instance stays at its initial state, where both invariants hold.
+invariant spa_safe_law { new.spa_safe_law && old.spa_safe_law }
+
+invariant data_access_safe_law { new.data_access_safe_law && old.data_access_safe_law }
+
+# The temporal properties are `<>[] formula` of the instance that takes steps.
+temporal spa_available_property {
+  eventually { always { if new_solution { new.spa_available } else { old.spa_available } } }
+}
+
+temporal spa_anti_dos_property {
+  eventually { always { if new_solution { new.spa_anti_dos } else { old.spa_anti_dos } } }
+}
+
+temporal user_access_avail_property {
+  eventually { always { if new_solution { new.user_access_avail } else { old.user_access_avail } } }
+}
+
+temporal svr_hiden_property {
+  eventually { always { if new_solution { new.svr_hiden } else { old.svr_hiden } } }
+}
+
+temporal fw_rule_consistent_property {
+  eventually { always { if new_solution { new.fw_rule_consistent } else { old.fw_rule_consistent } } }
+}
+
+temporal fw_correct_property {
+  eventually { always { if new_solution { new.fw_correct } else { old.fw_correct } } }
+}
+
+# SDP_Attack_New_Solution_Spec/MC.cfg
+scenario sdp_attack_new_solution_spec {
+  new_solution      = True
+  client_cfg        = ClientConfig(login_id: 1, key: 44, src_ip: 11)
+  sdp_svr_cfg       = Endpoint(ip: 12, port: 8000)
+  svr_cfg           = Endpoint(ip: 22, port: 80)
+  attacker_cfg      = AttackerConfig(src_ip: 11)
+  match_any         = 65536
+  user_baseport     = 1024
+  attacker_baseport = 2024
+  nat_flag          = True
+  unknown_auth_id   = 65535
+}
+
+# SDP_Attack_Spec/MC.cfg
+scenario sdp_attack_spec {
+  new_solution      = False
+  client_cfg        = ClientConfig(login_id: 1, key: 44, src_ip: 11)
+  sdp_svr_cfg       = Endpoint(ip: 12, port: 8000)
+  svr_cfg           = Endpoint(ip: 22, port: 80)
+  attacker_cfg      = AttackerConfig(src_ip: 11)
+  match_any         = 65536
+  user_baseport     = 1024
+  attacker_baseport = 2024
+  nat_flag          = True
+  unknown_auth_id   = 65535
+}
+
+# SPECIFICATION FairSpec; CHECK_DEADLOCK FALSE. FairSpec is weak fairness for
+# every action of Next.
+spec new_solution_spec {
+  fair new.usr_connect_server_enhance
+  fair new.usr_rcv_syn_ack
+  fair new.usr_re_connect_server
+  fair new.sdp_svr_proc_spa_auth_ex
+  fair new.fw_proc_acl_cfg
+  fair new.attacker_sniff_auth_channel
+  fair new.attacker_spoof_auth
+  fair new.attacker_replay_auth
+  fair new.fw_proc_end_point_access_ex
+  fair new.server_rcv_tcp_syn
+  fair new.server_rcv_tcp_ack
+  fair new.attacker_brutal_attck
+  fair new.attacker_sniff_data_channel
+  fair new.attacker_probe_svr
+  fair new.attacker_rcv_syn_ack
+  allow Deadlock
+  run sdp_attack_new_solution_spec
+  expect Holds for spa_safe_law, data_access_safe_law, spa_available_property, spa_anti_dos_property, user_access_avail_property, svr_hiden_property, fw_rule_consistent_property, fw_correct_property
+}
+
+spec attack_spec {
+  fair old.usr_commit_spa_auth
+  fair old.sdp_svr_proc_spa_auth
+  fair old.fw_proc_acl_cfg
+  fair old.attacker_sniff_auth_channel
+  fair old.attacker_spoof_auth
+  fair old.attacker_replay_auth
+  fair old.usr_connect_svr
+  fair old.fw_proc_end_point_access
+  fair old.fw_proc_acl_time_out
+  fair old.server_rcv_tcp_syn
+  fair old.usr_rcv_syn_ack
+  fair old.server_rcv_tcp_ack
+  fair old.attacker_brutal_attck
+  fair old.attacker_sniff_data_channel
+  fair old.attacker_probe_svr
+  fair old.attacker_rcv_syn_ack
+  allow Deadlock
+  run sdp_attack_spec
+  expect Counterexample for data_access_safe_law, svr_hiden_property
+}
+
+# The ASSUMEs of SPA_Attack_New.tla and SPA_Attack.tla (the same four in both), which
+# each MC.tla EXTENDS. The modules are used with `inst`, which does not check their
+# assumes, so they are stated here.
+assume nat_ports_do_not_conflict {
+  nat_flag => (attacker_cfg.src_ip == client_cfg.src_ip && user_baseport != attacker_baseport)
+}
+
+assume sdp_svr_ip_is_distinct {
+  sdp_svr_cfg.ip != client_cfg.src_ip && sdp_svr_cfg.ip != attacker_cfg.src_ip
+}
+
+assume svr_ip_is_distinct {
+  svr_cfg.ip != client_cfg.src_ip && svr_cfg.ip != attacker_cfg.src_ip
+}
+
+assume svr_is_not_sdp_svr { svr_cfg.ip != sdp_svr_cfg.ip }

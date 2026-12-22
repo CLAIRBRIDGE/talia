@@ -1,0 +1,47 @@
+# A mapped update. Expected: `main` (count goes 0, 1, 2) refines `target`;
+# `bad` (count jumps from 0 to 2) does not. Before the fix the argument
+# `picked` of `put` read the local `picked` of `put` (0).
+use abs_update
+
+param jumps: Bool
+
+state count: Int
+
+init { count = 0 }
+
+action inc {
+  require count < 2
+  next { count' = count + 1 }
+}
+
+action jump {
+  require jumps && count == 0
+  next { count' = 2 }
+}
+
+inst target = abs_update() maps {
+  value = count
+}
+
+step {
+  choose {
+    inc
+    jump
+  }
+}
+
+scenario steady { jumps = False }
+
+scenario jumping { jumps = True }
+
+spec main {
+  run steady
+  allow Deadlock
+  refines target
+}
+
+spec bad {
+  run jumping
+  allow Deadlock
+  refines target
+}

@@ -1,0 +1,16 @@
+# rule: range-field
+# expect: k is outside its declared range
+type Rec {
+  Rec(x: 0..5)
+}
+state y: Int
+state r: Rec
+init {
+  y = 0
+  r = Rec(x: 5)
+}
+action set(k: 0..3) {
+  next { y' = k }
+}
+step { set(r.x) }
+spec main {}

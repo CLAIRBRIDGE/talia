@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "general/tests/test16.tla",
+  "upstream_config": "general/tests/test16.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 1,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "Six original Inv clauses; singleton TLA tuples represented by lists and their sole bound element by seq[0].",
+  "models": [
+    {
+      "upstream_module": "general/tests/test16.tla",
+      "upstream_config": "general/tests/test16.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 1,
+        "source": "general/tests/README and paired .cfg; Six original Inv clauses; singleton TLA tuples represented by lists and their sole bound element by seq[0].; identical suite model: tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test16.java"
+      }
+    }
+  ],
+  "property_renames": {
+    "S": "s",
+    "Inv": "inv"
+  }
+}

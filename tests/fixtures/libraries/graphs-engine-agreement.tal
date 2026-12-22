@@ -1,0 +1,39 @@
+use talia:graphs
+
+type Node {
+  A
+  B
+}
+
+const empty_nodes      = {A} - {A}
+const empty_directed   = {(A, A)} - {(A, A)}
+const empty_undirected = {{A}} - {{A}}
+const directed_cycle   = {(A, B), (B, A)}
+const undirected_cycle = {{A, B}}
+
+state correct: Bool
+
+init {
+  correct =
+    graphs.transpose({(A, B)}) == {(B, A)} &&
+    !graphs.is_directed_graph({A}, {(A, B)}) &&
+    graphs.successors(directed_cycle, A) == {B} &&
+    graphs.reachable(empty_directed, {A}) == {A} &&
+    graphs.are_connected(directed_cycle, A, B) &&
+    !graphs.are_connected({(A, B)}, B, A) &&
+    graphs.is_tree_with_root({A}, empty_directed, A) &&
+    !graphs.is_tree_with_root(empty_nodes, empty_directed, A) &&
+    graphs.is_undirected_graph({A}, {{A}}) &&
+    !graphs.is_undirected_graph({A}, {{A, B}}) &&
+    !graphs.is_connected(empty_nodes, empty_undirected) &&
+    !graphs.is_connected({A, B}, empty_undirected) &&
+    graphs.is_connected({A, B}, undirected_cycle) &&
+    !graphs.is_simple_cycle(empty_nodes, {:}) &&
+    graphs.is_simple_cycle({A}, {A: A}) &&
+    !graphs.is_simple_cycle({A, B}, {A: A, B: B}) &&
+    graphs.is_simple_cycle({A, B}, {A: B, B: A})
+}
+
+step { next {} }
+invariant library_results { correct }
+spec main {}

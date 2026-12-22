@@ -1,0 +1,10 @@
+fn grow(n: Int) -> Int
+  decreases n
+{
+  if n == 0 { 0 } else { grow(n + 1) }
+}
+
+state result: Int
+init { result = grow(1) }
+step { next {} }
+spec main {}

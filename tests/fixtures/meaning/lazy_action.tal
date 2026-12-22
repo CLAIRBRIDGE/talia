@@ -1,0 +1,17 @@
+# A domain error in an action argument that the action does not read.
+state x: 0..3
+state m: Map(Int, Int)
+init {
+  x = 0
+  m = {:}
+}
+action g(v: Int) {
+  next { x' = 1 }
+}
+step {
+  choose {
+    g(m[x])
+    next {}
+  }
+}
+invariant p { x <= 1 }

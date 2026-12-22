@@ -1,0 +1,25 @@
+# A pick in a helper of an open type, reached through a `let`. The symmetry check followed the
+# parameter only when it was named in the operand, so `let same = items` hid it and
+# the quotient said Holds. Without `symmetric` the invariant fails.
+type Node {
+  N1
+  N2
+  N3
+}
+
+const nodes = {N1, N2, N3}
+
+fn first(items: Set(a)) -> a {
+  let same = items
+  pick same
+}
+
+state owner: Node
+
+init { choose n in nodes { owner = n } }
+
+step { next {} }
+
+invariant first_is_owner { first(nodes) == owner }
+
+spec main { symmetric nodes }

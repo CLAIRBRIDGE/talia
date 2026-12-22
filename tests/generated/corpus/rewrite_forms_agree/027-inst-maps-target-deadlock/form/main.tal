@@ -1,0 +1,26 @@
+use lib *
+use abs
+
+state v9: Bool
+
+init {
+  choose b16 in (0..1) {
+  }
+  v9 = False
+}
+
+action act28 {
+  require v9
+  next {}
+}
+
+step { act28 }
+
+inst target = abs() maps {
+  v9 = v9
+}
+
+spec main {
+  fair act28
+  refines target
+}

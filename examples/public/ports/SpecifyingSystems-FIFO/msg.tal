@@ -1,0 +1,12 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/FIFO/MCInnerFIFO.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The model values m1, m2, m3 of `Message` (MCInnerFIFO.cfg) and the string values
+# "m1_OF_MSG", "m2_OF_MSG", "m3_OF_MSG" of the AP* wrappers are the constructors
+# M1, M2, M3. Each model binds the set `messages` to the values it uses.
+
+type Msg {
+  M1
+  M2
+  M3
+}

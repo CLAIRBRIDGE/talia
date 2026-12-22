@@ -1,0 +1,16 @@
+# THE RULE: as arg_fault.tal. A ranged parameter is checked at the argument, read or not:
+# `9` is outside `0..3`, so the checker stops with "v is outside its declared range" at `9`.
+state n: Int
+
+init { n = 0 }
+
+update tick(v: 0..3) { n' = n + 1 }
+
+step {
+  require n < 2
+  next { tick(9) }
+}
+
+invariant p { n >= 0 }
+
+spec main { allow Deadlock }

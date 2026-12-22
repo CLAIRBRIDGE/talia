@@ -1,0 +1,375 @@
+# 120 integer variables with products over five steps: the Z3 term graph outgrows a 64 MB budget.
+state x0: Int
+state x1: Int
+state x2: Int
+state x3: Int
+state x4: Int
+state x5: Int
+state x6: Int
+state x7: Int
+state x8: Int
+state x9: Int
+state x10: Int
+state x11: Int
+state x12: Int
+state x13: Int
+state x14: Int
+state x15: Int
+state x16: Int
+state x17: Int
+state x18: Int
+state x19: Int
+state x20: Int
+state x21: Int
+state x22: Int
+state x23: Int
+state x24: Int
+state x25: Int
+state x26: Int
+state x27: Int
+state x28: Int
+state x29: Int
+state x30: Int
+state x31: Int
+state x32: Int
+state x33: Int
+state x34: Int
+state x35: Int
+state x36: Int
+state x37: Int
+state x38: Int
+state x39: Int
+state x40: Int
+state x41: Int
+state x42: Int
+state x43: Int
+state x44: Int
+state x45: Int
+state x46: Int
+state x47: Int
+state x48: Int
+state x49: Int
+state x50: Int
+state x51: Int
+state x52: Int
+state x53: Int
+state x54: Int
+state x55: Int
+state x56: Int
+state x57: Int
+state x58: Int
+state x59: Int
+state x60: Int
+state x61: Int
+state x62: Int
+state x63: Int
+state x64: Int
+state x65: Int
+state x66: Int
+state x67: Int
+state x68: Int
+state x69: Int
+state x70: Int
+state x71: Int
+state x72: Int
+state x73: Int
+state x74: Int
+state x75: Int
+state x76: Int
+state x77: Int
+state x78: Int
+state x79: Int
+state x80: Int
+state x81: Int
+state x82: Int
+state x83: Int
+state x84: Int
+state x85: Int
+state x86: Int
+state x87: Int
+state x88: Int
+state x89: Int
+state x90: Int
+state x91: Int
+state x92: Int
+state x93: Int
+state x94: Int
+state x95: Int
+state x96: Int
+state x97: Int
+state x98: Int
+state x99: Int
+state x100: Int
+state x101: Int
+state x102: Int
+state x103: Int
+state x104: Int
+state x105: Int
+state x106: Int
+state x107: Int
+state x108: Int
+state x109: Int
+state x110: Int
+state x111: Int
+state x112: Int
+state x113: Int
+state x114: Int
+state x115: Int
+state x116: Int
+state x117: Int
+state x118: Int
+state x119: Int
+
+init {
+  x0   = 2
+  x1   = 3
+  x2   = 4
+  x3   = 5
+  x4   = 6
+  x5   = 7
+  x6   = 8
+  x7   = 9
+  x8   = 10
+  x9   = 11
+  x10  = 12
+  x11  = 13
+  x12  = 14
+  x13  = 15
+  x14  = 16
+  x15  = 17
+  x16  = 18
+  x17  = 19
+  x18  = 20
+  x19  = 21
+  x20  = 22
+  x21  = 23
+  x22  = 24
+  x23  = 25
+  x24  = 26
+  x25  = 27
+  x26  = 28
+  x27  = 29
+  x28  = 30
+  x29  = 31
+  x30  = 32
+  x31  = 33
+  x32  = 34
+  x33  = 35
+  x34  = 36
+  x35  = 37
+  x36  = 38
+  x37  = 39
+  x38  = 40
+  x39  = 41
+  x40  = 42
+  x41  = 43
+  x42  = 44
+  x43  = 45
+  x44  = 46
+  x45  = 47
+  x46  = 48
+  x47  = 49
+  x48  = 50
+  x49  = 51
+  x50  = 52
+  x51  = 53
+  x52  = 54
+  x53  = 55
+  x54  = 56
+  x55  = 57
+  x56  = 58
+  x57  = 59
+  x58  = 60
+  x59  = 61
+  x60  = 62
+  x61  = 63
+  x62  = 64
+  x63  = 65
+  x64  = 66
+  x65  = 67
+  x66  = 68
+  x67  = 69
+  x68  = 70
+  x69  = 71
+  x70  = 72
+  x71  = 73
+  x72  = 74
+  x73  = 75
+  x74  = 76
+  x75  = 77
+  x76  = 78
+  x77  = 79
+  x78  = 80
+  x79  = 81
+  x80  = 82
+  x81  = 83
+  x82  = 84
+  x83  = 85
+  x84  = 86
+  x85  = 87
+  x86  = 88
+  x87  = 89
+  x88  = 90
+  x89  = 91
+  x90  = 92
+  x91  = 93
+  x92  = 94
+  x93  = 95
+  x94  = 96
+  x95  = 97
+  x96  = 98
+  x97  = 99
+  x98  = 100
+  x99  = 101
+  x100 = 102
+  x101 = 103
+  x102 = 104
+  x103 = 105
+  x104 = 106
+  x105 = 107
+  x106 = 108
+  x107 = 109
+  x108 = 110
+  x109 = 111
+  x110 = 112
+  x111 = 113
+  x112 = 114
+  x113 = 115
+  x114 = 116
+  x115 = 117
+  x116 = 118
+  x117 = 119
+  x118 = 120
+  x119 = 121
+}
+
+action mix {
+  next {
+    x0'   = x0 * x1 + x7
+    x1'   = x1 * x2 + x8
+    x2'   = x2 * x3 + x9
+    x3'   = x3 * x4 + x10
+    x4'   = x4 * x5 + x11
+    x5'   = x5 * x6 + x12
+    x6'   = x6 * x7 + x13
+    x7'   = x7 * x8 + x14
+    x8'   = x8 * x9 + x15
+    x9'   = x9 * x10 + x16
+    x10'  = x10 * x11 + x17
+    x11'  = x11 * x12 + x18
+    x12'  = x12 * x13 + x19
+    x13'  = x13 * x14 + x20
+    x14'  = x14 * x15 + x21
+    x15'  = x15 * x16 + x22
+    x16'  = x16 * x17 + x23
+    x17'  = x17 * x18 + x24
+    x18'  = x18 * x19 + x25
+    x19'  = x19 * x20 + x26
+    x20'  = x20 * x21 + x27
+    x21'  = x21 * x22 + x28
+    x22'  = x22 * x23 + x29
+    x23'  = x23 * x24 + x30
+    x24'  = x24 * x25 + x31
+    x25'  = x25 * x26 + x32
+    x26'  = x26 * x27 + x33
+    x27'  = x27 * x28 + x34
+    x28'  = x28 * x29 + x35
+    x29'  = x29 * x30 + x36
+    x30'  = x30 * x31 + x37
+    x31'  = x31 * x32 + x38
+    x32'  = x32 * x33 + x39
+    x33'  = x33 * x34 + x40
+    x34'  = x34 * x35 + x41
+    x35'  = x35 * x36 + x42
+    x36'  = x36 * x37 + x43
+    x37'  = x37 * x38 + x44
+    x38'  = x38 * x39 + x45
+    x39'  = x39 * x40 + x46
+    x40'  = x40 * x41 + x47
+    x41'  = x41 * x42 + x48
+    x42'  = x42 * x43 + x49
+    x43'  = x43 * x44 + x50
+    x44'  = x44 * x45 + x51
+    x45'  = x45 * x46 + x52
+    x46'  = x46 * x47 + x53
+    x47'  = x47 * x48 + x54
+    x48'  = x48 * x49 + x55
+    x49'  = x49 * x50 + x56
+    x50'  = x50 * x51 + x57
+    x51'  = x51 * x52 + x58
+    x52'  = x52 * x53 + x59
+    x53'  = x53 * x54 + x60
+    x54'  = x54 * x55 + x61
+    x55'  = x55 * x56 + x62
+    x56'  = x56 * x57 + x63
+    x57'  = x57 * x58 + x64
+    x58'  = x58 * x59 + x65
+    x59'  = x59 * x60 + x66
+    x60'  = x60 * x61 + x67
+    x61'  = x61 * x62 + x68
+    x62'  = x62 * x63 + x69
+    x63'  = x63 * x64 + x70
+    x64'  = x64 * x65 + x71
+    x65'  = x65 * x66 + x72
+    x66'  = x66 * x67 + x73
+    x67'  = x67 * x68 + x74
+    x68'  = x68 * x69 + x75
+    x69'  = x69 * x70 + x76
+    x70'  = x70 * x71 + x77
+    x71'  = x71 * x72 + x78
+    x72'  = x72 * x73 + x79
+    x73'  = x73 * x74 + x80
+    x74'  = x74 * x75 + x81
+    x75'  = x75 * x76 + x82
+    x76'  = x76 * x77 + x83
+    x77'  = x77 * x78 + x84
+    x78'  = x78 * x79 + x85
+    x79'  = x79 * x80 + x86
+    x80'  = x80 * x81 + x87
+    x81'  = x81 * x82 + x88
+    x82'  = x82 * x83 + x89
+    x83'  = x83 * x84 + x90
+    x84'  = x84 * x85 + x91
+    x85'  = x85 * x86 + x92
+    x86'  = x86 * x87 + x93
+    x87'  = x87 * x88 + x94
+    x88'  = x88 * x89 + x95
+    x89'  = x89 * x90 + x96
+    x90'  = x90 * x91 + x97
+    x91'  = x91 * x92 + x98
+    x92'  = x92 * x93 + x99
+    x93'  = x93 * x94 + x100
+    x94'  = x94 * x95 + x101
+    x95'  = x95 * x96 + x102
+    x96'  = x96 * x97 + x103
+    x97'  = x97 * x98 + x104
+    x98'  = x98 * x99 + x105
+    x99'  = x99 * x100 + x106
+    x100' = x100 * x101 + x107
+    x101' = x101 * x102 + x108
+    x102' = x102 * x103 + x109
+    x103' = x103 * x104 + x110
+    x104' = x104 * x105 + x111
+    x105' = x105 * x106 + x112
+    x106' = x106 * x107 + x113
+    x107' = x107 * x108 + x114
+    x108' = x108 * x109 + x115
+    x109' = x109 * x110 + x116
+    x110' = x110 * x111 + x117
+    x111' = x111 * x112 + x118
+    x112' = x112 * x113 + x119
+    x113' = x113 * x114 + x0
+    x114' = x114 * x115 + x1
+    x115' = x115 * x116 + x2
+    x116' = x116 * x117 + x3
+    x117' = x117 * x118 + x4
+    x118' = x118 * x119 + x5
+    x119' = x119 * x0 + x6
+  }
+}
+
+step { mix }
+
+invariant never_small { x0 != 987654321 }
+
+spec main { allow Deadlock }

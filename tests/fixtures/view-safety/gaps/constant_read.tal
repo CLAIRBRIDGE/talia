@@ -1,0 +1,20 @@
+# Gap test: a hidden variable that init sets once and no
+# step writes is constant, so a property may read it. The unsafe form sets it from a
+# choice in init.
+state x: 0..1
+state h: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    h = k
+  }
+}
+
+derived v = x
+
+step { next {} }
+
+invariant h_zero { h == 0 }
+
+spec main { view v }

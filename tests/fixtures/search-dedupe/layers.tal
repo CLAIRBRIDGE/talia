@@ -1,0 +1,16 @@
+state lane: Int
+state phase: Int
+init { choose value in 0..4095 { lane = value
+ phase = 0 } }
+action advance { next { lane' = (lane + 1) % 4096
+ phase' = 1 - phase } }
+action toggle { next { phase' = 1 - phase } }
+step { choose { advance
+ toggle } }
+invariant bounded { lane >= 0 && lane < 4096 && phase >= 0 && phase <= 1 }
+temporal visits_second_layer { eventually { phase == 1 } }
+spec safety { check bounded
+ expect Holds for bounded }
+spec live { check bounded, visits_second_layer
+ fair advance
+ expect Holds for bounded, visits_second_layer }

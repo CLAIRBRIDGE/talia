@@ -1,0 +1,8 @@
+type Reply {
+  Reply(process: Int, readable: Bool)
+}
+
+const reply = Reply(process: 1, readable: True)
+state value: Int
+init { value = reply.code }
+step { next {} }

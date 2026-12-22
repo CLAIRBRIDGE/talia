@@ -1,0 +1,20 @@
+# Keys that are not provably distinct but never equal, and the forms that replace a key.
+state x: 0..3
+state m: Map(Int, Int)
+init {
+  x = 0
+  m = {0: 0}
+}
+action bump {
+  require x < 3
+  next {
+    x' = x + 1
+    m' = {x: 1, x + 1: 2}
+  }
+}
+step { bump }
+invariant update_replaces { {..m, x: 1, x: 2}[x] == 2 }
+invariant insert_replaces { map.insert(map.insert(m, x, 1), x, 2)[x] == 2 }
+invariant comprehension { map.size({k in {x, x} |-> k}) == 1 }
+invariant literal_values { {x: 3, x + 1: 4}[x] == 3 }
+spec main { allow Deadlock }

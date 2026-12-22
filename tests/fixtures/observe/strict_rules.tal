@@ -1,0 +1,39 @@
+# The rules that the corpus applies only with --strict-tla (force-once,
+# range-force, strict-args), and distinct-keys. The test of the rule names compiles it. An
+# argument that is a name inlines (inline-state-args), so no argument here is a name. Every
+# job holds.
+const nodes = 1..3
+state x: 0..2
+state m: Map(Int, Int)
+
+fn ignore(v: Int) -> Bool {
+  True
+}
+
+fn ignore_ranged(v: 0..3) -> Bool {
+  True
+}
+
+fn ignore_flag(v: Bool) -> Bool {
+  True
+}
+
+init {
+  x = 0
+  m = {0: 0}
+}
+
+action write2 {
+  choose a in nodes {
+    choose b in nodes - {a} {
+      next { m' = {0: 0, a: 1, b: 2} }
+    }
+  }
+}
+
+step { write2 }
+
+invariant total_argument { ignore_flag(x > 0) }
+invariant ranged { all i in nodes { ignore_ranged(i) } }
+invariant forced { ignore(m[x]) }
+spec main {}

@@ -1,0 +1,42 @@
+fn identity(value: a) -> a { value }
+
+fn range(values: Map(k, v)) -> Set(v) {
+  {values[key] for key in map.keys(values)}
+}
+
+fn inverse(values: Map(k, v)) -> Map(v, k) {
+  map.from_keys(range(values), fn(value) {
+    pick {key in map.keys(values) | values[key] == value}
+  })
+}
+
+fn nested(values: Map(k, List(v))) -> (Set(k), List(v)) {
+  let keys = map.keys(values)
+  (keys, values[pick keys])
+}
+
+const int_bools    = {1: True, 2: False}
+const string_ints  = {"one": 1, "two": 2}
+const bools        = range(int_bools)
+const ints         = range(string_ints)
+const bool_ints    = inverse(int_bools)
+const int_strings  = inverse(string_ints)
+const nested_bools = nested({1: [True]})
+const nested_ints  = nested({"one": [1]})
+const mapped_ints  = set.map({1, 2}, identity)
+const mapped_bools = set.map({True, False}, identity)
+
+state correct: Bool
+
+init {
+  correct = identity(1) == 1 && identity("one") == "one" &&
+    bools == {True, False} && ints == {1, 2} &&
+    bool_ints[True] == 1 && int_strings[2] == "two" &&
+    nested_bools.0 == {1} && nested_bools.1 == [True] &&
+    nested_ints.0 == {"one"} && nested_ints.1 == [1] &&
+    mapped_ints == {1, 2} && mapped_bools == {True, False}
+}
+
+step { next {} }
+invariant generic_results { correct }
+spec main {}

@@ -1,0 +1,184 @@
+# Port of tlaplus/Examples specifications/TLC/TestGraphs.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Also ports TestMCReachability.tla (the same commit). Both are test harnesses
+# over the graphs of StateGraphs.tla (state_graphs.tal): TestGraphs runs TLCMC
+# (tlcmc.tal) and checks that it refines MCReachability (mc_reachability.tal);
+# TestMCReachability runs MCReachability directly.
+#
+# One Talia model holds both harnesses. `mc` is the TLCMC instance, `mc_reach` is
+# the MCReachability instance of TestMCReachability, and `harness` selects which
+# of the two takes steps; the other stays at its initial state (see
+# PORT-NOTES.md). `mcr` is the refinement mapping `MCR` of TLCMC.tla.
+
+use state_graphs *
+use tlcmc { Pc, Init, InitPost, Scsr, Each, Trc, Done }
+use mc_reachability
+
+# The values of the upstream IOEnv.GRAPH variable ("1", "1a", ..., "DH").
+type GraphName {
+  G1
+  G1a
+  G2
+  G3
+  G4
+  G5
+  G6
+  G7
+  G8
+  G9
+  G10
+  G11
+  G12
+  G13
+  Gdh
+}
+
+type Harness {
+  TestGraphs
+  TestMcReachability
+}
+
+param harness: Harness
+# The upstream IOEnv.GRAPH variable (default "7").
+param graph: GraphName
+# Workers == IF "K" \in DOMAIN IOEnv THEN atoi(IOEnv.K) ELSE 1
+param workers: Int
+
+# TestCase: the graph selected by the upstream GRAPH environment variable.
+fn test_case(which: GraphName) -> TestCase {
+  case which {
+    G1  -> TestCase(g: g1, v: v1, cx: cx1)
+    G1a -> TestCase(g: g1a, v: v1a, cx: {})
+    G2  -> TestCase(g: g2, v: v2, cx: cx2)
+    G3  -> TestCase(g: g3, v: v3, cx: cx3)
+    G4  -> TestCase(g: g4, v: v4, cx: cx4)
+    G5  -> TestCase(g: g5, v: v5, cx: cx5)
+    G6  -> TestCase(g: g6, v: v6, cx: cx6)
+    G7  -> TestCase(g: g7, v: v7, cx: cx7)
+    G8  -> TestCase(g: g8, v: {}, cx: cx8)
+    G9  -> TestCase(g: g9, v: v9, cx: cx9)
+    G10 -> TestCase(g: g10, v: {}, cx: {})
+    G11 -> TestCase(g: g11, v: {}, cx: {})
+    G12 -> TestCase(g: g12, v: v12, cx: cx12)
+    G13 -> TestCase(g: g13, v: {}, cx: cx13)
+    Gdh -> TestCase(g: gdh, v: vdh, cx: cxdh)
+  }
+}
+
+const test          = test_case(graph)
+const runs_tlcmc    = harness == TestGraphs
+const runs_mc_reach = harness == TestMcReachability
+
+inst mc = tlcmc(graph_states = test.g.states, graph_initials = test.g.initials, graph_actions = test.g.actions, violation_states = test.v, workers = workers)
+inst mc_reach = mc_reachability(graph_states = test.g.states, graph_initials = test.g.initials, graph_actions = test.g.actions, violation_states = test.v)
+
+# MCR == INSTANCE MCReachability WITH S <- SeqToSet(S), done <- counterexample # <<>>,
+#   T <- SeqToSet(T) \cup {<<state, succ>> : succ \in successors},
+#   L <- L,
+#   successors <- LET lvl == ... IN {<<lvl, s, state>> : s \in successors}
+#
+# The `Some(from) in {mc.current_state}` binder matches only when `state # null`. A
+# mapping expression is read in both states of a step, so it uses no function
+# call and no `derived` (see PORT-NOTES.md).
+inst mcr = mc_reachability(graph_states = test.g.states, graph_initials = test.g.initials, graph_actions = test.g.actions, violation_states = test.v) maps {
+  s = {mc.s[k] for k in 0..(mc.s.size - 1)}
+  c = mc.c
+  t = {mc.t[k] for k in 0..(mc.t.size - 1)} union {(
+                                                              from,
+                                                              x
+                                                            ) for Some(from) in {mc.current_state},
+                                                                  x in mc.successors }
+  l          = mc.l
+  successors = {
+    (
+      if mc.pc == Init || mc.pc == InitPost {
+        0
+      } else {
+        if mc.pc == Scsr && mc.successors.size == 0 && mc.c == {mc.s[k] for k in 0..(mc.s.size - 1)} { 0 } else { mc.l[node] + 1 }
+      },
+      x,
+      node
+    ) for Some(node) in {mc.current_state}, x in mc.successors
+  }
+  done           = mc.counterexample.size != 0
+  counterexample = mc.counterexample
+}
+
+action mc_step {
+  require runs_tlcmc
+  mc.next_step
+}
+
+action mc_reach_step {
+  require runs_mc_reach
+  mc_reach.next_step
+}
+
+step {
+  choose {
+    mc_step
+    mc_reach_step
+  }
+}
+
+# TLCMC: Termination == <>(pc = "Done")
+temporal tlcmc_termination {
+  runs_tlcmc => eventually { mc.pc == Done }
+}
+
+# TLCMC: Live. With K = 1 the counterexample is also a shortest one.
+temporal tlcmc_live {
+  runs_tlcmc && test.v.size != 0 => eventually {
+    always {
+      mc.counterexample in test.cx
+      && (workers != 1 || mc.counterexample.size == set.min({cx.size for cx in test.cx}))
+    }
+  }
+}
+
+# MCReachability: Termination == <>(done \/ (S = {} /\ successors = {}))
+temporal mc_reach_termination {
+  runs_mc_reach => eventually { mc_reach.done || (mc_reach.s.size == 0 && mc_reach.successors.size == 0) }
+}
+
+# MCReachability: Live
+temporal mc_reach_live {
+  runs_mc_reach && test.v.size != 0 => eventually {
+    always {
+      mc_reach.counterexample.size != 0
+      && mc_reach.counterexample[mc_reach.counterexample.size - 1] in test.v
+      && mc_reach.counterexample[0] in test.g.initials
+    }
+  }
+}
+
+# TestGraphs.cfg: GRAPH and K unset, so graph "7" and K = 1.
+scenario test_graphs {
+  harness = TestGraphs
+  graph   = G7
+  workers = 1
+}
+
+# TestMCReachability.cfg: GRAPH unset, so graph "7".
+scenario test_mc_reachability {
+  harness = TestMcReachability
+  graph   = G7
+  workers = 1
+}
+
+# SPECIFICATION Spec; PROPERTIES Termination, Live, Refinement.
+# Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
+spec test_graphs_spec {
+  fair mc.next_step
+  refines mcr
+  run test_graphs
+  expect Holds for tlcmc_termination, tlcmc_live
+}
+
+# SPECIFICATION Spec; PROPERTIES Termination, Live.
+spec test_mc_reachability_spec {
+  fair mc_reach.next_step
+  run test_mc_reachability
+  expect Holds for mc_reach_termination, mc_reach_live
+}

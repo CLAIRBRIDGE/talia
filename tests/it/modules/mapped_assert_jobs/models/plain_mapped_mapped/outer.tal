@@ -1,0 +1,12 @@
+use cell
+
+pub state y: Int
+
+init { y = 0 }
+
+pub action up {
+  require y == 0
+  next { y' = 1 }
+}
+
+inst c = cell() maps { n = y }

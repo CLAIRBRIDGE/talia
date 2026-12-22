@@ -1,0 +1,144 @@
+# Hidden assumptions
+
+A passing check tells you what the model guarantees. To decide whether the result applies to
+your code, look for operations the model treats as a single step. If another process can
+intervene in the implementation, the model may have excluded a real failure.
+
+We'll compare three versions of the ticket shop from [Why Talia](why-talia.mdx). Two pass the
+same check, but they rely on different guarantees from the database.
+
+## The race
+
+Two people try to buy the last ticket. Each app checks availability before recording the sale.
+The model gives each operation its own action, so another buyer can act between the two.
+
+<LiveModel file="tickets.tal" label="With the race" bare>
+
+<TicketStates model="race" />
+
+</LiveModel>
+
+The invariant `one_sale` says that at most one buyer can hold the ticket.
+
+```talia fragment
+invariant one_sale {
+  all a in buyers {
+    all b in buyers {
+      stage[a] == Bought && stage[b] == Bought => a == b
+    }
+  }
+}
+```
+
+Both buyers can finish checking before either buys. When the second sale goes through,
+two people hold the same ticket and `one_sale` fails.
+
+## A fix that passes
+
+One way to remove that ordering is to join `check` and `buy` in a single action.
+
+```talia fragment
+# check and sell in one step: this is the hidden assumption
+action buy(buyer) {
+  require stage[buyer] == Browsing
+  require tickets == 1
+  next {
+    stage'[buyer] = Bought
+    tickets'      = 0
+  }
+}
+```
+
+<LiveModel file="tickets_joined.tal" label="Check and sale joined" bare noHint>
+
+<TicketStates model="joined" />
+
+</LiveModel>
+
+The intermediate state where a buyer has checked availability but hasn't yet bought the ticket
+disappears. That leaves fewer reachable states, and none has two ticket holders. The checker
+reports that `one_sale` holds.
+
+## What that fix assumes
+
+Talia treats each action as atomic. No other buyer can act between the guard and the update in
+`buy`. To rely on the result, find the operation in the shop that provides that guarantee.
+
+A single conditional database update can check availability and sell the ticket atomically.
+
+```sql
+UPDATE concert SET tickets = 0 WHERE tickets = 1;
+```
+
+If the shop still runs two separate queries, another buyer can act between them. The
+revised model passes even though the race remains in the shop.
+
+## How to model the lock
+
+If the shop uses a lock across the two queries, keep `check` and `buy` separate. Record who can
+proceed by taking the lock in `check` and releasing it in `buy`.
+
+```talia fragment
+type Lock {
+  Free
+  Held
+}
+
+state lock: Lock
+
+init {
+  stage   |-> Browsing
+  tickets = 1
+  lock    = Free
+}
+
+action check(buyer) {
+  require stage[buyer] == Browsing
+  require tickets == 1
+  require lock == Free
+  next {
+    stage'[buyer] = Checked
+    lock'         = Held # take the lock in the same step as the check
+  }
+}
+
+action buy(buyer) {
+  require stage[buyer] == Checked
+  require lock == Held
+  next {
+    stage'[buyer] = Bought
+    tickets'      = 0
+    lock'         = Free
+  }
+}
+```
+
+<LiveModel file="tickets_fixed.tal" label="With a lock" bare noHint>
+
+<TicketStates model="fixed" />
+
+</LiveModel>
+
+The lock keeps a second buyer from passing `check` before the first finishes `buy`, so
+`one_sale` still holds. You can now point to the lock in the diagram and compare its use in the
+model with the code.
+
+One atomic operation remains. The implementation must test and acquire the lock in a single
+step, as a database row lock does. Check that the code actually uses that guarantee.
+
+## How a coding agent can hide a race
+
+An agent asked to fix a failing check might merge two actions. That small edit makes the
+check pass by removing the chance for a second buyer to act between the check and the
+sale. The report won't flag that change in meaning.
+
+We made the same mistake while working on the example in [Why Talia](why-talia.mdx). We caught
+it only by reading the revised model. When a change turns a failure into a pass, compare the
+runs the change excluded with the ones the real system still allows.
+
+## What to ask when you read a model
+
+- Can the implementation perform the whole action atomically? Split the action wherever another operation can intervene.
+- Do the constants cover the sizes you need? The result covers only the sizes you chose. See [Scale up a model](scale-up-a-model.mdx).
+- Can the system legitimately stop for good? The ticket models use `allow Deadlock` because a completed sale leaves nothing to do. In another model the same clause could hide a failure.
+- Who guarantees that a continuously enabled action eventually runs? Check each `fair` clause against that guarantee. See [Fairness](fairness.mdx).

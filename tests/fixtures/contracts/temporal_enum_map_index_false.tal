@@ -1,0 +1,24 @@
+# The same, with a lookup in a map keyed by a type (fuzz seed 24).
+type Kind0 {
+  A0
+  B0
+  C0
+}
+
+const c4 = map.keys({b1 in Kind0 |-> 1})
+
+state v13: Set(Kind0)
+
+init {
+  v13 = c4
+}
+
+action act21(q20: 0..1) {
+  next {}
+}
+
+step { choose q20 in (0..1) { act21(q20) } }
+
+temporal live23 { always { True => eventually { {A0: False, B0: False, C0: True}[B0] } } }
+
+spec main {}

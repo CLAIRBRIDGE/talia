@@ -1,0 +1,7 @@
+pub state value: Int
+
+init { value = 0 }
+
+step { next { value' = value + 1 } }
+
+spec main {}

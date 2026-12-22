@@ -1,0 +1,1099 @@
+# Bounded row-slab lifecycle. Static review required before any run.
+# 1. An open slab owns one reference until close.
+# 2. A published row owns one reference per external handle.
+# 3. A clone borrows an owned source through its count increment.
+# 4. A handoff transfers, rather than duplicates, its reference.
+# 5. A last release attempts to unmap; failure keeps the mapping.
+# 6. Only a successfully unmapped address can be reused.
+# See NOTES.md for bounds and review qualifications. Do not run yet.
+
+type SlabState {
+  Free
+  Open
+  Closed
+  Pending
+  Leaked
+}
+
+type MapPhase {
+  Idle
+  Head
+  Tail
+  Install
+}
+
+param debug_profile: Bool
+param failures_allowed: Bool
+
+const workers = 0..1
+const slabs = 0..1
+const rows = 0..3
+const handles = 0..7
+const heap_addresses = 0..1
+const slab_generations = 0..3
+const none = -1
+const channel = 2
+
+# Handles 2*r and 2*r+1 are the two external handles for row r.
+fn first(r: Int) -> Int { r * 2 }
+fn second(r: Int) -> Int { r * 2 + 1 }
+fn generation_index(s: Int, g: Int) -> Int { s * 2 + g - 1 }
+fn row_live(r: Int) -> Bool {
+  holder[first(r)] != none || holder[second(r)] != none ||
+    any w in workers { memo_row[w] == r }
+}
+
+state slab_state[slabs]: SlabState
+state generation[slabs]: 0..2
+state open_slab[workers]: Int
+state cursor[slabs]: 0..2
+state header_count[slabs]: 0..11
+state mapped_count: 0..2
+state row_slab[rows]: Int
+state row_generation[rows]: 0..2
+state row_offset[rows]: 0..1
+state row_initialized[rows]: Bool
+state row_published[rows]: Bool
+state row_content[rows]: Int
+state original_content[rows]: Int
+state row_key[rows]: Int
+state row_key_generation[rows]: 0..2
+state row_creator[rows]: Int
+state holder[handles]: Int
+state borrowed[handles]: Bool
+state clone_target[handles]: Int
+state clone_drop_observed[handles]: Bool
+state clone_seen: Bool
+state foreign_last_seen: Bool
+state pinned_seen: Bool
+state reuse_seen: Bool
+state unmap_failure_seen: Bool
+state debug_panicked: Bool
+state heap_generation[heap_addresses]: 0..2
+state heap_owner[workers]: Int
+state heap_content[workers]: Int
+state memo_key[workers]: Int
+state memo_key_generation[workers]: 0..2
+state memo_key_retained[workers]: Bool
+state memo_row[workers]: Int
+state memo_pending[workers]: Int
+state memo_replace_seen: Bool
+state stale_memo_seen: Bool
+state map_phase[workers]: MapPhase
+state map_slot[workers]: Int
+state map_failed: Bool
+state slabs_enabled: Bool
+state map_failure_seen: Bool
+state trim_head_leaked[slabs]: Bool
+state trim_tail_leaked[slabs]: Bool
+state trim_failure_seen: Bool
+state settle_started[workers]: Bool
+state settle_enabled[workers]: Bool
+state fallback_done[workers]: Bool
+state fallback_content[workers]: Int
+state fallback_expected[workers]: Int
+state fallback_slab[workers]: Int
+state fallback_generation[workers]: 0..2
+state premature_unmap: Bool
+state stop_producers: Bool
+state exiting[workers]: Bool
+state exited[workers]: Bool
+state operations_left: 0..12
+state terminal_cleanup_used[workers]: Bool
+state exhausted_watch[workers]: Int
+state exhausted_generation[workers]: 0..2
+state exhausted_cleanup_seen: Bool
+state initiating_count[slab_generations]: 0..2
+state successful_count[slab_generations]: 0..2
+state nonfinal_initiation: Bool
+state bad_unmap: Bool
+state rollover_survivor[workers]: Int
+state rollover_foreign_seen: Bool
+state concurrent_clone_drop_seen: Bool
+state search_survivor_seen: Bool
+state worker_survivor_seen: Bool
+state inline_seen: Bool
+state inline_content[workers]: Int
+state inline_expected[workers]: Int
+state zero_seen: Bool
+state oversized_seen: Bool
+state on_heap_seen: Bool
+state candidate_expected[workers]: Int
+state early_open_loss[workers]: Bool
+state open_retry_seen: Bool
+
+init {
+  slab_state         |-> Free
+  generation         |-> 0
+  open_slab          |-> none
+  cursor             |-> 0
+  header_count       |-> 0
+  mapped_count       = 0
+  row_slab           |-> none
+  row_generation     |-> 0
+  row_offset         |-> 0
+  row_initialized    |-> False
+  row_published      |-> False
+  row_content        |-> none
+  original_content   |-> none
+  row_key            |-> none
+  row_key_generation |-> 0
+  row_creator        |-> none
+  holder             |-> none
+  borrowed           |-> False
+  clone_target       |-> none
+  clone_drop_observed |-> False
+  clone_seen         = False
+  foreign_last_seen  = False
+  pinned_seen        = False
+  reuse_seen         = False
+  unmap_failure_seen = False
+  debug_panicked     = False
+  heap_generation    |-> 0
+  heap_owner         |-> none
+  heap_content       |-> none
+  memo_key           |-> none
+  memo_key_generation |-> 0
+  memo_key_retained  |-> False
+  memo_row           |-> none
+  memo_pending       |-> none
+  memo_replace_seen  = False
+  stale_memo_seen    = False
+  map_phase          |-> Idle
+  map_slot           |-> none
+  map_failed         = False
+  slabs_enabled      = True
+  map_failure_seen   = False
+  trim_head_leaked   |-> False
+  trim_tail_leaked   |-> False
+  trim_failure_seen  = False
+  settle_started     |-> False
+  settle_enabled     |-> False
+  fallback_done      |-> False
+  fallback_content   |-> none
+  fallback_expected  |-> none
+  fallback_slab      |-> none
+  fallback_generation |-> 0
+  premature_unmap    = False
+  stop_producers     = False
+  exiting            |-> False
+  exited             |-> False
+  operations_left    = 12
+  terminal_cleanup_used |-> False
+  exhausted_watch    |-> none
+  exhausted_generation |-> 0
+  exhausted_cleanup_seen = False
+  initiating_count   |-> 0
+  successful_count    |-> 0
+  nonfinal_initiation = False
+  bad_unmap          = False
+  rollover_survivor  |-> none
+  rollover_foreign_seen = False
+  concurrent_clone_drop_seen = False
+  search_survivor_seen = False
+  worker_survivor_seen = False
+  inline_seen        = False
+  inline_content     |-> none
+  inline_expected    |-> none
+  zero_seen          = False
+  oversized_seen     = False
+  on_heap_seen       = False
+  candidate_expected |-> none
+  early_open_loss    |-> False
+  open_retry_seen    = False
+}
+
+# Ghost ownership is computed independently of the implementation counter.
+fn owned(s: Int) -> Int {
+  set.size({w in workers | open_slab[w] == s}) +
+  set.size({w in workers |
+    if memo_row[w] == none { False } else { row_slab[memo_row[w]] == s }
+  }) +
+  set.size({r in rows | row_slab[r] == s && !row_published[r]}) +
+  set.size({h in handles |
+    if holder[h] == none { False } else { row_slab[h // 2] == s }
+  })
+}
+
+# Record the release which initiates an unmap, independently of header_count.
+update record_initiation(s: Int) {
+  initiating_count'[generation_index(s, generation[s])] =
+    min(2, initiating_count[generation_index(s, generation[s])] + 1)
+  nonfinal_initiation' = nonfinal_initiation || owned(s) != 1
+}
+
+# A candidate owns the heap key. A retained memo key prevents address reuse.
+action new_candidate(w, k, value) {
+  require !debug_panicked && !stop_producers && !exiting[w] && !exited[w] && heap_owner[w] == none
+  require !fallback_done[w]
+  require all h in handles { holder[h] != w || !borrowed[h] }
+  require operations_left > 0
+  require heap_generation[k] < 2
+  require all other in workers {
+    heap_owner[other] != k && !(memo_key[other] == k && memo_key_retained[other])
+  }
+  next {
+    heap_owner'[w] = k
+    heap_generation'[k] = heap_generation[k] + 1
+    heap_content'[w] = value
+    candidate_expected'[w] = value
+    fallback_done'[w] = False
+    operations_left' = operations_left - 1
+  }
+}
+action drop_candidate(w) {
+  require !debug_panicked && heap_owner[w] != none && !settle_started[w] && memo_pending[w] == none
+  require all h in handles { holder[h] != w || !borrowed[h] }
+  next { heap_owner'[w] = none }
+}
+
+# The enable check occurs before a mapping attempt. A later failure on another
+# worker does not cancel a settle that already passed this check.
+action begin_settle(w) {
+  require !debug_panicked && !stop_producers && !exiting[w] && !exited[w]
+  require heap_owner[w] != none && !fallback_done[w] && !settle_started[w] && memo_pending[w] == none
+  require operations_left > 0
+  require all h in handles { holder[h] != w || !borrowed[h] }
+  next {
+    settle_started'[w] = True
+    settle_enabled'[w] = slabs_enabled && !map_failed
+    rollover_survivor'[w] = none
+    operations_left' = operations_left - 1
+  }
+}
+action heap_fallback(w) {
+  require !debug_panicked && settle_started[w] && !settle_enabled[w]
+  require map_phase[w] == Idle
+  next {
+    fallback_content'[w] = heap_content[w]
+    fallback_expected'[w] = candidate_expected[w]
+    fallback_slab'[w] = none
+    fallback_done'[w] = True
+    settle_started'[w] = False
+  }
+}
+action drop_fallback(w) {
+  require !debug_panicked && fallback_done[w] && !settle_started[w] && memo_pending[w] == none
+  require all h in handles { holder[h] != w || !borrowed[h] }
+  next { fallback_done'[w] = False }
+}
+# These abstract length/representation branches do not allocate a slab.
+action settle_zero(w) {
+  require !debug_panicked && !exiting[w] && !exited[w] && !stop_producers
+  require heap_owner[w] != none && !settle_started[w] && !fallback_done[w]
+  require memo_pending[w] == none && operations_left > 0
+  require all h in handles { holder[h] != w || !borrowed[h] }
+  next {
+    fallback_content'[w] = heap_content[w]
+    fallback_expected'[w] = candidate_expected[w]
+    fallback_slab'[w] = none
+    fallback_done'[w] = True
+    zero_seen' = True
+    operations_left' = operations_left - 1
+  }
+}
+action settle_oversized(w) {
+  require !debug_panicked && !exiting[w] && !exited[w] && !stop_producers
+  require heap_owner[w] != none && !settle_started[w] && !fallback_done[w]
+  require memo_pending[w] == none && operations_left > 0
+  require all h in handles { holder[h] != w || !borrowed[h] }
+  next {
+    fallback_content'[w] = heap_content[w]
+    fallback_expected'[w] = candidate_expected[w]
+    fallback_slab'[w] = none
+    fallback_done'[w] = True
+    oversized_seen' = True
+    operations_left' = operations_left - 1
+  }
+}
+action settle_inline(w) {
+  require !debug_panicked && !exiting[w] && !exited[w] && !stop_producers
+  require heap_owner[w] != none && !settle_started[w] && memo_pending[w] == none
+  require operations_left > 0
+  require all h in handles { holder[h] != w || !borrowed[h] }
+  next {
+    inline_content'[w] = heap_content[w]
+    inline_expected'[w] = candidate_expected[w]
+    inline_seen' = True
+    operations_left' = operations_left - 1
+  }
+}
+action copy_on_heap(w, r, h) {
+  require !debug_panicked && !exiting[w] && !exited[w] && !stop_producers
+  require (h == first(r) || h == second(r)) && holder[h] == w && !borrowed[h]
+  require !settle_started[w] && memo_pending[w] == none && !fallback_done[w]
+  require operations_left > 0 && row_initialized[r] && row_slab[r] != none
+  require all other in handles { holder[other] != w || !borrowed[other] }
+  let s = row_slab[r]
+  require slab_state[s] == Open || slab_state[s] == Closed
+  require generation[s] == row_generation[r]
+  next {
+    fallback_content'[w] = row_content[r]
+    fallback_expected'[w] = original_content[r]
+    fallback_slab'[w] = s
+    fallback_generation'[w] = row_generation[r]
+    fallback_done'[w] = True
+    on_heap_seen' = True
+    operations_left' = operations_left - 1
+  }
+}
+action reset_enabled {
+  require !debug_panicked && map_failed && operations_left > 0
+  next {
+    map_failed' = False
+    slabs_enabled' = True
+    operations_left' = operations_left - 1
+  }
+}
+action disable_slabs {
+  require !debug_panicked && slabs_enabled && operations_left > 0
+  next {
+    slabs_enabled' = False
+    map_failed' = False
+    operations_left' = operations_left - 1
+  }
+}
+action enable_slabs {
+  require !debug_panicked && !slabs_enabled && operations_left > 0
+  next {
+    slabs_enabled' = True
+    map_failed' = False
+    operations_left' = operations_left - 1
+  }
+}
+
+# mmap failure happens after any prior open slab was closed by the caller.
+env action map_failure(w) {
+  require failures_allowed && !debug_panicked && settle_started[w] && open_slab[w] == none
+  require map_phase[w] == Idle && settle_enabled[w]
+  require memo_row[w] == none || memo_key[w] != heap_owner[w]
+  let old = rollover_survivor[w]
+  let foreign_survives = if old == none { False } else {
+    if row_slab[old] == none { False } else {
+      slab_state[row_slab[old]] == Closed &&
+      generation[row_slab[old]] == row_generation[old] &&
+      any h in handles {
+        (h == first(old) || h == second(old)) && holder[h] in workers && holder[h] != w
+      }
+    }
+  }
+  next {
+    map_failed' = True
+    map_failure_seen' = True
+    fallback_content'[w] = heap_content[w]
+    fallback_expected'[w] = candidate_expected[w]
+    fallback_slab'[w] = none
+    fallback_done'[w] = True
+    settle_started'[w] = False
+    if foreign_survives { rollover_foreign_seen' = True }
+  }
+}
+
+# A successful mmap owns the address while the two independent trims execute.
+env action map_begin(w, s) {
+  require !debug_panicked && settle_started[w] && open_slab[w] == none
+  require settle_enabled[w] && map_phase[w] == Idle && slab_state[s] == Free && generation[s] < 2
+  require memo_row[w] == none || memo_key[w] != heap_owner[w]
+  require all other in workers { map_slot[other] != s }
+  next {
+    map_phase'[w] = Head
+    map_slot'[w] = s
+  }
+}
+env action trim_head_ok(w) {
+  require !debug_panicked && map_phase[w] == Head
+  next { map_phase'[w] = Tail }
+}
+env action trim_head_failure_continue(w) {
+  require failures_allowed && !debug_profile && !debug_panicked && map_phase[w] == Head
+  next {
+    trim_head_leaked'[map_slot[w]] = True
+    trim_failure_seen' = True
+    map_phase'[w] = Tail
+  }
+}
+env action trim_head_failure_debug(w) {
+  require failures_allowed && debug_profile && !debug_panicked && map_phase[w] == Head
+  next {
+    trim_head_leaked'[map_slot[w]] = True
+    trim_failure_seen' = True
+    debug_panicked' = True
+  }
+}
+env action trim_tail_ok(w) {
+  require !debug_panicked && map_phase[w] == Tail
+  next { map_phase'[w] = Install }
+}
+env action trim_tail_failure_continue(w) {
+  require failures_allowed && !debug_profile && !debug_panicked && map_phase[w] == Tail
+  next {
+    trim_tail_leaked'[map_slot[w]] = True
+    trim_failure_seen' = True
+    map_phase'[w] = Install
+  }
+}
+env action trim_tail_failure_debug(w) {
+  require failures_allowed && debug_profile && !debug_panicked && map_phase[w] == Tail
+  next {
+    trim_tail_leaked'[map_slot[w]] = True
+    trim_failure_seen' = True
+    debug_panicked' = True
+  }
+}
+action map_install(w) {
+  require !debug_panicked && map_phase[w] == Install
+  let s = map_slot[w]
+  next {
+    slab_state'[s]   = Open
+    generation'[s]   = generation[s] + 1
+    open_slab'[w]    = s
+    cursor'[s]       = 0
+    header_count'[s] = 1
+    mapped_count'    = mapped_count + 1
+    reuse_seen'      = reuse_seen || generation[s] > 0
+    map_phase'[w]    = Idle
+    map_slot'[w]     = none
+    rollover_survivor'[w] = none
+  }
+}
+
+# Reservation and initialization are deliberately distinct from publication.
+action reserve(w, r) {
+  require !debug_panicked && settle_started[w] && settle_enabled[w]
+  require open_slab[w] != none && row_slab[r] == none
+  require memo_row[w] == none || memo_key[w] != heap_owner[w]
+  require all other in rows { row_creator[other] != w || row_published[other] }
+  let s = open_slab[w]
+  require slab_state[s] == Open && cursor[s] < 2
+  next {
+    row_slab'[r]       = s
+    row_generation'[r] = generation[s]
+    row_offset'[r]     = cursor[s]
+    row_content'[r]    = heap_content[w]
+    original_content'[r] = candidate_expected[w]
+    row_key'[r]        = heap_owner[w]
+    row_key_generation'[r] = heap_generation[heap_owner[w]]
+    row_creator'[r]    = w
+    cursor'[s]         = cursor[s] + 1
+    header_count'[s]   = header_count[s] + 1
+  }
+}
+
+action initialize(w, r) {
+  require !debug_panicked && row_slab[r] != none && !row_initialized[r]
+  require open_slab[w] == row_slab[r] && !row_published[r]
+  next { row_initialized'[r] = True }
+}
+
+action publish(w, r) {
+  require !debug_panicked && row_initialized[r] && !row_published[r]
+  require open_slab[w] == row_slab[r] && holder[first(r)] == none
+  next {
+    row_published'[r] = True
+    holder'[first(r)] = w
+    settle_started'[w] = False
+    memo_pending'[w] = r
+  }
+}
+
+# The production one-slot reduction remembers one heap source and one slab row.
+# The input candidate is still held by w while this pair is installed.
+action remember(w, r) {
+  require !debug_panicked && heap_owner[w] != none && row_published[r]
+  require memo_pending[w] == r
+  require row_key[r] == heap_owner[w]
+  require row_key_generation[r] == heap_generation[heap_owner[w]]
+  require holder[first(r)] == w || holder[second(r)] == w
+  require memo_row[w] != r
+  let new_s = row_slab[r]
+  let old_r = memo_row[w]
+  let old_s = if old_r == none { none } else { row_slab[old_r] }
+  require if old_r == none { True } else { header_count[old_s] > 0 }
+  let last_old = if old_s == none { False } else {
+    old_s != new_s && header_count[old_s] == 1
+  }
+  next {
+    header_count' = {s in slabs |->
+      header_count[s] + (if s == new_s { 1 } else { 0 }) -
+        (if s == old_s { 1 } else { 0 })
+    }
+    slab_state' = {s in slabs |->
+      if s == old_s && old_s != new_s && header_count[s] == 1 {
+        Pending
+      } else { slab_state[s] }
+    }
+    memo_key'[w] = heap_owner[w]
+    memo_key_generation'[w] = heap_generation[heap_owner[w]]
+    memo_key_retained'[w] = True
+    memo_row'[w] = r
+    memo_pending'[w] = none
+    memo_replace_seen' = memo_replace_seen || old_r != none
+    if last_old {
+      initiating_count'[generation_index(old_s, generation[old_s])] =
+        min(2, initiating_count[generation_index(old_s, generation[old_s])] + 1)
+      nonfinal_initiation' = nonfinal_initiation || owned(old_s) != 1
+    }
+  }
+}
+
+# A hit compares the heap pointer, just as settled does. The retained heap
+# reference makes pointer identity safe in the unmutated model.
+action memo_hit(w, h) {
+  require !debug_panicked && settle_started[w] && settle_enabled[w]
+  require memo_row[w] != none && memo_key[w] == heap_owner[w]
+  let r = memo_row[w]
+  require (h == first(r) || h == second(r)) && holder[h] == none
+  require all source in handles { clone_target[source] != h }
+  let s = row_slab[r]
+  next {
+    holder'[h] = w
+    header_count'[s] = header_count[s] + 1
+    stale_memo_seen' = stale_memo_seen ||
+      row_content[r] != heap_content[w] ||
+      memo_key_generation[w] != heap_generation[heap_owner[w]]
+    settle_started'[w] = False
+  }
+}
+
+action clear_memo(w) {
+  require !debug_panicked && exiting[w] && memo_row[w] != none && !settle_started[w] && memo_pending[w] == none
+  let s = row_slab[memo_row[w]]
+  require header_count[s] > 0
+  next {
+    memo_row'[w] = none
+    memo_key'[w] = none
+    memo_key_retained'[w] = False
+    header_count'[s] = header_count[s] - 1
+    if header_count[s] == 1 {
+      slab_state'[s] = Pending
+      initiating_count'[generation_index(s, generation[s])] =
+        min(2, initiating_count[generation_index(s, generation[s])] + 1)
+      nonfinal_initiation' = nonfinal_initiation || owned(s) != 1
+    }
+  }
+}
+
+# A borrow pins the source handle until finish_clone increments the count.
+action begin_clone(w, r, h, target) {
+  require !debug_panicked && (h == first(r) || h == second(r))
+  require !settle_started[w] && memo_pending[w] == none && !exiting[w] && !exited[w]
+  require operations_left > 0
+  require all source in handles { holder[source] != w || !borrowed[source] }
+  require (target == first(r) || target == second(r)) && target != h
+  require holder[h] == w && !borrowed[h]
+  # A live foreign target may be freed while the source borrow is active.
+  require holder[target] == none || (holder[target] in workers && holder[target] != w)
+  require memo_pending[w] != r
+  require !borrowed[target] && clone_target[h] == none
+  require all source in handles { clone_target[source] != target }
+  next {
+    borrowed'[h]     = True
+    clone_target'[h] = target
+    operations_left' = operations_left - 1
+  }
+}
+
+action finish_clone(w, r, h) {
+  require !debug_panicked && (h == first(r) || h == second(r))
+  require holder[h] == w && borrowed[h] && clone_target[h] != none
+  let target = clone_target[h]
+  require holder[target] == none
+  let s = row_slab[r]
+  next {
+    holder'[target]  = w
+    header_count'[s] = header_count[s] + 1
+    borrowed'[h]     = False
+    clone_target'[h] = none
+    clone_seen'      = True
+    concurrent_clone_drop_seen' = concurrent_clone_drop_seen || clone_drop_observed[h]
+    clone_drop_observed'[h] = False
+  }
+}
+
+# Ownership is in the channel between send and receive.
+action send(w, h) {
+  require !debug_panicked && holder[h] == w && !borrowed[h]
+  require !settle_started[w] && memo_pending[w] == none && !exiting[w] && !exited[w]
+  require operations_left > 0
+  require all source in handles { holder[source] != w || !borrowed[source] }
+  next {
+    holder'[h] = channel
+    operations_left' = operations_left - 1
+  }
+}
+action receive(w, h) {
+  require !debug_panicked && !exiting[w] && !exited[w] && holder[h] == channel
+  require !settle_started[w] && memo_pending[w] == none
+  require all source in handles { holder[source] != w || !borrowed[source] }
+  next { holder'[h] = w }
+}
+
+action drop_handle(w, r, h) {
+  require !debug_panicked && (h == first(r) || h == second(r))
+  require holder[h] == w && !borrowed[h]
+  require !settle_started[w] && memo_pending[w] == none
+  require all source in handles { holder[source] != w || !borrowed[source] }
+  let s = row_slab[r]
+  let other = if h == first(r) { second(r) } else { first(r) }
+  require header_count[s] > 0
+  next {
+    holder'[h]       = none
+    header_count'[s] = header_count[s] - 1
+    if header_count[s] == 1 {
+      slab_state'[s] = Pending
+      foreign_last_seen' = foreign_last_seen || w != row_creator[r]
+      initiating_count'[generation_index(s, generation[s])] =
+        min(2, initiating_count[generation_index(s, generation[s])] + 1)
+      nonfinal_initiation' = nonfinal_initiation || owned(s) != 1
+    }
+    if borrowed[other] && holder[other] != w {
+      clone_drop_observed'[other] = True
+    }
+  }
+}
+
+action close(w) {
+  require !debug_panicked && open_slab[w] != none
+  require memo_pending[w] == none
+  let s = open_slab[w]
+  require (exiting[w] && memo_row[w] == none) || (settle_started[w] && cursor[s] == 2)
+  require slab_state[s] == Open && header_count[s] > 0
+  # A pending reservation still belongs to this thread.
+  require all r in rows {
+    row_slab[r] != s || row_published[r]
+  }
+  let foreign = {r in rows | row_slab[r] == s && any h in handles {
+    (h == first(r) || h == second(r)) && holder[h] in workers && holder[h] != w
+  }}
+  next {
+    open_slab'[w]    = none
+    header_count'[s] = header_count[s] - 1
+    slab_state'[s]   = if header_count[s] == 1 { Pending } else { Closed }
+    pinned_seen'     = pinned_seen || header_count[s] > 1
+    if header_count[s] == 1 {
+      initiating_count'[generation_index(s, generation[s])] =
+        min(2, initiating_count[generation_index(s, generation[s])] + 1)
+      nonfinal_initiation' = nonfinal_initiation || owned(s) != 1
+    }
+    if settle_started[w] && cursor[s] == 2 && foreign != {} {
+      rollover_survivor'[w] = min(foreign)
+    }
+  }
+}
+
+# Mutation hook M3: release the open owner's count without clearing open_slab.
+action premature_open_release(w) {
+  require False
+  require !debug_panicked && open_slab[w] != none && !early_open_loss[w]
+  require !settle_started[w] && memo_pending[w] == none
+  let s = open_slab[w]
+  require slab_state[s] == Open && header_count[s] > 1
+  next {
+    header_count'[s] = header_count[s] - 1
+    early_open_loss'[w] = True
+  }
+}
+# Observe an attempted reuse before reading any possibly unmapped pointer.
+action observe_open_retry(w) {
+  require !debug_panicked && !open_retry_seen && early_open_loss[w] && open_slab[w] != none
+  require settle_started[w] && !exiting[w]
+  let s = open_slab[w]
+  require owned(s) == 1
+  next { open_retry_seen' = True }
+}
+# Only the mutant can return from its faulty cleanup with the open slot intact.
+action resume_after_open_fault(w) {
+  require !debug_panicked && early_open_loss[w] && exiting[w]
+  require memo_row[w] == none && open_slab[w] != none
+  let s = open_slab[w]
+  require owned(s) == 1
+  next { exiting'[w] = False }
+}
+
+action begin_exit(w) {
+  require !debug_panicked && !exiting[w] && !exited[w]
+  require operations_left > 0 || (stop_producers && !terminal_cleanup_used[w])
+  require !settle_started[w] && memo_pending[w] == none
+  require all h in handles { holder[h] != w || !borrowed[h] }
+  next {
+    exiting'[w] = True
+    if operations_left > 0 {
+      operations_left' = operations_left - 1
+    } else {
+      terminal_cleanup_used'[w] = True
+    }
+    if operations_left == 0 && open_slab[w] != none {
+      exhausted_watch'[w] = open_slab[w]
+      exhausted_generation'[w] = generation[open_slab[w]]
+    }
+  }
+}
+action finish_exit(w) {
+  require !debug_panicked && exiting[w] && memo_row[w] == none && open_slab[w] == none
+  require heap_owner[w] == none
+  require !fallback_done[w]
+  require all h in handles { holder[h] != w }
+  next {
+    exiting'[w] = False
+    exited'[w] = True
+    worker_survivor_seen' = worker_survivor_seen || any r in rows {
+      row_creator[r] == w && any h in handles {
+        (h == first(r) || h == second(r)) && holder[h] in workers && holder[h] != w
+      }
+    }
+  }
+}
+action finish_search_release(w) {
+  require !debug_panicked && exiting[w] && memo_row[w] == none && open_slab[w] == none
+  require operations_left > 0 || !stop_producers
+  next {
+    exiting'[w] = False
+    search_survivor_seen' = search_survivor_seen || any r in rows {
+      row_creator[r] == w && any h in handles {
+        (h == first(r) || h == second(r)) && holder[h] in workers && holder[h] != w
+      }
+    }
+  }
+}
+
+env action unmap_success(s) {
+  require !debug_panicked && mapped_count > 0 && slab_state[s] == Pending && header_count[s] == 0
+  next {
+    slab_state'[s] = Free
+    mapped_count'  = mapped_count - 1
+    premature_unmap' = premature_unmap || header_count[s] != 0
+    successful_count'[generation_index(s, generation[s])] =
+      min(2, successful_count[generation_index(s, generation[s])] + 1)
+    bad_unmap' = bad_unmap ||
+      initiating_count[generation_index(s, generation[s])] != 1 || owned(s) != 0
+    exhausted_cleanup_seen' = exhausted_cleanup_seen || any w in workers {
+      exhausted_watch[w] == s && exhausted_generation[w] == generation[s]
+    }
+  }
+}
+env action unmap_failure_release(s) {
+  require failures_allowed && !debug_profile && !debug_panicked && mapped_count > 0
+  require slab_state[s] == Pending && header_count[s] == 0
+  next {
+    slab_state'[s]       = Leaked
+    mapped_count'        = mapped_count - 1
+    unmap_failure_seen'  = True
+  }
+}
+env action unmap_failure_debug(s) {
+  require failures_allowed && debug_profile && !debug_panicked && slab_state[s] == Pending && header_count[s] == 0
+  next {
+    slab_state'[s]       = Leaked
+    debug_panicked'      = True
+    unmap_failure_seen'  = True
+  }
+}
+
+action stop_new_work {
+  require !stop_producers
+  next { stop_producers' = True }
+}
+
+step {
+  choose {
+    choose w in workers {
+      choose {
+        choose k in heap_addresses {
+          choose value in rows { new_candidate(w, k, value) }
+        }
+        drop_candidate(w)
+        begin_settle(w)
+        heap_fallback(w)
+        drop_fallback(w)
+        settle_zero(w)
+        settle_oversized(w)
+        settle_inline(w)
+        reset_enabled
+        disable_slabs
+        enable_slabs
+        map_failure(w)
+        choose s in slabs { map_begin(w, s) }
+        trim_head_ok(w)
+        trim_head_failure_continue(w)
+        trim_head_failure_debug(w)
+        trim_tail_ok(w)
+        trim_tail_failure_continue(w)
+        trim_tail_failure_debug(w)
+        map_install(w)
+        choose r in rows {
+          choose {
+            reserve(w, r)
+            initialize(w, r)
+            publish(w, r)
+            remember(w, r)
+            choose h in handles {
+              choose {
+                choose target in handles { begin_clone(w, r, h, target) }
+                finish_clone(w, r, h)
+                drop_handle(w, r, h)
+                copy_on_heap(w, r, h)
+              }
+            }
+          }
+        }
+        clear_memo(w)
+        begin_exit(w)
+        finish_exit(w)
+        finish_search_release(w)
+        choose h in handles {
+          choose {
+            memo_hit(w, h)
+            send(w, h)
+            receive(w, h)
+          }
+        }
+        close(w)
+        premature_open_release(w)
+        resume_after_open_fault(w)
+        observe_open_retry(w)
+      }
+    }
+    choose s in slabs {
+      choose {
+        unmap_success(s)
+        unmap_failure_release(s)
+        unmap_failure_debug(s)
+      }
+    }
+    stop_new_work
+    # Keeps bounded exhaustion and debug panic from masquerading as deadlock.
+    next {}
+  }
+}
+
+# 1-4. Unpublished reservations also own one count.
+invariant reference_counts {
+  all s in slabs { header_count[s] == owned(s) }
+}
+# 2, 5, 6
+invariant live_handles_are_readable {
+  all h in handles {
+    if holder[h] == none { True } else {
+      row_initialized[h // 2] &&
+      slab_state[row_slab[h // 2]] != Free &&
+      slab_state[row_slab[h // 2]] != Leaked &&
+      generation[row_slab[h // 2]] == row_generation[h // 2]
+    }
+  }
+}
+# 2
+invariant published_rows_do_not_overlap {
+  all a, b in rows {
+    a == b || !row_published[a] || !row_published[b] || !row_live(a) || !row_live(b) ||
+    row_slab[a] != row_slab[b] || row_generation[a] != row_generation[b] ||
+    row_offset[a] != row_offset[b]
+  }
+}
+# 3
+invariant clone_borrow_keeps_source { all h in handles { borrowed[h] => holder[h] != none } }
+invariant published_contents_immutable {
+  all r in rows { row_published[r] => row_content[r] == original_content[r] }
+}
+invariant memo_rows_are_readable {
+  all w in workers {
+    if memo_row[w] == none { True } else {
+      row_initialized[memo_row[w]] &&
+      slab_state[row_slab[memo_row[w]]] != Free &&
+      slab_state[row_slab[memo_row[w]]] != Leaked &&
+      generation[row_slab[memo_row[w]]] == row_generation[memo_row[w]]
+    }
+  }
+}
+invariant memo_hit_matches_source { !stale_memo_seen }
+invariant memo_key_stays_live {
+  all w in workers {
+    if memo_row[w] == none { True } else {
+      if memo_key[w] == none { False } else {
+        memo_key_retained[w] && memo_key_generation[w] == heap_generation[memo_key[w]]
+      }
+    }
+  }
+}
+invariant only_last_unmaps { !premature_unmap }
+invariant last_release_initiates { !nonfinal_initiation }
+invariant unmap_has_final_initiation { !bad_unmap }
+invariant one_unmap_per_generation {
+  all i in slab_generations { successful_count[i] <= 1 && initiating_count[i] <= 1 }
+}
+invariant fallback_preserves_content {
+  all w in workers { fallback_done[w] => fallback_content[w] == fallback_expected[w] }
+}
+invariant inline_preserves_content {
+  all w in workers { inline_content[w] == inline_expected[w] }
+}
+
+reach clone_happened { clone_seen }
+reach foreign_last_drop { foreign_last_seen }
+reach closed_but_pinned { pinned_seen }
+reach address_reused { reuse_seen }
+reach unmap_failed { unmap_failure_seen }
+reach memo_replaced { memo_replace_seen }
+reach map_failed_witness { map_failure_seen }
+reach trim_failed_witness { trim_failure_seen }
+reach rollover_map_failure_foreign { rollover_foreign_seen }
+reach concurrent_clone_drop { concurrent_clone_drop_seen }
+reach search_release_foreign { search_survivor_seen }
+reach worker_exit_foreign { worker_survivor_seen }
+reach exhausted_open {
+  stop_producers && operations_left == 0 && any w in workers { open_slab[w] != none }
+}
+reach exhausted_open_reclaimed { exhausted_cleanup_seen }
+reach zero_fallback { zero_seen }
+reach oversized_fallback { oversized_seen }
+reach inline_value { inline_seen }
+reach slab_copied_on_heap { on_heap_seen }
+reach heap_copy_survives_unmap {
+  any w in workers {
+    if fallback_slab[w] == none { False } else {
+      fallback_done[w] && slab_state[fallback_slab[w]] == Free &&
+      generation[fallback_slab[w]] == fallback_generation[w] &&
+      fallback_content[w] == fallback_expected[w]
+    }
+  }
+}
+reach memo_installed { any w in workers { memo_row[w] != none } }
+reach two_rows_published {
+  any a, b in rows {
+    a != b && row_published[a] && row_published[b] &&
+    row_live(a) && row_live(b) &&
+    row_slab[a] == row_slab[b] && row_generation[a] == row_generation[b]
+  }
+}
+reach reserved_open {
+  any r in rows {
+    if row_slab[r] == none { False } else {
+      !row_published[r] && slab_state[row_slab[r]] == Open
+    }
+  }
+}
+reach stale_memo_hit { stale_memo_seen }
+reach open_retry_detected { open_retry_seen }
+reach overlapping_rows {
+  any a, b in rows {
+    a != b && row_published[a] && row_published[b] &&
+    row_live(a) && row_live(b) &&
+    row_slab[a] == row_slab[b] && row_generation[a] == row_generation[b] &&
+    row_offset[a] == row_offset[b]
+  }
+}
+reach pinned_capacity {
+  any s in slabs {
+    slab_state[s] == Closed && header_count[s] > 0 &&
+    set.size({r in rows |
+      row_slab[r] == s && row_generation[r] == generation[s] &&
+      (holder[first(r)] != none || holder[second(r)] != none ||
+       any w in workers { memo_row[w] == r })
+    }) < 2
+  }
+}
+
+derived live_payload_slots = set.size({r in rows |
+  row_published[r] &&
+  (holder[first(r)] != none || holder[second(r)] != none ||
+   any w in workers { memo_row[w] == r })
+})
+derived mapped_capacity_slots = 2 * set.size({s in slabs |
+  slab_state[s] != Free
+})
+derived live_owner_capacity_slots = 2 * set.size({s in slabs |
+  slab_state[s] == Open || slab_state[s] == Closed
+})
+derived pinned_unused_slots = live_owner_capacity_slots - live_payload_slots
+derived actual_central_mappings = set.size({s in slabs |
+  slab_state[s] != Free || any w in workers { map_slot[w] == s }
+})
+
+reach head_trim_failed { any s in slabs { trim_head_leaked[s] } }
+reach tail_trim_failed { any s in slabs { trim_tail_leaked[s] } }
+reach leaked_central_not_counted {
+  !debug_profile && unmap_failure_seen && actual_central_mappings > mapped_count
+}
+reach debug_unmap_panics {
+  debug_profile && debug_panicked && unmap_failure_seen &&
+  actual_central_mappings == mapped_count
+}
+reach exited_with_foreign_row {
+  any w in workers {
+    exited[w] && any r in rows {
+      row_creator[r] == w && any h in handles {
+        (h == first(r) || h == second(r)) && holder[h] in workers && holder[h] != w
+      }
+    }
+  }
+}
+
+# Quiescent stopped producers must drain even if a slab remains open.
+temporal stopped_budget_exhausted_reclaims {
+  always {
+    (stop_producers && operations_left == 0 && all w in workers {
+      map_phase[w] == Idle && !settle_started[w] && memo_pending[w] == none
+    } && all h in handles { holder[h] != channel && !borrowed[h] }) =>
+      eventually { all s in slabs { slab_state[s] == Free } }
+  }
+}
+
+spec ownership_core {
+  check reference_counts, live_handles_are_readable, published_rows_do_not_overlap
+  check clone_borrow_keeps_source
+  check published_contents_immutable, memo_rows_are_readable
+  check memo_hit_matches_source, memo_key_stays_live, fallback_preserves_content
+  check only_last_unmaps
+  check last_release_initiates, unmap_has_final_initiation, one_unmap_per_generation
+  check inline_preserves_content
+  run release_profile, debug_profile_scenario
+}
+spec core_witnesses {
+  check clone_happened, foreign_last_drop, closed_but_pinned, address_reused, unmap_failed
+  check memo_replaced, map_failed_witness, trim_failed_witness
+  check pinned_capacity
+  check head_trim_failed, tail_trim_failed, exited_with_foreign_row
+  check memo_installed, two_rows_published, reserved_open
+  check rollover_map_failure_foreign, concurrent_clone_drop
+  check search_release_foreign, worker_exit_foreign
+  check exhausted_open, exhausted_open_reclaimed
+  check zero_fallback, oversized_fallback, inline_value, slab_copied_on_heap
+  check heap_copy_survives_unmap
+  run release_profile, debug_profile_scenario
+}
+spec mutation_only_witnesses {
+  check stale_memo_hit, overlapping_rows, open_retry_detected
+  expect Unreachable for stale_memo_hit, overlapping_rows, open_retry_detected
+  run release_profile
+}
+spec release_failure_witness {
+  check leaked_central_not_counted
+  run release_profile
+}
+spec debug_failure_witness {
+  check debug_unmap_panics
+  run debug_profile_scenario
+}
+spec successful_cleanup {
+  check stopped_budget_exhausted_reclaims
+  fair begin_exit
+  fair clear_memo
+  fair close
+  fair drop_handle
+  fair drop_candidate
+  fair drop_fallback
+  fair unmap_success
+  run success_only
+}
+
+scenario release_profile {
+  debug_profile = False
+  failures_allowed = True
+}
+scenario debug_profile_scenario {
+  debug_profile = True
+  failures_allowed = True
+}
+scenario success_only {
+  debug_profile = False
+  failures_allowed = False
+}

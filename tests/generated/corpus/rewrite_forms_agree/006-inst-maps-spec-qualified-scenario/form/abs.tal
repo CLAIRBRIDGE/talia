@@ -1,0 +1,17 @@
+use lib *
+
+param k3: Int
+
+pub state v7: List(Kind0)
+
+init {
+  v7 = [B0][:1]
+}
+
+pub action act19 {
+  next {}
+}
+
+step { act19 }
+
+spec main {}

@@ -1,0 +1,9 @@
+state value: Int
+init { value = 0 }
+update preserve() { next {} }
+action advance {
+  require preserve()
+  next {}
+}
+step { advance }
+spec main {}

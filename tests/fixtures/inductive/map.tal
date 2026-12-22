@@ -1,0 +1,36 @@
+# --inductive must start the step from every map from a subset of 0..2 to Bool, and
+# from nothing else (tests/it/apalache/apalache/tool_apalache_inductive_types.rs).
+state table: Map(0..2, Bool)
+state hits: 0..1
+
+init {
+  table = {:}
+  hits  = 0
+}
+
+# Only a start with table == {2: True} takes this step.
+action from_special {
+  require table == {2: True} && hits == 0
+  next { hits' = 1 }
+}
+
+# No map of the type takes this step; a start outside the type would.
+action outside {
+  require any k in map.keys(table) { k < 0 || k > 2 }
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special { hits == 0 && table != {2: True} }
+
+spec main {
+  allow Deadlock
+}

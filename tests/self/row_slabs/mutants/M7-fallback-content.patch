@@ -1,0 +1,12 @@
+--- slabs.tal
++++ slabs.tal
+@@ -264,8 +264,8 @@
+ action heap_fallback(w) {
+   require !debug_panicked && settle_started[w] && !settle_enabled[w]
+   require map_phase[w] == Idle
+   next {
+-    fallback_content'[w] = heap_content[w]
++    fallback_content'[w] = 0
+     fallback_expected'[w] = candidate_expected[w]
+     fallback_slab'[w] = none
+     fallback_done'[w] = True

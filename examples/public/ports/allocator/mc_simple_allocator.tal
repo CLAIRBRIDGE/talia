@@ -1,0 +1,71 @@
+# Port of tlaplus/Examples specifications/allocator/SimpleAllocator.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# SimpleAllocator.cfg: CONSTANTS Clients = {c1,c2,c3}, Resources = {r1,r2};
+# SPECIFICATION SimpleAllocator; INVARIANTS TypeInvariant, ResourceMutex;
+# PROPERTIES ClientsWillReturn, ClientsWillObtain, InfOftenSatisfied.
+# The module itself is simple_allocator.tal; its state is the instance simple.
+
+use simple_allocator
+
+param clients: Set(Int)
+param resources: Set(Int)
+
+inst simple = simple_allocator(clients = clients, resources = resources)
+
+# Next == \E c \in Clients, S \in SUBSET Resources : Request(c,S) \/ Allocate(c,S) \/ Return(c,S)
+# simple.allocate_some(c) is Allocate(c, S) for every S, and simple.return_all(c) is
+# Return(c, alloc[c]), which is also one of the Return(c, S): it adds no transition, it
+# names the fair action.
+step {
+  choose c in clients {
+    choose {
+      choose s in set.subsets(resources) {
+        choose {
+          simple.request(c, s)
+          simple.return(c, s)
+        }
+      }
+      simple.allocate_some(c)
+      simple.return_all(c)
+    }
+  }
+}
+
+invariant type_invariant { simple.is_type_invariant }
+
+# ResourceMutex
+invariant resource_mutex {
+  all c1, c2 in clients { c1 != c2 => (simple.alloc[c1] intersect simple.alloc[c2]) == {} }
+}
+
+# ClientsWillReturn
+temporal clients_will_return {
+  all c in clients { always { simple.unsat[c] == {} => eventually { simple.alloc[c] == {} } } }
+}
+
+# ClientsWillObtain
+temporal clients_will_obtain {
+  all c in clients {
+    all r in resources { always { r in simple.unsat[c] => eventually { r in simple.alloc[c] } } }
+  }
+}
+
+# InfOftenSatisfied
+temporal inf_often_satisfied {
+  all c in clients { always { eventually { simple.unsat[c] == {} } } }
+}
+
+scenario simple_allocator {
+  clients   = {1, 2, 3}
+  resources = {1, 2}
+}
+
+# SimpleAllocator == Init /\ [][Next]_vars
+#   /\ \A c \in Clients : WF_vars(Return(c, alloc[c]))
+#   /\ \A c \in Clients : SF_vars(\E S \in SUBSET Resources : Allocate(c,S))
+spec main {
+  fair simple.return_all
+  strong fair simple.allocate_some
+  run simple_allocator
+}

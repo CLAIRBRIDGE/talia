@@ -1,0 +1,8 @@
+# A range error in an argument of a named function that a fold applies, which the function
+# does not read.
+use talia:functions { fold_set }
+state x: 0..3
+init { x = 0 }
+fn ignore(total: Int, v: 0..3) -> Int { total }
+step { next { x' = x } }
+invariant p { fold_set({x + 5}, ignore, 0) >= 0 }

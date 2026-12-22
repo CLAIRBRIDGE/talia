@@ -1,0 +1,28 @@
+use lib *
+use abs
+
+param k3: Int
+
+state v7: List(Kind0)
+
+init {
+  v7 = [B0][:1]
+}
+
+action act19 {
+  next {}
+}
+
+step { act19 }
+
+inst target = abs(k3 = k3) maps {
+  v7 = v7
+}
+
+scenario sc23 {
+  k3 = 3
+}
+
+spec main {
+  refines target
+}

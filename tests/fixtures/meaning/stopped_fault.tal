@@ -1,0 +1,19 @@
+# The body of a top-level `always` fails to evaluate at a stopped state.
+state x: 0..3
+init { x = 0 }
+derived small = x < 1
+action inc {
+  require x < 3
+  next { x' = x + 1 }
+}
+step {
+  choose {
+    inc
+    next {}
+  }
+}
+temporal safe { always { 1 // (1 - x) >= 0 } }
+spec main {
+  constraint small
+  allow Deadlock
+}

@@ -1,0 +1,14 @@
+use sub
+
+pub state p: Int
+
+init { p = 0 }
+
+inst f = sub() maps { m = p }
+
+pub action hop {
+  require p == 0
+  next { p' = 1 }
+}
+
+step { hop }

@@ -1,0 +1,18 @@
+# `tick(k)` for each k in 1..3. `fair tick` covers each k on its own.
+state v[1..3]: Int
+
+init { v = {k in 1..3 |-> 0} }
+
+pub action tick(k: Int) {
+  require v[k] < 1
+  next { v'[k] = 1 }
+}
+
+step {
+  choose k in 1..3 { tick(k) }
+}
+
+spec main {
+  allow Deadlock
+  fair tick
+}

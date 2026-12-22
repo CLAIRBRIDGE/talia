@@ -1,0 +1,49 @@
+# `tick` changes only state that the mapping does not read, and `swap` moves one
+# unit from lo to hi: both keep the mapped count, so both are abstract stutters.
+# Expected: `a` holds.
+use abs
+
+state lo: Int
+state hi: Int
+state c: Int
+
+inst a = abs() maps {
+  count = lo + hi
+}
+
+init {
+  lo = 0
+  hi = 0
+  c  = 0
+}
+
+action up {
+  require lo + hi < 2
+  next { lo' = lo + 1 }
+}
+
+action swap {
+  require lo > 0
+  next {
+    lo' = lo - 1
+    hi' = hi + 1
+  }
+}
+
+action tick {
+  require c < 1
+  next { c' = c + 1 }
+}
+
+step {
+  choose {
+    up
+    swap
+    tick
+  }
+}
+
+spec main {
+  allow Deadlock
+  refines a
+}

@@ -1,0 +1,7 @@
+use cell *
+
+invariant mup { n' > n }
+
+temporal mine { always { eventually { up } } }
+
+temporal mine2 { always { eventually { n' == n } } }

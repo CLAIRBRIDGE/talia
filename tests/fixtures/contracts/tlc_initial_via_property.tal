@@ -1,0 +1,8 @@
+state k: 0..3
+init { k = 0 }
+action up { require k < 3
+  next { k' = k + 1 } }
+step { up }
+temporal other { k > 0 && always { k >= 0 } }
+temporal t { other && always { k <= 3 } }
+spec main { allow Deadlock }

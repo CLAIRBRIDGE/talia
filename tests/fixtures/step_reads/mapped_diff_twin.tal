@@ -1,0 +1,51 @@
+# The twin of mapped_diff.tal: drop adds one to p and takes one from r, so n grows
+# by two and a.up_one and q fail at drop.
+use absn
+
+state p: Int
+state r: Int
+
+inst a = absn() maps {
+  n = p - r
+}
+
+init {
+  p = 0
+  r = 0
+}
+
+action up {
+  require p < 2
+  next { p' = p + 1 }
+}
+
+action both {
+  require r < 2
+  next {
+    p' = p + 1
+    r' = r + 1
+  }
+}
+
+action drop {
+  require p == 0 && r == 0
+  next {
+    p' = p + 1
+    r' = r - 1
+  }
+}
+
+step {
+  choose {
+    up
+    both
+    drop
+  }
+}
+
+invariant q { a.up_one }
+
+spec main {
+  allow Deadlock
+  expect Counterexample for a.up_one, q
+}

@@ -1,0 +1,37 @@
+# The Z3 engine must decode a counterexample to induction whose maps hold maps: a
+# fixed-domain map whose values are maps, and a record with a map field
+# (tests/it/symbolic/symbolic/tool_z3/decode_by_evaluation.rs). Apalache refuses a map
+# whose values are maps, so this is a check of the Z3 engine only.
+type Mode {
+  Idle
+  Busy
+}
+
+type Box {
+  Box(marks: Map(Mode, Bool), on: Bool)
+}
+
+state grid[{0, 1}]: Map(Mode, Bool)
+state box: Box
+state hits: 0..1
+
+init {
+  grid |-> {:}
+  box  = Box(marks: {:}, on: False)
+  hits = 0
+}
+
+# Only a start with these values of grid and box takes this step.
+action from_special {
+  require grid[1] == {Busy: True} && grid[0] == {:} && box.marks == {Idle: False} &&
+    box.on && hits == 0
+  next { hits' = 1 }
+}
+
+step { from_special }
+
+invariant no_hits { hits == 0 }
+
+spec main {
+  allow Deadlock
+}

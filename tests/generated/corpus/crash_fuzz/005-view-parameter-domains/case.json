@@ -1,0 +1,20 @@
+{
+  "id": "crash_fuzz/005-view-parameter-domains",
+  "test": "crash_fuzz",
+  "form": "fuzz",
+  "engines": ["in-process"],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "panic in view: panicked at src/view.rs:163:46: checked model resolves for view analysis: Diagnostic { span: Span { file: \"main.tal\", line: N, column: N, start: N, end: N }, message: \"cannot infer parameter domains for actN from the step choices; u",
+  "failure_mode": "compiler-crash",
+  "root": "view-expects-lowerable-model",
+  "count": 2,
+  "seeds": [411, 1504],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 411, mutant 9: delete line 61",
+  "first_finding": "0021-seed411-fuzz",
+  "note": "The view panics when lowering cannot infer parameter domains of an action the step never calls."
+}

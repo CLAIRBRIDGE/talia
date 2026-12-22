@@ -1,0 +1,10 @@
+# The initial state fails the invariant: a search that stops at the first state expands nothing
+# that it counts. Its report has no transitions and no site (`route_always.rs`).
+state x: Int
+init { x = 7 }
+action idle { next { x' = x } }
+step { idle }
+invariant small_i { x < 5 }
+spec main {
+  expect Counterexample for small_i
+}

@@ -1,0 +1,65 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/AssignmentInitExpensive.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/AssignmentInitExpensive.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 1,
+  "comparison_property": "",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/AssignmentInitExpensiveTest.java",
+    "model": "AssignmentInitExpensive",
+    "subdirectory": null,
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"AssignmentInitExpensive\"",
+    "inherited_driver": null,
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [
+      1
+    ],
+    "stats": [
+      {
+        "generated": 10002,
+        "distinct": 1,
+        "queue": 0,
+        "line": 46
+      }
+    ],
+    "config": null,
+    "arguments": "",
+    "check_deadlock": false
+  },
+  "notes": "The existential still has all 10001 alternatives; each assigns the same bounded CHOOSE value. Domain 1..18 and unused cfg N=M=42 preserved. Java expects exactly one distinct state.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/AssignmentInitExpensive.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/AssignmentInitExpensive.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 1,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/AssignmentInitExpensiveTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/AssignmentInitExpensiveTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "N": "n",
+    "M": "m",
+    "expensiveOp": "expensive_op"
+  }
+}

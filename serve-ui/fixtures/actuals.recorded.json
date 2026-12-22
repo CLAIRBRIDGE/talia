@@ -1,0 +1,965 @@
+{
+  "Holds": {
+    "property": "ok_inv",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 8,
+      "column": 1,
+      "start": 95,
+      "end": 104
+    },
+    "expected": "Holds",
+    "actual": "Holds",
+    "matched": true,
+    "trace": null,
+    "error": null,
+    "reason": null,
+    "engine": "native",
+    "bound": null,
+    "states": 3,
+    "transitions": 2,
+    "transitions_by_site": [
+      {
+        "location": {
+          "file": "model.tal",
+          "line": 3,
+          "column": 1,
+          "start": 29,
+          "end": 35
+        },
+        "kind": "action",
+        "name": "inc",
+        "count": 2,
+        "percent": 100.0
+      }
+    ],
+    "diagnosis": null,
+    "depends_on": []
+  },
+  "Counterexample": {
+    "property": "bad_inv",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 9,
+      "column": 1,
+      "start": 123,
+      "end": 132
+    },
+    "expected": "Holds",
+    "actual": "Counterexample",
+    "matched": false,
+    "trace": {
+      "steps": [
+        {
+          "index": 0,
+          "initial": true,
+          "action": {
+            "name": "init",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 2,
+              "column": 1,
+              "start": 14,
+              "end": 18
+            },
+            "call": "init"
+          },
+          "changes": [
+            {
+              "path": "x",
+              "before": null,
+              "after": 0
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "initial": false,
+          "action": {
+            "name": "inc",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "call": "inc"
+          },
+          "changes": [
+            {
+              "path": "x",
+              "before": 0,
+              "after": 1
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "initial": false,
+          "action": {
+            "name": "inc",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "call": "inc"
+          },
+          "changes": [
+            {
+              "path": "x",
+              "before": 1,
+              "after": 2
+            }
+          ]
+        }
+      ],
+      "end": null
+    },
+    "error": null,
+    "reason": null,
+    "engine": "native",
+    "bound": null,
+    "states": 3,
+    "transitions": 2,
+    "transitions_by_site": [
+      {
+        "location": {
+          "file": "model.tal",
+          "line": 3,
+          "column": 1,
+          "start": 29,
+          "end": 35
+        },
+        "kind": "action",
+        "name": "inc",
+        "count": 2,
+        "percent": 100.0
+      }
+    ],
+    "diagnosis": null,
+    "depends_on": [],
+    "replay": {
+      "checked": true,
+      "steps": 2
+    }
+  },
+  "Witness": {
+    "property": "can_reach",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 10,
+      "column": 1,
+      "start": 151,
+      "end": 156
+    },
+    "expected": "Witness",
+    "actual": "Witness",
+    "matched": true,
+    "trace": {
+      "steps": [
+        {
+          "index": 0,
+          "initial": true,
+          "action": {
+            "name": "init",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 2,
+              "column": 1,
+              "start": 14,
+              "end": 18
+            },
+            "call": "init"
+          },
+          "changes": [
+            {
+              "path": "x",
+              "before": null,
+              "after": 0
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "initial": false,
+          "action": {
+            "name": "inc",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "call": "inc"
+          },
+          "changes": [
+            {
+              "path": "x",
+              "before": 0,
+              "after": 1
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "initial": false,
+          "action": {
+            "name": "inc",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "call": "inc"
+          },
+          "changes": [
+            {
+              "path": "x",
+              "before": 1,
+              "after": 2
+            }
+          ]
+        }
+      ],
+      "end": null
+    },
+    "error": null,
+    "reason": null,
+    "engine": "native",
+    "bound": null,
+    "states": 3,
+    "transitions": 2,
+    "transitions_by_site": [
+      {
+        "location": {
+          "file": "model.tal",
+          "line": 3,
+          "column": 1,
+          "start": 29,
+          "end": 35
+        },
+        "kind": "action",
+        "name": "inc",
+        "count": 2,
+        "percent": 100.0
+      }
+    ],
+    "diagnosis": null,
+    "depends_on": [],
+    "replay": {
+      "checked": true,
+      "steps": 2
+    }
+  },
+  "Unreachable": {
+    "property": "no_reach",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 11,
+      "column": 1,
+      "start": 178,
+      "end": 183
+    },
+    "expected": "Witness",
+    "actual": "Unreachable",
+    "matched": false,
+    "trace": null,
+    "error": null,
+    "reason": null,
+    "engine": "native",
+    "bound": null,
+    "states": 3,
+    "transitions": 2,
+    "transitions_by_site": [
+      {
+        "location": {
+          "file": "model.tal",
+          "line": 3,
+          "column": 1,
+          "start": 29,
+          "end": 35
+        },
+        "kind": "action",
+        "name": "inc",
+        "count": 2,
+        "percent": 100.0
+      }
+    ],
+    "diagnosis": null,
+    "depends_on": []
+  },
+  "ExpectedCounterexample": {
+    "property": "fails_expected",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 8,
+      "column": 1,
+      "start": 95,
+      "end": 104
+    },
+    "expected": "Counterexample",
+    "actual": "Counterexample",
+    "matched": true,
+    "trace": {
+      "steps": [
+        {
+          "index": 0,
+          "initial": true,
+          "action": {
+            "name": "init",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 2,
+              "column": 1,
+              "start": 14,
+              "end": 18
+            },
+            "call": "init"
+          },
+          "changes": [
+            {
+              "path": "x",
+              "before": null,
+              "after": 0
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "initial": false,
+          "action": {
+            "name": "inc",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "call": "inc"
+          },
+          "changes": [
+            {
+              "path": "x",
+              "before": 0,
+              "after": 1
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "initial": false,
+          "action": {
+            "name": "inc",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "call": "inc"
+          },
+          "changes": [
+            {
+              "path": "x",
+              "before": 1,
+              "after": 2
+            }
+          ]
+        }
+      ],
+      "end": null
+    },
+    "error": null,
+    "reason": null,
+    "engine": "native",
+    "bound": null,
+    "states": 3,
+    "transitions": 2,
+    "transitions_by_site": [
+      {
+        "location": {
+          "file": "model.tal",
+          "line": 3,
+          "column": 1,
+          "start": 29,
+          "end": 35
+        },
+        "kind": "action",
+        "name": "inc",
+        "count": 2,
+        "percent": 100.0
+      }
+    ],
+    "diagnosis": null,
+    "depends_on": [],
+    "replay": {
+      "checked": true,
+      "steps": 2
+    }
+  },
+  "ExpectedUnreachable": {
+    "property": "unreach_expected",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 9,
+      "column": 1,
+      "start": 130,
+      "end": 135
+    },
+    "expected": "Unreachable",
+    "actual": "Unreachable",
+    "matched": true,
+    "trace": null,
+    "error": null,
+    "reason": null,
+    "engine": "native",
+    "bound": null,
+    "states": 3,
+    "transitions": 2,
+    "transitions_by_site": [
+      {
+        "location": {
+          "file": "model.tal",
+          "line": 3,
+          "column": 1,
+          "start": 29,
+          "end": 35
+        },
+        "kind": "action",
+        "name": "inc",
+        "count": 2,
+        "percent": 100.0
+      }
+    ],
+    "diagnosis": null,
+    "depends_on": []
+  },
+  "Deadlock": {
+    "property": "<structural>",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 9,
+      "column": 1,
+      "start": 125,
+      "end": 129
+    },
+    "expected": "Holds",
+    "actual": "Deadlock",
+    "matched": false,
+    "trace": {
+      "steps": [
+        {
+          "index": 0,
+          "initial": true,
+          "action": {
+            "name": "init",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 2,
+              "column": 1,
+              "start": 14,
+              "end": 18
+            },
+            "call": "init"
+          },
+          "changes": [
+            {
+              "path": "x",
+              "before": null,
+              "after": 0
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "initial": false,
+          "action": {
+            "name": "done",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "call": "done"
+          },
+          "changes": [
+            {
+              "path": "x",
+              "before": 0,
+              "after": 1
+            }
+          ]
+        }
+      ],
+      "end": null
+    },
+    "error": null,
+    "reason": "no failure found",
+    "engine": "native",
+    "bound": null,
+    "states": 2,
+    "transitions": 1,
+    "transitions_by_site": [
+      {
+        "location": {
+          "file": "model.tal",
+          "line": 3,
+          "column": 1,
+          "start": 29,
+          "end": 35
+        },
+        "kind": "action",
+        "name": "done",
+        "count": 1,
+        "percent": 100.0
+      }
+    ],
+    "diagnosis": null,
+    "depends_on": [],
+    "replay": {
+      "checked": true,
+      "steps": 1
+    }
+  },
+  "BoundedHolds": {
+    "property": "ok_inv",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 8,
+      "column": 1,
+      "start": 95,
+      "end": 104
+    },
+    "expected": "Holds",
+    "actual": "BoundedHolds",
+    "matched": null,
+    "trace": null,
+    "error": null,
+    "reason": null,
+    "engine": "symbolic",
+    "bound": 3,
+    "states": null,
+    "transitions": null,
+    "transitions_by_site": [],
+    "diagnosis": null,
+    "depends_on": []
+  },
+  "BoundedUnreachable": {
+    "property": "no_reach",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 11,
+      "column": 1,
+      "start": 178,
+      "end": 183
+    },
+    "expected": "Witness",
+    "actual": "BoundedUnreachable",
+    "matched": false,
+    "trace": null,
+    "error": null,
+    "reason": null,
+    "engine": "symbolic",
+    "bound": 3,
+    "states": null,
+    "transitions": null,
+    "transitions_by_site": [],
+    "diagnosis": null,
+    "depends_on": []
+  },
+  "ExpectedBoundedUnreachable": {
+    "property": "no_reach",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 8,
+      "column": 1,
+      "start": 95,
+      "end": 100
+    },
+    "expected": "Unreachable",
+    "actual": "BoundedUnreachable",
+    "matched": null,
+    "trace": null,
+    "error": null,
+    "reason": null,
+    "engine": "symbolic",
+    "bound": 2,
+    "states": null,
+    "transitions": null,
+    "transitions_by_site": [],
+    "diagnosis": null,
+    "depends_on": []
+  },
+  "InductiveHolds": {
+    "property": "ind_ok",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 8,
+      "column": 1,
+      "start": 95,
+      "end": 104
+    },
+    "expected": "Holds",
+    "actual": "InductiveHolds",
+    "matched": true,
+    "trace": null,
+    "error": null,
+    "reason": null,
+    "engine": "symbolic",
+    "bound": null,
+    "states": null,
+    "transitions": null,
+    "transitions_by_site": [],
+    "diagnosis": null,
+    "depends_on": []
+  },
+  "NotInductive": {
+    "property": "not_ind",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 13,
+      "column": 1,
+      "start": 138,
+      "end": 147
+    },
+    "expected": "Holds",
+    "actual": "NotInductive",
+    "matched": false,
+    "trace": {
+      "steps": [
+        {
+          "index": 0,
+          "initial": true,
+          "action": {
+            "name": "induction pre-state",
+            "arguments": [],
+            "source": null,
+            "call": "induction pre-state"
+          },
+          "changes": [
+            {
+              "path": "x",
+              "before": null,
+              "after": 0
+            },
+            {
+              "path": "y",
+              "before": null,
+              "after": 0
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "initial": false,
+          "action": {
+            "name": "bump",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 7,
+              "column": 1,
+              "start": 53,
+              "end": 59
+            },
+            "call": "bump"
+          },
+          "changes": [
+            {
+              "path": "x",
+              "before": 0,
+              "after": 1
+            }
+          ]
+        }
+      ],
+      "end": null
+    },
+    "error": null,
+    "reason": null,
+    "engine": "symbolic",
+    "bound": null,
+    "states": null,
+    "transitions": null,
+    "transitions_by_site": [],
+    "diagnosis": null,
+    "depends_on": [],
+    "replay": {
+      "checked": true,
+      "steps": 1
+    }
+  },
+  "NotViolatedInSimulation": {
+    "property": "ok_inv",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 8,
+      "column": 1,
+      "start": 95,
+      "end": 104
+    },
+    "expected": "Holds",
+    "actual": "NotViolatedInSimulation",
+    "matched": false,
+    "trace": null,
+    "error": null,
+    "reason": null,
+    "engine": "native",
+    "bound": 4,
+    "states": null,
+    "transitions": null,
+    "transitions_by_site": [],
+    "diagnosis": null,
+    "depends_on": []
+  },
+  "CounterexampleBeforeStop": {
+    "property": "bad_early",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 21,
+      "column": 1,
+      "start": 219,
+      "end": 228
+    },
+    "expected": "Holds",
+    "actual": "Counterexample",
+    "matched": false,
+    "trace": {
+      "steps": [
+        {
+          "index": 0,
+          "initial": true,
+          "action": {
+            "name": "init",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 32,
+              "end": 36
+            },
+            "call": "init"
+          },
+          "changes": [
+            {
+              "path": "a",
+              "before": null,
+              "after": 0
+            },
+            {
+              "path": "b",
+              "before": null,
+              "after": 0
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "initial": false,
+          "action": {
+            "name": "step_a",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 7,
+              "column": 1,
+              "start": 57,
+              "end": 63
+            },
+            "call": "step_a"
+          },
+          "changes": [
+            {
+              "path": "a",
+              "before": 0,
+              "after": 1
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "initial": false,
+          "action": {
+            "name": "step_a",
+            "arguments": [],
+            "source": {
+              "file": "model.tal",
+              "line": 7,
+              "column": 1,
+              "start": 57,
+              "end": 63
+            },
+            "call": "step_a"
+          },
+          "changes": [
+            {
+              "path": "a",
+              "before": 1,
+              "after": 2
+            }
+          ]
+        }
+      ],
+      "end": null
+    },
+    "error": "the search stopped at the state budget; this result is what it found before the stop",
+    "reason": "search stopped",
+    "engine": "native",
+    "bound": null,
+    "states": 20,
+    "transitions": 29,
+    "transitions_by_site": [
+      {
+        "location": {
+          "file": "model.tal",
+          "line": 16,
+          "column": 3,
+          "start": 182,
+          "end": 188
+        },
+        "kind": "choose",
+        "name": "alternatives",
+        "count": 30,
+        "percent": 100.0
+      }
+    ],
+    "diagnosis": null,
+    "depends_on": [],
+    "replay": {
+      "checked": true,
+      "steps": 2
+    }
+  },
+  "StoppedNoFinding": {
+    "incomplete": {
+      "budget": "max_states",
+      "states": 20,
+      "transitions": 29,
+      "elapsed_ms": 0
+    },
+    "property": "huge_ok",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 22,
+      "column": 1,
+      "start": 249,
+      "end": 258
+    },
+    "expected": "Holds",
+    "actual": "NotChecked",
+    "matched": null,
+    "trace": null,
+    "error": null,
+    "reason": "budget exhausted",
+    "engine": "native",
+    "bound": null,
+    "states": 20,
+    "transitions": 29,
+    "transitions_by_site": [],
+    "diagnosis": null,
+    "depends_on": []
+  },
+  "NotRun": {
+    "property": "<structural>",
+    "scenario": "s2",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 24,
+      "column": 1,
+      "start": 270,
+      "end": 278
+    },
+    "expected": "Holds",
+    "actual": "NotRun",
+    "matched": null,
+    "trace": null,
+    "error": null,
+    "reason": "not run after budget stop",
+    "engine": "native",
+    "bound": null,
+    "states": null,
+    "transitions": null,
+    "transitions_by_site": [],
+    "diagnosis": null,
+    "depends_on": []
+  },
+  "ToolError": {
+    "property": "<structural>",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+      "file": "model.tal",
+      "line": 12,
+      "column": 1,
+      "start": 204,
+      "end": 208
+    },
+    "expected": "Holds",
+    "actual": "ToolError",
+    "matched": false,
+    "trace": null,
+    "error": "Java not found. Install Java 11 or newer and ensure `java` is on PATH.",
+    "reason": null,
+    "engine": "tlc",
+    "bound": null,
+    "states": null,
+    "transitions": null,
+    "transitions_by_site": [],
+    "diagnosis": null,
+    "depends_on": []
+  }
+}

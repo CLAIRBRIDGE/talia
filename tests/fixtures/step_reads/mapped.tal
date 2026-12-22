@@ -1,0 +1,35 @@
+# A concrete step invariant reads the mapped step invariant a.up_one by name. Each
+# step adds one to p, so q_up holds. mapped_twin.tal has a step that adds five.
+use absn
+
+state p: Int
+
+inst a = absn() maps {
+  n = p
+}
+
+init { p = 0 }
+
+action one {
+  require p == 0
+  next { p' = 1 }
+}
+
+action two {
+  require p == 1
+  next { p' = 2 }
+}
+
+step {
+  choose {
+    one
+    two
+  }
+}
+
+invariant q_up { a.up_one }
+
+spec main {
+  allow Deadlock
+  expect Holds for q_up
+}

@@ -1,0 +1,157 @@
+# Port of tlaplus/Examples specifications/bcastFolklore/bcastFolklore.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+# License: the upstream file says "This file is a subject to the license that is bundled together
+# with this package and can be found in the file LICENSE." tlaplus/Examples bundles no such file with
+# it. What tlaplus/Examples states for its examples is the MIT License (LICENSE.md at the commit
+# above; see ../../upstream/LICENSE.md).
+# Also covers specifications/bcastFolklore/APbcastFolklore.tla, the Apalache
+# type-annotated INSTANCE wrapper of the same module.
+
+type Pc {
+  V0
+  V1
+  AC
+  CR
+}
+
+type Msg {
+  Echo
+}
+
+param n: Int
+param t: Int
+param f: Int
+
+assume n_t_f_nat { n >= 0 && t >= 0 && f >= 0 }
+assume n_gt_2t { n > 2 * t && t >= f && f >= 0 }
+
+const proc     = 1..n
+const all_msgs = {(p, Echo) for p in proc}
+
+state corr: Set(Int)
+state n_crashed: Int
+state pc[1..n]: Pc
+state rcvd[1..n]: Set((Int, Msg))
+state sent: Set((Int, Msg))
+
+init {
+  choose initialised in set.subsets(proc) {
+    pc = {p in proc |-> if p in initialised { V1 } else { V0 }}
+  }
+  n_crashed = 0
+  corr      = proc
+  sent      = {}
+  rcvd      = {i in proc |-> { {} }}
+}
+
+# Receive(self) /\ (UponV1(self) \/ UponAccept(self) \/ UNCHANGED <<pc, sent, nCrashed, Corr>>)
+# for some self in Corr: the disjuncts the weak fairness condition of Spec covers.
+action progress {
+  choose self in corr {
+    require pc[self] != CR
+    choose msgs in set.subsets(all_msgs) {
+      require msgs subseteq sent
+      require rcvd[self] subseteq msgs
+      choose {
+        action {
+          require pc[self] == V1
+          next {
+            rcvd'[self] = msgs
+            pc'[self]   = AC
+            sent'       = sent union {(self, Echo)}
+          }
+        }
+        action {
+          require pc[self] == V0 || pc[self] == V1
+          require msgs != {}
+          next {
+            rcvd'[self] = msgs
+            pc'[self]   = AC
+            sent'       = sent union {(self, Echo)}
+          }
+        }
+        next { rcvd'[self] = msgs }
+      }
+    }
+  }
+}
+
+# Receive(self) /\ UponCrash(self) for some self in Corr.
+action crash {
+  choose self in corr {
+    require pc[self] != CR
+    choose msgs in set.subsets(all_msgs) {
+      require msgs subseteq sent
+      require rcvd[self] subseteq msgs
+      require n_crashed < f
+      next {
+        rcvd'[self] = msgs
+        n_crashed'  = n_crashed + 1
+        pc'[self]   = CR
+        corr'       = corr - {self}
+      }
+    }
+  }
+}
+
+step {
+  choose {
+    progress
+    crash
+  }
+}
+
+invariant type_ok {
+  sent subseteq all_msgs
+    && all p in proc { pc[p] in {V0, V1, AC, CR} }
+    && all p in proc { rcvd[p] subseteq all_msgs }
+    && n_crashed in 0..n
+    && corr subseteq proc
+}
+
+temporal unforg_ltl {
+  (all i in corr { pc[i] == V0 }) => always { all i in corr { pc[i] != AC } }
+}
+
+temporal corr_ltl {
+  (all i in corr { pc[i] == V1 }) => eventually { any i in corr { pc[i] == AC } }
+}
+
+temporal relay_ltl {
+  always {
+    (any i in corr { pc[i] == AC }) => eventually { all i in corr { pc[i] == AC } }
+  }
+}
+
+temporal reliable_chan {
+  always {
+    any sndr in proc {
+      (sndr, Echo) in sent
+      => eventually { always { all p in corr { (sndr, Echo) in rcvd[p] } } }
+    }
+  }
+}
+
+# bcastFolklore.cfg: N = 4, T = 1, F = 1.
+scenario cfg_bcast_folklore { n = 4
+  t = 1
+  f = 1 }
+
+# APbcastFolklore.cfg: N = 4, T = 1, F = 1.
+scenario cfg_ap_bcast_folklore { n = 4
+  t = 1
+  f = 1 }
+
+# bcastFolklore.cfg: INVARIANTS TypeOK; PROPERTIES UnforgLtl CorrLtl RelayLtl ReliableChan.
+spec bcast_folklore {
+  fair progress
+  run cfg_bcast_folklore
+  expect Holds for type_ok, unforg_ltl, corr_ltl, relay_ltl, reliable_chan
+}
+
+# APbcastFolklore.cfg: INVARIANT TypeOK only.
+spec ap_bcast_folklore {
+  fair progress
+  run cfg_ap_bcast_folklore
+  expect Holds for type_ok
+}

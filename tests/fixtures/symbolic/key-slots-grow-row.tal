@@ -1,0 +1,22 @@
+state i: Int
+state done: Bool
+state m[1..2]: Map(Int, Int)
+
+init {
+  i    = 1
+  done = False
+  m    = {j in 1..2 |-> {k in 3..3 |-> 0}}
+}
+
+step {
+  require !done
+  next {
+    m'[i][4] = 1
+    done'    = True
+  }
+}
+
+invariant fresh_value { !done || m[1] == {3: 0, 4: 0} }
+invariant extra_key { !done || m[1] != {3: 0, 4: 1, 5: 0} }
+
+spec main { allow Deadlock }

@@ -1,0 +1,86 @@
+use talia:functions { fold_set, fold_function_on, fold_function, sum_by, fold_list }
+
+type Key {
+  A
+  B
+}
+
+fn oracle_fold_set(values: Set(v), op: fn(a, v) -> a, base: a) -> a {
+  if values == {} {
+    base
+  } else {
+    let value = pick values
+    oracle_fold_set(values - {value}, op, op(base, value))
+  }
+}
+
+fn oracle_fold_function_on(
+  values: Map(k, v),
+  keys: Set(k),
+  op: fn(a, v) -> a,
+  base: a,
+) -> a {
+  if keys == {} {
+    base
+  } else {
+    let key = pick keys
+    oracle_fold_function_on(values, keys - {key}, op, op(base, values[key]))
+  }
+}
+
+fn oracle_fold_function(values: Map(k, v), op: fn(a, v) -> a, base: a) -> a {
+  oracle_fold_function_on(values, values.keys, op, base)
+}
+
+fn oracle_sum_by(values: Set(v), project: fn(v) -> Int) -> Int {
+  oracle_fold_set(values, fn(total, value) { total + project(value) }, 0)
+}
+
+fn oracle_fold_list(values: List(v), op: fn(a, v) -> a, base: a) -> a {
+  if list.is_empty(values) {
+    base
+  } else {
+    oracle_fold_list(list.rest(values), op, op(base, list.first(values)))
+  }
+}
+
+fn add(total: Int, value: Int) -> Int { total + value }
+fn append_digit(total: Int, value: Int) -> Int { total * 10 + value }
+fn twice(value: Int) -> Int { value * 2 }
+fn bit(value: Bool) -> Int { if value { 1 } else { 0 } }
+
+const values = {1, 2}
+const table  = {A: 1, B: 2}
+
+state correct: Bool
+
+init {
+  correct =
+    fold_set(values, add, 0) == oracle_fold_set(values, add, 0) &&
+    fold_set(values, append_digit, 0) == oracle_fold_set(values, append_digit, 0) &&
+    fold_function_on(table, {B}, add, 0) ==
+      oracle_fold_function_on(table, {B}, add, 0) &&
+    fold_function(table, add, 0) == oracle_fold_function(table, add, 0) &&
+    fold_function(table, append_digit, 0) ==
+      oracle_fold_function(table, append_digit, 0) &&
+    sum_by(values, twice) == oracle_sum_by(values, twice) &&
+    fold_set({}, add, 7) == oracle_fold_set({}, add, 7) &&
+    fold_list([1, 2, 3], append_digit, 0) ==
+      oracle_fold_list([1, 2, 3], append_digit, 0) &&
+    fold_list([], append_digit, 7) == oracle_fold_list([], append_digit, 7) &&
+    fold_list([1, 2, 3], fn(total, value) { total * 10 + value }, 0) ==
+      oracle_fold_list([1, 2, 3], fn(total, value) { total * 10 + value }, 0) &&
+    fold_set(
+      {{True, False}, {True}},
+      fn(total, group) { total + sum_by(group, bit) },
+      0,
+    ) == oracle_fold_set(
+      {{True, False}, {True}},
+      fn(total, group) { total + oracle_sum_by(group, bit) },
+      0,
+    )
+}
+
+step { next {} }
+invariant fold_oracle_agrees { correct }
+spec main {}

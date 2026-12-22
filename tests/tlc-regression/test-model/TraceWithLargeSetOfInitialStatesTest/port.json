@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/TraceWithLargeSetOfInitialStatesTest.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/TraceWithLargeSetOfInitialStatesTest.cfg",
+  "manifest_result": "invariant",
+  "manifest_distinct_states": null,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/TraceWithLargeSetOfInitialStatesTest.java",
+    "model": "TraceWithLargeSetOfInitialStatesTest",
+    "subdirectory": null,
+    "exit_status": "VIOLATION_SAFETY",
+    "constructor_exit_status": "VIOLATION_SAFETY",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"TraceWithLargeSetOfInitialStatesTest\", new String[] { \"-maxSetSize\", \"10\" }, ExitStatus.VIOLATION_SAFETY",
+    "inherited_driver": null,
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": ", new String[] { \"-maxSetSize\", \"10\" }, ExitStatus.VIOLATION_SAFETY",
+    "check_deadlock": false
+  },
+  "notes": "All eleven initial values retained; each successor violates the original invariant. Java does not assert distinct states, so the runner compares the stored original count separately.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/TraceWithLargeSetOfInitialStatesTest.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/TraceWithLargeSetOfInitialStatesTest.cfg",
+      "scenario": "regression",
+      "manifest_result": "invariant",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "invariant",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/TraceWithLargeSetOfInitialStatesTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_SAFETY",
+        "engine_distinct_states": {
+          "native": 22,
+          "tlc": 12,
+          "upstream": 12
+        },
+        "count_difference_reason": "Native records all 11 initial states and the 11-state successor frontier before reporting the invariant failure; TLC stops after the first failing successor (11+1). Retain the native level barrier. Both must report inv with a two-state counterexample."
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/TraceWithLargeSetOfInitialStatesTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "Inv": "inv"
+  }
+}

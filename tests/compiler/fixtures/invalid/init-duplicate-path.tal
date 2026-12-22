@@ -1,0 +1,11 @@
+const choices = set.of(1, 2)
+state value: Int
+
+init {
+  value = 0
+  choose selected in choices {
+    value = selected
+  }
+}
+
+step { next {} }

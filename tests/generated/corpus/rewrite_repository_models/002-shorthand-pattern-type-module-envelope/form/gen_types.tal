@@ -1,0 +1,14 @@
+type Node {
+  N1
+  N2
+  N3
+}
+
+type Point {
+  Point(x: Int, y: Int)
+}
+
+type Envelope {
+  Envelope(id: Int, edge: (Node, Node), point: Point, flags: (Bool, Int))
+}
+

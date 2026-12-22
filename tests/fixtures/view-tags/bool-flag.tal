@@ -1,0 +1,43 @@
+state busy: Bool
+state ready: Bool
+
+init {
+  busy  = False
+  ready = True
+}
+
+action start {
+  require !busy
+  next { busy' = True }
+}
+
+action stop {
+  require busy
+  next { busy' = False }
+}
+
+action flip {
+  next { busy' = !busy }
+}
+
+action copy {
+  next { busy' = ready }
+}
+
+action arm {
+  next { ready' = busy == False }
+}
+
+step {
+  choose {
+    start
+    stop
+    flip
+    copy
+    arm
+  }
+}
+
+invariant fine { busy || !busy }
+
+spec main { check fine }

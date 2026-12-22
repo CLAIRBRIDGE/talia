@@ -1,0 +1,8 @@
+# A zero divisor in the guard of the only step is an error, not a deadlock.
+state divisor: Int
+init { divisor = 0 }
+step {
+  require 6 // divisor > 1
+  next { divisor' = divisor + 1 }
+}
+spec main {}

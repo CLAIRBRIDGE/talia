@@ -1,0 +1,40 @@
+# Plain step invariants. Every step flips turn, so `flips` holds. The step pass
+# changes turn and leaves count as it is, so `by_one` fails there: Apalache must
+# check an action invariant also after a step that does not change what it reads.
+state count: Int
+state turn: Bool
+
+init {
+  count = 0
+  turn  = False
+}
+
+action inc {
+  require count < 3 && !turn
+  next {
+    count' = count + 1
+    turn'  = True
+  }
+}
+
+action pass {
+  require turn
+  next { turn' = False }
+}
+
+step {
+  choose {
+    inc
+    pass
+  }
+}
+
+invariant flips { turn' != turn }
+
+invariant by_one { count' == count + 1 }
+
+spec main {
+  allow Deadlock
+  expect Holds for flips
+  expect Counterexample for by_one
+}

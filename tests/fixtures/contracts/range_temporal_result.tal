@@ -1,0 +1,8 @@
+fn f(a: Bool, b: Int) -> 0..2 { b }
+state x: 0..6
+init { x = 2 }
+action up { require x < 6
+  next { x' = x + 1 } }
+step { up }
+temporal small { always { f(eventually { x >= 0 }, x) >= 0 } }
+spec main { allow Deadlock }

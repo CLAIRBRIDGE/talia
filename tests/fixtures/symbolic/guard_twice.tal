@@ -1,0 +1,11 @@
+# The same out-of-range constant at two places on one path: both engines name the first place
+# (tests/it/symbolic/symbolic/tool_z3/folded_range.rs).
+state x: 0..2
+init { x = 0 }
+action inc {
+  require x < 2 && x < 100000 * 100000 && x + 1 < 100000 * 100000
+  next { x' = x + 1 }
+}
+step { inc }
+invariant ok { x <= 2 }
+spec main { allow Deadlock }

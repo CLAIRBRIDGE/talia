@@ -1,0 +1,128 @@
+# Port of tlaplus/Examples specifications/glowingRaccoon/stages.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# PCR with stages and cycles. Entry file for stages.cfg (scenario stages) and
+# APstages.cfg (scenario ap_stages; APstages.tla only adds Apalache annotations).
+# product.tal instantiates this module as the abstract spec its product refines.
+
+use model
+
+# CONSTANTS DNA, PRIMER
+param dna_count: Int
+param primer_count: Int
+
+state tee: String
+state primer: Int
+state dna: Int
+state template: Int
+state hybrid: Int
+state stage: String
+state cycle: Int
+
+fn nat_min(i: Int, j: Int) -> Int { if i < j { i } else { j } }
+
+init {
+  tee      = "Hot"
+  primer   = primer_count
+  dna      = dna_count
+  template = 0
+  hybrid   = 0
+  stage    = "init"
+  cycle    = 0
+}
+
+action heat {
+  require tee == "Hot"
+  require stage == "init" || stage == "extended"
+  next {
+    tee'      = "TooHot"
+    primer'   = primer + hybrid
+    dna'      = 0
+    template' = template + hybrid + 2 * dna
+    hybrid'   = 0
+    stage'    = "denatured"
+  }
+}
+
+action cool {
+  require tee == "TooHot"
+  require stage == "denatured"
+  next {
+    tee'   = "Hot"
+    stage' = "ready"
+  }
+}
+
+action anneal {
+  require tee == "Hot"
+  require stage == "ready"
+  choose k in 1..nat_min(primer, template) {
+    next {
+      tee'      = "Warm"
+      primer'   = primer - k
+      template' = template - k
+      hybrid'   = hybrid + k
+      stage'    = "annealed"
+    }
+  }
+}
+
+action extend {
+  require tee == "Warm"
+  require stage == "annealed"
+  next {
+    tee'    = "Hot"
+    dna'    = dna + hybrid
+    hybrid' = 0
+    stage'  = "extended"
+    cycle'  = cycle + 1
+  }
+}
+
+step {
+  choose {
+    heat
+    cool
+    anneal
+    extend
+  }
+}
+
+invariant type_ok {
+  tee in {"Warm", "Hot", "TooHot"} && primer >= 0 && dna >= 0 && template >= 0 && hybrid >= 0 && stage in {"init", "ready", "annealed", "extended", "denatured"} && cycle >= 0
+}
+
+# cleanInstance == INSTANCE clean; cleanSpec == cleanInstance!Spec
+inst clean_instance = model(dna_count = dna_count, primer_count = primer_count) maps {
+  tee      = tee
+  primer   = primer
+  dna      = dna
+  template = template
+  hybrid   = hybrid
+}
+
+# primerDepleted == cleanInstance!primerDepleted == <>(primer = 0)
+temporal primer_depleted { eventually { primer == 0 } }
+
+scenario ap_stages {
+  dna_count    = 5
+  primer_count = 5
+}
+
+scenario stages {
+  dna_count    = 5
+  primer_count = 5
+}
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars of all four actions; CHECK_DEADLOCK FALSE.
+# APstages.cfg checks only type_ok; stages.cfg also checks cleanSpec and primerDepleted.
+spec main {
+  fair heat
+  fair cool
+  fair anneal
+  fair extend
+  allow Deadlock
+  refines clean_instance
+  run ap_stages, stages
+  expect Holds for type_ok, primer_depleted
+}

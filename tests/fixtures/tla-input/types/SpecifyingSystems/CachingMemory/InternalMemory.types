@@ -1,0 +1,2 @@
+# InternalMemory.types
+buf: Map(Proc, Buf)

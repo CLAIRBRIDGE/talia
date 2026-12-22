@@ -1,0 +1,25 @@
+use talia:relation
+
+type Value {
+  A
+  B
+  C
+}
+
+const empty_values   = {A} - {A}
+const empty_relation = {(A, A)} - {(A, A)}
+
+state correct: Bool
+
+init {
+  correct =
+    relation.is_strict_total_order(empty_relation, empty_values) &&
+    relation.is_strict_total_order({(A, B), (A, C), (B, C)}, {A, B, C}) &&
+    !relation.is_strict_total_order({(A, A)}, {A}) &&
+    !relation.is_strict_total_order({(A, B)}, {A, B, C}) &&
+    !relation.is_strict_total_order({(A, B), (B, C), (C, A)}, {A, B, C})
+}
+
+step { next {} }
+invariant library_results { correct }
+spec main {}

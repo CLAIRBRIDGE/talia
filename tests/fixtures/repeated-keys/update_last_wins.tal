@@ -1,0 +1,20 @@
+# A repeat inside an update: the later value wins, on every engine.
+state x: 0..3
+state m: Map(Int, Int)
+init {
+  x = 0
+  m = {0: 0}
+}
+action bump {
+  require x < 3
+  next {
+    x' = x + 1
+    m' = {..m, x: 1, x: 2, 7: 3, 7: 4}
+  }
+}
+step { bump }
+invariant computed { x == 0 || m[x - 1] == 2 }
+invariant constant { x == 0 || m[7] == 4 }
+invariant in_property { {..m, x: 5, x: 6}[x] == 6 }
+invariant insert { map.insert(map.insert(m, x, 5), x, 6)[x] == 6 }
+spec main { allow Deadlock }

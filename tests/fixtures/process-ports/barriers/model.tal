@@ -1,0 +1,198 @@
+# Port of tlaplus/Examples specifications/barriers/Barriers.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The translated PlusCal algorithm is ported; the TLAPS proofs are skipped.
+# Barrier.tla (and APBarrier.tla) are in barrier.tal, which this model
+# instantiates as BSpec's abstract behavior.
+
+use barrier
+
+param n: Int
+
+assume n_assumption { n >= 1 }
+
+process proc(1..n) tracks pc: Label start A0 {
+  A0
+  A1
+  A2
+  A3
+  A4
+  A5
+  A6
+  A7
+  A8
+  A9
+  A10
+  A11
+  A12
+}
+
+state lock: Int
+state gate_1: Int
+state gate_2: Int
+state rdv: Int
+
+init {
+  lock   = 1
+  gate_1 = 0
+  gate_2 = 0
+  rdv    = 0
+}
+
+action a0(self: proc[A0 -> A1]) {}
+
+action a1(self: proc[A1 -> A2]) {
+  require lock == 1
+  next { lock' = 0 }
+}
+
+action a2(self: proc[A2 -> A3]) {
+  next { rdv' = rdv + 1 }
+}
+
+action a3(self: proc[A3 -> {A4, A5}]) {
+  next { pc'[self] = if rdv == n { A4 } else { A5 } }
+}
+
+action a4(self: proc[A4 -> A5]) {
+  next { gate_1' = gate_1 + n }
+}
+
+action a5(self: proc[A5 -> A6]) {
+  next { lock' = 1 }
+}
+
+action a6(self: proc[A6 -> A7]) {
+  require gate_1 > 0
+  next { gate_1' = gate_1 - 1 }
+}
+
+action a7(self: proc[A7 -> A8]) {
+  require lock == 1
+  next { lock' = 0 }
+}
+
+action a8(self: proc[A8 -> A9]) {
+  next { rdv' = rdv - 1 }
+}
+
+action a9(self: proc[A9 -> {A10, A11}]) {
+  next { pc'[self] = if rdv == 0 { A10 } else { A11 } }
+}
+
+action a10(self: proc[A10 -> A11]) {
+  next { gate_2' = gate_2 + n }
+}
+
+action a11(self: proc[A11 -> A12]) {
+  next { lock' = 1 }
+}
+
+action a12(self: proc[A12 -> A0]) {
+  require gate_2 > 0
+  next { gate_2' = gate_2 - 1 }
+}
+
+step { proc }
+
+invariant type_ok {
+  lock in {0, 1}
+  && gate_1 >= 0
+  && gate_2 >= 0
+  && all p in 1..n { pc[p] in {A0, A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12} }
+}
+
+fn lockcs(p: Int) -> Bool {
+  pc[p] in {A2, A3, A4, A5, A8, A9, A10, A11}
+}
+
+fn rdvsection(p: Int) -> Bool {
+  pc[p] in {A3, A4, A5, A6, A7, A8}
+}
+
+fn barrier1(p: Int) -> Bool {
+  pc[p] in {A0, A1, A2, A3, A4, A5, A6}
+}
+
+fn barrier2(p: Int) -> Bool {
+  pc[p] in {A7, A8, A9, A10, A11, A12}
+}
+
+derived procs_in_rdv = {p in 1..n | rdvsection(p)}
+derived procs_in_b1  = {p in 1..n | barrier1(p)}
+derived procs_in_b2  = {p in 1..n | barrier2(p)}
+
+invariant lock_inv {
+  (all i in 1..n { all j in 1..n { i != j => !(lockcs(i) && lockcs(j)) } })
+  && ((any p in 1..n { lockcs(p) }) => lock == 0)
+}
+
+invariant inv {
+  # the semaphore values are kept between 0 and N
+  gate_1 in 0..n
+  && gate_2 in 0..n
+  # rdv is the amount of processes in ]a2 ; a8]
+  && rdv == procs_in_rdv.size
+  # open gates mean that at least one process must be in the correct waiting section
+  && (gate_1 > 0 => any p in 1..n { pc[p] in {A5, A6} })
+  && (gate_2 > 0 => any p in 1..n { pc[p] in {A11, A12} })
+  # at least one gate must be closed
+  && (gate_1 == 0 || gate_2 == 0)
+  # if one process in the first barrier (or about to enter), then second barrier must be empty
+  && ((any p in 1..n { pc[p] in {A0, A1, A2, A3, A4} })
+    => !(any p in 1..n { pc[p] in {A7, A8, A9, A10} }))
+  # if one process in second barrier, then first barrier must be empty
+  && ((any p in 1..n { pc[p] in {A7, A8, A9, A10} })
+    => !(any p in 1..n { pc[p] in {A0, A1, A2, A3, A4} }))
+  # The value of gate_1 is bounded by the count of processes in the first barrier
+  && gate_1 <= procs_in_b1.size
+  # if one process arrives at the first barrier, the first gate is locked
+  && ((any p in 1..n { pc[p] in {A0, A1, A2, A3, A4} }) => gate_1 == 0)
+  # if one process is in a4, rdv is equal to N and all other processes are waiting on gate_1
+  && (all p in 1..n {
+    pc[p] == A4 => (rdv == n && all q in 1..n { p != q => pc[q] == A6 })
+  })
+  # The value of gate_2 is bounded by the count of processes in the second barrier
+  && gate_2 <= procs_in_b2.size
+  # if one process arrives at the second barrier, the second gate is locked
+  && ((any p in 1..n { pc[p] in {A7, A8, A9, A10} }) => gate_2 == 0)
+  # if one process is in a10, rdv is equal to 0 and all other processes are waiting on gate_2
+  && (all p in 1..n {
+    pc[p] == A10 => (rdv == 0 && all q in 1..n { p != q => pc[q] == A12 })
+  })
+}
+
+invariant flush_inv {
+  (gate_1 > 0 => gate_1 == procs_in_b1.size)
+  && (gate_2 > 0 => gate_2 == procs_in_b2.size)
+}
+
+# B == INSTANCE Barrier WITH pc <- [p \in ProcSet |-> pc_translation(p)]
+inst b = barrier(n = n) maps {
+  pc = {k in 1..n |-> {
+    if pc[k] in {A1, A2, A3, A4, A5, A6, A7, A8, A9, A10} {
+      "b1"
+    } else {
+      if pc[k] == A0 {
+        "b0"
+      } else {
+        if gate_2 > 0 { "b0" } else { "b1" }
+      }
+    }
+  }}
+}
+
+# Barriers.cfg binds N = 6.
+scenario barriers { n = 6 }
+
+# SPECIFICATION Spec, INVARIANTS TypeOK LockInv Inv FlushInv.
+spec main {
+  run barriers
+  expect Holds for type_ok, lock_inv, inv, flush_inv
+}
+
+# PROPERTY BSpec (B!Spec).
+spec b_spec {
+  refines b
+  run barriers
+}

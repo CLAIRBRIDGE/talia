@@ -1,0 +1,42 @@
+type Node {
+  N1
+  N2
+  N3
+  FixedNode
+}
+type Value {
+  V1
+  V2
+  FixedValue
+}
+
+const nodes  = set.of(N1, N2, N3)
+const values = set.of(V1, V2)
+
+state owner: Node
+state chosen: Value
+
+init {
+  choose node in Node {
+    owner = node
+    choose value in Value {
+      chosen = value
+    }
+  }
+}
+
+step {
+  choose node in Node {
+    choose value in Value {
+      next {
+        owner'  = node
+        chosen' = value
+      }
+    }
+  }
+}
+
+invariant typed { owner in Node && chosen in Value }
+
+spec reduced { symmetric nodes, values }
+spec plain {}

@@ -1,0 +1,31 @@
+pub state n: 0..2
+
+init {
+  n = 0
+}
+
+pub action go(k: Int) {
+  require n < 2 && k in {1, 2}
+  next {
+    n' = n + 1
+  }
+}
+
+pub action tick {
+  require n < 2
+  next { n' = 2 }
+}
+
+step {
+  choose {
+    choose k in {1, 1 + n % 2} { go(k) }
+    tick
+  }
+}
+
+invariant bounded { n <= 2 }
+invariant grows { n' >= n }
+
+spec behavior {
+  allow Deadlock
+}

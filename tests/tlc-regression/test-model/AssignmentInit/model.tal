@@ -1,0 +1,34 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/AssignmentInit.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/AssignmentInitTest.java.
+param n: Int
+param m: Int
+fn minimum(values: Set(Int)) -> Int {
+  pick {e in values | all a in values { e <= a }}
+}
+fn init_exit(values: Set(Int)) -> Set(Int) {
+  {value in values | value > minimum(values)}
+}
+fn init_all(values: Set(Int)) -> Set(Int) {
+  {value in values | all val in values { value == val && value in values }}
+}
+const initial = init_exit({0, 1}) union init_all({2}) union
+  {value in {4, 5} | value > minimum({4, 5})} union init_all({6, 7}) union
+  {value in {8, 9} | value + 1 == 10} union {value in {10, 11} | value % 2 == 1}
+state s: Int
+init {
+  choose value in initial {
+  s = value } }
+step {
+  require s in init_exit({0, 1})
+  next {} }
+
+scenario regression {
+  n = 42
+  m = 42
+}
+
+spec regression_spec {
+  run regression
+  allow Deadlock
+}

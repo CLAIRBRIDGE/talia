@@ -1,0 +1,17 @@
+# rule: distinct-keys
+# expect: map literal repeats a key
+const nodes = 0..2
+state m: Map(Int, Int)
+
+init { m = {0: 0} }
+action both(p: Int, q: Int) {
+  next { m' = {p: 1, q: 2} }
+}
+
+step {
+  choose {
+    choose p in nodes { choose q in nodes - {p} { both(p, q) } }
+    both(1, 1)
+  }
+}
+spec main {}

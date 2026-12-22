@@ -1,0 +1,27 @@
+pub type Kind0 {
+  A0
+  B0
+  C0
+}
+
+pub fn f19(x17: List(Bool)) -> Kind0 {
+  {b18 in ({A0, B0, C0}) |-> b18}[C0]
+}
+
+pub state v21[{A0, B0, C0}]: Bool
+
+init {
+  v21 = {A0: False, B0: True, C0: True}
+}
+
+pub action act30(q25: Kind0, q26: Bool) {
+  choose b27 in ({True, False}) {
+    next {
+      v21'[f19([True])] = b27
+    }
+  }
+}
+
+step { choose q25 in ({A0, B0, C0}), q26 in ({True, False}) { act30(q25, q26) } }
+
+spec main {}

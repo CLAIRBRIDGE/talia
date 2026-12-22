@@ -1,0 +1,44 @@
+# Port of tlaplus/Examples specifications/FiniteMonotonic/APReplicatedLog.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# APReplicatedLog.tla only adds Apalache type annotations and INSTANCEs
+# ReplicatedLog (replicated_log.tal). APReplicatedLog.cfg checks only Safety of
+# Spec == Init /\ [][Next]_vars (TypeOK mentions Seq(Transaction), which Apalache
+# cannot enumerate). The state space is unbounded, so this model is meant for the
+# symbolic engines, like the upstream manifest result.
+
+use replicated_log *
+
+action write_tx(n: Node, tx: Transaction) {
+  require executed[n] == log.size
+  next {
+    log'         = log + [tx]
+    executed'[n] = executed[n] + 1
+  }
+}
+
+action execute_tx(n: Node) {
+  require executed[n] < log.size
+  next { executed'[n] = executed[n] + 1 }
+}
+
+step {
+  choose n in nodes {
+    choose {
+      choose tx in transactions { write_tx(n, tx) }
+      execute_tx(n)
+    }
+  }
+}
+
+# APReplicatedLog.cfg: Node <- NodeVal, Transaction <- TransactionVal,
+# NodeVal == {"n1_OF_NODE", "n2_OF_NODE"}, TransactionVal == {"t1_OF_TX", "t2_OF_TX"}.
+scenario ap_replicated_log {
+  nodes        = {N1, N2}
+  transactions = {Tx1, Tx2}
+}
+
+spec main {
+  expect Holds for safety
+  run ap_replicated_log
+}

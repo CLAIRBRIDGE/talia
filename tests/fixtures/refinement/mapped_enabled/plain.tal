@@ -1,0 +1,30 @@
+# enabled of an action of an instance with maps is TLA+ ENABLED with the mapping
+# substituted. The mapping n = x puts n on its own
+# state, so the guard of go over x is ENABLED: x < 2. c.ready reads enabled go
+# inside the module, own reads enabled c.go here. hand.tal is the same model with
+# no instance.
+use cell
+
+state x: Int
+
+inst c = cell() maps {
+  n = x
+}
+
+init { x = 0 }
+
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step { up }
+
+invariant own { (enabled c.go) == (x < 2) }
+
+spec main {
+  allow Deadlock
+  refines c
+  expect Holds for c.ready
+  expect Holds for own
+}

@@ -1,0 +1,15 @@
+use cell
+
+state x: Int
+
+init { x = 0 }
+
+pub action xgo { next { x' = 1 - x } }
+
+inst c = cell()
+
+step { xgo }
+
+pub invariant oq { c.up }
+
+temporal ot { always { eventually { oq } } }

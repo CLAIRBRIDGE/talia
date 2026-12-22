@@ -1,0 +1,17 @@
+name = "talia_proofs"
+defaultTargets = ["Talia"]
+
+# The shared Talia proof library (`Talia.lean`, `Talia/`): the core, the rules on it, view
+# safety and the fairness reference. `globs` builds every module of `Talia/`, the programs
+# `Talia/Fairness/Cases.lean` and `Talia/Fairness/Symmetry.lean` too. The other groups
+# (`emitter/`, `translation/`, `Updates.lean`, `BooleanConformance.lean`) are checked by their
+# own scripts, which call `lean` on each file.
+[[lean_lib]]
+name = "Talia"
+globs = ["Talia.+"]
+
+# The runnable reference for a module and for `inst`: `lake build talia-ref`,
+# then `.lake/build/bin/talia-ref ENTRY.tal`.
+[[lean_exe]]
+name = "talia-ref"
+root = "Talia.Ref.Main"

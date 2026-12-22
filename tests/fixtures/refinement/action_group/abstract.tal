@@ -1,0 +1,11 @@
+state value: 0..2
+init { value = 0 }
+
+action add(amount: Int) {
+  require value + amount <= 2
+  next { value' = value + amount }
+}
+
+action advance { add(1) }
+step { advance }
+spec behavior {}

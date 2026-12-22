@@ -1,0 +1,15 @@
+state value: Int
+
+init { value = 0 }
+
+action fanout {
+  choose next_value in 0..100 {
+    next { value' = next_value }
+  }
+}
+
+step { fanout }
+
+invariant within_domain { value >= 0 && value <= 100 }
+
+spec main {}

@@ -1,0 +1,17 @@
+# 2^22 states: the native search outgrows a 64 MB budget within seconds.
+state chosen: Set(Int)
+
+init { chosen = {} }
+
+action add {
+  choose item in 0..21 {
+    require !set.contains(chosen, item)
+    next { chosen' = set.insert(chosen, item) }
+  }
+}
+
+step { add }
+
+invariant bounded { set.size(chosen) <= 22 }
+
+spec main { allow Deadlock }

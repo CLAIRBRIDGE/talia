@@ -1,0 +1,19 @@
+# 101 states, one run of 4096: any number of workers evaluates the atoms on one thread.
+state n: 0..100
+
+init { n = 0 }
+
+step {
+  require n < 100
+  next { n' = n + 1 }
+}
+
+temporal stays_nonnegative { always { eventually { n >= 0 } } }
+
+temporal never_back { always { eventually { n == 0 } } }
+
+spec main {
+  allow Deadlock
+  check stays_nonnegative, never_back
+  expect Counterexample for never_back
+}

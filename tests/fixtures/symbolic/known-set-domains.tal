@@ -1,0 +1,77 @@
+param keys: Set(Int)
+state slots[keys]: Int
+state count: Int
+state input: List(Int)
+state bounded: Set(0..3)
+state unknown: Set(Int)
+
+init {
+  slots   |-> 0
+  count   = 0
+  input   = []
+  bounded = {}
+  unknown = {}
+}
+
+step {
+  next {
+    count'   = 1
+    input'   = [2, 1, 2]
+    bounded' = {2}
+    unknown' = {2}
+  }
+}
+
+invariant folded_holds {
+  all k in (set.insert(keys, 3) - {3}) {
+    any j in (keys union {4}) { k == j && slots[k] == 0 }
+  }
+}
+invariant folded_fails { all k in (keys union {}) { k != 2 || count == 0 } }
+invariant folded_error {
+  all k in (keys union {}) { k != 2 || count == 0 || unreachable("folded member") }
+}
+invariant folded_empty {
+  all k in (keys - keys) { k != k || unreachable("empty difference") }
+}
+
+invariant to_set_holds { all k in list.to_set(input) { k == 1 || k == 2 } }
+invariant to_set_fails { all k in list.to_set(input) { k == 1 } }
+invariant to_set_error {
+  all k in list.to_set(input) { k == 1 || unreachable("list member") }
+}
+invariant rotations_hold {
+  all p in list.rotations(input) { p.0 < list.length(p.1) }
+}
+invariant rotations_fail { all p in list.rotations(input) { p.0 == 0 } }
+invariant rotations_error {
+  all p in list.rotations(input) { p.0 != 1 || unreachable("rotation member") }
+}
+invariant permutations_hold {
+  all p in list.permutations(keys) { list.length(p) + count >= 2 }
+}
+invariant permutations_fail {
+  all p in list.permutations(keys) { p[0] != 2 || count == 0 }
+}
+invariant permutations_error {
+  all p in list.permutations(keys) { p[0] != 2 || count == 0 || unreachable("permutation member") }
+}
+
+invariant keys_hold { all k in map.keys(slots) { slots[k] == 0 } }
+invariant keys_fail { all k in map.keys(slots) { k != 2 || count == 0 } }
+invariant keys_error {
+  all k in map.keys(slots) { k != 2 || count == 0 || unreachable("map key") }
+}
+
+invariant bounded_holds { all k in bounded { k == 2 } }
+invariant bounded_fails { all k in bounded { k != 2 } }
+invariant bounded_error {
+  all k in bounded { k != 2 || unreachable("bounded member") }
+}
+invariant unknown_holds { all k in unknown { k == 2 } }
+
+invariant thirty_two_members { all k in ((0..31) union {}) { k >= count - 1 } }
+invariant thirty_three_members { all k in ((0..32) union {}) { k >= count - 1 } }
+
+spec main {}
+scenario pair { keys = {1, 2} }

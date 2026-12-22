@@ -1,0 +1,42 @@
+# Port of tlaplus/Examples specifications/locks_auxiliary_vars/Peterson.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Model: Peterson.cfg (scenario peterson_cfg; SPECIFICATION Spec, INVARIANTS TypeOK Inv,
+# PROPERTY LSpec). The module Peterson is peterson_core.tal, instantiated as core;
+# L == INSTANCE Lock WITH pc <- ..., lock <- lock_translation is the mapped instance l.
+
+use peterson_core
+use lock
+
+inst core = peterson_core()
+
+step { choose self in core.proc_set { core.proc(self) } }
+
+invariant type_ok { core.type_ok_formula }
+invariant inv { core.inv_formula }
+
+fn pc_translation(label: String) -> String {
+  if label == "a0" {
+    "l0"
+  } else {
+    if label in {"a1", "a2", "a3"} {
+      "l1"
+    } else {
+      if label == "cs" { "cs" } else { "l2" }
+    }
+  }
+}
+
+# lock_translation == IF \E p \in ProcSet : pc[p] \in {"cs", "a4"} THEN 0 ELSE 1
+inst l = lock() maps {
+  pc   = {q in core.proc_set |-> pc_translation(core.pc[q])}
+  lock = if (any q in core.proc_set { core.pc[q] in {"cs", "a4"} }) { 0 } else { 1 }
+}
+
+scenario peterson_cfg {}
+
+spec main {
+  refines l
+  run peterson_cfg
+  expect Holds for type_ok, inv
+}

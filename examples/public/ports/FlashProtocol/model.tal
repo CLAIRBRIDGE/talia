@@ -1,0 +1,1126 @@
+# Port of tlaplus/Examples specifications/FlashProtocol/APFlashWithMutex.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Also ports FlashWithMutex.tla (the protocol, below), MCFlashWithMutex.tla and
+# MCFlashWithMutexLive.tla (the scenarios and specs at the end). Everything is
+# in this one file because a function with an enum-typed parameter does not
+# compile in a module loaded with `use` (see PORT-NOTES.md).
+#
+# The FLASH directory-based cache coherence protocol. The Undefined sentinel
+# of the TLA+ module is the Option constructor None: node-valued fields are
+# Node?, data-valued fields are Data?, and the command-valued PendReqCmd is
+# UniCmd?.
+
+type Node {
+  N1
+  N2
+}
+
+type Data {
+  D1
+  D2
+}
+
+type CacheState {
+  CacheI
+  CacheS
+  CacheE
+}
+
+type NodeCmd {
+  NodeNone
+  NodeGet
+  NodeGetX
+}
+
+type UniCmd {
+  UniNone
+  UniGet
+  UniGetX
+  UniPut
+  UniPutX
+  UniNak
+}
+
+type InvCmd {
+  InvNone
+  InvInv
+  InvInvAck
+}
+
+type RpCmd {
+  RpNone
+  RpReplace
+}
+
+type WbCmd {
+  WbNone
+  WbWb
+}
+
+type ShWbCmd {
+  ShWbNone
+  ShWbShWb
+  ShWbFAck
+}
+
+type NakcCmd {
+  NakcNone
+  NakcNakc
+}
+
+# Shared vs. exclusive request flavour.
+type ReqCmd {
+  Get
+  GetX
+}
+
+type ProcRec {
+  ProcRec(
+    proc_cmd: NodeCmd,
+    inv_marked: Bool,
+    cache_state: CacheState,
+    cache_data: Data?,
+  )
+}
+
+type DirRec {
+  DirRec(
+    pending: Bool,
+    local: Bool,
+    dirty: Bool,
+    head_vld: Bool,
+    head_ptr: Node?,
+    shr_vld: Bool,
+    shr_set: Set(Node?),
+    inv_set: Set(Node?),
+  )
+}
+
+type UniRec {
+  UniRec(cmd: UniCmd, proc: Node?, data: Data?)
+}
+
+type InvRec {
+  InvRec(cmd: InvCmd)
+}
+
+type RpRec {
+  RpRec(cmd: RpCmd)
+}
+
+type WbRec {
+  WbRec(cmd: WbCmd, proc: Node?, data: Data?)
+}
+
+type ShWbRec {
+  ShWbRec(cmd: ShWbCmd, proc: Node?, data: Data?)
+}
+
+type NakcRec {
+  NakcRec(cmd: NakcCmd)
+}
+
+param nodes: Set(Node)
+param data_values: Set(Data)
+
+assume node_non_empty { nodes != {} }
+assume data_non_empty { data_values != {} }
+
+const some_nodes = {Some(p) for p in nodes}
+const some_data  = {Some(d) for d in data_values}
+
+const no_uni   = UniRec(cmd: UniNone, proc: None, data: None)
+const no_wb    = WbRec(cmd: WbNone, proc: None, data: None)
+const no_sh_wb = ShWbRec(cmd: ShWbNone, proc: None, data: None)
+
+state home: Node
+state proc[nodes]: ProcRec
+state dir: DirRec
+state mem_data: Data?
+state uni_msg[nodes]: UniRec
+state inv_msg[nodes]: InvRec
+state rp_msg[nodes]: RpRec
+state wb_msg: WbRec
+state sh_wb_msg: ShWbRec
+state nakc_msg: NakcRec
+state curr_data: Data?
+state prev_data: Data?
+state pend_req_src: Node?
+state pend_req_cmd: UniCmd?
+state collecting: Bool
+state fwd_cmd: UniCmd
+state fwd_src: Node?
+
+# The history variables. curr_data is the value most recently written, which
+# the data properties check cached copies against. prev_data snapshots
+# curr_data when an invalidation round opens; nothing but cache_data_prop reads
+# it, to let a sharer still hold the pre-round value while collecting.
+# The TLA+ variable groups pendVars (pend_req_src, pend_req_cmd, collecting)
+# and fwdVars (fwd_cmd, fwd_src) need no names here: unwritten state is kept.
+
+invariant type_ok {
+  home in nodes &&
+    all n in nodes {
+      (proc[n].cache_data == None || proc[n].cache_data in some_data) &&
+        (uni_msg[n].proc == None || uni_msg[n].proc in some_nodes) &&
+        (uni_msg[n].data == None || uni_msg[n].data in some_data)
+    } &&
+    (dir.head_ptr == None || dir.head_ptr in some_nodes) &&
+    dir.shr_set subseteq some_nodes &&
+    dir.inv_set subseteq some_nodes &&
+    mem_data in some_data &&
+    (wb_msg.proc == None || wb_msg.proc in some_nodes) &&
+    (wb_msg.data == None || wb_msg.data in some_data) &&
+    (sh_wb_msg.proc == None || sh_wb_msg.proc in some_nodes) &&
+    (sh_wb_msg.data == None || sh_wb_msg.data in some_data) &&
+    curr_data in some_data &&
+    prev_data in some_data &&
+    (pend_req_src == None || pend_req_src in some_nodes) &&
+    (fwd_src == None || fwd_src in some_nodes)
+}
+
+init {
+  choose h in nodes, d in data_values {
+    home = h
+    proc |-> ProcRec(
+      proc_cmd: NodeNone,
+      inv_marked: False,
+      cache_state: CacheI,
+      cache_data: None,
+    )
+    dir = DirRec(
+      pending: False,
+      local: False,
+      dirty: False,
+      head_vld: False,
+      head_ptr: None,
+      shr_vld: False,
+      shr_set: {},
+      inv_set: {},
+    )
+    mem_data     = Some(d)
+    uni_msg      |-> no_uni
+    inv_msg      |-> InvRec(cmd: InvNone)
+    rp_msg       |-> RpRec(cmd: RpNone)
+    wb_msg       = no_wb
+    sh_wb_msg    = no_sh_wb
+    nakc_msg     = NakcRec(cmd: NakcNone)
+    curr_data    = Some(d)
+    prev_data    = Some(d)
+    pend_req_src = None
+    pend_req_cmd = None
+    collecting   = False
+    fwd_cmd      = UniNone
+    fwd_src      = None
+  }
+}
+
+# Shared fragments of the *_GetX_PutX actions, which grant a line exclusively
+# and so have to revoke it from everyone else first.
+
+# The nodes that must be invalidated before the line can be granted: the
+# sharers and the head, less Home and the requester themselves.
+fn inv_nodes(exclude: Set(Node)) -> Set(Node?) {
+  {Some(p) for p in (nodes - exclude) | {
+    (dir.shr_vld && Some(p) in dir.shr_set) ||
+      (dir.head_vld && dir.head_ptr == Some(p))
+  }}
+}
+
+# Nobody has to be invalidated: either there is no head pointer, or req is
+# already the head and the only sharer.
+fn no_other_sharers(req: Node) -> Bool {
+  dir.head_vld => (dir.head_ptr == Some(req) && dir.shr_set subseteq {Some(req)})
+}
+
+# Home's line dropped, because the GetX takes it away.
+derived proc_home_invalid = {
+  ..proc,
+  home: ProcRec(..proc[home], cache_state: CacheI, cache_data: None),
+}
+
+# As proc_home_invalid, but a Get of Home's that is still in flight is marked,
+# so that its reply is not mistaken for a fresh grant.
+derived proc_home_invalid_marked = {
+  ..proc,
+  home: ProcRec(
+    ..proc[home],
+    cache_state: CacheI,
+    cache_data: None,
+    inv_marked: if proc[home].proc_cmd == NodeGet { True } else { proc[home].inv_marked },
+  ),
+}
+
+# Protocol rules
+
+action store(src: Node, new_data: Data) {
+  require proc[src].cache_state == CacheE
+  next {
+    proc'[src] = ProcRec(..proc[src], cache_data: Some(new_data))
+    curr_data' = Some(new_data)
+  }
+}
+
+# Shared/exclusive request from a remote processor (merges the former
+# PI_Remote_Get / PI_Remote_GetX).
+action pi_remote(src: Node, c: ReqCmd) {
+  require src != home
+  require proc[src].proc_cmd == NodeNone
+  require proc[src].cache_state == CacheI
+  next {
+    proc'[src] = ProcRec(
+      ..proc[src],
+      proc_cmd: if c == Get { NodeGet } else { NodeGetX },
+    )
+    uni_msg'[src] = UniRec(
+      cmd: if c == Get { UniGet } else { UniGetX },
+      proc: Some(home),
+      data: None,
+    )
+  }
+}
+
+action pi_local_get_get {
+  require proc[home].proc_cmd == NodeNone
+  require proc[home].cache_state == CacheI
+  require !dir.pending && dir.dirty
+  next {
+    proc'[home]    = ProcRec(..proc[home], proc_cmd: NodeGet)
+    dir'           = DirRec(..dir, pending: True)
+    uni_msg'[home] = UniRec(cmd: UniGet, proc: dir.head_ptr, data: None)
+    fwd_cmd'       = if dir.head_ptr != Some(home) { UniGet } else { fwd_cmd }
+    pend_req_src'  = Some(home)
+    pend_req_cmd'  = Some(UniGet)
+    collecting'    = False
+  }
+}
+
+action pi_local_get_put {
+  require proc[home].proc_cmd == NodeNone
+  require proc[home].cache_state == CacheI
+  require !dir.pending && !dir.dirty
+  next {
+    dir'        = DirRec(..dir, local: True)
+    proc'[home] = ProcRec(
+      proc_cmd: NodeNone,
+      inv_marked: False,
+      cache_state: if proc[home].inv_marked { CacheI } else { CacheS },
+      cache_data: if proc[home].inv_marked { None } else { mem_data },
+    )
+  }
+}
+
+action pi_local_get_x_get_x {
+  require proc[home].proc_cmd == NodeNone
+  require proc[home].cache_state in {CacheI, CacheS}
+  require !dir.pending && dir.dirty
+  next {
+    proc'[home]    = ProcRec(..proc[home], proc_cmd: NodeGetX)
+    dir'           = DirRec(..dir, pending: True)
+    uni_msg'[home] = UniRec(cmd: UniGetX, proc: dir.head_ptr, data: None)
+    fwd_cmd'       = if dir.head_ptr != Some(home) { UniGetX } else { fwd_cmd }
+    pend_req_src'  = Some(home)
+    pend_req_cmd'  = Some(UniGetX)
+    collecting'    = False
+  }
+}
+
+action pi_local_get_x_put_x {
+  require proc[home].proc_cmd == NodeNone
+  require proc[home].cache_state in {CacheI, CacheS}
+  require !dir.pending && !dir.dirty
+  let granted = ProcRec(
+    proc_cmd: NodeNone,
+    inv_marked: False,
+    cache_state: CacheE,
+    cache_data: mem_data,
+  )
+  choose {
+    # PI_Local_GetX_PutX_Inv. The line is shared: the sharers and the head
+    # are invalidated first, so Home's own request goes pending.
+    action {
+      require dir.head_vld
+      next {
+        proc'[home] = granted
+        dir'        = DirRec(
+          pending: True,
+          local: True,
+          dirty: True,
+          head_vld: False,
+          head_ptr: None,
+          shr_vld: False,
+          shr_set: {},
+          inv_set: inv_nodes({home}),
+        )
+        inv_msg' = {p in nodes |-> InvRec(
+          cmd: if Some(p) in inv_nodes({home}) { InvInv } else { InvNone },
+        )}
+        pend_req_src' = Some(home)
+        collecting'   = True
+        prev_data'    = curr_data
+      }
+    }
+    # PI_Local_GetX_PutX_Grant. Nobody holds the line, so it is granted right
+    # away.
+    action {
+      require !dir.head_vld
+      next {
+        proc'[home] = granted
+        dir'        = DirRec(..dir, local: True, dirty: True)
+      }
+    }
+  }
+}
+
+action pi_remote_put_x(dst: Node) {
+  require dst != home
+  require proc[dst].proc_cmd == NodeNone
+  require proc[dst].cache_state == CacheE
+  next {
+    proc'[dst] = ProcRec(..proc[dst], cache_state: CacheI, cache_data: None)
+    wb_msg'    = WbRec(cmd: WbWb, proc: Some(dst), data: proc[dst].cache_data)
+  }
+}
+
+action pi_local_put_x {
+  require proc[home].proc_cmd == NodeNone
+  require proc[home].cache_state == CacheE
+  next {
+    proc'[home] = ProcRec(..proc[home], cache_state: CacheI, cache_data: None)
+    dir'        = DirRec(
+      ..dir,
+      dirty: False,
+      local: if dir.pending { dir.local } else { False },
+    )
+    mem_data' = proc[home].cache_data
+  }
+}
+
+action pi_remote_replace(src: Node) {
+  require src != home
+  require proc[src].proc_cmd == NodeNone
+  require proc[src].cache_state == CacheS
+  next {
+    proc'[src]   = ProcRec(..proc[src], cache_state: CacheI, cache_data: None)
+    rp_msg'[src] = RpRec(cmd: RpReplace)
+  }
+}
+
+action pi_local_replace {
+  require proc[home].proc_cmd == NodeNone
+  require proc[home].cache_state == CacheS
+  next {
+    dir'        = DirRec(..dir, local: False)
+    proc'[home] = ProcRec(..proc[home], cache_state: CacheI, cache_data: None)
+  }
+}
+
+action ni_nak(dst: Node) {
+  require uni_msg[dst].cmd == UniNak
+  next {
+    uni_msg'[dst] = no_uni
+    proc'[dst]    = ProcRec(..proc[dst], proc_cmd: NodeNone, inv_marked: False)
+  }
+}
+
+action ni_nak_clear {
+  require nakc_msg.cmd == NakcNakc
+  next {
+    nakc_msg' = NakcRec(cmd: NakcNone)
+    dir'      = DirRec(..dir, pending: False)
+  }
+}
+
+action ni_local_get_nak(src: Node) {
+  require src != home
+  require uni_msg[src].cmd == UniGet
+  require uni_msg[src].proc == Some(home)
+  require rp_msg[src].cmd != RpReplace
+  require dir.pending ||
+    (dir.dirty && dir.local && proc[home].cache_state != CacheE) ||
+    (dir.dirty && !dir.local && dir.head_ptr == Some(src))
+  next {
+    uni_msg'[src] = UniRec(cmd: UniNak, proc: Some(home), data: None)
+  }
+}
+
+action ni_local_get_get(src: Node) {
+  require src != home
+  require uni_msg[src].cmd == UniGet
+  require uni_msg[src].proc == Some(home)
+  require rp_msg[src].cmd != RpReplace
+  require !dir.pending && dir.dirty && !dir.local && dir.head_ptr != Some(src)
+  next {
+    dir'          = DirRec(..dir, pending: True)
+    uni_msg'[src] = UniRec(cmd: UniGet, proc: dir.head_ptr, data: None)
+    fwd_cmd'      = if dir.head_ptr != Some(home) { UniGet } else { fwd_cmd }
+    pend_req_src' = Some(src)
+    pend_req_cmd' = Some(UniGet)
+    collecting'   = False
+  }
+}
+
+action ni_local_get_put(src: Node) {
+  require src != home
+  require uni_msg[src].cmd == UniGet
+  require uni_msg[src].proc == Some(home)
+  require rp_msg[src].cmd != RpReplace
+  require !dir.pending
+  require dir.dirty => (dir.local && proc[home].cache_state == CacheE)
+  next {
+    dir' = if dir.dirty {
+      DirRec(..dir, dirty: False, head_vld: True, head_ptr: Some(src))
+    } else {
+      if dir.head_vld {
+        DirRec(
+          ..dir,
+          shr_vld: True,
+          shr_set: dir.shr_set union {Some(src)},
+          inv_set: dir.shr_set union {Some(src)},
+        )
+      } else {
+        DirRec(..dir, head_vld: True, head_ptr: Some(src))
+      }
+    }
+    mem_data' = if dir.dirty { proc[home].cache_data } else { mem_data }
+    proc'     = if dir.dirty {
+      {..proc, home: ProcRec(..proc[home], cache_state: CacheS)}
+    } else {
+      proc
+    }
+    uni_msg'[src] = if dir.dirty {
+      UniRec(cmd: UniPut, proc: Some(home), data: proc[home].cache_data)
+    } else {
+      UniRec(cmd: UniPut, proc: Some(home), data: mem_data)
+    }
+  }
+}
+
+# Remote NAK of a shared/exclusive request (merges the former
+# NI_Remote_Get_Nak / NI_Remote_GetX_Nak).
+action ni_remote_nak(src: Node, dst: Node) {
+  require src != dst && dst != home
+  require uni_msg[src].cmd in {UniGet, UniGetX}
+  require uni_msg[src].proc == Some(dst)
+  require proc[dst].cache_state != CacheE
+  next {
+    uni_msg'[src] = UniRec(cmd: UniNak, proc: Some(dst), data: None)
+    nakc_msg'     = NakcRec(cmd: NakcNakc)
+    fwd_cmd'      = UniNone
+    fwd_src'      = Some(src)
+  }
+}
+
+action ni_remote_get_put(src: Node, dst: Node) {
+  require src != dst && dst != home
+  require uni_msg[src].cmd == UniGet
+  require uni_msg[src].proc == Some(dst)
+  require proc[dst].cache_state == CacheE
+  next {
+    proc'[dst]    = ProcRec(..proc[dst], cache_state: CacheS)
+    uni_msg'[src] = UniRec(cmd: UniPut, proc: Some(dst), data: proc[dst].cache_data)
+    fwd_cmd'      = UniNone
+    fwd_src'      = Some(src)
+    sh_wb_msg'    = if src != home {
+      ShWbRec(cmd: ShWbShWb, proc: Some(src), data: proc[dst].cache_data)
+    } else {
+      sh_wb_msg
+    }
+  }
+}
+
+action ni_local_get_x_nak(src: Node) {
+  require src != home
+  require uni_msg[src].cmd == UniGetX
+  require uni_msg[src].proc == Some(home)
+  require dir.pending ||
+    (dir.dirty && dir.local && proc[home].cache_state != CacheE) ||
+    (dir.dirty && !dir.local && dir.head_ptr == Some(src))
+  next {
+    uni_msg'[src] = UniRec(cmd: UniNak, proc: Some(home), data: None)
+  }
+}
+
+action ni_local_get_x_get_x(src: Node) {
+  require src != home
+  require uni_msg[src].cmd == UniGetX
+  require uni_msg[src].proc == Some(home)
+  require !dir.pending && dir.dirty && !dir.local && dir.head_ptr != Some(src)
+  next {
+    dir'          = DirRec(..dir, pending: True)
+    uni_msg'[src] = UniRec(cmd: UniGetX, proc: dir.head_ptr, data: None)
+    fwd_cmd'      = if dir.head_ptr != Some(home) { UniGetX } else { fwd_cmd }
+    pend_req_src' = Some(src)
+    pend_req_cmd' = Some(UniGetX)
+    collecting'   = False
+  }
+}
+
+action ni_local_get_x_put_x(src: Node) {
+  require src != home
+  require uni_msg[src].cmd == UniGetX
+  require uni_msg[src].proc == Some(home)
+  require !dir.pending
+  require dir.dirty => (dir.local && proc[home].cache_state == CacheE)
+  choose {
+    # NI_Local_GetX_PutX_Dirty. Home holds the line exclusively, so it can be
+    # handed to src directly.
+    action {
+      require dir.dirty
+      next {
+        dir' = DirRec(
+          ..dir,
+          local: False,
+          dirty: True,
+          head_vld: True,
+          head_ptr: Some(src),
+          shr_vld: False,
+          shr_set: {},
+          inv_set: {},
+        )
+        uni_msg'[src] = UniRec(cmd: UniPutX, proc: Some(home), data: proc[home].cache_data)
+        proc'         = proc_home_invalid
+      }
+    }
+    # NI_Local_GetX_PutX_Grant. src is already the head and the only sharer,
+    # so nobody has to be invalidated and memory's copy is handed over.
+    action {
+      require !dir.dirty
+      require no_other_sharers(src)
+      next {
+        dir' = DirRec(
+          ..dir,
+          local: False,
+          dirty: True,
+          head_vld: True,
+          head_ptr: Some(src),
+          shr_vld: False,
+          shr_set: {},
+          inv_set: {},
+        )
+        uni_msg'[src] = UniRec(cmd: UniPutX, proc: Some(home), data: mem_data)
+        proc'         = if dir.local { proc_home_invalid_marked } else { proc_home_invalid }
+      }
+    }
+    # NI_Local_GetX_PutX_Inv. Others share the line: they are invalidated
+    # first and the request goes pending until their acks come back.
+    action {
+      require !dir.dirty
+      require !no_other_sharers(src)
+      next {
+        dir' = DirRec(
+          pending: True,
+          local: False,
+          dirty: True,
+          head_vld: True,
+          head_ptr: Some(src),
+          shr_vld: False,
+          shr_set: {},
+          inv_set: inv_nodes({home, src}),
+        )
+        uni_msg'[src] = UniRec(cmd: UniPutX, proc: Some(home), data: mem_data)
+        proc'         = if dir.local { proc_home_invalid_marked } else { proc }
+        inv_msg'      = {p in nodes |-> InvRec(
+          cmd: if Some(p) in inv_nodes({home, src}) { InvInv } else { InvNone },
+        )}
+        pend_req_src' = Some(src)
+        pend_req_cmd' = Some(UniGetX)
+        collecting'   = True
+        prev_data'    = curr_data
+      }
+    }
+  }
+}
+
+action ni_remote_get_x_put_x(src: Node, dst: Node) {
+  require src != dst && dst != home
+  require uni_msg[src].cmd == UniGetX
+  require uni_msg[src].proc == Some(dst)
+  require proc[dst].cache_state == CacheE
+  next {
+    proc'[dst]    = ProcRec(..proc[dst], cache_state: CacheI, cache_data: None)
+    uni_msg'[src] = UniRec(cmd: UniPutX, proc: Some(dst), data: proc[dst].cache_data)
+    fwd_cmd'      = UniNone
+    fwd_src'      = Some(src)
+    sh_wb_msg'    = if src != home {
+      ShWbRec(cmd: ShWbFAck, proc: Some(src), data: None)
+    } else {
+      sh_wb_msg
+    }
+  }
+}
+
+action ni_local_put {
+  require uni_msg[home].cmd == UniPut
+  next {
+    uni_msg'[home] = no_uni
+    dir'           = DirRec(..dir, pending: False, dirty: False, local: True)
+    mem_data'      = uni_msg[home].data
+    proc'[home]    = ProcRec(
+      proc_cmd: NodeNone,
+      inv_marked: False,
+      cache_state: if proc[home].inv_marked { CacheI } else { CacheS },
+      cache_data: if proc[home].inv_marked { None } else { uni_msg[home].data },
+    )
+  }
+}
+
+action ni_remote_put(dst: Node) {
+  require dst != home
+  require uni_msg[dst].cmd == UniPut
+  next {
+    uni_msg'[dst] = no_uni
+    proc'[dst]    = ProcRec(
+      proc_cmd: NodeNone,
+      inv_marked: False,
+      cache_state: if proc[dst].inv_marked { CacheI } else { CacheS },
+      cache_data: if proc[dst].inv_marked { None } else { uni_msg[dst].data },
+    )
+  }
+}
+
+action ni_local_put_x_acks_done {
+  require uni_msg[home].cmd == UniPutX
+  next {
+    uni_msg'[home] = no_uni
+    dir'           = DirRec(..dir, pending: False, local: True, head_vld: False, head_ptr: None)
+    proc'[home]    = ProcRec(
+      proc_cmd: NodeNone,
+      inv_marked: False,
+      cache_state: CacheE,
+      cache_data: uni_msg[home].data,
+    )
+  }
+}
+
+action ni_remote_put_x(dst: Node) {
+  require dst != home
+  require uni_msg[dst].cmd == UniPutX
+  require proc[dst].proc_cmd == NodeGetX
+  next {
+    uni_msg'[dst] = no_uni
+    proc'[dst]    = ProcRec(
+      proc_cmd: NodeNone,
+      inv_marked: False,
+      cache_state: CacheE,
+      cache_data: uni_msg[dst].data,
+    )
+  }
+}
+
+action ni_inv(dst: Node) {
+  require dst != home
+  require inv_msg[dst].cmd == InvInv
+  next {
+    inv_msg'[dst] = InvRec(cmd: InvInvAck)
+    proc'[dst]    = ProcRec(
+      ..proc[dst],
+      cache_state: CacheI,
+      cache_data: None,
+      inv_marked: if proc[dst].proc_cmd == NodeGet { True } else { proc[dst].inv_marked },
+    )
+  }
+}
+
+action ni_inv_ack(src: Node) {
+  require src != home
+  require inv_msg[src].cmd == InvInvAck
+  require dir.pending && Some(src) in dir.inv_set
+  choose {
+    # NI_InvAck_More. Acks are still outstanding: only this one is recorded.
+    action {
+      require (dir.inv_set - {Some(src)}) != {}
+      next {
+        inv_msg'[src] = InvRec(cmd: InvNone)
+        dir'          = DirRec(..dir, inv_set: dir.inv_set - {Some(src)})
+      }
+    }
+    # NI_InvAck_Last. The last ack: the invalidation round is complete and
+    # the request retires.
+    action {
+      require (dir.inv_set - {Some(src)}) == {}
+      next {
+        inv_msg'[src] = InvRec(cmd: InvNone)
+        dir'          = DirRec(
+          ..dir,
+          inv_set: dir.inv_set - {Some(src)},
+          pending: False,
+          local: if dir.local && !dir.dirty { False } else { dir.local },
+        )
+        collecting' = False
+      }
+    }
+  }
+}
+
+action ni_wb {
+  require wb_msg.cmd == WbWb
+  next {
+    wb_msg'   = no_wb
+    dir'      = DirRec(..dir, dirty: False, head_vld: False, head_ptr: None)
+    mem_data' = wb_msg.data
+  }
+}
+
+action ni_f_ack {
+  require sh_wb_msg.cmd == ShWbFAck
+  next {
+    sh_wb_msg' = no_sh_wb
+    dir'       = DirRec(
+      ..dir,
+      pending: False,
+      head_ptr: if dir.dirty { sh_wb_msg.proc } else { dir.head_ptr },
+    )
+  }
+}
+
+action ni_sh_wb {
+  require sh_wb_msg.cmd == ShWbShWb
+  next {
+    sh_wb_msg' = no_sh_wb
+    dir'       = DirRec(
+      ..dir,
+      pending: False,
+      dirty: False,
+      shr_vld: True,
+      shr_set: dir.shr_set union {sh_wb_msg.proc},
+      inv_set: dir.shr_set union {sh_wb_msg.proc},
+    )
+    mem_data' = sh_wb_msg.data
+  }
+}
+
+action ni_replace(src: Node) {
+  require rp_msg[src].cmd == RpReplace
+  next {
+    rp_msg'[src] = RpRec(cmd: RpNone)
+    dir'         = DirRec(
+      ..dir,
+      shr_set: if dir.shr_vld { dir.shr_set - {Some(src)} } else { dir.shr_set },
+      inv_set: if dir.shr_vld { dir.inv_set - {Some(src)} } else { dir.inv_set },
+    )
+  }
+}
+
+step {
+  choose {
+    action {
+      choose src in nodes, new_data in data_values {
+        store(src, new_data)
+      }
+    }
+    action {
+      choose src in nodes {
+        choose {
+          action {
+            choose c in {Get, GetX} {
+              pi_remote(src, c)
+            }
+          }
+          pi_remote_replace(src)
+          ni_local_get_nak(src)
+          ni_local_get_get(src)
+          ni_local_get_put(src)
+          ni_local_get_x_nak(src)
+          ni_local_get_x_get_x(src)
+          ni_local_get_x_put_x(src)
+          ni_inv_ack(src)
+          ni_replace(src)
+        }
+      }
+    }
+    action {
+      choose dst in nodes {
+        choose {
+          pi_remote_put_x(dst)
+          ni_nak(dst)
+          ni_remote_put(dst)
+          ni_remote_put_x(dst)
+          ni_inv(dst)
+        }
+      }
+    }
+    action {
+      choose src in nodes, dst in nodes {
+        choose {
+          ni_remote_nak(src, dst)
+          ni_remote_get_put(src, dst)
+          ni_remote_get_x_put_x(src, dst)
+        }
+      }
+    }
+    # The fairness groups below are also step alternatives so that fair
+    # handle_uni and fair handle_inv can infer their node domain. Each
+    # alternative repeats transitions of the actions above, so the set of
+    # transitions is unchanged.
+    action {
+      choose n in nodes {
+        handle_uni(n)
+      }
+    }
+    action {
+      choose n in nodes {
+        handle_inv(n)
+      }
+    }
+    pi_local_get_get
+    pi_local_get_put
+    pi_local_get_x_get_x
+    pi_local_get_x_put_x
+    pi_local_put_x
+    pi_local_replace
+    ni_nak_clear
+    ni_local_put
+    ni_local_put_x_acks_done
+    ni_wb
+    ni_f_ack
+    ni_sh_wb
+  }
+}
+
+# Progress, stated as liveness.
+#
+# Fairness is asserted per message slot rather than per action. Which handler
+# applies to a waiting message depends on the directory state, which other
+# actions change while the message waits, so no single handler need be
+# continuously enabled -- but some handler of the slot's group always is, so
+# weak fairness on the group suffices and strong fairness is not needed.
+# Nothing constrains the voluntary actions -- store and the pi_* request and
+# eviction rules -- so those may happen or not.
+
+# Everything that can consume or rewrite the unicast message in slot n.
+action handle_uni(n: Node) {
+  choose {
+    ni_nak(n)
+    ni_local_get_nak(n)
+    ni_local_get_get(n)
+    ni_local_get_put(n)
+    ni_local_get_x_nak(n)
+    ni_local_get_x_get_x(n)
+    ni_local_get_x_put_x(n)
+    ni_remote_put(n)
+    ni_remote_put_x(n)
+    action {
+      require n == home
+      choose {
+        ni_local_put
+        ni_local_put_x_acks_done
+      }
+    }
+    action {
+      choose d in nodes {
+        choose {
+          ni_remote_nak(n, d)
+          ni_remote_get_put(n, d)
+          ni_remote_get_x_put_x(n, d)
+        }
+      }
+    }
+  }
+}
+
+# The invalidate/ack handshake on slot n.
+action handle_inv(n: Node) {
+  choose {
+    ni_inv(n)
+    ni_inv_ack(n)
+  }
+}
+
+# The shared-writeback slot, which also carries the forward ack.
+action handle_sh_wb {
+  choose {
+    ni_f_ack
+    ni_sh_wb
+  }
+}
+
+# No request stays outstanding forever. This is deadlock freedom, not a claim
+# that requests succeed: a request also retires by being NAKed, so a request
+# that is endlessly NAKed and reissued satisfies it.
+temporal req_progress {
+  all n in nodes {
+    always {
+      proc[n].proc_cmd != NodeNone => eventually { proc[n].proc_cmd == NodeNone }
+    }
+  }
+}
+
+# The directory does not stay busy forever. Of everything here this is the
+# closest counterpart to Progress1_it11.
+temporal dir_progress {
+  always { dir.pending => eventually { !dir.pending } }
+}
+
+# No message is stranded in the network.
+temporal uni_progress {
+  all n in nodes {
+    always {
+      uni_msg[n].cmd != UniNone => eventually { uni_msg[n].cmd == UniNone }
+    }
+  }
+}
+
+temporal inv_progress {
+  all n in nodes {
+    always {
+      inv_msg[n].cmd != InvNone => eventually { inv_msg[n].cmd == InvNone }
+    }
+  }
+}
+
+temporal rp_progress {
+  all n in nodes {
+    always {
+      rp_msg[n].cmd == RpReplace => eventually { rp_msg[n].cmd == RpNone }
+    }
+  }
+}
+
+temporal wb_progress {
+  always { wb_msg.cmd == WbWb => eventually { wb_msg.cmd == WbNone } }
+}
+
+temporal sh_wb_progress {
+  always { sh_wb_msg.cmd != ShWbNone => eventually { sh_wb_msg.cmd == ShWbNone } }
+}
+
+temporal nakc_progress {
+  always { nakc_msg.cmd == NakcNakc => eventually { nakc_msg.cmd == NakcNone } }
+}
+
+# Safety properties translated from the Murphi invariants (for independent
+# cross-checking; not part of the bisimulation).
+
+invariant cache_state_prop {
+  all p, q in nodes {
+    p != q => !(proc[p].cache_state == CacheE && proc[q].cache_state == CacheE)
+  }
+}
+
+invariant cache_data_prop {
+  all p in nodes {
+    (proc[p].cache_state == CacheE => proc[p].cache_data == curr_data) &&
+      (proc[p].cache_state == CacheS => (
+        (collecting => proc[p].cache_data == prev_data) &&
+          (!collecting => proc[p].cache_data == curr_data)
+      ))
+  }
+}
+
+invariant mem_data_prop {
+  !dir.dirty => mem_data == curr_data
+}
+
+# The Murphi Lemma_* invariants. Each Murphi lemma opens with
+# `forall h : NODE do h = Home -> ...`, which only instantiates h to the Home
+# node; the translations below write home directly.
+
+# An exclusive copy is unique and no grant or writeback is in flight that
+# could produce a second one.
+invariant lemma_1 {
+  all dst in nodes {
+    proc[dst].cache_state == CacheE => (
+      dir.dirty &&
+        wb_msg.cmd != WbWb &&
+        sh_wb_msg.cmd != ShWbShWb &&
+        (all p in nodes { p != dst => proc[p].cache_state != CacheE }) &&
+        uni_msg[home].cmd != UniPut &&
+        (all q in nodes { uni_msg[q].cmd != UniPutX })
+    )
+  }
+}
+
+# A Get that Home forwarded to a third node is the request Home is working
+# on, so the message and Home's pend_req_src/fwd_cmd agree and a rule that has
+# one of them may read off the other.
+invariant lemma_2 {
+  all src, dst in nodes {
+    (src != dst && dst != home && uni_msg[src].cmd == UniGet && uni_msg[src].proc == Some(dst)) => (
+      dir.pending && !dir.local && pend_req_src == Some(src) && fwd_cmd == UniGet
+    )
+  }
+}
+
+# Lemma_2 for the exclusive flavour.
+invariant lemma_3 {
+  all src, dst in nodes {
+    (src != dst && dst != home && uni_msg[src].cmd == UniGetX && uni_msg[src].proc == Some(dst)) => (
+      dir.pending && !dir.local && pend_req_src == Some(src) && fwd_cmd == UniGetX
+    )
+  }
+}
+
+# An outstanding invalidation ack pins down the rest of the network: an
+# invalidation round is open, no NAK or shared writeback is in flight, and
+# every request or grant is addressed to Home.
+invariant lemma_4 {
+  all p in nodes {
+    (p != home && inv_msg[p].cmd == InvInvAck) => (
+      dir.pending && collecting &&
+        nakc_msg.cmd == NakcNone && sh_wb_msg.cmd == ShWbNone &&
+        (all q in nodes {
+          (uni_msg[q].cmd in {UniGet, UniGetX} => uni_msg[q].proc == Some(home)) &&
+            (uni_msg[q].cmd == UniPutX => (uni_msg[q].proc == Some(home) && pend_req_src == Some(q)))
+        })
+    )
+  }
+}
+
+# An exclusive copy holds the most recently written value. This is also the
+# first conjunct of cache_data_prop; it is restated here to keep the
+# correspondence with the Murphi invariants one-to-one.
+invariant lemma_5 {
+  all p in nodes { proc[p].cache_state == CacheE => proc[p].cache_data == curr_data }
+}
+
+# APFlashWithMutex.cfg: NODE = {n1, n2}, DATA = {d1, d2}, SPECIFICATION Spec,
+# no symmetry, and the nine invariants. The Apalache type annotations of the
+# module have no Talia counterpart: the types are declared above.
+scenario ap_flash_with_mutex {
+  nodes       = {N1, N2}
+  data_values = {D1, D2}
+}
+
+# MCFlashWithMutex.cfg: the same constants, SPECIFICATION Spec, SYMMETRY
+# Symmetry (Permutations(NODE) \union Permutations(DATA)), and the nine
+# invariants TypeOK, CacheStateProp, CacheDataProp, MemDataProp, Lemma_1 to
+# Lemma_5.
+scenario mc_flash_with_mutex {
+  nodes       = {N1, N2}
+  data_values = {D1, D2}
+}
+
+# MCFlashWithMutexLive.cfg: SPECIFICATION FairSpec and the eight progress
+# PROPERTIES. Deliberately no symmetry: TLC's symmetry reduction can miss
+# liveness violations, so the liveness model explores the unreduced graph.
+scenario mc_flash_with_mutex_live {
+  nodes       = {N1, N2}
+  data_values = {D1, D2}
+}
+
+# Spec of APFlashWithMutex.cfg: the nine invariants.
+spec ap_spec {
+  check type_ok, cache_state_prop, cache_data_prop, mem_data_prop, lemma_1, lemma_2, lemma_3, lemma_4, lemma_5
+  run ap_flash_with_mutex
+}
+
+# Spec of MCFlashWithMutex.cfg.
+spec mc_spec {
+  symmetric nodes, data_values
+  check type_ok, cache_state_prop, cache_data_prop, mem_data_prop, lemma_1, lemma_2, lemma_3, lemma_4, lemma_5
+  run mc_flash_with_mutex
+}
+
+# FairSpec of MCFlashWithMutexLive.cfg.
+spec fair_spec {
+  check req_progress, dir_progress, uni_progress, inv_progress, rp_progress, wb_progress, sh_wb_progress, nakc_progress
+  fair handle_uni
+  fair handle_inv
+  fair ni_replace
+  fair ni_nak_clear
+  fair ni_wb
+  fair handle_sh_wb
+  run mc_flash_with_mutex_live
+}

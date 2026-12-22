@@ -1,0 +1,3 @@
+# Sailfish.types
+vs: Set(Option((N, Int)))
+es: Set((Option((N, Int)), Option((N, Int))))

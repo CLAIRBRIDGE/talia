@@ -1,0 +1,4 @@
+state values: Set(False..1)
+init { values = {} }
+step { next {} }
+spec main {}

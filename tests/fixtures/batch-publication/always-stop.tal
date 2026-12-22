@@ -1,0 +1,21 @@
+# A reachable x=7 violates both forms before the injected publication stop.
+state lane: Int
+state x: Int
+init { choose value in 0..5 { lane = value
+  x = 0 } }
+action jump { require x == 0
+  next { x' = 7 } }
+action advance { require x >= 7 && x < 10
+  next { x' = x + 1 } }
+step { choose { jump
+  advance } }
+invariant small_i { x < 5 }
+temporal small_t { always { x < 5 } }
+temporal nested { always { eventually { x < 5 } } }
+temporal step_body { always { eventually { x' < 5 } } }
+temporal step_atom { eventually { always { jump } } }
+temporal live { eventually { x == 100 } }
+spec main {
+  allow Deadlock
+  expect Counterexample for small_i, small_t
+}

@@ -1,0 +1,9 @@
+# The DIAG lines of an older build (TALIA_NATIVE_DIAG). The parents term and the estimate of the memory lines follow the 8-byte parent link.
+DIAG action_cache guard_hits=0 guard_misses=0 write_hits=0 write_misses=0 guard_sites=0 write_sites=4
+DIAG initial scenario=s states=1 generate_ms=0.139 prepare_ms=0.394
+DIAG memory states=1 limit=2147483648 resident=44298240 estimate=3056 state_bytes=24 state_table=96 key_table=0 parents=32 adjacency=96 edges=0 edge_heap=0 labels=0 visited=192 frontier=24 arena=2592
+DIAG liveness system_states=5 system_edges=10 automaton=1 product_vertices=5 product_edges=10 literal_cache=false system_terminals=0
+DIAG action_cache guard_hits=0 guard_misses=0 write_hits=0 write_misses=0 guard_sites=0 write_sites=4
+DIAG leads-to property=answered clauses=1 components=1 canonical_failures=1 clear_rejects=0 joined=1 old_fallback=0 fallback=0 fallback_tableau=0
+DIAG action_cache guard_hits=0 guard_misses=0 write_hits=1 write_misses=4 guard_sites=0 write_sites=4
+DIAG encode_ms=0

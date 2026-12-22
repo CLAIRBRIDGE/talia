@@ -1,0 +1,19 @@
+# Port of tlaplus/Examples specifications/CigaretteSmokers/APCigaretteSmokers.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The upstream module only adds Apalache type annotations and INSTANCEs
+# CigaretteSmokers; its cfg binds the constants to IngredientsVal and OffersVal,
+# mirrored here. The ap_cigarette_smokers scenario in model.tal binds the same
+# values as literals.
+#
+# The upstream module also names the uninterpreted type INGREDIENT (its @type
+# annotations) and its concrete values, so the type Ingredient is declared here;
+# model.tal reads it through `use ap_cigarette_smokers *`.
+type Ingredient {
+  Matches
+  Paper
+  Tobacco
+}
+
+const ingredients_val = {Matches, Paper, Tobacco}
+const offers_val      = {ingredients_val - {i} for i in ingredients_val}

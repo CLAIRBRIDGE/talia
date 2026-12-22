@@ -1,0 +1,23 @@
+# Twin of choose_dead.tal: the element matches, so the step always has a successor.
+type Slot {
+  Used(k: Int)
+  Spare(k: Int)
+}
+
+state x: Int
+
+init { x = 0 }
+
+action flip(i: Int) {
+  next { x' = (x + i) % 2 }
+}
+
+step {
+  choose (Used(k), j) in {(Used(k: 2), 1)} { flip(j) }
+}
+
+invariant small { x < 2 }
+
+spec main {
+  expect Holds for small
+}

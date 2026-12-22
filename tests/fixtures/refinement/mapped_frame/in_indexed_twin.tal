@@ -1,0 +1,55 @@
+# The twin of in_indexed.tal: jump takes xs[1] from 1 to 3, so by_one of
+# outer[1].inner fails. The shortest trace is inc of index 1, then jump. Its last
+# step shows count 3 for outer[1].inner and count 0 for outer[0].inner.
+use middle
+
+state xs[0..1]: Int
+state ts[0..1]: Bool
+
+inst outer[i in 0..1] = middle() maps {
+  y    = xs[i]
+  turn = ts[i]
+}
+
+init {
+  xs |-> 0
+  ts |-> False
+}
+
+action inc(i: Int) {
+  require xs[i] < 3 && !ts[i]
+  next {
+    xs'[i] = xs[i] + 1
+    ts'[i] = True
+  }
+}
+
+action pass(i: Int) {
+  require ts[i]
+  next { ts'[i] = False }
+}
+
+action jump {
+  require ts[1] && xs[1] == 1
+  next {
+    xs'[1] = 3
+    ts'[1] = False
+  }
+}
+
+step {
+  choose {
+    choose i in 0..1 {
+      choose {
+        inc(i)
+        pass(i)
+      }
+    }
+    jump
+  }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for outer.inner.by_one
+}

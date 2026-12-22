@@ -1,0 +1,17 @@
+# The invariant fails at depth 1. A division by zero is at depth 2.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 5
+  next { x' = x + 2 // (1 - x) }
+}
+
+step { go }
+
+invariant small { x < 1 }
+
+spec main {
+  expect Counterexample for small
+}

@@ -1,0 +1,23 @@
+use cell
+
+state x: Int
+
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action flip { next { y' = 1 - y } }
+
+inst a = cell() maps { n = x }
+
+inst b = cell() maps { n = y }
+
+step { flip }
+
+spec main {
+  fair flip
+  check a.k1, a.k1c, a.k2, a.k2c, a.k3, a.k3c, a.k4, a.k4c, b.k1, b.k1c, b.k2, b.k2c, b.k3, b.k3c, b.k4, b.k4c
+}

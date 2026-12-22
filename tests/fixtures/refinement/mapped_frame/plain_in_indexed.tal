@@ -1,0 +1,21 @@
+# A mapped instance inside an indexed plain instance: n[i] is middle, whose inner
+# maps counter. n.inner.by_one is all i { [][by_one(i)]_y(i) }, with y the state of
+# n[i]. pass changes turn only, and a step of one index leaves the other index as
+# it is: by_one is not checked there. Before, the model did not compile.
+use middle
+
+inst n[i in 0..1] = middle()
+
+step {
+  choose i in 0..1 {
+    choose {
+      n[i].inc
+      n[i].pass
+    }
+  }
+}
+
+spec main {
+  allow Deadlock
+  expect Holds for n.inner.by_one
+}

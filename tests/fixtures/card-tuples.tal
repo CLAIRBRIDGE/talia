@@ -1,0 +1,28 @@
+type Node {
+  N1
+  N2
+}
+
+const edges = {(N1, N2), (N2, N1)}
+
+state at: Node
+state visited: Set((Node, Node))
+
+init {
+  at      = N1
+  visited = {}
+}
+
+action move {
+  choose (from, to) in edges {
+    require from == at
+    next {
+      at'      = to
+      visited' = visited union {(from, to)}
+    }
+  }
+}
+
+step { move }
+
+spec main {}

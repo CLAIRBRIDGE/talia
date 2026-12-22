@@ -1,0 +1,45 @@
+# Part A2 of the view-safety definition: where TLC evaluates a state atom under a view.
+#
+# This is merge_count.tal with the view `capped` (0, 1 and "2 or more"). From the kept
+# 2, `inc` generates 3, which has the view value of 2, so the search keeps the edge as
+# an edge from 2 to 2. The model reaches 3 and stays there, so both properties hold
+# (`without_view`).
+#
+# TLC 1.7.4 checks `reaches_three` with a tableau (its negation is `[](x # 3)`) and tests
+# the tableau on the generated successor (LiveCheck.java:597), so the edge to 3 leaves
+# its product graph: Holds. It checks `visits_three_forever` without a tableau (the
+# negation `<>[](x # 3)` is an "EA" check) and evaluates that atom on the kept source
+# of each edge, so the edge stays: Counterexample. Native reads both atoms on the kept
+# state: Counterexample for both.
+#
+# The expectations of `with_cap` are the native results of today. They are NOT true of
+# the model.
+state x: 0..3
+
+init { x = 0 }
+
+action inc {
+  require x < 3
+  next { x' = x + 1 }
+}
+
+step { inc }
+
+derived capped = if x < 2 { x } else { 2 }
+
+temporal reaches_three { eventually { x == 3 } }
+
+temporal visits_three_forever { always { eventually { x == 3 } } }
+
+spec with_cap {
+  view capped
+  fair inc
+  allow Deadlock
+  expect Counterexample for reaches_three, visits_three_forever
+}
+
+spec without_view {
+  fair inc
+  allow Deadlock
+  expect Holds for reaches_three, visits_three_forever
+}

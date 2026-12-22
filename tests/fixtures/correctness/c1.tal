@@ -1,0 +1,4 @@
+state values[0..1]: Int
+init { values |-> 0 }
+step { next { if pick {True} { values'[0] = 1 } } }
+spec main {}

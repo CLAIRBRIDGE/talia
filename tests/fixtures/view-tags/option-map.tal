@@ -1,0 +1,28 @@
+const clients = {1, 2}
+
+state held[clients]: Option(Int)
+
+init { held = {c in clients |-> None} }
+
+action take(c: Int) {
+  require held[c] == None
+  next { held'[c] = Some(c) }
+}
+
+action give(c: Int) {
+  require held[c] != None
+  next { held'[c] = None }
+}
+
+step {
+  choose c in clients {
+    choose {
+      take(c)
+      give(c)
+    }
+  }
+}
+
+invariant fine { all c in clients { held[c] == None || held[c] == Some(c) } }
+
+spec main { check fine }

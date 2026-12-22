@@ -1,0 +1,21 @@
+# Port of tlaplus/Examples specifications/byzpaxos/BPConProof.cfg at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The model values of the .cfg files of specifications/byzpaxos, shared by every
+# module of this port.
+
+# a1, a2, a3 (Acceptor) and fa1 (FakeAcceptor in BPConProof.cfg). PConProof.cfg,
+# VoteProof.cfg and Consensus.cfg use only a1, a2 and a3.
+type Acceptor {
+  A1
+  A2
+  A3
+  Fa1
+}
+
+# v1, v2 and, in Consensus.cfg only, v3.
+type Value {
+  V1
+  V2
+  V3
+}

@@ -1,0 +1,69 @@
+# The report graph of a spec with a state constraint and an action constraint.
+# Counted states: x in 0..3 with flag == False.
+# - x == 4 fails the constraint: an initial state and the target of inc from 3.
+# - jump and flip fail the action constraint. jump reaches x == 2, which inc
+#   also reaches, so the search stores the value twice.
+# - wrap(1) and wrap(2) make the same step with the same action.
+const starts = {0, 4}
+const slots  = 1..2
+
+state x: 0..4
+state flag: Bool
+
+init {
+  choose start in starts {
+    x    = start
+    flag = False
+  }
+}
+
+derived small = x <= 3
+
+action inc {
+  require x < 4
+  next {
+    x' = x + 1
+  }
+}
+
+action jump {
+  require x == 0
+  next {
+    x' = 2
+  }
+}
+
+action flip {
+  next {
+    flag' = True
+  }
+}
+
+action wrap(slot) {
+  require x == 3
+  next {
+    x' = 0
+  }
+}
+
+action wrap_any {
+  choose slot in slots {
+    wrap(slot)
+  }
+}
+
+step {
+  choose {
+    inc
+    jump
+    flip
+    wrap_any
+  }
+}
+
+invariant in_range { x <= 4 }
+
+spec main {
+  constraint small
+  action constraint flag' == flag && x' != x + 2
+}

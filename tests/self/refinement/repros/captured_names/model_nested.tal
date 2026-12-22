@@ -1,0 +1,22 @@
+# A nested instance: `limit` reaches `abs_inner` through `abs_middle`, inside
+# the action `t(limit)`. Expected: x reaches 2 = limit, so `at_most_one`
+# fails and `at_most_two` holds. Before the fix, `t` read its own `limit` (1).
+use abs_middle
+
+param limit: Int
+
+inst a = abs_middle(q = limit)
+
+step { a.go }
+
+invariant at_most_one { a.inner_x <= 1 }
+
+invariant at_most_two { a.inner_x <= 2 }
+
+scenario two { limit = 2 }
+
+spec main {
+  run two
+  allow Deadlock
+  expect Counterexample for at_most_one
+}

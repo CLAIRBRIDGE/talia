@@ -1,0 +1,12 @@
+use cell
+
+inst cs[i in 0..1] = cell()
+
+step {
+  choose {
+    cs[1].inc
+    next {}
+  }
+}
+
+spec main {}

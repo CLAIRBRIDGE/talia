@@ -1,0 +1,532 @@
+# Port of tlaplus/Examples specifications/MultiPaxos-SMR/MultiPaxos_MC.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also ports specifications/MultiPaxos-SMR/MultiPaxos.tla (EXTENDed by the MC module),
+# using its PlusCal translation.
+
+use talia:functions { fold_set }
+
+# Model values. Nil stands for the string "nil"; it is not a member of
+# Writes or Reads, so it stays fixed under symmetry.
+type Command {
+  W1
+  W2
+  R1
+  Nil
+}
+
+type Replica {
+  S1
+  S2
+  S3
+}
+
+type Status {
+  Empty
+  Preparing
+  Accepting
+  Committed
+}
+
+type Vote {
+  Vote(bal: Int, cmd: Command)
+}
+
+type Inst {
+  Inst(status: Status, cmd: Command, voted: Vote)
+}
+
+type NodeState {
+  NodeState(
+    leader: Replica?,
+    kvalue: Command,
+    commit_up_to: Int,
+    bal_prepared: Int,
+    bal_max_known: Int,
+    insts: Map(Int, Inst),
+  )
+}
+
+type Message {
+  Prepare(src: Replica, bal: Int)
+  PrepareReply(src: Replica, bal: Int, votes: Map(Int, Vote))
+  Accept(src: Replica, bal: Int, slot: Int, cmd: Command)
+  AcceptReply(src: Replica, bal: Int, slot: Int)
+  CommitNotice(upto: Int)
+}
+
+# Client observable events; val is the old value for a write command.
+type Event {
+  Req(cmd: Command)
+  Ack(cmd: Command, val: Command)
+}
+
+param replicas: Set(Replica)
+param writes: Set(Command)
+param reads: Set(Command)
+param max_ballot: Int
+
+assume replicas_assumption { replicas.size >= 1 }
+assume writes_assumption { writes.size >= 1 && Nil notin writes }
+assume reads_assumption { reads.size >= 0 && Nil notin writes }
+assume max_ballot_assumption { max_ballot >= 2 }
+
+derived commands     = writes union reads
+derived num_commands = commands.size
+derived majority_num = min({k in 1..replicas.size | 2 * k > replicas.size})
+derived ballots      = 1..max_ballot
+derived slots        = 1..num_commands
+
+const null_inst = Inst(
+  status: Empty,
+  cmd: Nil,
+  voted: Vote(bal: 0, cmd: Nil),
+)
+
+derived null_node = NodeState(
+  leader: None,
+  kvalue: Nil,
+  commit_up_to: 0,
+  bal_prepared: 0,
+  bal_max_known: 0,
+  insts: {s in slots |-> null_inst},
+)
+
+state msgs: Set(Message)
+state node[replicas]: NodeState
+state pending: List(Command)
+state observed: List(Event)
+
+process replica(replicas) tracks pc: Pc {
+  Rloop
+  Done
+}
+
+init {
+  msgs = {}
+  node |-> null_node
+  # InitPending: any sequence of the writes followed by any sequence of the reads.
+  # Upstream CHOOSEs one. All sequences are one symmetry orbit.
+  choose write_order in list.permutations(writes) {
+    choose read_order in list.permutations(reads) {
+      pending = write_order + read_order
+    }
+  }
+  observed = []
+  pc       |-> Rloop
+}
+
+fn range_of(seq: List(a)) -> Set(a) {
+  list.to_set(seq)
+}
+
+fn first_empty_slot(insts: Map(Int, Inst)) -> Int {
+  set.min({s in slots | insts[s].status == Empty &&
+    all t in 1..(s - 1) { insts[t].status != Empty }})
+}
+
+fn votes_by_node(n: NodeState) -> Map(Int, Vote) {
+  {s in slots |-> n.insts[s].voted}
+}
+
+# The fold operation of peak_voted_cmd. Two different commands are an error, so the
+# operation is commutative and reads no order of commands.
+fn the_one_command(a: Command, b: Command) -> Command
+  requires a == Nil || b == Nil || a == b
+{
+  if a == Nil { b } else { a }
+}
+
+# The highest-ballot voted command in this slot among the replies, or Nil.
+fn peak_voted_cmd(prs: Set(Message), s: Int) -> Command {
+  if all PrepareReply(votes, ..) in prs { votes[s].bal == 0 } {
+    Nil
+  } else {
+    let top = set.max({votes[s].bal for PrepareReply(votes, ..) in prs})
+    fold_set(
+      {votes[s].cmd for PrepareReply(votes, ..) in prs | votes[s].bal == top},
+      the_one_command,
+      Nil,
+    )
+  }
+}
+
+fn unseen_pending(insts: Map(Int, Inst)) -> List(Command) {
+  [c in pending | c notin {insts[s].cmd for s in slots}]
+}
+
+fn remove_pending(cmd: Command) -> List(Command) {
+  [c in pending | c != cmd]
+}
+
+fn demote(insts: Map(Int, Inst)) -> Map(Int, Inst) {
+  {s in slots |-> Inst(
+    ..insts[s],
+    status: if insts[s].status == Accepting { Preparing } else { insts[s].status },
+  )}
+}
+
+derived reqs_made = {cmd for Req(cmd) in range_of(observed)}
+derived acks_recv = {cmd for Ack(cmd, ..) in range_of(observed)}
+
+derived terminated = list.length(pending) == 0 &&
+  reqs_made.size == num_commands &&
+  acks_recv.size == num_commands
+
+# Someone steps up as leader and sends Prepare to followers.
+action become_leader(self: Replica) {
+  require node[self].leader != Some(self)
+  choose b in ballots {
+    require b > node[self].bal_max_known &&
+      !any Prepare(bal: pb, ..) in msgs { pb == b }
+    let updated = NodeState(
+      ..node[self],
+      leader: Some(self),
+      bal_prepared: 0,
+      bal_max_known: b,
+      insts: demote(node[self].insts),
+    )
+    next {
+      node'[self] = updated
+      msgs'       = msgs union {
+        Prepare(src: self, bal: b),
+        PrepareReply(src: self, bal: b, votes: votes_by_node(updated)),
+      }
+    }
+  }
+}
+
+# A replica replies to a Prepare message with a larger ballot than ever seen.
+action handle_prepare(self: Replica) {
+  choose Prepare(src, bal) in msgs {
+    require bal > node[self].bal_max_known
+    let updated = NodeState(
+      ..node[self],
+      leader: Some(src),
+      bal_max_known: bal,
+      insts: demote(node[self].insts),
+    )
+    next {
+      node'[self] = updated
+      msgs'       = msgs union {
+        PrepareReply(src: self, bal: bal, votes: votes_by_node(updated)),
+      }
+    }
+  }
+}
+
+# The leader gathers PrepareReply messages, marks the ballot as prepared and
+# saves the highest voted commands.
+action handle_prepare_replies(self: Replica) {
+  require node[self].leader == Some(self) && node[self].bal_prepared == 0
+  let prs = {PrepareReply(bal: b, ..) in msgs | b == node[self].bal_max_known}
+  require prs.size >= majority_num
+  let new_insts = {s in slots |-> Inst(
+    status: if node[self].insts[s].status == Preparing ||
+        (node[self].insts[s].status == Empty && peak_voted_cmd(prs, s) != Nil) {
+          Accepting
+        } else {
+          node[self].insts[s].status
+        },
+    cmd: peak_voted_cmd(prs, s),
+    voted: node[self].insts[s].voted,
+  )}
+  let updated = NodeState(
+    ..node[self],
+    bal_prepared: node[self].bal_max_known,
+    insts: new_insts,
+  )
+  next {
+    node'[self] = updated
+    msgs'       = msgs union {
+      Accept(
+        src: self,
+        bal: updated.bal_prepared,
+        slot: s,
+        cmd: updated.insts[s].cmd,
+      ) for s in slots | updated.insts[s].status == Accepting
+    }
+  }
+}
+
+# A prepared leader takes a new request to fill the next empty slot.
+action take_new_request(self: Replica) {
+  require node[self].leader == Some(self) &&
+    node[self].bal_prepared == node[self].bal_max_known &&
+    any s in slots { node[self].insts[s].status == Empty } &&
+    list.length(unseen_pending(node[self].insts)) > 0
+  let s       = first_empty_slot(node[self].insts)
+  let c       = list.first(unseen_pending(node[self].insts))
+  let updated = NodeState(
+    ..node[self],
+    insts: {..node[self].insts, s: Inst(
+      status: Accepting,
+      cmd: c,
+      voted: Vote(bal: node[self].bal_prepared, cmd: c),
+    )},
+  )
+  next {
+    node'[self] = updated
+    msgs'       = msgs union {
+      Accept(src: self, bal: updated.bal_prepared, slot: s, cmd: c),
+      AcceptReply(src: self, bal: updated.bal_prepared, slot: s),
+    }
+    if !list.contains(observed, Req(cmd: c)) {
+      observed' = observed + [Req(cmd: c)]
+    }
+  }
+}
+
+# A replica replies to an Accept message with a valid ballot.
+action handle_accept(self: Replica) {
+  choose Accept(src, bal, slot, cmd) in msgs {
+    require bal >= node[self].bal_max_known &&
+      bal > node[self].insts[slot].voted.bal
+    next {
+      node'[self] = NodeState(
+        ..node[self],
+        leader: Some(src),
+        bal_max_known: bal,
+        insts: {..node[self].insts, slot: Inst(
+          status: Accepting,
+          cmd: cmd,
+          voted: Vote(bal: bal, cmd: cmd),
+        )},
+      )
+      msgs' = msgs union {AcceptReply(src: self, bal: bal, slot: slot)}
+    }
+  }
+}
+
+# The leader gathers AcceptReply messages for the next slot, commits it and
+# acknowledges the client.
+action handle_accept_replies(self: Replica) {
+  require node[self].leader == Some(self) &&
+    node[self].bal_prepared == node[self].bal_max_known &&
+    node[self].commit_up_to < num_commands &&
+    node[self].insts[node[self].commit_up_to + 1].status == Accepting
+  let s   = node[self].commit_up_to + 1
+  let c   = node[self].insts[s].cmd
+  let v   = node[self].kvalue
+  let ars = {AcceptReply(bal: b, slot: sl, ..) in msgs |
+    sl == s && b == node[self].bal_prepared}
+  require ars.size >= majority_num
+  next {
+    node'[self] = NodeState(
+      ..node[self],
+      insts: {..node[self].insts, s: Inst(..node[self].insts[s], status: Committed)},
+      commit_up_to: s,
+      kvalue: if c in writes { c } else { node[self].kvalue },
+    )
+    if !list.contains(observed, Ack(cmd: c, val: v)) {
+      observed' = observed + [Ack(cmd: c, val: v)]
+    }
+    pending' = remove_pending(c)
+    msgs'    = msgs union {CommitNotice(upto: s)}
+  }
+}
+
+# A follower learns of a new commit.
+action handle_commit_notice(self: Replica) {
+  require node[self].leader != Some(self) &&
+    node[self].commit_up_to < num_commands &&
+    node[self].insts[node[self].commit_up_to + 1].status == Accepting
+  let s = node[self].commit_up_to + 1
+  let c = node[self].insts[s].cmd
+  choose CommitNotice(upto) in msgs {
+    require upto == s
+    next {
+      node'[self] = NodeState(
+        ..node[self],
+        insts: {..node[self].insts, s: Inst(..node[self].insts[s], status: Committed)},
+        commit_up_to: s,
+        kvalue: if c in writes { c } else { node[self].kvalue },
+      )
+    }
+  }
+}
+
+# The replica main loop: while ~terminated do either ... end either.
+action replica_loop(self: Replica) {
+  require pc[self] == Rloop && !terminated
+  choose {
+    become_leader(self)
+    handle_prepare(self)
+    handle_prepare_replies(self)
+    take_new_request(self)
+    handle_accept(self)
+    handle_accept_replies(self)
+    handle_commit_notice(self)
+  }
+}
+
+# `_`: the guard on pc stays in the body, joined with terminated, as in the port.
+action replica_exit(self: replica[_ -> Done]) {
+  require pc[self] == Rloop && terminated
+}
+
+# Allow infinite stuttering to prevent deadlock on termination.
+action terminating {
+  require all self in replicas { pc[self] == Done }
+  next {}
+}
+
+step {
+  choose {
+    choose self in replicas {
+      choose {
+        replica_loop(self)
+        replica_exit(self)
+      }
+    }
+    terminating
+  }
+}
+
+fn message_ok(m: Message) -> Bool {
+  case m {
+    Prepare(src, bal) -> src in replicas && bal in ballots
+    PrepareReply(src, bal, votes) ->
+      src in replicas &&
+        bal in ballots &&
+        map.keys(votes) == slots &&
+        all s in slots {
+          votes[s].bal in {0} union ballots &&
+            votes[s].cmd in {Nil} union commands
+        }
+    Accept(src, bal, slot, cmd) ->
+      src in replicas && bal in ballots && slot in slots && cmd in commands
+    AcceptReply(src, bal, slot) ->
+      src in replicas && bal in ballots && slot in slots
+    CommitNotice(upto) -> upto in slots
+  }
+}
+
+fn node_ok(n: NodeState) -> Bool {
+  (n.leader == None || n.leader.value in replicas) &&
+    n.kvalue in {Nil} union writes &&
+    n.commit_up_to in {0} union slots &&
+    n.bal_prepared in {0} union ballots &&
+    n.bal_max_known in {0} union ballots &&
+    map.keys(n.insts) == slots &&
+    all s in slots {
+      n.insts[s].cmd in {Nil} union commands &&
+        n.insts[s].voted.bal in {0} union ballots &&
+        n.insts[s].voted.cmd in {Nil} union commands
+    }
+}
+
+fn event_ok(e: Event) -> Bool {
+  case e {
+    Req(cmd)      -> cmd in commands
+    Ack(cmd, val) -> cmd in commands && val in {Nil} union writes
+  }
+}
+
+# Type check invariant.
+invariant type_ok {
+  all m in msgs { message_ok(m) } &&
+    all s in replicas { node_ok(node[s]) } &&
+    list.length(pending) <= num_commands &&
+    range_of(pending).size == list.length(pending) &&
+    all c in range_of(pending) { c in commands } &&
+    list.length(observed) <= 2 * num_commands &&
+    range_of(observed).size == list.length(observed) &&
+    reqs_made.size >= acks_recv.size &&
+    all e in range_of(observed) { event_ok(e) }
+}
+
+# Position i below is 1-based as in the TLA+ source.
+fn nth(seq: List(Command), i: Int) -> Command {
+  seq[i - 1]
+}
+
+fn nth_event(seq: List(Event), i: Int) -> Event {
+  seq[i - 1]
+}
+
+fn is_req_of(e: Event, c: Command) -> Bool {
+  case e {
+    Req(cmd) -> cmd == c
+    Ack(..)  -> False
+  }
+}
+
+fn is_ack_of(e: Event, c: Command) -> Bool {
+  case e {
+    Req(..)      -> False
+    Ack(cmd, ..) -> cmd == c
+  }
+}
+
+fn req_pos_of_cmd(c: Command) -> Int {
+  set.min({i in 1..list.length(observed) | is_req_of(nth_event(observed, i), c)})
+}
+
+fn ack_pos_of_cmd(c: Command) -> Int {
+  set.min({i in 1..list.length(observed) | is_ack_of(nth_event(observed, i), c)})
+}
+
+fn result_of_cmd(c: Command) -> Command {
+  case nth_event(observed, ack_pos_of_cmd(c)) {
+    Req(..)      -> Nil
+    Ack(val, ..) -> val
+  }
+}
+
+fn order_idx_of_cmd(order: List(Command), c: Command) -> Int {
+  set.min({j in 1..list.length(order) | nth(order, j) == c})
+}
+
+fn last_write_before(order: List(Command), j: Int) -> Command {
+  let k = set.min({k in 0..(j - 1) |
+    (if k == 0 { True } else { nth(order, k) in writes }) &&
+      all l in (k + 1)..(j - 1) { nth(order, l) in reads }})
+  if k == 0 { Nil } else { nth(order, k) }
+}
+
+fn is_linear_order(order: List(Command)) -> Bool {
+  {nth(order, j) for j in 1..list.length(order)} == commands &&
+    all j in 1..list.length(order) {
+      result_of_cmd(nth(order, j)) == last_write_before(order, j)
+    }
+}
+
+fn obeys_real_time(order: List(Command)) -> Bool {
+  all c1, c2 in commands {
+    ack_pos_of_cmd(c1) < req_pos_of_cmd(c2) =>
+      order_idx_of_cmd(order, c1) < order_idx_of_cmd(order, c2)
+  }
+}
+
+# Linearizability constraint, checked once all requests are acknowledged.
+invariant linearizability {
+  if terminated {
+    any order in list.permutations(commands) {
+      is_linear_order(order) && obeys_real_time(order)
+    }
+  } else {
+    True
+  }
+}
+
+# MultiPaxos_MC.cfg
+scenario full {
+  replicas   = {S1, S2, S3}
+  writes     = {W1, W2}
+  reads      = {R1}
+  max_ballot = 2
+}
+
+# MultiPaxos_MC_small.cfg
+scenario small {
+  replicas   = {S1, S2, S3}
+  writes     = {W1}
+  reads      = {R1}
+  max_ballot = 2
+}
+
+spec main {
+  symmetric replicas, writes, reads
+  run full, small
+  expect Holds for type_ok, linearizability
+}

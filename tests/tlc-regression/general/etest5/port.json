@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "general/tests/etest5.tla",
+  "upstream_config": "general/tests/etest5.cfg",
+  "manifest_result": "error",
+  "manifest_distinct_states": null,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "Reference to nonexistent module M; expected module-resolution diagnostic.",
+  "models": [
+    {
+      "upstream_module": "general/tests/etest5.tla",
+      "upstream_config": "general/tests/etest5.cfg",
+      "scenario": "regression",
+      "manifest_result": "error",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "error",
+        "distinct_states": null,
+        "source": "general/tests/README and paired .cfg; Reference to nonexistent module M; expected module-resolution diagnostic.",
+        "error_pattern": "module|resolve|not found|cannot|No such",
+        "phase": "static"
+      }
+    }
+  ],
+  "property_renames": {
+    "Inv": "inv"
+  }
+}

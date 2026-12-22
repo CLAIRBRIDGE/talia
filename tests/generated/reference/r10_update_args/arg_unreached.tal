@@ -1,0 +1,36 @@
+# THE RULE: as arg_fault.tal. A call that no state reaches evaluates nothing: the bad calls
+# are under a require that is false, so the model holds.
+state n: Int
+
+init { n = 0 }
+
+update tick(v: Int) { n' = n + 1 }
+
+update tock(v: 0..3) { n' = n + 1 }
+
+action never {
+  require n > 100
+  next { tick(10 // n) }
+}
+
+action closed {
+  require n > 100
+  next { tock(9) }
+}
+
+action inc {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+step {
+  choose {
+    never
+    closed
+    inc
+  }
+}
+
+invariant p { n >= 0 }
+
+spec main { allow Deadlock }

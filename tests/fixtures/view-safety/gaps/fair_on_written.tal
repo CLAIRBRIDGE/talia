@@ -1,0 +1,38 @@
+# Gap test: `fair go on (x, y)` with y hidden and
+# written by set. From the kept x = 1 state the step of set carries the change of y with
+# x' == x, so the search graph has a loop of such steps; the model's behaviors end in
+# stuttering steps.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+action go {
+  require x == 0
+  next { x' = 1 }
+}
+
+action set {
+  next { y' = 1 }
+}
+
+step {
+  choose {
+    go
+    set
+  }
+}
+
+temporal x_settles_moving { eventually { always { x' != x } } }
+
+spec main {
+  view v
+  fair go on (x, y)
+}

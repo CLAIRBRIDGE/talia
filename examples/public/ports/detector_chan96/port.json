@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/detector_chan96/EnvironmentController.tla",
+  "upstream_config": "specifications/detector_chan96/EnvironmentController.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_ok",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/detector_chan96/EnvironmentController.tla",
+      "upstream_config": "specifications/detector_chan96/EnvironmentController.cfg",
+      "scenario": "environment_controller",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 380039,
+        "seconds": 600.7,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.7 s; no TLC verdict."
+    }
+  ]
+}

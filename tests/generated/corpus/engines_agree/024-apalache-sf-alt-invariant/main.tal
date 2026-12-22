@@ -1,0 +1,30 @@
+type Kind0 {
+  A0
+  B0
+  C0
+}
+
+param k2: Int
+
+pub state v8: Bool
+
+init {
+  v8 = True
+}
+
+env action act17(q14: 0..2) {
+  next {}
+}
+
+step { choose q14 in (0..2) { act17(q14) } }
+
+invariant inv20 { True }
+
+scenario sc24 {
+  k2 = 1
+}
+
+spec alt25 {
+  fair act17
+  expect Holds for inv20
+}

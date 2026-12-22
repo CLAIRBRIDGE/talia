@@ -1,0 +1,19 @@
+{
+  "engines": [
+    "tlc"
+  ],
+  "failure_mode": "engine-rejects-emitted",
+  "fixed_in": "1.0.0-beta.1",
+  "form": "model",
+  "id": "fuzz_diff/017-tlc-trace-of-helper-with-empty-next-does-not-replay",
+  "note": "The step calls one action whose body is a choose with a branch next {} (a step that changes nothing). Native gives the counterexample. On TLC, Talia refuses the trace that it reads back: step 1 (step_all) is not a step of the model from state 0, and the job is ToolError. With the same choose written in the step block, TLC gives the counterexample. Found by the rewrite that moves the step into a helper action. The replay compared the helper's name with the name of the action that the step called.",
+  "replay": {
+    "length": 5,
+    "run": "new tlc",
+    "timeout": 60
+  },
+  "root": "tlc-trace-of-helper-with-empty-next-does-not-replay",
+  "signature": "tool error: tlc ToolError: Talia fault: the trace of this Counterexample from engine tlc (N worker) does not replay on the model: step N (X) is not a step of the model from state N. Talia does not give this result. Please repor",
+  "status": "fixed",
+  "test": "fuzz_diff"
+}

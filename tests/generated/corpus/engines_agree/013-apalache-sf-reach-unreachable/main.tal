@@ -1,0 +1,25 @@
+type Kind0 {
+  A0
+  B0
+  C0
+}
+
+const c4 = map.keys({b1 in Kind0 |-> 1})
+
+state v11: 0..1
+
+init {
+  v11 = 1
+}
+
+env action act19(q15: Bool, q16: Kind0) {
+  next {}
+}
+
+step { choose q15 in ({True, False}), q16 in Kind0 { act19(q15, q16) } }
+
+reach reach24 { False }
+
+spec main {
+  fair act19
+}

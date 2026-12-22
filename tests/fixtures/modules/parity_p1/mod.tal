@@ -1,0 +1,7 @@
+use talia:functions
+pub state x: Int
+init { x = 0 }
+action tick { next { x' = x } }
+step { tick }
+
+spec abstract_spec {}

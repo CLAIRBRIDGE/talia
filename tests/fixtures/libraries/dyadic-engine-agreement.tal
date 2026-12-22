@@ -1,0 +1,22 @@
+use talia:dyadic { Rational }
+
+type Key {
+  A
+}
+
+state correct: Bool
+
+init {
+  correct =
+    dyadic.zero() == Rational(num: 0, den: 1) &&
+    dyadic.one() == Rational(num: 1, den: 1) &&
+    dyadic.add(dyadic.zero(), dyadic.one()) == dyadic.one() &&
+    dyadic.half(dyadic.one()) == Rational(num: 1, den: 2) &&
+    dyadic.is_dyadic(Rational(num: 1, den: 2)) &&
+    !dyadic.is_dyadic(Rational(num: 1, den: 3)) &&
+    dyadic.sum({A: dyadic.one()}) == dyadic.one()
+}
+
+step { next {} }
+invariant library_results { correct }
+spec main {}

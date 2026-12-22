@@ -1,0 +1,773 @@
+.canvas {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  background: var(--paper) var(--grain);
+}
+.canvas.dragging {
+  cursor: grabbing;
+}
+.canvas > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.float {
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.float-top {
+  top: 12px;
+  z-index: 2;
+  flex-direction: column;
+}
+.float-bottom {
+  bottom: 12px;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.float-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.chip {
+  padding: 5px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--paper);
+  pointer-events: auto;
+}
+.grid-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.add-grid {
+  min-height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2);
+}
+.add-grid:hover {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.canvas-note {
+  line-height: 1.35;
+}
+.zoom-box {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  pointer-events: auto;
+}
+.grid-tools label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+@container (max-width: 700px) {
+  .float-bottom {
+    flex-wrap: wrap;
+  }
+  .float-left {
+    flex: 1 0 100%;
+  }
+  .canvas-note {
+    display: none;
+  }
+  .zoom-box {
+    margin-left: auto;
+  }
+}
+.zoom {
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 13px;
+}
+.zoom:hover {
+  background: var(--sunk);
+}
+.zoom.wide {
+  width: auto;
+  padding: 0 8px;
+}
+.flow {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.flow .zoom:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.flow .zoom:last-child {
+  margin-left: -1px;
+  border-radius: 0 6px 6px 0;
+}
+.flow .zoom[aria-pressed="true"] {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: default;
+}
+[data-sel] {
+  cursor: pointer;
+}
+[data-sel]:focus-visible {
+  outline: none;
+}
+[data-sel]:focus-visible rect,
+[data-sel]:focus-visible circle {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+[data-sel]:focus-visible text:not(.on) {
+  fill: var(--ink);
+  font-weight: 700;
+}
+.m-title {
+  fill: var(--ink);
+  font: 13px var(--mono);
+}
+.m-title[data-hot] {
+  font-weight: 600;
+}
+.m-sub {
+  fill: var(--muted);
+  font: 12px var(--sans);
+}
+.m-enum {
+  font-family: var(--mono);
+}
+.frame {
+  fill: var(--surface);
+  stroke: var(--rule-strong);
+}
+.frame-gap {
+  fill: var(--surface);
+}
+.frame-name {
+  fill: var(--muted);
+  font: 12px var(--mono);
+  text-anchor: end;
+}
+.group-frame {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: 1.25;
+}
+.node rect {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.node text {
+  fill: var(--ink);
+  font: 600 17px var(--mono);
+  text-anchor: middle;
+}
+.node.meta rect {
+  stroke-dasharray: 4 3;
+  stroke: var(--muted);
+}
+/* Lit from another view: heavier than at rest, lighter than selected. */
+.node[data-hot] rect {
+  stroke-width: 2.25;
+}
+.node.sel rect {
+  stroke-width: 3;
+}
+.node.now {
+  --now: var(--ink);
+}
+.node.now.changed {
+  --now: var(--mark-ink);
+}
+.node.now.bad {
+  --now: var(--violation);
+}
+.node.now rect {
+  fill: var(--now);
+  stroke: var(--now);
+}
+.node.now text {
+  fill: var(--surface);
+}
+.arrow,
+.node {
+  transition: opacity 120ms ease;
+}
+.faded {
+  opacity: 0.18;
+}
+.diagram.isolated .arrow.faded {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrow,
+  .node {
+    transition: none;
+  }
+}
+.dim {
+  opacity: 0.4;
+  animation: dim-in 200ms ease-out;
+}
+@keyframes dim-in {
+  from {
+    opacity: 1;
+  }
+}
+.grid-in,
+.grid-tools {
+  animation: grid-in 200ms cubic-bezier(0.23, 1, 0.32, 1) 120ms both;
+}
+@keyframes grid-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dim,
+  .grid-in,
+  .grid-tools {
+    animation: none;
+  }
+}
+.dim:hover,
+.dim:focus-within,
+.node.dim:focus-visible,
+.dim[data-hot] {
+  opacity: 1;
+}
+.marker {
+  --pill: var(--ink);
+  pointer-events: none;
+  transition: transform 200ms cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+.marker rect {
+  fill: var(--pill);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.marker text {
+  fill: var(--surface);
+  font: 600 12px var(--mono);
+  text-anchor: middle;
+}
+.marker.more {
+  --pill: var(--sunk);
+}
+.marker.more rect {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}
+.marker.more text {
+  fill: var(--ink-2);
+}
+.marker.more[data-sel] {
+  pointer-events: auto;
+}
+.diagram {
+  overflow: visible;
+}
+.more-bridge {
+  fill: transparent;
+  pointer-events: all;
+}
+.marker.more:hover rect {
+  stroke: var(--ink-2);
+}
+.marker.changed {
+  --pill: var(--mark-ink);
+}
+.marker.bad {
+  --pill: var(--violation);
+}
+.start {
+  fill: var(--ink);
+}
+.edge {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+.edge.head {
+  fill: var(--ink-2);
+  stroke: none;
+}
+.edge.preserve {
+  stroke-dasharray: 4 3;
+}
+.edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+}
+.edge.back {
+  stroke: var(--muted);
+}
+.edge.head.back {
+  fill: var(--muted);
+  stroke: none;
+}
+/* An arrow lit from another view is heavier. The current step, the selection and the arrows out of a state in focus come
+   after, so they keep their own look. */
+:where(.arrow[data-hot]) > .edge:not(.head) {
+  stroke-width: 2;
+}
+.edge.out {
+  stroke: var(--ink);
+  stroke-width: 2.25;
+}
+.edge.head.out {
+  fill: var(--ink);
+  stroke: none;
+}
+.edge.active,
+.edge.sel {
+  stroke: var(--ink);
+  stroke-width: 2.25;
+}
+.edge.enabled {
+  stroke: var(--holds);
+  stroke-width: 2;
+}
+.edge.head.active,
+.edge.head.sel {
+  fill: var(--ink);
+  stroke: none;
+}
+.edge.bad {
+  stroke: var(--violation);
+}
+.edge.head.bad {
+  fill: var(--violation);
+  stroke: none;
+}
+.edge.head.enabled {
+  fill: var(--holds);
+  stroke: none;
+}
+.edge-label {
+  fill: var(--ink-2);
+  font: 14px var(--mono);
+  text-anchor: middle;
+}
+.edge-label.value {
+  fill: var(--muted);
+}
+.edge-label.name {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+:where([data-hot]) > .edge-label.name {
+  fill: var(--ink);
+  text-decoration-style: solid;
+}
+.edge-label.back {
+  fill: var(--muted);
+}
+.edge-label.out {
+  fill: var(--ink);
+}
+.edge-label.active,
+.edge-label.sel {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.edge-label.bad {
+  fill: var(--violation);
+}
+.edge-label.enabled {
+  fill: var(--holds);
+  font-weight: 600;
+}
+.sg-pick {
+  cursor: pointer;
+  outline: none;
+}
+.sg-pick rect {
+  fill: transparent;
+}
+.sg-pick:hover rect,
+.sg-pick[data-hot] rect,
+.sg-pick:focus-visible rect {
+  fill: var(--sunk);
+}
+.sg-pick:focus-visible rect {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.sg-pick .sg-axis {
+  fill: var(--ink-2);
+}
+.sg-pick:hover .sg-axis,
+.sg-pick[data-hot] .sg-axis,
+.sg-pick:focus-visible .sg-axis {
+  fill: var(--ink);
+}
+.sg-caret {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sg-pick:hover .sg-caret,
+.sg-pick[data-hot] .sg-caret,
+.sg-pick:focus-visible .sg-caret {
+  stroke: var(--ink);
+}
+.sg-state,
+.ref-state,
+.ref-group,
+.ref-band {
+  outline: none;
+}
+.sg-state:focus,
+.ref-state:focus,
+.ref-group:focus,
+.ref-band:focus {
+  outline: none;
+}
+.sg-state:focus-visible,
+.ref-state:focus-visible,
+.ref-group:focus-visible,
+.ref-band:focus-visible {
+  outline: none;
+}
+.sg-state:focus-visible rect,
+.ref-state:focus-visible rect,
+.ref-group:focus-visible rect,
+.ref-band:focus-visible rect {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.sg-edge,
+.ref-edge {
+  outline: none;
+}
+.sg-edge:focus,
+.sg-edge:focus-visible,
+.ref-edge:focus,
+.ref-edge:focus-visible {
+  outline: none;
+}
+.sg-edge-focus,
+.ref-edge-focus {
+  fill: none;
+  stroke: var(--mark-ink);
+  stroke-width: 6.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  pointer-events: none;
+}
+.sg-edge:focus-visible .sg-edge-focus,
+.ref-edge:focus-visible .ref-edge-focus {
+  opacity: 0.34;
+}
+.sg-edge:focus-visible .sg-edge-line,
+.ref-edge:focus-visible .ref-edge-line {
+  stroke-width: 2.5px;
+}
+.sg-edge-label,
+.ref-label,
+.ref-cross-label {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.ref-label {
+  outline: none;
+}
+.ref-label:focus {
+  outline: none;
+}
+.ref-label:focus-visible {
+  outline: 1.5px solid var(--mark-ink);
+  outline-offset: 2px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sg-axis,
+.sg-value,
+.sg-count {
+  font: 12px var(--mono);
+}
+.sg-axis {
+  fill: var(--muted);
+}
+.sg-axis[data-hot] {
+  fill: var(--ink);
+}
+.sg-value {
+  fill: var(--ink-2);
+}
+.sg-count {
+  font-size: 12px;
+  fill: var(--ink-2);
+  pointer-events: none;
+}
+.sg-count.on {
+  fill: var(--surface);
+  font-weight: 600;
+}
+.sg-count.small {
+  font-size: 9px;
+}
+.sg-empty {
+  fill: var(--rule-strong);
+}
+.sg-start {
+  fill: var(--ink);
+}
+.sg-link {
+  fill: var(--muted);
+  stroke: var(--muted);
+}
+.sg-step {
+  fill: var(--ink);
+  font: 12px var(--mono);
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 4px;
+}
+.sg-step.other {
+  fill: var(--ink-2);
+}
+.sg-link.lit {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+.sg-link.other {
+  fill: var(--ink-2);
+  stroke: var(--ink-2);
+  stroke-dasharray: 3 3;
+}
+.sg-link.sel {
+  fill: var(--mark-ink);
+  stroke: var(--mark-ink);
+}
+.sg-link[data-hot] path {
+  stroke-width: 2.5;
+}
+.sg-cell {
+  fill: var(--surface);
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+/* A cell lit from another view: darker and heavier than at rest, lighter than selected. A filled or failing cell keeps
+   its colour. */
+:where([data-hot]) > .sg-cell {
+  stroke: var(--ink);
+  stroke-width: 2.25;
+}
+.sg-cell.on {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+.sg-cell.bad {
+  stroke: var(--violation);
+}
+.sg-cell.bad.on {
+  fill: var(--violation);
+  stroke: var(--violation);
+}
+.sg-cell.sel {
+  stroke-width: 3;
+  stroke: var(--mark-ink);
+}
+.sg-x {
+  fill: none;
+  stroke: var(--violation);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.sg-x.on {
+  stroke: var(--surface);
+}
+.output {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: min(740px, calc(100vw - 48px));
+  max-height: calc(100dvh - 152px);
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--pane-shadow);
+  pointer-events: auto;
+}
+.output-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border-bottom: var(--hairline) solid var(--rule);
+  cursor: grab;
+  touch-action: none;
+}
+.output-head:active {
+  cursor: grabbing;
+}
+.output-title {
+  font: 600 13px var(--sans);
+  color: var(--ink);
+}
+.output-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.output-copy {
+  min-height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.output-close {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2);
+  touch-action: manipulation;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    transform 120ms ease-out;
+}
+.output-close::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .output-close:hover {
+    background: var(--sunk);
+    color: var(--ink);
+  }
+}
+.output-close:active {
+  transform: scale(0.96);
+}
+.output-close svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.output-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 16px;
+}
+.output pre {
+  margin: 0;
+  font: 12.5px / 1.55 var(--mono);
+  color: var(--ink-2);
+  white-space: pre;
+}
+.output .ok {
+  color: var(--holds);
+}
+.output .bad {
+  color: var(--violation);
+}
+.output .info {
+  color: var(--mark-ink);
+}
+.output .bold {
+  font-weight: 600;
+  color: var(--ink);
+}
+.output .bad.bold {
+  color: var(--violation);
+}
+.output .dim-text {
+  color: var(--muted);
+}
+.output-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 12px var(--sans);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out,
+    transform 120ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .output-toggle:hover {
+    background: var(--sunk);
+  }
+}
+.output-toggle:active {
+  transform: scale(0.96);
+}
+.output-toggle[aria-pressed="true"] {
+  background: var(--mark);
+  border-color: transparent;
+  color: var(--mark-ink);
+}

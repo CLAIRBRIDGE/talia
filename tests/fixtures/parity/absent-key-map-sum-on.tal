@@ -1,0 +1,6 @@
+# map.sum_on reads a key that the map lacks: the error ends the scenario on both
+# engines, with the native text and place (tool_tlc.rs).
+state x: Int
+init { x = 3 }
+step { next {} }
+invariant total { map.sum_on({1: 2}, {1, x}) == 2 }

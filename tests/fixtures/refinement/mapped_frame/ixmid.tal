@@ -1,0 +1,24 @@
+# A module with an indexed mapped instance of counter: inner[i] maps count = ys[i].
+# nested_indexed_twin.tal maps this module in turn.
+use counter
+
+state ys[0..1]: Int
+
+inst inner[i in 0..1] = counter() maps {
+  count = ys[i]
+}
+
+init { ys |-> 0 }
+
+action inc(i: Int) {
+  require ys[i] < 3
+  next { ys'[i] = ys[i] + 1 }
+}
+
+step {
+  choose i in 0..1 { inc(i) }
+}
+
+spec main {
+  allow Deadlock
+}

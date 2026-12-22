@@ -1,0 +1,5 @@
+fn bump(ballot: Int) -> 0..1 { ballot + 2 }
+state value: Int
+init { value = 0 }
+step { next { value' = bump(0) } }
+spec main {}

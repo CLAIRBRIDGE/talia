@@ -1,0 +1,36 @@
+# The twin of own.tal: b takes x from 0 to 2, so p, q and r fail at b. a is a
+# right step from the same state, found first.
+state x: Int
+
+init { x = 0 }
+
+action a {
+  require x == 0
+  next { x' = 1 }
+}
+
+action b {
+  require x == 0
+  next { x' = 2 }
+}
+
+step {
+  choose {
+    a
+    b
+  }
+}
+
+invariant p { x' == x + 1 }
+
+invariant q { p }
+
+invariant r {
+  let ok = q
+  ok && x' > x
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for p, q, r
+}

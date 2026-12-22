@@ -1,0 +1,64 @@
+[
+  {
+    "name": "a closed value",
+    "definitions": "N == 3\nT == {x * 2 : x \\in 1..N}",
+    "left": "IF v THEN {x * 2 : x \\in 1..N} ELSE {}",
+    "right": "IF v THEN T ELSE {}",
+    "values": [
+      "TRUE",
+      "FALSE"
+    ]
+  },
+  {
+    "name": "a failure stays at its first use",
+    "definitions": "T == 1 \\div 0",
+    "left": "IF v THEN 1 \\div 0 ELSE 0",
+    "right": "IF v THEN T ELSE 0",
+    "values": [
+      "FALSE"
+    ],
+    "failing": [
+      {
+        "value": "TRUE",
+        "expect": "The second argument"
+      }
+    ]
+  },
+  {
+    "name": "an Assert stays at its first use",
+    "definitions": "T == Assert(FALSE, \"boom\")",
+    "left": "IF v THEN Assert(FALSE, \"boom\") ELSE 0",
+    "right": "IF v THEN T ELSE 0",
+    "values": [
+      "FALSE"
+    ],
+    "failing": [
+      {
+        "value": "TRUE",
+        "expect": "Assert"
+      }
+    ]
+  },
+  {
+    "name": "a function set stays lazy",
+    "definitions": "T == [1..20 -> 1..20]",
+    "left": "v \\in [1..20 -> 1..20]",
+    "right": "v \\in T",
+    "values": [
+      "[i \\in 1..20 |-> 1]",
+      "[i \\in 1..20 |-> 21]",
+      "[i \\in 1..19 |-> 1]"
+    ]
+  },
+  {
+    "name": "a record set and a union stay lazy",
+    "definitions": "T == [a: [1..20 -> 1..20], b: {1}] \\cup [c: {2}]",
+    "left": "v \\in ([a: [1..20 -> 1..20], b: {1}] \\cup [c: {2}])",
+    "right": "v \\in T",
+    "values": [
+      "[a |-> [i \\in 1..20 |-> 1], b |-> 1]",
+      "[c |-> 2]",
+      "[c |-> 3]"
+    ]
+  }
+]

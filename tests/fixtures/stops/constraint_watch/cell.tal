@@ -1,0 +1,19 @@
+pub state n: Int
+
+init { n = 0 }
+
+derived small = n < 3
+
+pub action inc {
+  require n < 5
+  next { n' = n + 1 }
+}
+
+step { inc }
+
+invariant bounded { n <= 3 }
+
+spec main {
+  constraint small
+  allow Deadlock
+}

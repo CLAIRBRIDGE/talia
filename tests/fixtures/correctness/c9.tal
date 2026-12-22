@@ -1,0 +1,5 @@
+state lists: Set(List(Int))
+init { lists = list.permutations({1, 2}) }
+step { next {} }
+invariant correct { True }
+spec main {}

@@ -1,0 +1,32 @@
+# A real model with wide levels and many races for one state: the first level
+# has four states with the same three successors, and those reach one end state.
+state a: Int
+state b: Int
+init {
+  choose start in {0, 1, 2, 3} {
+    a = start
+    b = 0
+  }
+}
+action up(t) {
+  require b == 0
+  next {
+    a' = 9
+    b' = t
+  }
+}
+action end {
+  require b != 0 && b != 9
+  next { b' = 9 }
+}
+step {
+  choose {
+    choose t in {1, 2, 3} { up(t) }
+    end
+  }
+}
+invariant known { b >= 0 && b <= 9 }
+spec main {
+  check known
+  allow Deadlock
+}

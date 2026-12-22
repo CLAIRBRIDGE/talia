@@ -1,0 +1,28 @@
+state n: Int
+
+init { n = 0 }
+
+fn half(x: Int) -> Int { if x < 2 { x } else { unreachable("half of 2") } }
+
+action inc {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+invariant orskip { n <= 2 || unreachable("or") }
+
+invariant andskip { n > 5 && unreachable("and") }
+
+invariant impskip { n > 2 => unreachable("imp") }
+
+invariant intplace { (if n < 3 { n } else { unreachable("int") }) >= 0 }
+
+invariant fnskip { n < 2 => half(n) >= 0 }
+
+reach reachskip { n == 2 && (n >= 0 || unreachable("reach")) }
+
+temporal tskip { always { n <= 2 || unreachable("always") } }
+
+step { inc }
+
+spec main { allow Deadlock }

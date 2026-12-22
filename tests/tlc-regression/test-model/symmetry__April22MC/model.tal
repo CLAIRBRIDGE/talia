@@ -1,0 +1,31 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/symmetry/April22MC.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/April22Test.java.
+type Value {
+  V1
+  V2
+}
+param s: Set(Value)
+
+state x: Value
+init {
+  choose value in s {
+  x = value } }
+action next_value {
+  choose value in s {
+  next {
+  x' = value } } }
+step { next_value }
+
+temporal prop_146115895645522000 { all i in s { always { eventually { x == i } } } }
+scenario regression {
+  s = {V1, V2}
+}
+spec regression_spec {
+  run regression
+  symmetric s
+  check prop_146115895645522000
+  allow Deadlock
+  fair next_value
+  expect Holds for prop_146115895645522000
+}

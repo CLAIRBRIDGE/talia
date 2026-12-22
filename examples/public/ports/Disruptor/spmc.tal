@@ -1,0 +1,104 @@
+# Port of tlaplus/Examples specifications/Disruptor/MCDisruptor_SPMC.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The MPMC and SPMC wrappers have independent entries; see port.json.
+#
+# Each entry loads only its active protocol (see PORT-NOTES.md).
+
+use disruptor_spmc
+
+# The model values w, w1, w2, r1, r2 and r3 of the .cfg files.
+type Thread {
+  W
+  W1
+  W2
+  R1
+  R2
+  R3
+}
+
+param writers: Set(Thread)
+param readers: Set(Thread)
+param size: Int
+# The MC wrappers bound the model with StateConstraint and `MaxPublished`; the
+# AP models have no bound (their scenarios set max_published = 1, which only the
+# MC specs read).
+param max_published: Int
+
+assume max_published_is_positive { max_published >= 1 }
+assume exactly_one_writer { writers.size == 1 }
+
+# The other ASSUMEs of Disruptor_SPMC.tla, which MCDisruptor_SPMC.tla EXTENDS. The same
+# blocks in disruptor_spmc.tal are not checked through `inst` (TLC does not check the
+# ASSUMEs of RingBuffer either: Buffer == INSTANCE RingBuffer).
+assume at_least_one_reader { readers.size >= 1 }
+assume size_is_positive { size >= 1 }
+assume writers_readers_disjoint { (writers intersect readers).size == 0 }
+
+inst spmc = disruptor_spmc(thread = Thread, writers = writers, readers = readers, size = size)
+
+step {
+  choose {
+    choose w in writers { spmc.begin_write(w) }
+    choose w in writers { spmc.end_write(w) }
+    choose r in readers { spmc.begin_read(r) }
+    choose r in readers { spmc.end_read(r) }
+  }
+}
+
+derived state_constraint = spmc.published < max_published
+
+invariant no_data_races { spmc.no_data_races }
+invariant type_ok { spmc.type_ok }
+
+const liveliness_indices = 0..(max_published - 1)
+
+# Eventually always, consumers must have read all published values.
+temporal spmc_liveliness {
+  all r in readers {
+    all i in liveliness_indices {
+      eventually {
+        always {
+          i in 0..spmc.published => spmc.consumed[r].size >= i + 1 && spmc.consumed[r][i] == i
+        }
+      }
+    }
+  }
+}
+
+# APDisruptor_SPMC.cfg: INIT Init, NEXT Next (no fairness), INVARIANT NoDataRaces.
+scenario ap_disruptor_spmc {
+  writers       = {W}
+  readers       = {R1, R2}
+  size          = 4
+  max_published = 1
+}
+
+# MCDisruptor_SPMC.cfg
+scenario mc_disruptor_spmc {
+  writers       = {W}
+  readers       = {R1, R2, R3}
+  size          = 4
+  max_published = 10
+}
+
+# The AP models use INIT/NEXT directly, because the original Spec adds
+# per-reader weak fairness.
+spec ap {
+  check no_data_races
+  run ap_disruptor_spmc
+  expect Holds for no_data_races
+}
+
+# Spec == Init /\ [][Next]_vars /\ Fairness; CHECK_DEADLOCK FALSE.
+
+
+spec mc_spmc {
+  constraint state_constraint
+  check type_ok, no_data_races, spmc_liveliness
+  fair spmc.begin_read
+  fair spmc.end_read
+  allow Deadlock
+  run mc_disruptor_spmc
+  expect Holds for no_data_races, type_ok, spmc_liveliness
+}

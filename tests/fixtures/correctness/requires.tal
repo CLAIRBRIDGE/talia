@@ -1,0 +1,8 @@
+fn positive(n: Int) -> Int
+  requires n > 0
+{ n }
+state x: Int
+init { x = positive(0) }
+step { next {} }
+invariant safe { x == 0 }
+spec main {}

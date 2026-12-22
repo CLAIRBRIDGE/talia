@@ -1,0 +1,69 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/symmetry/OneBitMutex/OneBitMutexMC.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/symmetry/OneBitMutex/OneBitMutexMC.cfg",
+  "manifest_result": "temporal",
+  "manifest_distinct_states": 68,
+  "comparison_property": "prop_144491423293819000,neg_prop_144491423293819000,CriticalSectionExits,Tautology",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/OneBitMutexTest.java",
+    "model": "OneBitMutexMC",
+    "subdirectory": "symmetry/OneBitMutex",
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"OneBitMutexMC\", \"symmetry\" + File.separator + \"OneBitMutex\"",
+    "inherited_driver": null,
+    "asserted_verdict": "temporal",
+    "ignored": true,
+    "distinct_states": [
+      68
+    ],
+    "stats": [
+      {
+        "generated": 133,
+        "distinct": 68,
+        "queue": 0,
+        "line": 51
+      }
+    ],
+    "config": null,
+    "arguments": ", \"symmetry\" + File.separator + \"OneBitMutex\"",
+    "check_deadlock": false
+  },
+  "notes": "Exact two model values, cfg constants, symmetry domain, selected property aliases and fairness retained. Java @Ignore status and the actual violation assertions are preserved in java_expectation; constructor SUCCESS is not treated as a contradictory passing golden. No symmetry or property is removed to obtain agreement.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/symmetry/OneBitMutex/OneBitMutexMC.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/symmetry/OneBitMutex/OneBitMutexMC.cfg",
+      "scenario": "regression",
+      "manifest_result": "temporal",
+      "manifest_distinct_states": 68,
+      "expected": {
+        "verdict": "temporal",
+        "distinct_states": 68,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/OneBitMutexTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/OneBitMutexTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [
+    "tlatools/org.lamport.tlatools/test-model/symmetry/OneBitMutex/OneBitMutex.tla"
+  ],
+  "property_renames": {
+    "A": "a",
+    "B": "b",
+    "Procs": "procs",
+    "CriticalSectionExits": "critical_section_exits",
+    "Tautology": "tautology"
+  }
+}

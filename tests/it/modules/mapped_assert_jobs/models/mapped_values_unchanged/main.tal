@@ -1,0 +1,26 @@
+use cell
+
+state x: Int
+
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action other {
+  require y == 0
+  next { y' = 1 }
+}
+
+inst c = cell() maps { n = x }
+
+step {
+  choose {
+    other
+    next {}
+  }
+}
+
+spec main {}

@@ -1,0 +1,8 @@
+# An assumption that the scenario makes false.
+param count: Int
+assume positive { count > 0 }
+state x: Int
+init { x = 0 }
+step { next {} }
+spec main {}
+scenario s { count = 0 }

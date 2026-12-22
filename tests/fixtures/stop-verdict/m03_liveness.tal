@@ -1,0 +1,14 @@
+# liveness: eventually x==9 never holds (idle loop at top); eventually x==2 holds under fairness
+state x: 0..5
+init { x = 0 }
+action up { require x < 5
+  next { x' = x + 1 } }
+action idle { require x == 5
+  next { x' = x } }
+step { choose { up
+  idle } }
+temporal reach9 { eventually { x == 9 } }
+temporal reach2 { eventually { x == 2 } }
+temporal inf5 { always { eventually { x == 5 } } }
+spec main { fair up
+  allow Deadlock }

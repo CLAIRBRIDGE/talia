@@ -1,0 +1,19 @@
+{
+  "engines": [
+    "tlc"
+  ],
+  "failure_mode": "compiler-crash",
+  "fixed_in": "1.0.0-beta.1",
+  "form": "model",
+  "id": "fuzz_diff/009-record-tlc-killed-by-cap",
+  "note": "A model with a record that contains itself was killed at the outside memory cap on TLC, with --memory-limit set. The same recursive record type as case 007.",
+  "replay": {
+    "length": 3,
+    "run": "new tlc",
+    "timeout": 60
+  },
+  "root": "record-tlc-killed-by-cap",
+  "signature": "killed by the memory cap: tlc: killed by a signal under the cgroup cap with --memory-limit set",
+  "status": "fixed",
+  "test": "fuzz_diff"
+}

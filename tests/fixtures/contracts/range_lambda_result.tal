@@ -1,0 +1,7 @@
+# A lambda result outside its declared range.
+fn apply(g: fn(Int) -> Int, v: Int) -> Int { g(v) }
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { apply(fn(v: Int) -> 1..3 { v + 0 }, x) >= 0 }
+spec main {}

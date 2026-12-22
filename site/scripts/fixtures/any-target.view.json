@@ -1,0 +1,113 @@
+{
+  "actions": [
+    {
+      "card": [
+        {
+          "condition": {
+            "source": "current == NoNode",
+            "span": { "column": 11, "end": 140, "file": "abstract.tal", "line": 12, "start": 123 }
+          },
+          "kind": "requires"
+        },
+        {
+          "condition": null,
+          "kind": "write",
+          "operator": "=",
+          "target": "current'",
+          "value": {
+            "source": "node",
+            "span": { "column": 21, "end": 165, "file": "abstract.tal", "line": 13, "start": 161 }
+          },
+          "via": null
+        }
+      ],
+      "env": false,
+      "name": "take",
+      "parameters": [{ "name": "node", "type": "Node" }],
+      "reads": ["current"],
+      "source": { "column": 1, "end": 93, "file": "abstract.tal", "line": 11, "start": 87 },
+      "writes": ["current"]
+    }
+  ],
+  "files": ["types.tal", "abstract.tal"],
+  "flow": [],
+  "format": "talia-view-v1",
+  "machines": [
+    {
+      "domain": null,
+      "edges": [
+        {
+          "action": "take",
+          "condition": null,
+          "delta": [
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "current'",
+              "value": {
+                "source": "node",
+                "span": { "column": 21, "end": 165, "file": "abstract.tal", "line": 13, "start": 161 }
+              },
+              "via": null
+            }
+          ],
+          "delta_full": [
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "current'",
+              "value": {
+                "source": "node",
+                "span": { "column": 21, "end": 165, "file": "abstract.tal", "line": 13, "start": 161 }
+              },
+              "via": null
+            }
+          ],
+          "from": "NoNode",
+          "preserves": false,
+          "qualifier": null,
+          "source": { "column": 1, "end": 93, "file": "abstract.tal", "line": 11, "start": 87 },
+          "to": { "kind": "any", "source": "node" }
+        }
+      ],
+      "enum": "Node",
+      "instances": { "generic": false, "keys": [], "total": 0 },
+      "map": false,
+      "nodes": [
+        {
+          "initial": false,
+          "kind": "variant",
+          "name": "N1",
+          "source": { "column": 1, "end": 4, "file": "types.tal", "line": 1, "start": 0 }
+        },
+        {
+          "initial": false,
+          "kind": "variant",
+          "name": "N2",
+          "source": { "column": 1, "end": 4, "file": "types.tal", "line": 1, "start": 0 }
+        },
+        {
+          "initial": true,
+          "kind": "variant",
+          "name": "NoNode",
+          "source": { "column": 1, "end": 4, "file": "types.tal", "line": 1, "start": 0 }
+        }
+      ],
+      "scenario_instances": [],
+      "source": { "column": 1, "end": 42, "file": "abstract.tal", "line": 5, "start": 37 },
+      "state": "current",
+      "trivial": false,
+      "unchanged_by": []
+    }
+  ],
+  "properties": [],
+  "scenario": null,
+  "state": [
+    {
+      "domain": null,
+      "name": "current",
+      "source": { "column": 1, "end": 42, "file": "abstract.tal", "line": 5, "start": 37 },
+      "type": "Node"
+    }
+  ]
+}

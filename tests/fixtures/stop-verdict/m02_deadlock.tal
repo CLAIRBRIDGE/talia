@@ -1,0 +1,8 @@
+# deadlock at x=3 (no allow Deadlock); good invariant
+state x: 0..3
+init { x = 0 }
+action up { require x < 3
+  next { x' = x + 1 } }
+step { up }
+invariant fine { x <= 3 }
+spec main { }

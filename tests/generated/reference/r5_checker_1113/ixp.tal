@@ -1,0 +1,10 @@
+use cell
+
+inst a = cell()
+inst cs[i in 0..1] = cell()
+
+step { a.go }
+
+invariant pl { a[1].n <= 1 }
+
+invariant ok { a.n <= 1 }

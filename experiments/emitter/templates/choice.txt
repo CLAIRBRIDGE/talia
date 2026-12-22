@@ -1,0 +1,6 @@
+(
+{%- for alternative in alternatives %}
+  {%- if !loop.first %} \/ {% endif -%}
+  ({{ alternative }})
+{%- endfor -%}
+)

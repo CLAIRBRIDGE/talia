@@ -1,0 +1,28 @@
+use cell
+
+state x: Int
+
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action up {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+inst a = cell() maps { n = x }
+
+inst b = cell() maps { n = y }
+
+step {
+  choose {
+    up
+    next {}
+  }
+}
+
+spec main { check a.low, a.lowc, a.zero, a.zeroc, b.low, b.lowc, b.zero, b.zeroc }

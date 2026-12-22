@@ -1,0 +1,16 @@
+# The measure 10 - n falls as the start value k grows: f(0) needs 10 calls, f(5) needs 5.
+# The unroll bound is the largest measure over every scenario value (10). Before, it put the
+# largest scenario value (5) into the measure: Apalache stopped at the call past the bound.
+param k: Int
+fn f(n: Int) -> Int
+  decreases 10 - n
+{
+  if n >= 10 { 0 } else { 1 + f(n + 1) }
+}
+state result: Int
+init { result = f(k) }
+step { next {} }
+invariant p { result == 10 - k }
+scenario low { k = 0 }
+scenario high { k = 5 }
+spec main { run low, high }

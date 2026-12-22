@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/c1cs/APc1cs.tla",
+  "upstream_config": "specifications/c1cs/APc1cs.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_ok",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/c1cs/APc1cs.tla",
+      "upstream_config": "specifications/c1cs/APc1cs.cfg",
+      "scenario": "cfg_ap_c1cs",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 7952574,
+        "seconds": 600.7,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.7 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/c1cs/c1cs.tla",
+      "upstream_config": "specifications/c1cs/c1cs.cfg",
+      "scenario": "cfg_c1cs",
+      "manifest_result": "unknown",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 2401419,
+        "seconds": 601.2,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 601.2 s; no TLC verdict."
+    }
+  ]
+}

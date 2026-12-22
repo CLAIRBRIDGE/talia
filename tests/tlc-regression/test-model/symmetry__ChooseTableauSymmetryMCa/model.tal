@@ -1,0 +1,55 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/symmetry/ChooseTableauSymmetryMCa.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ChooseTableauSymmetryTestA.java.
+type Value {
+  V1
+  V2
+}
+param val: Set(Value)
+
+state arr: Map(Value, String)
+init {
+  arr = {v in val |-> "ready"} }
+action ready(v: Value) {
+  require arr[v] == "ready"
+  next {
+  arr'[v] = "busy" } }
+action busy(v: Value) {
+  require arr[v] == "busy"
+  next {
+  arr'[v] = "done" } }
+action done(v: Value) {
+  require arr[v] == "done"
+  next {
+  arr'[v] = "ready" } }
+action next_value {
+  choose v in val {
+  choose { ready(v)
+  busy(v)
+  done(v) } } }
+step { next_value }
+
+const first_value = pick val
+const chosen      = pick (val - {first_value})
+
+temporal prop_144481269489929000 { always { arr[chosen] ==
+  "busy" => eventually { arr[chosen] == "ready" } } }
+temporal neg_prop_144481269489929000 { !(always { arr[chosen] ==
+  "busy" => eventually { arr[chosen] == "ready" } }) }
+temporal all_ready { all v in val { always { eventually { arr[v] == "ready" } } } }
+temporal tautology { always { arr ==
+  arr => eventually { arr == arr } } }
+scenario regression {
+  val = {V1, V2}
+}
+spec regression_spec {
+  run regression
+  symmetric val
+  check prop_144481269489929000, neg_prop_144481269489929000, all_ready, tautology
+  allow Deadlock
+  fair next_value
+  expect Counterexample for prop_144481269489929000
+  expect Counterexample for neg_prop_144481269489929000
+  expect Counterexample for all_ready
+  expect Holds for tautology
+}

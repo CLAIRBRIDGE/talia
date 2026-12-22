@@ -1,0 +1,16 @@
+# A member of a process called with a value outside the process set.
+state n: Int
+process proc(0..1) tracks pc: Pc start A {
+  A
+  B
+}
+init { n = 0 }
+action go(self: proc[A -> B]) { next { n' = n + 1 } }
+step {
+  require n < 3
+  go(n + 1)
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

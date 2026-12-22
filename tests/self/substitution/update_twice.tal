@@ -1,0 +1,37 @@
+# One update with a binder, called two times in one `next` with different
+# arguments, and a write that reads both copies through primes.
+# Reachable: (c[0], c[1], d) = (0, 1, 1), (1, 2, 3), (2, 2, 4).
+# If one copy read the argument of the other, `c` would stop at (1, 2).
+# Expected: `ok` holds, `bad` fails at (2, 2, 4).
+state c[0..1]: Int
+state d: Int
+
+init {
+  c = {k in 0..1 |-> k}
+  d = 1
+}
+
+update bump(k: Int) {
+  c'[k] = if any j in 0..1 { j == k && c[j] < 2 } { c[k] + 1 } else { c[k] }
+}
+
+action go {
+  choose j in 0..1 {
+    require j == 0
+    next {
+      bump(j)
+      bump(j + 1)
+      d' = c'[0] + c'[1]
+    }
+  }
+}
+
+step { go }
+
+invariant ok { c[0] <= c[1] && c[1] <= 2 && d == c[0] + c[1] }
+
+invariant bad { c[0] != 2 }
+
+spec main {
+  allow Deadlock
+}

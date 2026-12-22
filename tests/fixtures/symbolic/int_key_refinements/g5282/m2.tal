@@ -1,0 +1,47 @@
+use cell
+
+state y: Int
+state cs_c_n: Map(0..0, Int)
+
+inst cs_c[i in 0..0] = cell() maps {
+  n = cs_c_n[i]
+}
+
+init {
+  y      = 0
+  cs_c_n = {0: 0}
+}
+
+pub action go(k: Int) {
+  choose i in 0..0 {
+    require cs_c_n[i] < 2 && k in 1..2
+    assert w2_ok { y + k <= 2 }
+    next { cs_c_n'[i] = cs_c_n[i] + 1 }
+  }
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+pub action bump0 {
+  choose i0 in 0..0 {
+  require cs_c_n[i0] < 2
+  next { cs_c_n'[i0] = cs_c_n[i0] + 1 }
+  }
+}
+
+step {
+  choose {
+    choose k in {1, 1 + y % 2} { go(k) }
+    bump0
+    next {}
+  }
+}
+
+invariant w2_bounded { y <= 2 }
+
+spec behavior {
+  allow Deadlock
+}

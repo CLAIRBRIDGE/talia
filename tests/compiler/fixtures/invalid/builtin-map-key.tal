@@ -1,0 +1,8 @@
+const flags = { _ in 0..1 |-> False }
+state x
+init { x = 0 }
+step { next {} }
+invariant invalid { map.insert(flags, "wrong", True) == flags }
+
+# Companion spec used by generated conformance models.
+spec main {}

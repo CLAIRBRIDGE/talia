@@ -1,0 +1,27 @@
+type Message {
+  Accept(ballot: Int)
+  Promise(ballot: Int)
+}
+
+const messages = {Promise(ballot: 1)}
+state selected: Bool
+init { selected = False }
+
+action select_accept {
+  choose Accept(ballot) in messages {
+    next { selected' = ballot > 0 }
+  }
+}
+
+step {
+  choose {
+    select_accept
+    next {}
+  }
+}
+
+invariant empty_all { all Accept(ballot) in messages { ballot > 0 } }
+invariant empty_any { !any Accept(ballot) in messages { ballot > 0 } }
+invariant shared_ballot { all message in messages { message.ballot == 1 } }
+reach chose_accept { selected }
+spec main { expect Unreachable for chose_accept }

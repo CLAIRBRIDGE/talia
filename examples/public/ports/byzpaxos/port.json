@@ -1,0 +1,83 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/byzpaxos/BPConProof.tla",
+  "upstream_config": "specifications/byzpaxos/BPConProof.cfg",
+  "manifest_result": "unknown",
+  "manifest_distinct_states": null,
+  "comparison_property": "bp_con_proof_inv",
+  "not_covered": [],
+  "sources": [
+    "model.tal",
+    "types.tal",
+    "consensus.tal",
+    "vote_defs.tal",
+    "vote_proof.tal",
+    "p_con_proof.tal",
+    "bp_con_proof.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/byzpaxos/BPConProof.tla",
+      "upstream_config": "specifications/byzpaxos/BPConProof.cfg",
+      "scenario": "bp_con_proof_cfg",
+      "manifest_result": "unknown",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 48501148,
+        "seconds": 600.8,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.8 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/byzpaxos/Consensus.tla",
+      "upstream_config": "specifications/byzpaxos/Consensus.cfg",
+      "scenario": "consensus_cfg",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4,
+        "seconds": 2.2,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/byzpaxos/PConProof.tla",
+      "upstream_config": "specifications/byzpaxos/PConProof.cfg",
+      "scenario": "p_con_proof_cfg",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 830588,
+        "seconds": 600.7,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.7 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/byzpaxos/VoteProof.tla",
+      "upstream_config": "specifications/byzpaxos/VoteProof.cfg",
+      "scenario": "vote_proof_cfg",
+      "manifest_result": "success",
+      "manifest_distinct_states": 6962,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 6962,
+        "seconds": 13.2,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

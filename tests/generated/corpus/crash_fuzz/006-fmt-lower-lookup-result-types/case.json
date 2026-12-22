@@ -1,0 +1,24 @@
+{
+  "id": "crash_fuzz/006-fmt-lower-lookup-result-types",
+  "test": "crash_fuzz",
+  "form": "fuzz",
+  "engines": [
+    "in-process"
+  ],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "panic in fmt: panicked at src/backend/lower.rs:4535:39: internal error: entered unreachable code: lookup result types are complete",
+  "failure_mode": "compiler-crash",
+  "root": "lower-lookup-result-types",
+  "count": 1,
+  "seeds": [
+    1448
+  ],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 1448",
+  "first_finding": "0104-seed1448-fuzz",
+  "note": "fmt's meaning check lowers the model and hits the same lower.rs:4535 panic."
+}

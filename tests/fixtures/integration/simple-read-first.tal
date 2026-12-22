@@ -1,0 +1,108 @@
+# Deliberate read-before-publish fault, paired with RingReadFirst.tla.
+# Adapted from tlaplus/Examples/TeachingConcurrency; see
+# examples/public/upstream/LICENSE.md for attribution.
+# Every worker can read False before any worker publishes.
+# Phase constructor names retain the reference graph's state mapping.
+
+type Phase {
+  Publish
+  Observe
+  Done
+}
+
+# Supplied by the checking configuration; use 2, 3, or 5 for the baseline cases.
+param worker_count
+
+assume positive_worker_count {
+  worker_count > 0
+}
+
+const workers = 0..worker_count - 1
+
+# True and False represent the original model's 1 and 0.
+state published[workers]
+state observed[workers]
+# The phase records the step each worker will take next.
+state phase[workers]
+
+init {
+  published |-> False
+  observed  |-> False
+  phase     |-> Publish
+}
+
+fn everyone_finished(phases) {
+  all id in workers { phases[id] == Done }
+}
+
+action observe_before_publish(id) {
+  require phase[id] == Publish
+
+  next {
+    observed'[id] = published[(id + worker_count - 1) % worker_count]
+    phase'[id]    = Observe
+  }
+}
+
+action publish_after_observation(id) {
+  require phase[id] == Observe
+
+  next {
+    published'[id] = True
+    phase'[id]     = Done
+  }
+}
+
+action finished {
+  require everyone_finished(phase)
+  next {}
+}
+
+action worker_progress {
+  choose id in workers {
+    choose {
+      observe_before_publish(id)
+      publish_after_observation(id)
+    }
+  }
+}
+
+# Reading and publishing are separate steps: other workers can run between them.
+step {
+  choose {
+    worker_progress
+    finished
+  }
+}
+
+# The original PCorrect: a claim about completed executions, not a promise to finish.
+invariant completion_has_a_witness {
+  everyone_finished(phase)
+    => any id in workers { observed[id] }
+}
+
+# The original Inv, with TypeOK enforced by the state declarations.
+# This normal-model claim must fail under the deliberate read-first fault.
+invariant consistent_progress {
+  let phase_matches_flag = all(workers, fn(id) {
+    case phase[id] {
+      Publish -> True
+      Observe -> published[id]
+      Done    -> published[id]
+    }
+  })
+
+  phase_matches_flag && completion_has_a_witness
+}
+
+# An execution may remain unchanged forever; no fairness assumption excludes it.
+temporal everyone_eventually_finishes {
+  eventually {
+    everyone_finished(phase)
+  }
+}
+spec main {
+  expect Counterexample for completion_has_a_witness
+  expect Counterexample for consistent_progress
+  expect Counterexample for everyone_eventually_finishes
+}

@@ -1,0 +1,9 @@
+state members: Set(Int)
+state ready
+init {
+  members = set.of(0)
+  ready   = False
+}
+step { next {} }
+spec main {}
+temporal bad { all id in members { eventually { ready } } }

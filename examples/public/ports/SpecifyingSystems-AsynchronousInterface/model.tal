@@ -1,0 +1,58 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/AsynchronousInterface/AsynchInterface.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers APAsynchInterface.tla, which instantiates AsynchInterface with two data values.
+
+type Datum {
+  D1
+  D2
+  D3
+}
+
+param data: Set(Datum)
+
+state val: Datum
+state rdy: 0..1
+state ack: 0..1
+
+invariant type_invariant {
+  val in data && rdy in {0, 1} && ack in {0, 1}
+}
+
+init {
+  choose d in data {
+    val = d
+  }
+  choose r in {0, 1} {
+    rdy = r
+    ack = r
+  }
+}
+
+action send {
+  require rdy == ack
+  choose d in data {
+    next {
+      val' = d
+      rdy' = 1 - rdy
+    }
+  }
+}
+
+action rcv {
+  require rdy != ack
+  next { ack' = 1 - ack }
+}
+
+step {
+  choose {
+    send
+    rcv
+  }
+}
+
+scenario asynch_interface { data = {D1, D2, D3} }
+scenario ap_asynch_interface { data = {D1, D2} }
+
+spec main {
+  expect Holds for type_invariant
+}

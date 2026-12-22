@@ -1,0 +1,33 @@
+use cell
+
+type Phase {
+  Idle
+  Busy
+}
+
+state phase: Phase
+
+inst left = cell()
+
+init { phase = Idle }
+
+action start {
+  require phase == Idle
+  next { phase' = Busy }
+}
+
+action poke {
+  require left.phase == left.Idle
+  next { left.phase' = left.Busy }
+}
+
+step {
+  choose {
+    start
+    poke
+  }
+}
+
+invariant fine { phase == phase }
+
+spec main { allow Deadlock }

@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/Huang/Huang.tla",
+  "upstream_config": "specifications/Huang/Huang.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_ok",
+  "sources": ["model.tal"],
+  "not_covered": [
+    "Alias (Huang.tla lines 107-117) is trace pretty-printing only"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/Huang/Huang.tla",
+      "upstream_config": "specifications/Huang/Huang.cfg",
+      "scenario": "huang",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: The constraint ALIAS specified in the configuration file; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "holds",
+        "distinct_states": 81256,
+        "seconds": 54.247,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

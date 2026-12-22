@@ -1,0 +1,44 @@
+type Mode {
+  PerQuery
+  PerSet
+}
+
+param count: Int
+param enabled: Bool
+param mode: Mode
+param ids: Set(Int)
+param modes: Set(Mode)
+param no_ids: Set(Int)
+state seen_count: Int
+state seen_enabled: Bool
+state seen_mode: Mode
+state seen_ids: Set(Int)
+state seen_modes: Set(Mode)
+state seen_empty: Set(Int)
+
+init {
+  seen_count   = count
+  seen_enabled = enabled
+  seen_mode    = mode
+  seen_ids     = ids
+  seen_modes   = modes
+  seen_empty   = no_ids
+}
+step { next {} }
+
+invariant configured {
+  seen_count == 2 && seen_enabled && seen_mode == PerQuery &&
+  seen_ids == set.of(-1, 2) && seen_modes == set.of(PerQuery, PerSet) &&
+  seen_empty == set.empty()
+}
+
+spec main {}
+
+scenario configured_case {
+  count   = 2
+  enabled = True
+  mode    = PerQuery
+  ids     = set.of(-1, 2)
+  modes   = set.of(PerQuery, PerSet)
+  no_ids  = set.empty()
+}

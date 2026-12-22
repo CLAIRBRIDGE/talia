@@ -1,0 +1,38 @@
+# Strong fairness in refines on the annotated quotient. The concrete model
+# has no fairness: x may go to 1 and stay there. take is enabled at x = 1 and is
+# never taken, so the abstract strong fair take fails: Counterexample.
+# The quotient has two fair components. The nearer one, {x = 0}, has take
+# disabled, so the check must not stop at the nearest component.
+use abs
+
+type Worker {
+  W1
+  W2
+}
+
+const workers = Worker
+
+state x: Int
+state w: Worker
+
+inst m = abs() maps {
+  a = x
+}
+
+init {
+  x = 0
+  choose v in workers { w = v }
+}
+
+action go {
+  require x == 0
+  next { x' = 1 }
+}
+
+step { go }
+
+spec main {
+  refines m
+  symmetric workers
+  allow Deadlock
+}

@@ -1,0 +1,3 @@
+---- MODULE C ----
+INSTANCE D
+====

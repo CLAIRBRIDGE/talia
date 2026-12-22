@@ -1,0 +1,26 @@
+# Every job matches without --stop-at-first.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+action stay {
+  require x == 2
+  next {}
+}
+
+step {
+  choose {
+    go
+    stay
+  }
+}
+
+invariant small { x < 5 }
+reach two { x == 2 }
+
+spec main {}

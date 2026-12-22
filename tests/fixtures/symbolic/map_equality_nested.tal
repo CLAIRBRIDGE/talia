@@ -1,0 +1,51 @@
+# Equality of maps whose values are maps, on the Z3 engine
+# (tests/it/symbolic/symbolic/tool_z3/map_equality.rs).
+type Mode {
+  Idle
+  Busy
+}
+
+state grid: Map(Mode, Map(Bool, 0..1))
+state other: Map(Mode, Map(Bool, 0..1))
+state n: 0..2
+
+init {
+  grid  = {:}
+  other = {:}
+  n     = 0
+}
+
+action fill {
+  require n == 0
+  next {
+    grid'  = map.insert(grid, Idle, {True: 1})
+    other' = map.insert(other, Idle, {True: 1})
+    n'     = 1
+  }
+}
+
+# Same keys in the outer map, a different key set in one inner map.
+action widen {
+  require n == 1 && grid == {Idle: {True: 1}}
+  next {
+    other' = map.insert(other, Idle, {True: 1, False: 0})
+    n'     = 2
+  }
+}
+
+step {
+  choose {
+    fill
+    widen
+  }
+}
+
+invariant same_before_two { n == 2 || grid == other }
+
+invariant differ_at_two { n < 2 || grid != other }
+
+invariant never_widened { grid == other }
+
+spec main {
+  allow Deadlock
+}

@@ -1,0 +1,45 @@
+type Process {
+  P1
+  P2
+}
+
+const processes = Process
+
+state owner: Process
+state escaped: Bool
+
+init {
+  choose process in processes {
+    owner   = process
+    escaped = False
+  }
+}
+
+action pass(process: Process) {
+  choose successor in processes {
+    require successor != owner
+    next {
+      owner'   = successor
+      escaped' = escaped || process != owner
+    }
+  }
+}
+
+step {
+  choose process in processes {
+    pass(process)
+  }
+}
+
+temporal impossible { eventually { escaped } }
+
+spec plain {
+  fair pass
+  expect Counterexample for impossible
+}
+
+spec quotient {
+  fair pass
+  symmetric processes
+  expect Counterexample for impossible
+}

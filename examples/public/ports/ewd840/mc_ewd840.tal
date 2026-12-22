@@ -1,0 +1,65 @@
+# Port of tlaplus/Examples specifications/ewd840/EWD840.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# EWD840.cfg: CONSTANTS N = 3; SPECIFICATION Spec; CHECK_DEADLOCK FALSE;
+# INVARIANTS TypeOK, TerminationDetection, Inv; PROPERTIES Liveness, TDSpec.
+# The module itself is ewd840.tal; its state is the instance ewd.
+
+use ewd840
+use sync_termination_detection
+
+param n: Int
+
+inst ewd = ewd840(n = n, token_at_last = False)
+
+# TD == INSTANCE SyncTerminationDetection (active and N are the same names; terminationDetected
+# is the operator of the same name in EWD840, written out here). TDSpec == TD!Spec is refines td.
+inst td = sync_termination_detection(n = n) maps {
+  active               = ewd.active
+  termination_detected = (
+    ewd.tpos == 0 && ewd.tcolor == ewd840.White && ewd.color[0] == ewd840.White && !ewd.active[0]
+  )
+}
+
+# Init is the init of ewd840.tal.
+
+# Next == System \/ Environment
+step {
+  choose {
+    ewd.system
+    ewd.environment
+  }
+}
+
+# TypeOK: active, color and tcolor are enforced by the state types; tpos \in Node.
+invariant type_ok {
+  ewd.tpos in ewd.node
+}
+
+# TerminationDetection == terminationDetected => terminated
+invariant termination_detection {
+  ewd.termination_detected => ewd.terminated
+}
+
+# Inv: Dijkstra's inductive invariant (P0 \/ P1 \/ P2)
+invariant inv { ewd.inv }
+
+# Liveness == terminated ~> terminationDetected
+temporal liveness {
+  always { ewd.terminated => eventually { ewd.termination_detected } }
+}
+
+scenario ewd840 { n = 3 }
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(System); TDSpec == TD!Spec is refines td.
+spec ewd840_spec {
+  fair ewd.system
+  refines td
+  allow Deadlock
+  run ewd840
+}
+
+# The module is used with `inst`, which does not check its assumes, so the ASSUME of the
+# root module that TLC checks is stated here.
+# ASSUME NAssumption == N \in Nat \ {0} (EWD840.tla)
+assume n_assumption { n >= 1 }

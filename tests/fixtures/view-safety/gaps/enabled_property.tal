@@ -1,0 +1,24 @@
+# Gap test: `enabled` in a property. The action probe is not in
+# the step; its guard reads y.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+action probe {
+  require y == 1
+  next {}
+}
+
+step { next {} }
+
+invariant never_probe { !(enabled probe) }
+
+spec main { view v }

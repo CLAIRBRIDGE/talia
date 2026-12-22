@@ -1,0 +1,30 @@
+type Earlier {
+  Pending
+  Done
+}
+
+const teams = set.of(1, 2)
+
+state target: Int
+state receipt: Earlier
+state locks: Set(Int)
+state base: Int
+
+init {
+  base = 7
+  choose team in teams {
+    choose earlier in set.of(Pending, Done) {
+      target  = team
+      receipt = earlier
+    }
+  }
+  locks = set.empty()
+}
+
+step { next {} }
+
+invariant selected {
+  base == 7 && set.contains(teams, target) && (receipt == Pending || receipt == Done)
+}
+
+spec main {}

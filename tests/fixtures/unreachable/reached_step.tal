@@ -1,0 +1,15 @@
+# A state reaches unreachable("...") in a write of a step: the run stops with the located error.
+state n: Int
+
+init { n = 0 }
+
+action inc {
+  require n < 3
+  next { n' = if n < 2 { n + 1 } else { unreachable("step") } }
+}
+
+invariant p { n >= 0 }
+
+step { inc }
+
+spec main { allow Deadlock }

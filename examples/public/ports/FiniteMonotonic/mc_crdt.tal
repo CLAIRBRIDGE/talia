@@ -1,0 +1,86 @@
+# Port of tlaplus/Examples specifications/FiniteMonotonic/MCCRDT.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# MCCRDT EXTENDS CRDT (crdt.tal) and replaces Next with ReductionNext. The
+# ASSUME on the TLC action-composition flag is tooling and is omitted; `\cdot`
+# is written out as one step that computes the intermediate counters with `let`.
+#
+# MCCRDT.cfg: SPECIFICATION FairSpec, Node = {n1, n2, n3}, Next <- ReductionNext,
+# INVARIANTS TypeOK Safety, PROPERTIES Convergence, CONSTRAINT Constraint.
+# The second conjunct of Fairness is a step formula; it is the hypothesis of
+# fair_convergence below.
+
+use crdt *
+
+# Constraint == \A n \in Node : counter[n][n] <= 3 (the CONSTRAINT of MCCRDT.cfg)
+derived constraint_ok = all n in nodes { counter[n][n] <= 3 }
+
+# Increment(n) and Gossip(n, o) as in CRDT.tla.
+action increment(n: Node) {
+  next { counter'[n] = {..counter[n], n: counter[n][n] + 1} }
+}
+
+action gossip(n: Node, o: Node) {
+  next { counter'[o] = {node_view in nodes |-> (if counter[n][node_view] > counter[o][node_view] { counter[n][node_view] } else { counter[o][node_view] })} }
+}
+
+# IncrementAndReduction(n) == Increment(n) \cdot Reduction
+action increment_and_reduction(n: Node) {
+  let m       = set.min({counter[a][b] + (if a == n && b == n { 1 } else { 0 }) for a, b in nodes})
+  let reduced = {a in nodes |-> {b in nodes |->
+    counter[a][b] + (if a == n && b == n { 1 } else { 0 }) - m}}
+  next { counter' = reduced }
+}
+
+# GossipAndReduction(n, o) == Gossip(n, o) \cdot Reduction
+action gossip_and_reduction(n: Node, o: Node) {
+  let m = set.min({if a == o { (if counter[n][b] > counter[o][b] { counter[n][b] } else { counter[o][b] }) } else { counter[a][b] } for a,
+                                                                                                       b in nodes })
+  let reduced = {a in nodes |-> {b in nodes |->
+    (if a == o { (if counter[n][b] > counter[o][b] { counter[n][b] } else { counter[o][b] }) } else { counter[a][b] }) - m}}
+  next { counter' = reduced }
+}
+
+# ReductionNext == \E n, o \in Node : Increment(n) \/ Gossip(n, o)
+#   \/ IncrementAndReduction(n) \/ GossipAndReduction(n, o)
+step {
+  choose {
+    choose n in nodes {
+      choose {
+        increment(n)
+        increment_and_reduction(n)
+      }
+    }
+    choose n, o in nodes {
+      choose {
+        gossip(n, o)
+        gossip_and_reduction(n, o)
+      }
+    }
+  }
+}
+
+# Repeatedly, the counters at all nodes are in sync.
+temporal convergence {
+  always { eventually { all n, o in nodes { counter[n] == counter[o] } } }
+}
+
+scenario mc_crdt {
+  nodes = {N1, N2, N3}
+}
+
+# FairSpec => Convergence, with FairSpec == Spec /\ Fairness. The WF_vars(Gossip(n, o))
+# conjunct of Fairness is `fair gossip`; <>[][\E n, o \in Node : Gossip(n, o)]_vars
+# is the hypothesis of the implication.
+temporal fair_convergence {
+  eventually { always { any n, o in nodes { gossip(n, o) } } }
+    => always { eventually { all n, o in nodes { counter[n] == counter[o] } } }
+}
+
+spec main {
+  constraint constraint_ok
+  check type_ok, safety, fair_convergence
+  fair gossip
+  expect Holds for type_ok, safety, fair_convergence
+  run mc_crdt
+}

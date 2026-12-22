@@ -1,0 +1,34 @@
+# A state-level `always` that fails after the deadlock in search order. The
+# default path reports the failure. TLC and --tlc-parity stop at the deadlock.
+state x: Int
+
+init { x = 0 }
+
+action dead_end {
+  require x == 0
+  next { x' = 1 }
+}
+
+action longer {
+  require x == 0 || (x >= 10 && x < 12)
+  next { x' = if x == 0 { 10 } else { x + 1 } }
+}
+
+action stay {
+  require x == 12
+  next {}
+}
+
+step {
+  choose {
+    dead_end
+    longer
+    stay
+  }
+}
+
+temporal small { always { x != 12 } }
+
+spec main {
+  expect Deadlock for small
+}

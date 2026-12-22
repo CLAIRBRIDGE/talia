@@ -1,0 +1,44 @@
+# A map keyed by sets, written by `add`. The key that holds 2 gets 2 and the others get 1,
+# so `within` holds and `below` fails at the write of that key. The scenarios have one, two
+# and three keys, of sizes 0 to 3, and the key that holds 2 is not the first key.
+param keys: Set(Set(Int))
+
+state total: Map(Set(Int), Int)
+
+init { total = {k in keys |-> 0} }
+
+action add(k: Set(Int)) {
+  require total[k] == 0
+  next { total'[k] = if 2 in k { 2 } else { 1 } }
+}
+
+step {
+  choose k in keys {
+    add(k)
+  }
+}
+
+invariant within { all k in keys { total[k] <= 2 } }
+
+invariant below { all k in keys { total[k] <= 1 } }
+
+spec one {
+  run one_key
+  allow Deadlock
+}
+
+spec two {
+  run two_keys
+  allow Deadlock
+}
+
+spec three {
+  run three_keys
+  allow Deadlock
+}
+
+scenario one_key { keys = set.of({1, 2}) }
+
+scenario two_keys { keys = set.of({1}, {2, 3}) }
+
+scenario three_keys { keys = set.of({}, {1}, {1, 2, 3}) }

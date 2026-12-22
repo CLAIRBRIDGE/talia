@@ -1,0 +1,11 @@
+(
+{%- for write in writes %}
+  {%- if !loop.first %} /\ {% endif -%}
+  {%- match write.value -%}
+    {%- when Some with (value) -%}
+      ({{ write.name }}' = ({{ value }}))
+    {%- when None -%}
+      (UNCHANGED {{ write.name }})
+  {%- endmatch -%}
+{%- endfor -%}
+)

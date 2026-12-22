@@ -1,0 +1,18 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action inc {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+invariant low { all inc in 0..0 { n < 2 + inc } }
+
+invariant lowc { all w in 0..0 { n < 2 + w } }
+
+invariant zero { any inc in 0..0 { n != inc } }
+
+invariant zeroc { any w in 0..0 { n != w } }
+
+step { inc }

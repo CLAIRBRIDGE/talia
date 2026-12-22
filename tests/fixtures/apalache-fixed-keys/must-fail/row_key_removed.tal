@@ -1,0 +1,17 @@
+# rule: rows
+# expect: map lookup key is absent
+const nodes = 0..2
+const rows  = 0..1
+const cols  = 0..2
+state m[nodes]: Int
+state t[rows]: Map(Int, Int)
+
+init {
+  m = {i in nodes |-> 0}
+  t = {a in rows |-> {k in cols |-> 0}}
+}
+action drop { next { t'[1] = {k in map.keys(t[1]) - {2} |-> t[1][k]} } }
+step { drop }
+invariant proved { all k in nodes { m[k] >= 0 } }
+invariant ok { t[1][2] >= 0 }
+spec main {}

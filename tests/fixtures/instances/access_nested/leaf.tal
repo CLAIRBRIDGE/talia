@@ -1,0 +1,18 @@
+pub state value: 0..1
+
+init { value = 0 }
+
+pub derived doubled = value * 2
+
+pub fn plus(amount: Int) -> Int { value + amount }
+
+pub action inc {
+  require value == 0
+  next { value' = 1 }
+}
+
+step { inc }
+
+pub invariant safe { value >= 0 }
+
+spec main {}

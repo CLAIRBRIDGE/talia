@@ -1,0 +1,14 @@
+[33mwarning:[0m values exceed TLC's 32-bit range (first at [2mmodel.tal:14:5[0m, value 3000000000); TLC cannot cross-check this model
+full states, no fingerprints: spec main checks liveness, which reads every state again
+constraint bounded: 12 states not expanded
+model.tal, spec main: 3 states, 4 transitions (native)
+[1;31m✗[0m [1msafe[0m: expected Holds, got [31mCounterexample[0m     [2mmodel.tal:12[0m
+  [1m0 init[0m
+     (no state changes)
+  [1m1 bump[0m [2m(model.tal:20)[0m
+     (no state changes)
+  [2mtrace replayed: state 0 is an initial state, 1 step is a step of the model, and the last state breaks safe[0m
+fingerprint mode: observed-size reference calculation at most 7 in 10^35 (120 stored rows including stopped rows; longest observed seen key: 32 bytes; 3 POLYVAL blocks per pair)
+[2m  This calculation applies only to a fixed, key-independent set of distinct seen keys within these dimensions, with one uniform POLYVAL key. Talia uses fixed public keys.[0m
+[2mA collision can hide a candidate before it is stored. This number does not bound the chance that this run missed a state or returned a wrong verdict or trace.[0m
+[2mRaw replay comparisons, including the 64-bit spill check when used, are not covered. --exact compares full states[0m

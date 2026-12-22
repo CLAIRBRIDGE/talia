@@ -1,0 +1,7 @@
+use abstract_flags
+state x: Map(Bool, Int)
+init { x = {False: 0} }
+inst a = abstract_flags() maps { v = x }
+step { next { x' = {..x, True: 3} } }
+invariant false_zero { x[False] == 0 }
+spec main { refines a }

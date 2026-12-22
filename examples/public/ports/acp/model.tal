@@ -1,0 +1,267 @@
+# Port of tlaplus/Examples specifications/acp/ACP_SB_TLC.tla at commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# This entry selects exactly ACP_SB_TLC.cfg: no authored properties.
+
+type Participant {
+  P0
+  P1
+  P2
+}
+
+# The tag constants yes, no, waiting (votes) and undecided, commit, abort,
+# notsent (decisions) are model values in the .cfg files.
+type Vote {
+  Waiting
+  Yes
+  No
+}
+
+type Decision {
+  Undecided
+  Commit
+  Abort
+  Notsent
+}
+
+type ParticipantState {
+  ParticipantState(
+    vote: Vote,
+    alive: Bool,
+    decision: Decision,
+    faulty: Bool,
+    vote_sent: Bool,
+  )
+}
+
+type CoordinatorState {
+  CoordinatorState(
+    request: Map(Participant, Bool),
+    vote: Map(Participant, Vote),
+    broadcast: Map(Participant, Decision),
+    decision: Decision,
+    alive: Bool,
+    faulty: Bool,
+  )
+}
+
+param participants: Set(Participant)
+
+state participant[participants]: ParticipantState
+state coordinator: CoordinatorState
+
+# InitParticipant: each participant picks a yes or no vote. A choice
+# of the set of yes-voters is a choice of the vote function.
+init {
+  choose yes_voters in set.subsets(participants) {
+    participant = {p in participants |->
+      ParticipantState(
+        vote: if p in yes_voters { Yes } else { No },
+        alive: True,
+        decision: Undecided,
+        faulty: False,
+        vote_sent: False,
+      )}
+    coordinator = CoordinatorState(
+      request: {p in participants |-> False},
+      vote: {p in participants |-> Waiting},
+      broadcast: {p in participants |-> Notsent},
+      decision: Undecided,
+      alive: True,
+      faulty: False,
+    )
+  }
+}
+
+# COORDINATOR STATEMENTS
+
+action request(i: Participant) {
+  require coordinator.alive
+  require !coordinator.request[i]
+  next {
+    coordinator' = CoordinatorState(
+      ..coordinator,
+      request: {..coordinator.request, i: True},
+    )
+  }
+}
+
+action get_vote(i: Participant) {
+  require coordinator.alive
+  require coordinator.decision == Undecided
+  require all j in participants { coordinator.request[j] }
+  require coordinator.vote[i] == Waiting
+  require participant[i].vote_sent
+  next {
+    coordinator' = CoordinatorState(
+      ..coordinator,
+      vote: {..coordinator.vote, i: participant[i].vote},
+    )
+  }
+}
+
+action detect_fault(i: Participant) {
+  require coordinator.alive
+  require coordinator.decision == Undecided
+  require all j in participants { coordinator.request[j] }
+  require coordinator.vote[i] == Waiting
+  require !participant[i].alive
+  require !participant[i].vote_sent
+  next {
+    coordinator' = CoordinatorState(..coordinator, decision: Abort)
+  }
+}
+
+action make_decision {
+  require coordinator.alive
+  require coordinator.decision == Undecided
+  require all j in participants { coordinator.vote[j] in {Yes, No} }
+  choose {
+    action {
+      require all j in participants { coordinator.vote[j] == Yes }
+      next {
+        coordinator' = CoordinatorState(..coordinator, decision: Commit)
+      }
+    }
+    action {
+      require any j in participants { coordinator.vote[j] == No }
+      next {
+        coordinator' = CoordinatorState(..coordinator, decision: Abort)
+      }
+    }
+  }
+}
+
+action coord_broadcast(i: Participant) {
+  require coordinator.alive
+  require coordinator.decision != Undecided
+  require coordinator.broadcast[i] == Notsent
+  next {
+    coordinator' = CoordinatorState(
+      ..coordinator,
+      broadcast: {..coordinator.broadcast, i: coordinator.decision},
+    )
+  }
+}
+
+action coord_die {
+  require coordinator.alive
+  next {
+    coordinator' = CoordinatorState(..coordinator, alive: False, faulty: True)
+  }
+}
+
+# PARTICIPANT STATEMENTS
+
+action send_vote(i: Participant) {
+  require participant[i].alive
+  require coordinator.request[i]
+  next {
+    participant'[i] = ParticipantState(..participant[i], vote_sent: True)
+  }
+}
+
+action abort_on_vote(i: Participant) {
+  require participant[i].alive
+  require participant[i].decision == Undecided
+  require participant[i].vote_sent
+  require participant[i].vote == No
+  next {
+    participant'[i] = ParticipantState(..participant[i], decision: Abort)
+  }
+}
+
+action abort_on_timeout_request(i: Participant) {
+  require participant[i].alive
+  require participant[i].decision == Undecided
+  require !coordinator.alive
+  require !coordinator.request[i]
+  next {
+    participant'[i] = ParticipantState(..participant[i], decision: Abort)
+  }
+}
+
+action decide(i: Participant) {
+  require participant[i].alive
+  require participant[i].decision == Undecided
+  require coordinator.broadcast[i] != Notsent
+  next {
+    participant'[i] = ParticipantState(
+      ..participant[i],
+      decision: coordinator.broadcast[i],
+    )
+  }
+}
+
+action par_die(i: Participant) {
+  require participant[i].alive
+  next {
+    participant'[i] = ParticipantState(
+      ..participant[i],
+      alive: False,
+      faulty: True,
+    )
+  }
+}
+
+# FOR N PARTICIPANTS
+
+action coord_prog_a(i: Participant) {
+  choose {
+    request(i)
+    get_vote(i)
+    detect_fault(i)
+    coord_broadcast(i)
+  }
+}
+
+action coord_prog_b {
+  choose {
+    make_decision
+    action {
+      choose i in participants {
+        coord_prog_a(i)
+      }
+    }
+  }
+}
+
+action coord_prog_n {
+  choose {
+    coord_die
+    coord_prog_b
+  }
+}
+
+# parProg(i)
+action par_prog(i: Participant) {
+  choose {
+    send_vote(i)
+    abort_on_vote(i)
+    abort_on_timeout_request(i)
+    decide(i)
+  }
+}
+
+# progN == (exists participant: parDie or parProg) or coordProgN.
+step {
+  choose {
+    action {
+      choose i in participants {
+        choose {
+          par_die(i)
+          par_prog(i)
+        }
+      }
+    }
+    coord_prog_n
+  }
+}
+
+scenario acp_sb_tlc { participants = {P0, P1, P2} }
+
+# Spec includes fairness, but the cfg selects no temporal property.
+spec acp_sb_spec {
+  fair par_prog
+  fair coord_prog_b
+  allow Deadlock
+  run acp_sb_tlc
+}

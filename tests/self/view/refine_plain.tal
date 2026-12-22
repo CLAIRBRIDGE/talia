@@ -1,0 +1,24 @@
+# The model of `refine_view.tal` without the view (NOTES.md, Q4). Every job holds.
+use refine_abstract
+
+state n: 0..3
+
+init { n = 0 }
+
+action advance {
+  next { n' = (n + 1) % 4 }
+}
+
+step { advance }
+
+inst target = refine_abstract() maps {
+  n = n
+}
+
+temporal advances { always { eventually { advance } } }
+
+spec without_view {
+  fair advance
+  refines target
+  expect Holds for advances
+}

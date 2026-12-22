@@ -1,0 +1,39 @@
+# Comprehensions skip the elements that do not match a tuple pattern with a
+# constructor inside. The twins `top_*` use the pattern at the top level.
+type Slot {
+  Used(k: 0..3)
+  Spare(k: 0..3)
+}
+
+state pairs: Set((Slot, 0..9))
+state items: List((Slot, 0..9))
+state slots: Set(Slot)
+
+init {
+  pairs = {(Used(k: 1), 7), (Spare(k: 2), 9)}
+  items = [(Used(k: 1), 7), (Spare(k: 2), 9)]
+  slots = {Used(k: 1), Spare(k: 2)}
+}
+
+step { next {} }
+
+invariant set_filter { {(Used(k), j) in pairs | k == 1} == {(Used(k: 1), 7)} }
+
+invariant set_image { {j + k for (Used(k), j) in pairs} == {8} }
+
+invariant list_filter { [(Used(k), j) in items | True] == [(Used(k: 1), 7)] }
+
+invariant list_image { [j + k for (Used(k), j) in items] == [8] }
+
+invariant map_keys { {(Used(k), j) in pairs |-> k} == {(Used(k: 1), 7): 1} }
+
+invariant set_filter_fails { (Spare(k: 2), 9) in {(Used(k), j) in pairs | True} }
+
+invariant top_set_filter { {Used(k) in slots | True} == {Used(k: 1)} }
+
+invariant top_set_filter_fails { {Used(k) in slots | True} == slots }
+
+spec main {
+  expect Holds for set_filter, set_image, list_filter, list_image, map_keys, top_set_filter
+  expect Counterexample for set_filter_fails, top_set_filter_fails
+}

@@ -1,0 +1,45 @@
+# The certificate check of a param with a scenario and the spec clause `run` (the tutorial bar,
+# part 2): each spec runs its own scenario.
+
+param limit
+
+state x: 0..5
+
+init {
+  x = 0
+}
+
+action up {
+  require x < limit
+  next {
+    x' = x + 1
+  }
+}
+
+step {
+  up
+}
+
+invariant below_three {
+  x < 3
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for below_three
+  run hi
+}
+
+spec low {
+  allow Deadlock
+  expect Holds for below_three
+  run lo
+}
+
+scenario lo {
+  limit = 2
+}
+
+scenario hi {
+  limit = 4
+}

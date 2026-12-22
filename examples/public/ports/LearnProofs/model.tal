@@ -1,0 +1,91 @@
+# Port of tlaplus/Examples specifications/LearnProofs/MCFindHighest.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+type Pc {
+  Lb
+  Done
+}
+
+param max_length: Int
+param max_nat: Int
+
+# ASSUME MaxLength \in Nat and ASSUME MaxNat \in Nat (MCFindHighest.tla). The cfg
+# overrides Nat with MCNat == 0..MaxNat everywhere, these two ASSUMEs included.
+assume max_length_in_nat { max_length in 0..max_nat }
+assume max_nat_in_nat { max_nat in 0..max_nat }
+
+state f: List(Int)
+state h: Int
+state i: Int
+state pc: Pc
+
+# Seq <- MCSeq, MCSeq(S) == UNION {[1..n -> S] : n \in Nat} with Nat <- 0..MaxNat: lists of
+# length 0 to max_nat. MCConstraint below bounds the length that is expanded.
+init {
+  choose seq in list.bounded(0..max_nat, max_nat) {
+    f = seq
+  }
+  h  = -1
+  i  = 1
+  pc = Lb
+}
+
+action lb {
+  require pc == Lb
+  next {
+    if i <= list.length(f) {
+      h' = max(h, f[i - 1])
+      i' = i + 1
+      pc' = Lb
+    } else {
+      pc' = Done
+    }
+  }
+}
+
+action terminating {
+  require pc == Done
+  next {}
+}
+
+step {
+  choose {
+    lb
+    terminating
+  }
+}
+
+# TypeOK with Nat <- MCNat and Seq <- MCSeq: f \in MCSeq(MCNat) (length and elements in
+# 0..MaxNat), i \in 1..(Len(f) + 1), i \in MCNat, h \in MCNat \cup {-1}.
+invariant type_ok {
+  list.length(f) <= max_nat &&
+    all idx in 0..(list.length(f) - 1) { f[idx] in 0..max_nat } &&
+    i in 1..(list.length(f) + 1) &&
+    i in 0..max_nat &&
+    (h == -1 || h in 0..max_nat)
+}
+
+invariant inductive_invariant {
+  all idx in 1..(i - 1) { f[idx - 1] <= h }
+}
+
+invariant done_index_value { pc == Done => i == list.length(f) + 1 }
+
+invariant correctness {
+  pc == Done => all idx in 1..list.length(f) { f[idx - 1] <= h }
+}
+
+# MCConstraint == Len(f) <= MaxLength (the CONSTRAINT of MCFindHighest.cfg)
+derived mc_constraint = list.length(f) <= max_length
+
+scenario mc_find_highest {
+  max_length = 3
+  max_nat    = 4
+}
+
+spec main {
+  constraint mc_constraint
+  check type_ok, inductive_invariant, done_index_value, correctness
+  run mc_find_highest
+  expect Holds for type_ok, inductive_invariant, done_index_value, correctness
+}

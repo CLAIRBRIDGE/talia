@@ -1,0 +1,37 @@
+# The twin of mapped_indexed.tal: bad adds two to xs[1] after inc(0), so
+# a.up_one, each and first fail at bad.
+use absn
+
+state xs[0..1]: Int
+
+inst a[i in 0..1] = absn() maps {
+  n = xs[i]
+}
+
+init { xs |-> 0 }
+
+action inc(i: Int) {
+  require xs[i] < 2
+  next { xs'[i] = xs[i] + 1 }
+}
+
+action bad {
+  require xs[0] == 1 && xs[1] == 0
+  next { xs'[1] = 2 }
+}
+
+step {
+  choose {
+    choose i in 0..1 { inc(i) }
+    bad
+  }
+}
+
+invariant each { all i in 0..1 { a[i].up_one } }
+
+invariant first { a[1].up_one }
+
+spec main {
+  allow Deadlock
+  expect Counterexample for a.up_one, each, first
+}

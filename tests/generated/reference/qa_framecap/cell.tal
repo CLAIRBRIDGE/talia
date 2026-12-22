@@ -1,0 +1,15 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action put(k: Int) { next { n' = k } }
+
+temporal q1 { always { eventually { any put in 0..0 { put(1) } } } }
+
+temporal q1c { always { eventually { any w in 0..0 { put(1) } } } }
+
+temporal q3 { eventually { always { all put in 0..0 { !put(1) } } } }
+
+temporal q3c { eventually { always { all w in 0..0 { !put(1) } } } }
+
+temporal q5 { always { eventually { any n in 0..0 { put(1) } } } }

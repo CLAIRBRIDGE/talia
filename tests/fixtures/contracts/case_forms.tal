@@ -1,0 +1,69 @@
+# Enum, Boolean, block-arm and wildcard cases agree with their spelled-out forms.
+type Phase {
+  Idle
+  Busy
+  Done
+}
+
+state phase: Phase
+state on: Bool
+state weight: Int
+
+fn rank(value: Phase) -> Int {
+  case value {
+    Idle -> 0
+    Busy -> {
+      let base = 1
+      base + 1
+    }
+    _ -> 3
+  }
+}
+
+fn bit(value: Bool) -> Int {
+  case value {
+    True  -> 1
+    False -> 0
+  }
+}
+
+fn successor(value: Phase) -> Phase {
+  case value {
+    Idle -> Busy
+    _    -> Done
+  }
+}
+
+init(phase: Idle, on: False, weight: 0)
+
+action advance {
+  require phase != Done
+  next {
+    phase'  = successor(phase)
+    on'     = !on
+    weight' = rank(successor(phase)) + bit(!on)
+  }
+}
+
+step {
+  choose {
+    advance
+    next {}
+  }
+}
+
+invariant rank_matches_phase {
+  (phase == Idle => rank(phase) == 0) &&
+  (phase == Busy => rank(phase) == 2) &&
+  (phase == Done => rank(phase) == 3)
+}
+
+invariant bit_matches_flag { bit(on) == 1 <=> on }
+
+invariant done_turns_off { phase == Done => !on }
+
+invariant weight_is_recomputed { phase == Idle || weight == rank(phase) + bit(on) }
+
+reach finished { phase == Done && weight == 3 }
+
+spec main {}

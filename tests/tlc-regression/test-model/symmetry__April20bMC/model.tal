@@ -1,0 +1,53 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/symmetry/April20bMC.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/April20bTest.java.
+type Value {
+  V1
+  V2
+}
+param s: Set(Value)
+
+state x: List(Value)
+state y: Int
+init {
+  x = []
+  y = 0 }
+step {
+  choose {
+    action {
+  require y == 0
+  choose s in s {
+  next {
+  x' = [s]
+  y' = 1 } } }
+    action {
+  require y == 1
+  choose s in s - {x[0]} {
+  next {
+  x' = x + [s]
+  y' = 2 } } }
+    action {
+  require y == 2
+  next {
+  x' = []
+  y' = 0 } }
+  }
+}
+
+temporal prop_146115906602341000 { !(all i in s { any j in s - {i} { always { eventually { x == [i, j] } } } }) }
+temporal neg_prop_146115906602341000 { !(!(all i in s { any j in s - {i} { always { eventually { x == [i, j] } } } })) }
+temporal y_returns_to_zero { eventually { y == 0 } }
+temporal tautology { always { (x, y) == (x, y) => eventually { (x, y) == (x, y) } } }
+scenario regression {
+  s = {V1, V2}
+}
+spec regression_spec {
+  run regression
+  symmetric s
+  check prop_146115906602341000, neg_prop_146115906602341000, y_returns_to_zero, tautology
+  allow Deadlock
+  expect Counterexample for prop_146115906602341000
+  expect Counterexample for neg_prop_146115906602341000
+  expect Holds for y_returns_to_zero
+  expect Holds for tautology
+}

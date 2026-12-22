@@ -1,0 +1,22 @@
+# An indexed instance (no `maps`) of `abs_param` whose index is named like the
+# parameter `i` of `t`. a[k].t(p, 1) sets v[p] of a[k] to 1.
+# Expected: `at_most_one` holds; `still_zero` fails.
+use abs_param
+
+inst a[i in 1..2] = abs_param()
+
+step {
+  choose k in 1..2 {
+    choose p in 1..2 { a[k].t(p, 1) }
+  }
+}
+
+invariant at_most_one { all k in 1..2 { all p in 1..2 { a[k].v[p] <= 1 } } }
+
+invariant still_zero { all k in 1..2 { all p in 1..2 { a[k].v[p] == 0 } } }
+
+spec main {
+  allow Deadlock
+  expect Holds for at_most_one
+  expect Counterexample for still_zero
+}

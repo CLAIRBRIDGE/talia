@@ -1,0 +1,32 @@
+type Node {
+  N1
+  N2
+  N3
+}
+
+const nodes = {N1, N2, N3}
+state parent[nodes]: Node?
+
+init { parent |-> None }
+
+action hear(from: Node, at: Node) {
+  require parent[at] == None
+  next { parent'[at] = Some(from) }
+}
+
+step {
+  choose from in nodes, at in nodes {
+    hear(from, at)
+  }
+}
+
+invariant parent_is_a_node_or_missing {
+  all node in nodes {
+    parent[node] == None || parent[node].value in nodes
+  }
+}
+
+spec main {
+  symmetric nodes
+  allow Deadlock
+}

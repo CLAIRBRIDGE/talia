@@ -1,0 +1,8 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action go {
+  require n < set.size({1, 2}) && n < int.abs(-2)
+  next { n' = n + 1 }
+}

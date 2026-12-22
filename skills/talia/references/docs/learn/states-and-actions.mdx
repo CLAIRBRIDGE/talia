@@ -1,0 +1,490 @@
+# States and actions
+
+A state records what the system looks like at one instant. An action describes how it can
+change in one step. Together they determine which states `talia check` can reach from the
+starting state.
+
+The [tutorial](tutorial.md) used actions to change the status of an order. Here we'll follow
+every possible step in a smaller model so you can see how the checker builds the state graph
+and recognizes a deadlock.
+
+## The model
+
+The lift serves three floors and can move only with its door closed. To decide which actions it
+can take, we need to know its floor and whether the door is open. Save this model as
+`lift.tal`.
+
+```talia
+type Door {
+  Open
+  Closed
+}
+
+const floors = 0..2
+
+state floor: 0..2
+state door: Door
+
+init {
+  floor = 0
+  door  = Closed
+}
+
+action open {
+  require door == Closed
+  next { door' = Open }
+}
+
+action close {
+  require door == Open
+  next { door' = Closed }
+}
+
+action move(to: Int) {
+  require door == Closed # the lift moves only with the door closed
+  require to != floor # no move to the floor you are on
+  next { floor' = to }
+}
+
+step {
+  choose {
+    open
+    close
+    choose to in floors { move(to) } # try every floor
+  }
+}
+```
+
+## States
+
+Each `state` declaration names a *state variable* and gives its type. The lift uses two
+variables.
+
+- `state floor: 0..2` is an integer in the range 0 to 2. A range is a type, and
+  Talia checks it each time the value is written.
+- `state door: Door` has the enum type `Door`, with the values `Open` and
+  `Closed`.
+
+Together, the current values of all the variables form one state. For example,
+`floor = 1, door = Open` is one of 3 × 2 = 6 possible states of the lift.
+
+A single variable can also hold a map with fixed keys. In the tutorial, `state status[orders]`
+records a status for each order. For other types, including `Bool`, `Int`, sets, records,
+messages and options, see the [language reference](../reference/language.md#declarations).
+
+## The initial state
+
+The lift starts on floor 0 with the door closed because `init` assigns those values to `floor`
+and `door`. Every state variable needs exactly one assignment on each path through `init`.
+There are no defaults, so omitting `door` causes a compile error beginning with
+`missing initial value for door`.
+
+You can also let the lift start on any floor, as in [Several initial
+states](#several-initial-states).
+
+## Actions
+
+An action describes one kind of step. To see whether the lift can move from its initial state
+to floor 1, read `move` in order.
+
+- **Name and parameters.** `move(to: Int)` has one parameter, the floor to go
+  to. Each value of `to` gives a separate instance of the action, such as
+  `move(1)`.
+- **Guard.** Each `require` tests the current state. All guards must pass for the action
+  to be enabled. A failed guard disables the action in that state without reporting an
+  error.
+- **Next block.** In `next { ... }`, `floor` is the value before the step and `floor'`
+  is the value after it.
+
+<ActionStepFigure />
+
+Three rules apply to a `next` block:
+
+1. **Variables omitted from `next` keep their values.** Since `move` writes only
+   `floor`, you can omit `door' = door`.
+2. **The writes are simultaneous.** Every right-hand side without a prime reads
+   the state before the step, whatever the order of the lines.
+3. **Each state variable is written at most once** on one path through the
+   action. Two `when` branches may each write `a`, because only one branch
+   runs. Two writes to `a` in the same branch will not compile.
+
+Because the writes are simultaneous, two lines can swap two values:
+
+```talia fragment
+action swap {
+  next {
+    a' = b # old b
+    b' = a # old a, so this swaps
+  }
+}
+```
+
+If the block also had a second line `a' = 2`, the model would not compile. The
+error reads `overlapping updates to a; first write at ...`.
+
+An `if` inside `next` chooses a value in one transition. A `when ... else`
+splits the action into separate transitions:
+
+```talia fragment
+action up_or_back {
+  when floor < 2 {
+    next { floor' = floor + 1 } # one transition
+  } else {
+    next { floor' = 0 }         # another transition
+  }
+}
+```
+
+An action can also leave every variable unchanged. If its guards pass, `next {}` gives the lift
+a transition back to the same state. The lift can still take a step, so this state is free of
+deadlock.
+
+For `update` helpers and the full table of statements, see [Actions, updates, and
+writes](../reference/language.md#actions-updates-and-writes).
+
+## The step
+
+Every model has one `init` and one `step`. While `init` sets the starting point, `step` tells
+the checker which actions to try at each state.
+
+The lift's outer `choose { ... }` offers `open`, `close` or a move. For a move,
+`choose to in floors { move(to) }` takes a destination from `floors` and calls `move(to)`.
+A single step takes exactly one enabled alternative. The checker explores every alternative
+and every destination without choosing at random.
+
+### Several initial states
+
+`init` can use `choose` to allow more than one initial state. Each selected
+value makes one initial state. This version lets the lift start on any floor,
+so the model has three initial states:
+
+```talia fragment
+init {
+  choose start in floors {
+    floor = start
+  }
+  door = Closed
+}
+```
+
+## How many next states
+
+Return to the original `init`, where `floor = 0, door = Closed`. Each enabled alternative in
+`step` gives one *transition* to a next state.
+
+| Alternative | Enabled? | Next state |
+| --- | --- | --- |
+| `open` | yes | `floor = 0, door = Open` |
+| `close` | no, the door is not open | none |
+| `move(0)` | no, `to != floor` is false | none |
+| `move(1)` | yes | `floor = 1, door = Closed` |
+| `move(2)` | yes | `floor = 2, door = Closed` |
+
+With the door closed on floor 0, the lift can open the door or move to either of the
+other floors. With the door open, its only option is `close`.
+
+## The state graph
+
+<LiftStateGraphFigure />
+
+The checker starts at the initial states. It applies every enabled transition
+to each state it has found, and it repeats this until it finds no new state.
+The result is the *reachable state graph*: each node is a state, and each edge
+is one transition. A *run* is a path through this graph that starts at an
+initial state.
+
+`talia check lift.tal` explores this graph and prints:
+
+```report
+at most 6 states
+lift.tal, spec main: 6 states, 12 transitions (native)
+✓ types and ranges hold     lift.tal:11
+```
+
+Compare the first two lines. The types allow at most 6 states, and the checker reached all 6
+through 12 transitions. In a larger model, the reachable states can be a small fraction of the
+bound.
+
+Talia adds `types and ranges` to every model to check each state value against its declared
+type and range. These examples omit the report's final fingerprint note.
+
+For a small model, `talia view --graph` prints the same graph as text:
+
+```sh
+talia view --graph lift.tal
+```
+
+The command first prints the text view described in
+[Drawing the machine](#drawing-the-machine), so this is only the graph part of
+its output:
+
+```text
+State graph, scenario main: 6 states, 12 labelled transitions (12 distinct state pairs)
+  s0: floor = 0, door = Closed    [initial]
+      ──open──▶ s1
+      ──move(to = 1)──▶ s2
+      ──move(to = 2)──▶ s3
+  s1: floor = 0, door = Open
+      ──close──▶ s0
+  s2: floor = 1, door = Closed
+      ──move(to = 0)──▶ s0
+      ──move(to = 2)──▶ s3
+      ──open──▶ s4
+  s3: floor = 2, door = Closed
+      ──move(to = 0)──▶ s0
+      ──move(to = 1)──▶ s2
+      ──open──▶ s5
+  s4: floor = 1, door = Open
+      ──close──▶ s2
+  s5: floor = 2, door = Open
+      ──close──▶ s3
+```
+
+Find `s0`, the only initial state, and follow its three outgoing edges to the same
+successors listed in the table. Each node shows its state values and each edge gives the
+action and arguments, such as `move(to = 1)`. See
+[state graph](../reference/cli.md#state-graph) in the CLI reference.
+
+The distinction between nodes and edges determines where the checker tests a property. A state
+`invariant` must hold at every reachable node. An invariant that reads primed values is a *step
+invariant* and must hold on every edge that changes a state variable.
+
+To check that the lift changes floors only with the door closed, compare the floors at the two
+ends of an edge.
+
+```talia fragment
+invariant door_closed_while_moving {
+  floor' != floor => door == Closed # door is the value before the step
+}
+```
+
+Breadth-first search lets the native engine show a shortest trace from an initial state
+to the invariant violation.
+
+Temporal properties look at infinite runs. Those runs may stutter, which means
+that they stop changing state, like a hung process. The
+[fairness guide](fairness.mdx) explains what that means for liveness.
+
+## Deadlock
+
+A *deadlock* is a reachable state in which no action is enabled.
+`talia check` reports the first deadlock it finds unless the spec allows it.
+
+Give the lift a power supply that can fail. Add `state powered: Bool`, a
+`require powered` line in each lift action, and an action for the power cut:
+
+```talia
+type Door {
+  Open
+  Closed
+}
+
+const floors = 0..2
+
+state floor: 0..2
+state door: Door
+state powered: Bool
+
+init {
+  floor   = 0
+  door    = Closed
+  powered = True
+}
+
+action open {
+  require powered
+  require door == Closed
+  next { door' = Open }
+}
+
+action close {
+  require powered
+  require door == Open
+  next { door' = Closed }
+}
+
+action move(to: Int) {
+  require powered
+  require door == Closed
+  require to != floor
+  next { floor' = to }
+}
+
+env action power_cut {
+  require powered
+  next { powered' = False }
+}
+
+step {
+  choose {
+    open
+    close
+    choose to in floors { move(to) }
+    power_cut
+  }
+}
+```
+
+Mark `power_cut` with `env` because the power supply controls it. The annotation leaves
+the transitions unchanged but tells `talia check` to warn if a spec assumes fairness for
+`power_cut`.
+
+`talia check --deterministic lift.tal` now fails, and the `--deterministic` flag
+makes its trace the same on every run.
+
+```report
+at most 12 states
+lift.tal, spec main: 12 states, 18 transitions (native)
+✗ deadlock: no action is enabled in the last state
+  0 init (lift.tal:12)
+     floor: 0
+     door: Closed
+     powered: True
+  1 power_cut (lift.tal:37)
+     powered: True → False
+  trace replayed: state 0 is an initial state, 1 step is a step of the model, and the last state has no step
+  If this stop is correct, add `allow Deadlock` to the spec.
+```
+
+The shortest run to a deadlock takes just one step. After `power_cut`, every lift action fails
+a `require` guard. To find the other deadlocks, run `talia view --graph lift.tal`. It marks all
+six states without power with `[deadlock]`, for example
+`s4: floor = 0, door = Closed, powered = False    [deadlock]`.
+
+The native engine reports the deadlock once and keeps searching. It retains counterexamples and
+witnesses even if they occur deeper in the graph. Tautologies still hold, while the remaining
+jobs report `Deadlock`.
+
+| Property | Outcome | Line, with the default `expect` |
+| --- | --- | --- |
+| An invariant or assertion that is false in some state | `Counterexample` | "✗ name has a counterexample" |
+| A temporal property `always { P }`, where `P` reads one state and is false in a state the search found (also when the `always` is one part of an `&&`) | `Counterexample` | "✗ name has a counterexample" |
+| A `reach` that some state makes true | `Witness` | "✓ name is reachable" |
+| A property that is true whatever the model does (a tautology) | `Holds` | "✓ name holds" |
+| An invariant or assertion that is never false | `Deadlock` | "✗ name: no failure in 12 states, but the deadlock blocks a pass" |
+| A `reach` that no state makes true | `Deadlock` | "✗ name: no witness in 12 states, but the deadlock blocks a result" |
+| Any other temporal property | `Deadlock` | "✗ name: not checked because of the deadlock" |
+
+A temporal property that was not checked can add a hint under its line:
+"With `allow Deadlock`, this property holds." or
+"With `allow Deadlock`, this property has a counterexample." The hint does not
+change the outcome or the exit code.
+
+If a normal run can end here, add `allow Deadlock` to the spec. Its jobs skip the
+deadlock check, so native and TLC agree. The clause adds no transitions. To test for a
+deadlock, use `expect Deadlock`.
+
+```talia fragment
+spec main {
+  allow Deadlock
+}
+```
+
+### Add the missing step
+
+If the system must not stop, the model is missing a step. Here the power can
+come back:
+
+```talia fragment
+env action power_back {
+  require !powered
+  next { powered' = True }
+}
+
+step {
+  choose {
+    open
+    close
+    choose to in floors { move(to) }
+    power_cut
+    power_back
+  }
+}
+```
+
+Both versions pass with 12 states. Allowing deadlock leaves the original 18 transitions in
+place. Adding `power_back` gives each of the six unpowered states a way out, bringing the count
+to 24.
+
+### Expect the deadlock
+
+If a property must report the deadlock, write `expect Deadlock for name`. For
+example, with the step invariant `door_closed_while_moving` from above:
+
+```talia fragment
+spec main {
+  expect Deadlock for door_closed_while_moving
+}
+```
+
+Invariants, assertions and temporal properties accept it (see the
+[outcome table](../reference/language.md#properties-and-specs)). The
+`types and ranges` job then expects `Deadlock` too, and its line reads
+`✓ types and ranges reach a deadlock`. When each job that reports the deadlock
+expects it, the deadlock block starts with `•` and has no `allow Deadlock` line.
+
+The run can exit 0 if each invariant, assertion and temporal property of the
+spec has its own `expect Deadlock`. A `reach` job without a witness reports `Deadlock`.
+Neither that job nor a refinement with a reachable deadlock can declare
+`expect Deadlock`, so the run still exits 1.
+
+### Deadlocks in TLC and `--engine parity`
+
+Under `--engine tlc`, `--tlc-parity`, or `--engine parity`, the check stops at
+the first violation or deadlock it hits, rather than keeping the other job
+results separately. So a job can report `Deadlock` where the native engine
+reports its own result, and its line reads
+"✗ name: expected Holds, got Deadlock". `--engine parity` runs TLC and native under `--tlc-parity`. When
+two violations occur at the same depth, a multi-worker TLC run can report either
+violation. The native engine may report the other one.
+
+With `expect Deadlock`, an invariant that fails deeper than the deadlock gives
+`Counterexample` and exit 1 on native. TLC exits 0 if it finds the deadlock
+first, and `--engine parity` then exits 0 too, because its native run follows
+the same rule. If TLC finds the failure first, both report `Counterexample` and
+exit 1. See [Text report](../reference/cli.md#text-report) and
+[Cross-checking with TLC and parity modes](native-exploration.mdx#cross-checking-with-tlc-and-parity-modes).
+
+## Drawing the machine
+
+The graph above shows the states a check reached. To inspect how the actions describe the lift
+before running a search, use `talia view`. Without `--graph`, it draws machines directly from
+`require` and `next`.
+
+Talia draws one machine per enum variable. If there are no enums, it looks for sum-type
+constructor tags and then `Bool` variables.
+
+```sh
+talia view lift.tal
+```
+
+After the file name, look for the `door` machine. Here's the output for the original
+`lift.tal`, before we added `powered`.
+
+```text
+State machines
+  door: Door    initial Closed
+    Open ──close──▶ Closed    Δ door' = Closed
+    Closed ──open──▶ Open    Δ door' = Open
+    unchanged by move
+```
+
+The `open` action takes the door from Closed to Open. Follow `close` back again. The note `unchanged by move`
+means that moving the lift never writes `door`. Only the door has an enum type,
+so the integer `floor` has no machine here.
+
+After this section, the output has a card for each action, with its `require`
+lines, its writes and the state it reads. The `move` card shows `floor' = to`.
+A model with messages also gets the message flow between actions.
+
+`talia view --out lift.html lift.tal` writes the diagram as an HTML page, and
+`talia serve` shows it in the browser and redraws it when you save. See
+[`talia view`](../reference/cli.md#view) for every option.
+
+## Further reading
+
+- [Language reference: actions, updates, and writes](../reference/language.md#actions-updates-and-writes),
+  including `when`/`else`, `let`, `assert` and `enabled`.
+- [Properties and specs](../reference/language.md#properties-and-specs), for
+  `invariant`, `reach`, `temporal` and the spec clauses.
+- [CLI reference: check](../reference/cli.md#check), for the report format.

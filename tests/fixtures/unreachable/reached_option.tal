@@ -1,0 +1,15 @@
+# A state reaches unreachable("...") in an Option place: the run stops with the located error.
+state n: Int
+
+init { n = 0 }
+
+action inc {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+invariant p { (if n < 2 { Some(n) } else { unreachable("option") }) != None }
+
+step { inc }
+
+spec main { allow Deadlock }

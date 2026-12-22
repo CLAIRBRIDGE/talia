@@ -1,0 +1,17 @@
+# A counter whose every step adds one: `by_one` is a step invariant.
+state count: Int
+
+init { count = 0 }
+
+action inc {
+  require count < 3
+  next { count' = count + 1 }
+}
+
+step { inc }
+
+invariant by_one { count' == count + 1 }
+
+spec main {
+  allow Deadlock
+}

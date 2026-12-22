@@ -1,0 +1,26 @@
+# A refinement mapping whose abstract guard and write compare maps with an enum key, on the
+# Z3 engine (tests/it/symbolic/symbolic/tool_z3/map_equality.rs).
+use types *
+use abstract
+
+state m: Map(Mode, 0..2)
+
+init {
+  m = {:}
+}
+
+action mark {
+  require m == {:}
+  next { m' = map.insert(m, Busy, 1) }
+}
+
+step { mark }
+
+inst target = abstract() maps {
+  table = m
+}
+
+spec main {
+  refines target
+  allow Deadlock
+}

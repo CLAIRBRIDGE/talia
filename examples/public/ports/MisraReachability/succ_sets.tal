@@ -1,0 +1,23 @@
+# Port of tlaplus/Examples specifications/MisraReachability/MCReachable.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The successor functions that the .cfg files and MCReachabilityTest.tla build from
+# function sets. Nodes are integers (see PORT-NOTES.md).
+
+# The function set [keys -> values].
+fn function_set(keys: Set(Int), values: Set(Set(Int))) -> Set(Map(Int, Set(Int)))
+  decreases keys.size
+{
+  if keys == {} {
+    { {:} }
+  } else {
+    let key = pick keys
+    {map.insert(rest, key, value) for rest in function_set(keys - {key}, values),
+                                      value in values }
+  }
+}
+
+# ConnectedToSomeButNotAll (MCReachable.tla, MCParReach.tla)
+fn connected_to_some_but_not_all(nodes: Set(Int)) -> Map(Int, Set(Int)) {
+  pick {succ in function_set(nodes, set.subsets(nodes)) | all n in nodes { succ[n].size == 2 }}
+}

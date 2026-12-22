@@ -1,0 +1,30 @@
+type Phase {
+  Zebra
+  Alpha
+  Middle
+}
+
+type Declared {
+  Declared(z: Int, a: Int)
+}
+
+type Nested {
+  Nested(record: Declared, flag: Bool, phase: Phase)
+}
+
+const record_0 = Declared(z: 0, a: 9)
+const nested_0 = Nested(record: record_0, flag: True, phase: Middle)
+const nested_1 = Nested(record: record_0, flag: True, phase: Zebra)
+
+state ready: Bool
+
+init { ready = True }
+step { next {} }
+
+invariant nested_records_are_lexicographic {
+  set.to_list({nested_0, nested_1}) == [nested_1, nested_0] &&
+    set.min({nested_0, nested_1}) == nested_1 &&
+    list.max([nested_1, nested_0]) == nested_0
+}
+
+spec main {}

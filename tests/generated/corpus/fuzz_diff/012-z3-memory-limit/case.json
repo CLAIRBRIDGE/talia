@@ -1,0 +1,18 @@
+{
+  "engines": [
+    "symbolic"
+  ],
+  "failure_mode": "solver-unknown",
+  "form": "model",
+  "id": "fuzz_diff/012-z3-memory-limit",
+  "note": "Z3 exceeds its memory limit on a small nested model.",
+  "replay": {
+    "length": 5,
+    "run": "new symbolic",
+    "timeout": 60
+  },
+  "root": "z3-memory-limit",
+  "signature": "no answer: symbolic Timeout: ZN exceeded its memory limit of N GB",
+  "status": "open",
+  "test": "fuzz_diff"
+}

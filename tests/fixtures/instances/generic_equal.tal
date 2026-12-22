@@ -1,0 +1,18 @@
+use generic_store
+
+inst left = generic_store(item = Int, initial = 0)
+inst right = generic_store(item = Int, initial = 1)
+
+step {
+  choose {
+    left.install(right.current, right.event)
+    right.install(left.current, left.event)
+    next {}
+  }
+}
+
+invariant shared_identity {
+  left.current == right.current || left.current != right.current
+}
+
+spec main { expect Holds for shared_identity }

@@ -1,0 +1,39 @@
+type Event {
+  Started(id: Int, route: (Int, Bool))
+  Finished(id: Int, route: (Int, Bool))
+}
+
+const pending = {
+  Started(id: 1, route: (7, True)),
+  Started(id: 2, route: (8, False)),
+}
+
+state event: Event
+
+init {
+  event = Started(id: 0, route: (0, False))
+}
+
+action finish(candidate: Event) {
+  next {
+    event' = case candidate {
+      Started(id, route) -> Finished(id, route)
+      Finished(..)       -> candidate
+    }
+  }
+}
+
+step {
+  choose Started(id, route) in pending {
+    finish(Started(id, route))
+  }
+}
+
+reach finished_two {
+  case event {
+    Started(..)         -> False
+    Finished(id, route) -> id == 2 && route.0 == 8 && !route.1
+  }
+}
+
+spec main {}

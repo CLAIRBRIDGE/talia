@@ -1,0 +1,19 @@
+state value: 0..2
+init { value = 0 }
+
+action advance {
+  choose {
+    action {
+      let selected = value + 1
+      require selected <= 2
+      next { value' = selected }
+    }
+    action {
+      let selected = value
+      next { value' = selected }
+    }
+  }
+}
+
+step { advance }
+spec behavior {}

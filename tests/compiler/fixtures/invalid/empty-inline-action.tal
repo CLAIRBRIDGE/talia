@@ -1,0 +1,9 @@
+state x: Int
+init { x = 0 }
+step {
+  choose {
+    action {}
+    next {}
+  }
+}
+spec main {}

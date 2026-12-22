@@ -1,0 +1,230 @@
+# Engines
+
+Start with Talia's native Rust engine for a model you can explore state by state. It's the
+default for `talia check`. If the domains are too large to enumerate, the built-in Z3 5.1.0
+solver can search to a fixed depth or try to prove an invariant by induction.
+
+You can also use TLC or Apalache to cross-check a result. [How checking
+works](how-checking-works.mdx) explains what each method can establish.
+
+## Choosing an engine
+
+### Built into Talia (no external tools)
+
+| `--engine` | What it checks | When to pick it |
+| --- | --- | --- |
+| `native` *(default)* | Safety, deadlocks, `reach`, `temporal`, fairness, simulation | Default for everyday modeling and CI. |
+| [`symbolic`](symbolic-checking.mdx) | Bounded safety, `reach`, bounded `temporal`, and [`--inductive`](symbolic-checking.mdx#inductive-invariants) proofs (Z3 5.1.0 linked) | Large or unbounded domains, or inductive proofs. |
+
+### Reference and cross-check engines (external, Java 11+)
+
+| `--engine` | Requires | What it checks | When to pick it |
+| --- | --- | --- | --- |
+| `tlc` | TLC 1.7.4 | Safety, deadlocks, `reach`, `temporal`, fairness | Explicit-state reference check or very large liveness graphs. |
+| [`apalache`](symbolic-checking.mdx#cross-checking-with-apalache) | Apalache 0.62.3 | Bounded safety, `reach`, deadlocks, `--inductive` (no `temporal`) | Cross-checking symbolic models with Apalache. |
+| `parity` | TLC 1.7.4 | Runs `native` and `tlc` and fails on disagreement | Compare native results against TLC. |
+| [`parity-symbolic`](symbolic-checking.mdx#cross-checking-with-apalache) | Apalache 0.62.3 | Runs `symbolic` and `apalache` and fails on disagreement | Compare Z3 results against Apalache. |
+
+## The native engine
+
+The native engine searches breadth-first (BFS), finishing each depth before
+moving to the next. That order is why every invariant counterexample, `reach`
+witness, and `Deadlock` trace is as short as possible. Temporal lassos are the
+exception and can be longer.
+
+Talia packs each state into a fixed sequence of bytes. With `--exact`, Talia counts
+distinct states by comparing those bytes. The default count can miss a state if two
+fingerprints collide. Each edge between states contributes one transition.
+
+<NativeEngineFigure />
+
+### Workers and determinism
+
+By default, the native engine uses every available CPU core. Use `--workers N` to set
+the number of workers.
+
+```sh
+talia check run.tal --engine native --workers 8
+```
+
+With several workers, each worker takes states from the current depth as they
+arrive, so two runs can return different traces of the same shortest length.
+Pass `--deterministic` when you want the same trace and state numbers on every
+run and at every worker count. Runs stopped by a clock limit are not repeatable.
+
+### Fingerprints and `--exact`
+
+<FingerprintExactFigure />
+
+To recognize states it has already visited, the native engine normally stores a 128-bit hash of
+each state during safety checks. This fingerprint takes less memory than a full state. If two
+distinct states have the same fingerprint, the checker skips the second one. Use `--exact` to
+rule out that possibility.
+
+For a billion distinct states, the ideal birthday bound for TLC's 64-bit fingerprints is about
+1 in 37. For Talia's 128-bit POLYVAL hash with 10 blocks per pair, the reference bound is about
+$1.5 \times 10^{-20}$.
+
+POLYVAL hashes a sequence of 128-bit blocks. The report names the hash function and calculates
+a reference bound from the fingerprints stored during the run. The calculation assumes random
+keys, but Talia uses fixed public keys. The comparison illustrates the effect of fingerprint
+size. It can't certify a run, give a cryptographic guarantee or tell you the probability of a
+wrong result.
+
+Pass `--exact` to index visited states by 128-bit fingerprint and confirm every
+match against the full stored state. A `view` groups states that share a derived value.
+Talia automatically keeps full states if it can't prove the view safe or if the run
+checks a `temporal` property. In either case, the report explains why and omits the
+collision calculation. See
+[`--fingerprint`](../reference/cli.md#check) and
+[known limits](../reference/known-limits.md#fingerprints-and-full-states).
+
+#### The collision math
+
+For an ideal hash function, the expected number of colliding pairs among $N$
+fingerprints gives an upper bound on the probability of at least one collision.
+For $N = 10^9$ (one billion) distinct states, the
+ideal 64-bit bound is:
+
+$$
+\frac{N(N - 1)}{2^{65}} \approx 2.7 \times 10^{-2} \quad (\text{about } 1 \text{ in } 37)
+$$
+
+Talia's *reference bound* for POLYVAL grows with the number of POLYVAL blocks
+per pair $b$ (the report gives the number of blocks of the run). For example, take a
+pair with $b = 10$ blocks.
+
+$$
+\frac{N(N - 1)}{2} \cdot \frac{b}{2^{128}} \approx 1.5 \times 10^{-20}
+$$
+
+The 64-bit upper bound is roughly $1.8 \times 10^{18}$ times as large.
+
+### Memory budget and disk spill
+
+<MemorySpillFigure />
+
+The native engine can move search data to disk before it runs out of memory. At startup it
+prints the budget on stderr. Without `--memory-limit`, the default budget and spill threshold
+are 3/4 of physical RAM, using the Linux cgroup v2 `memory.max` instead if it's lower. The run
+stops at 90%. On a 16 GB machine with no lower cgroup limit, that means spill starts at 12 GB
+and the run stops at 14.4 GB.
+
+If you set `--memory-limit MB`, spill starts at three quarters of that limit and the run stops
+when resident memory passes the limit. Adjust the spill threshold with `--eviction-threshold`.
+
+Temporary files in the user cache hold the current level, frontier, seen set, state table and
+parent links. The seen set stores full states in exact mode and fingerprints in fingerprint
+mode. Moving these structures leaves IDs, counts, outcomes and traces unchanged. Talia deletes
+the files after success, failure, timeout or a handled Ctrl-C.
+
+Graph storage depends on the job. A liveness check writes edges to files from the start and
+spills the same search data as a safety check. With `--graph`, the search slows once it spills.
+With `--graph-dir`, Talia keeps the graph it will write in memory. See [known
+limits](../reference/known-limits.md#disk-spill-and-liveness-memory) and [what moves to
+disk](../reference/check-options.md#memory-limit).
+
+On a normal memory stop, Talia allows about a second to stop child processes, remove temporary
+folders and close the engine log. At the hard stop it ends the process immediately. To
+calculate the hard stop, add the larger of 25% of the limit or 64 MB to the limit. Talia
+samples resident memory every 10 ms, so one large allocation can cross even the hard stop
+between samples. See [memory limit](../reference/check-options.md#memory-limit).
+
+### Liveness and timeouts
+
+<LivenessPassFigure />
+
+Talia checks liveness after it finishes exploring every state. It checks
+stuttering-invariant temporal formulas, handles weak and strong fairness,
+reports which fairness clauses a passing property depends on, and prints
+[lasso](read-a-counterexample.md#liveness-counterexamples) traces (a repeating
+loop or `stutters forever`) with a diagnosis.
+
+All workers evaluate property atoms, but one thread searches for cycles. It reads the reachable
+graph's edges from the files written during exploration.
+
+Some data must stay in memory during cycle search, including a 32-bit index for each vertex in
+the product of the reachable graph and the property automaton. A liveness check can therefore
+hit its memory limit even after spilling to disk. Try a smaller scenario or TLC for a full
+check. If you only need to look for safety bugs, you can sample runs with simulation.
+
+On native, `--timeout` applies per scenario and produces `Timeout`, never a
+proof. Bounded editor previews report `NotChecked`. A native run can exceed `--timeout`
+while it builds the product graph or searches for cycles. Talia checks the deadline
+between major liveness phases, BFS levels and simulation steps.
+
+## Random simulation
+
+Simulation samples random behaviors instead of exploring every reachable state:
+
+```sh
+talia check run.tal --engine native \
+  --simulate 10000 --depth 200 --seed 42
+```
+
+This command samples 10,000 traces (`--simulate 10000`) of up to 200 steps each
+(`--depth 200`). Supply the optional seed when you want to reproduce a sampled failure.
+
+Simulation checks invariants (including step invariants), action assertions and the
+types-and-ranges job. If a trace breaks an invariant or an `assert`, Talia reports
+`Counterexample` with the trace. For an assertion the trace ends at the step that reached it.
+
+Every job without a violation reports `NotViolatedInSimulation`, even `reach` and `temporal`
+jobs that simulation doesn't check. That outcome never counts as `Holds` or satisfies an
+`expect` clause, so `talia check` exits 1. Use the sample to find bugs before an exhaustive or
+symbolic check.
+
+## Cross-checking with TLC and parity modes
+
+TLC (`--engine tlc`) is Talia's reference explicit-state checker.
+`--engine parity` runs both `native` and `tlc` and fails unless they agree on
+outcomes, complete distinct-state counts, trace presence, and safety trace
+lengths. Any disagreement is a bug in the native engine.
+`--engine parity-symbolic` runs the same cross-check between `symbolic` (Z3)
+and `apalache`.
+
+Native and TLC follow the same model semantics, with four details worth
+knowing:
+
+- **Deadlocks.** When a state has no enabled explicit successor, Talia reports
+  `Deadlock` with a shortest trace before any safety or temporal success
+  result. For example, a lift whose power is cut has no enabled action, as in
+  [States and actions](states-and-actions.mdx#deadlock). `allow Deadlock`
+  suppresses the outcome without adding a transition.
+- **Invariant precedence.** Native keeps a `Counterexample` even if a deadlock
+  is reachable or a runtime error occurs later. If no invariant fails, it
+  reports the deadlock or error. Pass `--tlc-parity` to let the first event in
+  search order decide instead, matching TLC. For example, if an invariant first
+  fails at depth 5 and a deadlock is reachable at depth 3, native reports the
+  `Counterexample`, but with `--tlc-parity` the deadlock at depth 3 decides.
+- **Integers.** Native uses checked 64-bit signed integers (`i64`). TLC uses
+  signed 32-bit integers, so a value such as 3,000,000,000 fits native and not
+  TLC.
+  - If a value falls outside TLC's signed 32-bit range, Talia keeps the native result
+    and issues an `outside_tlc_range` warning at the source location. With
+    `--engine parity`, a matching TLC range failure appears as `TLC cannot check`.
+  - A value outside `i64` gives a located `ToolError`.
+- **Runtime errors and `assume`.** When evaluation fails (including recursive
+  range checks at constructors, function boundaries, and state writes), Talia
+  reports `ToolError` with the same `Talia file:line:column: message` text
+  emitted in TLC `Assert` calls. Talia checks `assume` clauses for each
+  scenario before building initial states, so a false assumption gives a
+  located `ToolError` instead of a vacuous pass.
+
+## Symbolic engines (Z3 and Apalache)
+
+If a large or unbounded domain prevents you from listing the states, you can still bound the
+number of steps with `--length N` or attempt an inductive proof with `--inductive NAME`. Both
+`--engine symbolic` (linked Z3 5.1.0, no external install) and `--engine apalache` (Apalache
+0.62.3) support these checks. Only Z3 can search for bounded temporal lassos.
+
+[Symbolic and inductive checks](symbolic-checking.mdx) explains how Z3 and Apalache work,
+which constructs Z3 supports and how to compare the engines with
+`--engine parity-symbolic`.
+
+## Browser WebAssembly
+
+The browser build (`talia.wasm`) runs only the native engine on one thread with
+full states in memory and no disk spill, Z3, TLC, or Apalache. 32-bit
+WebAssembly caps memory at 4 GiB and state numbering at `2^30` states, and
+checks time out after 60 seconds. See [Browser wasm API](../reference/wasm.md).

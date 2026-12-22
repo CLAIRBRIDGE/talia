@@ -1,0 +1,43 @@
+use lib as palette
+
+param initial: palette.Color
+
+const default = palette.Red
+
+inst item = palette(initial = initial)
+
+type Snapshot {
+  Snapshot(
+    color: item.Color,
+    history: List(palette.Color),
+    allowed: Set(palette.Color),
+    named: Map(Int, item.Color),
+  )
+}
+
+state current: palette.Color
+state snapshot: Snapshot
+
+fn choose_color(value: item.Color) -> palette.Color { value }
+
+init {
+  current  = default
+  snapshot = Snapshot(
+    color: default,
+    history: [default],
+    allowed: {default},
+    named: {0: default},
+  )
+}
+
+step { next {} }
+
+invariant qualified_identity {
+  choose_color(current) == current &&
+    same(item, current, choose_color(current)) &&
+    snapshot.color in snapshot.allowed
+}
+
+scenario blue { initial = palette.Blue }
+
+spec main { run blue }

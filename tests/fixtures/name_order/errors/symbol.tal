@@ -1,0 +1,7 @@
+# ":" has the form of a TLA+ operator symbol and is not in TLC's start table.
+const words = {"aa", ":"}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks { pick words == "aa" }
+spec main {}

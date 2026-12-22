@@ -1,0 +1,35 @@
+# The model of fault 2 with a step of two. down(n) = down(n - 2): true for an
+# even n >= 0, false for an odd n. Each unrolled call must bind its own `y`.
+param k: Int
+
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn down(n: Int) -> Bool
+  decreases n
+{
+  n <= 0 || any y in 0..50 { y + 2 == n && down(y) }
+}
+
+invariant yes { down(k) || s > 5 }
+
+invariant no { !down(k) || s > 5 }
+
+scenario four { k = 4 }
+
+scenario three { k = 3 }
+
+spec even {
+  run four
+  expect Holds for yes
+  expect Counterexample for no
+}
+
+spec odd {
+  run three
+  expect Counterexample for yes
+  expect Holds for no
+}

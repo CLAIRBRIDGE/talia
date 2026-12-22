@@ -1,0 +1,13 @@
+{
+  "id": "instances/002-z3-reads-step-invariant-let-on-stutter",
+  "test": "mapped_twins_agree",
+  "seed": 14,
+  "engines": ["symbolic"],
+  "signature": "O1 symbolic: step: mapped holds, alone ToolError",
+  "failure_mode": "wrong-verdict",
+  "root": "z3-step-invariant-on-unchanged-step",
+  "status": "fixed",
+  "minimized": true,
+  "origin": "generated seed 14",
+  "note": "One file, no instance. The step invariant `let q = 6 // (n' - n)  q > 0` holds on native and TLC (3 states; the step `next {}` changes nothing and is not checked). Z3 (`--engine symbolic`) gives ToolError `main.tal:18:11: division requires a positive divisor`: it reads the `let` on the step that changes nothing. The same cell under `inst c = cell() maps { n = x }` holds on Z3. A false failure, no false Holds. Still open on the build where it was found."
+}

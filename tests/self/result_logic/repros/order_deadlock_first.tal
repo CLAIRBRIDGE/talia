@@ -1,0 +1,39 @@
+# Deadlock at depth 1 and the invariant failure at depth 2. The deadlock state comes first.
+state x: Int
+
+init { x = 0 }
+
+action dead_end {
+  require x == 0
+  next { x' = 1 }
+}
+
+action longer {
+  require x == 0
+  next { x' = 2 }
+}
+
+action fail {
+  require x == 2
+  next { x' = 3 }
+}
+
+action stay {
+  require x == 3
+  next {}
+}
+
+step {
+  choose {
+    dead_end
+    longer
+    fail
+    stay
+  }
+}
+
+invariant not_three { x != 3 }
+
+spec main {
+  expect Deadlock for not_three
+}

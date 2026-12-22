@@ -1,0 +1,106 @@
+# Port of tlaplus/Examples specifications/glowingRaccoon/clean.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# PCR basic model (the entry file). stages.tal instantiates it (as `model`) and refines it.
+# Models: APclean.cfg (scenario ap_clean) and clean.cfg (scenario clean); APclean.tla
+# only adds Apalache type annotations to the same variables.
+# primerDepleted (<>(primer = 0)) is not checked by either .cfg; it is stated in stages.tal.
+
+# CONSTANTS DNA, PRIMER (starting stock of key things)
+param dna_count: Int
+param primer_count: Int
+
+state tee: String
+state primer: Int
+state dna: Int
+state template: Int
+state hybrid: Int
+
+# natMin(i, j) == IF i < j THEN i ELSE j
+fn nat_min(i: Int, j: Int) -> Int { if i < j { i } else { j } }
+
+init {
+  tee      = "Hot"
+  primer   = primer_count
+  dna      = dna_count
+  template = 0
+  hybrid   = 0
+}
+
+action heat {
+  require tee == "Hot"
+  next {
+    tee'      = "TooHot"
+    primer'   = primer + hybrid
+    dna'      = 0
+    template' = template + hybrid + 2 * dna
+    hybrid'   = 0
+  }
+}
+
+action cool {
+  require tee == "TooHot"
+  next { tee' = "Hot" }
+}
+
+action anneal {
+  require tee == "Hot"
+  choose k in 1..nat_min(primer, template) {
+    next {
+      tee'      = "Warm"
+      primer'   = primer - k
+      template' = template - k
+      hybrid'   = hybrid + k
+    }
+  }
+}
+
+action extend {
+  require tee == "Warm"
+  next {
+    tee'    = "Hot"
+    dna'    = dna + hybrid
+    hybrid' = 0
+  }
+}
+
+step {
+  choose {
+    heat
+    cool
+    anneal
+    extend
+  }
+}
+
+invariant type_ok {
+  tee in {"Warm", "Hot", "TooHot"} && primer >= 0 && dna >= 0 && template >= 0 && hybrid >= 0
+}
+
+invariant primer_positive { primer >= 0 }
+
+invariant preservation_invariant {
+  template + primer + 2 * (dna + hybrid) == primer_count + 2 * dna_count
+}
+
+# preservationProperty == [][UNCHANGED (template + primer + 2*(dna + hybrid))]_vars
+invariant preservation_property {
+  template' + primer' + 2 * (dna' + hybrid') == template + primer + 2 * (dna + hybrid)
+}
+
+scenario ap_clean {
+  dna_count    = 5
+  primer_count = 5
+}
+
+scenario clean {
+  dna_count    = 5
+  primer_count = 5
+}
+
+# Spec == Init /\ [][Next]_vars (no fairness). APclean.cfg checks the first three
+# invariants; clean.cfg also checks preservation_property.
+spec main {
+  run ap_clean, clean
+  expect Holds for type_ok, primer_positive, preservation_invariant, preservation_property
+}

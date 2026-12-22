@@ -1,0 +1,9 @@
+state n: -3..101
+state witness: List(Int)
+init {
+  n       = 101
+  witness = [1]
+}
+step { next { n' = n } }
+invariant ok { (if n > 100 { set.is_empty(list.permutations(1..1)) } else { True }) && witness.size == 1 }
+spec main { allow Deadlock }

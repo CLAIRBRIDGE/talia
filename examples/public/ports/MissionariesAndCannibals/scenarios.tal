@@ -1,0 +1,8 @@
+# Companion for MissionariesAndCannibals.cfg.
+
+use model *
+
+scenario three_and_three {
+  missionaries = set.of(M1, M2, M3)
+  cannibals    = set.of(C1, C2, C3)
+}

@@ -1,0 +1,103 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/StaleViewShrink/StaleShrink.tla",
+  "upstream_config": "specifications/StaleViewShrink/StaleShrink.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 16848,
+  "comparison_property": "safety",
+  "not_covered": [
+    "TypeOK range and Seq typing is checked by type_ok over untyped Int/List state"
+  ],
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/StaleViewShrink/StaleShrink.tla",
+      "upstream_config": "specifications/StaleViewShrink/StaleShrink.cfg",
+      "scenario": "stale_shrink",
+      "manifest_result": "success",
+      "manifest_distinct_states": 16848,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 16848,
+        "seconds": 1.4,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/StaleViewShrink/StaleShrink.tla",
+      "upstream_config": "specifications/StaleViewShrink/StaleShrinkV6Wait2x.cfg",
+      "scenario": "stale_shrink_v6_wait_2x",
+      "manifest_result": "success",
+      "manifest_distinct_states": 43348,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 43348,
+        "seconds": 1.8,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/StaleViewShrink/StaleShrink.tla",
+      "upstream_config": "specifications/StaleViewShrink/StaleShrinkV3Cascade.cfg",
+      "scenario": "stale_shrink_v3_cascade",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "invariant",
+        "distinct_states": 32551,
+        "seconds": 1.6,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "safety"
+      ],
+      "expected_difference": {
+        "native": {
+          "verdict": "invariant",
+          "distinct_states": 38157
+        },
+        "tlc": {
+          "verdict": "invariant",
+          "distinct_states": 38157
+        },
+        "reason": "TLC on the original model stops at the first violation or deadlock; the port checks properties as separate jobs, so its structural exploration stops at a different count."
+      }
+    },
+    {
+      "upstream_module": "specifications/StaleViewShrink/StaleShrink.tla",
+      "upstream_config": "specifications/StaleViewShrink/StaleShrinkV6TooShort.cfg",
+      "scenario": "stale_shrink_v6_too_short",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "invariant",
+        "distinct_states": 2132,
+        "seconds": 1.1,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "safety"
+      ],
+      "expected_difference": {
+        "native": {
+          "verdict": "invariant",
+          "distinct_states": 8810
+        },
+        "tlc": {
+          "verdict": "invariant",
+          "distinct_states": 8810
+        },
+        "reason": "TLC on the original model stops at the first violation or deadlock; the port checks properties as separate jobs, so its structural exploration stops at a different count."
+      }
+    }
+  ]
+}

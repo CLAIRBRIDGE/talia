@@ -1,0 +1,13 @@
+use scalar
+
+inst left = scalar(initial = False)
+inst right = scalar(initial = True)
+
+step {
+  next {
+    left.value'  = right.value
+    right.value' = left.value
+  }
+}
+
+spec main {}

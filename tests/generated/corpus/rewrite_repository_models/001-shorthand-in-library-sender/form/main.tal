@@ -1,0 +1,19 @@
+use gen_lib *
+state envelope: Envelope
+
+init { envelope = all_bare }
+
+action copy_sender {
+  let sender = 4
+  next { envelope' = Envelope(..envelope, sender) }
+}
+
+step { copy_sender }
+
+invariant constructed {
+  all_bare == mixed && envelope.ballot == 2 && envelope.value == 3
+}
+
+reach copied { envelope.sender == 4 }
+
+spec main {}

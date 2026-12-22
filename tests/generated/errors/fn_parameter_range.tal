@@ -1,0 +1,6 @@
+# A function argument outside the declared range of its parameter.
+fn bump(b: 0..1) -> Int { b + 1 }
+state x: Int
+init { x = 0 }
+step { next { x' = bump(x + 2) } }
+spec main {}

@@ -1,0 +1,13 @@
+# 2,000 initial states; the invariant `bad` fails at lane 700.
+state lane: Int
+state phase: Int
+init { choose value in 0..1999 { lane = value
+  phase = 0 } }
+action move { require phase < 1
+  next { phase' = 1 } }
+action stay { require phase == 1
+  next {} }
+step { choose { move
+  stay } }
+invariant bad { lane != 700 }
+spec main { check bad }

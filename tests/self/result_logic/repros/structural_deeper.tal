@@ -1,0 +1,39 @@
+# Deadlock at depth 1; a range failure at depth 2.
+state values: Set(0..1)
+
+init { values = {} }
+
+action dead_end {
+  require values == {}
+  next { values' = {0} }
+}
+
+action longer {
+  require values == {}
+  next { values' = {1} }
+}
+
+action bad {
+  require values == {1}
+  next { values' = {2} }
+}
+
+action stay {
+  require values == {2}
+  next {}
+}
+
+step {
+  choose {
+    dead_end
+    longer
+    bad
+    stay
+  }
+}
+
+invariant bounded { 5 notin values }
+
+spec main {
+  expect Deadlock for bounded
+}

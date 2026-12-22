@@ -1,0 +1,23 @@
+# Two indexed levels: `n[i].b[j]`. Before, the model did not compile: the
+# lifted init of the inner state had one type key for two maps ("compiler
+# fault: one type key holds Map(Int, Int) and Map(Int, Map(Int, Int))").
+# Each counter moves once from 0 to 3, so each count is 0 or 3.
+use pair
+
+inst n[i in 1..2] = pair()
+
+step {
+  choose i in 1..2 {
+    choose j in 1..2 { n[i].b[j].bump(3) }
+  }
+}
+
+invariant bounded { n[1].b[2].count <= 3 && n[2].b[1].count <= 3 }
+invariant one_two { n[1].b[2].count < 1 }
+invariant two_one { n[2].b[1].count < 1 }
+
+spec main {
+  allow Deadlock
+  expect Counterexample for one_two
+  expect Counterexample for two_one
+}

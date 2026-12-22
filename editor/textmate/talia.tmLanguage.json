@@ -1,0 +1,145 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "talia",
+  "displayName": "Talia",
+  "scopeName": "source.talia",
+  "fileTypes": ["tal"],
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#string" },
+    { "include": "#declaration" },
+    { "include": "#contextual" },
+    { "include": "#keyword" },
+    { "include": "#constant" },
+    { "include": "#number" },
+    { "include": "#primed" },
+    { "include": "#constructor" },
+    { "include": "#call" },
+    { "include": "#operator" }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.number-sign.talia",
+      "match": "#.*$"
+    },
+    "string": {
+      "name": "string.quoted.double.talia",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [{ "name": "constant.character.escape.talia", "match": "\\\\." }]
+    },
+    "declaration": {
+      "comment": "A declaration keyword followed by the name it declares.",
+      "patterns": [
+        {
+          "comment": "Spec clauses: `constraint name`, `action constraint expr`, `view name`, `check p, q`. They are not reserved words, so only at the start of a line.",
+          "match": "^\\s*(?:(action)\\s+)?(constraint|view|check)(?=\\s+[A-Za-z_(!])",
+          "captures": {
+            "1": { "name": "keyword.declaration.talia" },
+            "2": { "name": "keyword.declaration.talia" }
+          }
+        },
+        {
+          "comment": "`process name(domain) tracks field: Type start Stage { ... }`. `process` is a keyword only at the start of a declaration.",
+          "match": "^\\s*(?:(pub)\\s+)?(process)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.talia" },
+            "2": { "name": "keyword.declaration.talia" },
+            "3": { "name": "entity.name.type.talia" }
+          }
+        },
+        {
+          "match": "\\b(type)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.talia" },
+            "2": { "name": "entity.name.type.talia" }
+          }
+        },
+        {
+          "match": "\\b(state|const|param)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.talia" },
+            "2": { "name": "variable.other.declaration.talia" }
+          }
+        },
+        {
+          "match": "\\b(spec|scenario|fn|derived|inst|action|update|assume|invariant|reach|temporal)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.talia" },
+            "2": { "name": "entity.name.function.talia" }
+          }
+        }
+      ]
+    },
+    "contextual": {
+      "comment": "Words that are keywords only in one position, so a variable may still be called `on` or `run`.",
+      "patterns": [
+        { "match": "\\benabled(?=\\s+[A-Za-z_])", "name": "keyword.operator.word.talia" },
+        {
+          "match": "\\bpick(?=\\s+(?!(?:in|union|minus|intersect|div|subseteq|for|else)\\b)[A-Za-z0-9_{(])",
+          "name": "keyword.operator.word.talia"
+        },
+        { "match": "\\b(?:all|any)(?=\\s+[A-Za-z_({\\[])", "name": "keyword.operator.word.talia" },
+        { "match": "\\bmaps(?=\\s*\\{)", "name": "keyword.declaration.talia" },
+        { "match": "\\bstrong(?=\\s+fair\\b)", "name": "keyword.control.talia" },
+        { "match": "\\bon(?=\\s*\\()", "name": "keyword.control.talia" },
+        { "match": "\\btracks(?=\\s+[A-Za-z_][A-Za-z0-9_]*\\s*:)", "name": "keyword.declaration.talia" },
+        { "match": "\\bstart(?=\\s+[A-Za-z_][A-Za-z0-9_]*\\s*\\{)", "name": "keyword.declaration.talia" },
+        { "match": "^\\s*(run)\\b", "captures": { "1": { "name": "keyword.control.talia" } } },
+        {
+          "match": "^\\s*(allow|expect)(?=\\s+[A-Za-z_])",
+          "captures": { "1": { "name": "keyword.control.talia" } }
+        }
+      ]
+    },
+    "keyword": {
+      "comment": "Reserved words from grammar/talia.pest. A test keeps the lists in step with that file.",
+      "patterns": [
+        {
+          "name": "keyword.declaration.talia",
+          "match": "\\b(spec|scenario|fn|derived|inst|env|action|update|type|state|const|param|init|step|assume|invariant|reach|temporal|use|as|pub|symmetric|refines)\\b"
+        },
+        {
+          "name": "keyword.control.talia",
+          "match": "\\b(next|if|else|when|require|requires|decreases|assert|choose|case|let|for|fair|unreachable)\\b"
+        },
+        {
+          "name": "keyword.operator.word.talia",
+          "match": "\\b(in|notin|union|intersect|subseteq|always|eventually)\\b"
+        }
+      ]
+    },
+    "constant": {
+      "name": "constant.language.talia",
+      "match": "\\b(True|False)\\b"
+    },
+    "number": {
+      "name": "constant.numeric.talia",
+      "match": "(?<![A-Za-z_])\\d+\\b"
+    },
+    "primed": {
+      "comment": "x' is the value after the step.",
+      "match": "\\b([a-z_][A-Za-z0-9_]*)(')",
+      "captures": {
+        "1": { "name": "variable.other.primed.talia" },
+        "2": { "name": "keyword.operator.prime.talia" }
+      }
+    },
+    "constructor": {
+      "name": "entity.name.type.talia",
+      "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+    },
+    "call": {
+      "match": "\\b([a-z_][A-Za-z0-9_]*)(?=\\()",
+      "captures": { "1": { "name": "entity.name.function.call.talia" } }
+    },
+    "operator": {
+      "patterns": [
+        { "name": "keyword.operator.logical.talia", "match": "<=>|=>|&&|\\|\\||!(?!=)" },
+        { "name": "keyword.operator.arrow.talia", "match": "\\|->|->|\\.\\." },
+        { "name": "keyword.operator.comparison.talia", "match": "==|!=|<=|>=|<|>" },
+        { "name": "keyword.operator.talia", "match": "\\?\\?|//|[=+\\-*/%^|:?]" }
+      ]
+    }
+  }
+}

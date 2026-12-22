@@ -1,0 +1,52 @@
+type Kind0 {
+  A0
+  B0
+}
+
+pub type Rec0 {
+  Rec0(fld1: Bool, fld2: Bool, fld3: Bool)
+}
+
+param k4: Set(Kind0)
+
+state v13: Bool
+state v14[Kind0]: Bool
+state v15: Bool
+state v16: 0..1
+
+init {
+  v13 = False
+  v14 = {..{A0: True, B0: True}, B0: True}
+  v15 = True
+  v16 = if True { 1 } else { 0 }
+}
+
+action act22 {
+  let t21 = B0
+  next {
+    v14'[if v13 { t21 } else { A0 }] = (k4 intersect {A0}) subseteq ({A0, B0} union k4)
+  }
+}
+
+action act24 {
+  next {}
+}
+
+step {
+  choose {
+    act24
+    act22
+  }
+}
+
+temporal live29 { always { {b27 in Kind0 |-> v16}[if v13 { A0 } else { A0 }] notin {b28 in ({1, 2}) | False} } }
+
+scenario sc30 {
+  k4 = {B0}
+}
+
+spec main {
+  strong fair act24
+  allow Deadlock
+  run sc30
+}

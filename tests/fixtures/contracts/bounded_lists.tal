@@ -1,0 +1,30 @@
+param n: Int
+const nodes = {1, 2}
+
+fn typed_int_set(value: Set(Int)) -> Set(Int) { value }
+
+state ready: Bool
+
+init { ready = True }
+step { next {} }
+
+invariant values_are_exact {
+  list.bounded(nodes, 0) == {[]} &&
+    list.bounded(typed_int_set(set.empty()), 3) == {[]} &&
+    list.bounded(nodes, 2) == {
+      [],
+      [1],
+      [2],
+      [1, 1],
+      [1, 2],
+      [2, 1],
+      [2, 2],
+    }
+}
+invariant binder_domains_work {
+  any p in list.bounded(nodes, n) { p == [1, 2] } &&
+    all p in list.bounded(nodes, 3) { list.length(p) <= 3 }
+}
+
+spec main { run small }
+scenario small { n = 2 }

@@ -1,0 +1,22 @@
+# An error in the expansion of the FIRST source of a level, while the other sources of the level expand without one.
+# Three initial states x = 0, 1, 2; the step divides by x, so the source x = 0 (ID 0) ends the run with a runtime error and x = 1 and x = 2
+# (IDs 1 and 2) have 1 and 1 transitions. The one-thread order stops at ID 0: no transition after it counts. A worker that had expanded ID 1 or 2
+# before the error was seen added its transitions and sites to the report, so the counts of a `--deterministic` run depended on the workers.
+state x: Int
+
+init {
+  choose n in 0..2 {
+    x = n
+  }
+}
+
+step {
+  next { x' = 10 // x }
+}
+
+invariant small { x < 100 }
+
+spec s {
+  allow Deadlock
+  check small
+}

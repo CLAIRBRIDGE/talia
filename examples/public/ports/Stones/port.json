@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/Stones/Stones.tla",
+  "upstream_config": "specifications/Stones/Stones.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 0,
+  "comparison_property": null,
+  "not_covered": [
+    "PrintT output (tooling)"
+  ],
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/Stones/Stones.tla",
+      "upstream_config": "specifications/Stones/Stones.cfg",
+      "scenario": "stones",
+      "manifest_result": "success",
+      "manifest_distinct_states": 0,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 0,
+        "seconds": 1.7,
+        "workers": 1
+      },
+      "compare": true,
+      "expected_difference": {
+        "native": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "tlc": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "reason": "The original checks ASSUMEs without state (0 states); the port requires one placeholder state (1 state)."
+      }
+    }
+  ]
+}

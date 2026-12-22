@@ -1,0 +1,6 @@
+use m
+inst new = m()
+step { new.tick }
+invariant xor_in_instance { new.ok }
+
+spec main {}

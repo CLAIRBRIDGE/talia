@@ -1,0 +1,5 @@
+# A zero divisor in one value of a map built in init is an error.
+state m: Map(Int, Int)
+init { m = { k in 0..1 |-> 6 // k } }
+step { next {} }
+spec main {}

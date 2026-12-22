@@ -1,0 +1,11 @@
+state choices: Set(Int)
+state selected: Int
+init {
+  choices  = set.of(1, 2)
+  selected = 1
+}
+action poke(d: Int) { next { selected' = d } }
+step { choose d in choices { poke(d) } }
+spec main {
+  fair poke(1)
+}

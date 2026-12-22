@@ -1,0 +1,16 @@
+param ids: Set(Int)
+
+state v[ids]: Int
+
+init { v = {i in ids |-> 0} }
+
+action set_to(i: Int, n: Int) {
+  require v[i] < 2
+  next { v'[i] = n }
+}
+
+action bump(i: Int) { set_to(i, v[i] + 1) }
+
+step { choose i in ids { bump(i) } }
+
+spec abs_spec { fair bump }

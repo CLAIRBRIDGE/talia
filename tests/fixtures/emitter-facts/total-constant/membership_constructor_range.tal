@@ -1,0 +1,17 @@
+# rule: total-constant
+# expect: verdict
+type Msg {
+  Ask(x: 0..3)
+  Done(y: Int)
+}
+state msgs: Set(Msg)
+init { msgs = {} }
+step { next {} }
+fn ok(m: Msg) -> Bool {
+  case m {
+    Ask(x)  -> m in {Ask(x: 5)}
+    Done(y) -> y in 0..1
+  }
+}
+invariant typed { all m in msgs { ok(m) } }
+spec main {}

@@ -1,0 +1,262 @@
+use super::*;
+
+fn agree(cfg: &str, root: &str, job: &str, verdict: &str, states: Option<u64>) {
+    assert_equal(
+        &format!("propfair/{root}"),
+        &format!("propfair/{cfg}.cfg"),
+        &[(job, verdict, states)],
+    );
+}
+
+macro_rules! agree {
+    ($test:ident, $cfg:literal, $root:literal, $job:literal, $verdict:literal, $states:expr) => {
+        #[test]
+        fn $test() {
+            if !tlc_available(stringify!($test)) {
+                return;
+            }
+            agree($cfg, $root, $job, $verdict, $states);
+        }
+    };
+}
+
+agree!(
+    prop_fair_qin_agrees_with_tlc,
+    "QIn",
+    "Q",
+    "PIn",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_const_agrees_with_tlc,
+    "FConst",
+    "FairRoot",
+    "PConst",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_stay_agrees_with_tlc,
+    "FStay",
+    "FairRoot",
+    "PStay",
+    "holds",
+    Some(2)
+);
+agree!(
+    prop_fair_step_change_agrees_with_tlc,
+    "FStepChange",
+    "FairRoot",
+    "PStep",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_bind_order_agrees_with_tlc,
+    "FBindOrder",
+    "FairRoot",
+    "POrder",
+    "holds",
+    Some(2)
+);
+agree!(
+    prop_fair_any_order_agrees_with_tlc,
+    "FAnyOrder",
+    "FairRoot",
+    "PAnyOrder",
+    "holds",
+    Some(2)
+);
+agree!(
+    prop_fair_repeat_agrees_with_tlc,
+    "FRepeat",
+    "FairRoot",
+    "PRepeat",
+    "holds",
+    Some(2)
+);
+agree!(
+    prop_fair_repeat_member_agrees_with_tlc,
+    "FRepeatMember",
+    "FairRoot",
+    "PRepeatMember",
+    "holds",
+    Some(2)
+);
+agree!(
+    prop_fair_branches_agrees_with_tlc,
+    "FBranches",
+    "FairRoot",
+    "PBranches",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_exists_agrees_with_tlc,
+    "FExists",
+    "FairRoot",
+    "PExists",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_family_all_agrees_with_tlc,
+    "FFamilyAll",
+    "FairRoot",
+    "PAll",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_family_any_agrees_with_tlc,
+    "FFamilyAny",
+    "FairRoot",
+    "PAny",
+    "holds",
+    Some(2)
+);
+agree!(
+    prop_fair_empty_any_agrees_with_tlc,
+    "FEmptyAny",
+    "FairRoot",
+    "PEmptyAny",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_init_agrees_with_tlc,
+    "FInit",
+    "SafetyRoot",
+    "P",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_init_only_good_agrees_with_tlc,
+    "FInitOnlyGood",
+    "SafetyRoot",
+    "P",
+    "holds",
+    Some(2)
+);
+agree!(
+    prop_fair_bad_step_agrees_with_tlc,
+    "FBadStep",
+    "SafetyRoot",
+    "P",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_small_frame_agrees_with_tlc,
+    "FSmallFrame",
+    "FrameRoot",
+    "PSmall",
+    "holds",
+    Some(2)
+);
+agree!(
+    prop_fair_partial_frame_agrees_with_tlc,
+    "FPartialFrame",
+    "FrameRoot",
+    "PPartial",
+    "holds",
+    Some(2)
+);
+agree!(
+    prop_fair_strength_wf_agrees_with_tlc,
+    "FStrengthWF",
+    "StrengthRoot",
+    "PW",
+    "holds",
+    Some(2)
+);
+agree!(
+    prop_fair_strength_sf_agrees_with_tlc,
+    "FStrengthSF",
+    "StrengthRoot",
+    "PS",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_group_a_agrees_with_tlc,
+    "FGroupA",
+    "GroupRoot",
+    "PA",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_group_next_agrees_with_tlc,
+    "FGroupNext",
+    "GroupRoot",
+    "PN",
+    "holds",
+    Some(2)
+);
+agree!(
+    prop_fair_outside_agrees_with_tlc,
+    "FOutside",
+    "GroupRoot",
+    "PO",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_alias_bool_agrees_with_tlc,
+    "RBool",
+    "AliasRoot",
+    "P",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_t_order_agrees_with_tlc,
+    "FTOrder",
+    "FormsRoot",
+    "StepOnly",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_cfg_operator_agrees_with_tlc,
+    "FCfgOperator",
+    "CfgRoot",
+    "P",
+    "holds",
+    Some(2)
+);
+agree!(
+    prop_fair_definition_map_agrees_with_tlc,
+    "FDefinitionMap",
+    "DefRoot",
+    "P",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_boundary_constraint_agrees_with_tlc,
+    "FBoundaryConstraint",
+    "BoundaryRoot",
+    "P",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_boundary_action_agrees_with_tlc,
+    "FBoundaryAction",
+    "BoundaryRoot",
+    "P",
+    "violated",
+    None
+);
+agree!(
+    prop_fair_boundary_bad_agrees_with_tlc,
+    "FBoundaryBad",
+    "BoundaryRoot",
+    "PBad",
+    "violated",
+    None
+);

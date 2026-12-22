@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SingleLaneBridge/MC.tla",
+  "upstream_config": "specifications/SingleLaneBridge/MC.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 3605,
+  "comparison_property": "invariants",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/SingleLaneBridge/MC.tla",
+      "upstream_config": "specifications/SingleLaneBridge/MC.cfg",
+      "scenario": "small",
+      "manifest_result": "success",
+      "manifest_distinct_states": 3605,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 3605,
+        "seconds": 5.5,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+type Phase {
+  Ready
+  Done
+}
+state phase: Phase
+state count: Int
+init {
+  phase = Ready
+  count = case phase {
+    Ready -> 0
+    Done  -> False
+  }
+}
+step { next {} }
+spec main {}

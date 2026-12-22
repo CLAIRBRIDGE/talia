@@ -1,0 +1,2020 @@
+[
+  {
+    "test": "s23_p06_obligations::measured_hole_and_hole2",
+    "case": 1,
+    "module": "Hole",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::measured_hole_and_hole2/case-001/Hole.tla",
+    "sources": {
+      "Hole.tla": "---- MODULE Hole ----\nEXTENDS Naturals\nVARIABLE x\nM == INSTANCE HoleMid WITH a <- x, b <- x\nInit == x = 0\nNext == x' = 1 - x\nAInv == M!Inv\n====\n",
+      "HoleLib.tla": "---- MODULE HoleLib ----\nCONSTANT Op(_)\nInv == ~ENABLED Op(0)\n====\n",
+      "HoleMid.tla": "---- MODULE HoleMid ----\nEXTENDS Naturals\nVARIABLES a, b\nB(p) == a' = 1 - a /\\ b' = b + p\nL == INSTANCE HoleLib WITH Op <- B\nInv == L!Inv\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "HoleMid",
+        "place": [
+          5,
+          1,
+          5,
+          34
+        ],
+        "message": "Level error in instantiating module 'HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+      }
+    ],
+    "reference": "InstanceNode.java:166-178,198-215"
+  },
+  {
+    "test": "s23_p06_obligations::measured_hole_and_hole2",
+    "case": 2,
+    "module": "HoleLib",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::measured_hole_and_hole2/case-002/HoleLib.tla",
+    "sources": {
+      "Hole.tla": "---- MODULE Hole ----\nEXTENDS Naturals\nVARIABLE x\nM == INSTANCE HoleMid WITH a <- x, b <- x\nInit == x = 0\nNext == x' = 1 - x\nAInv == M!Inv\n====\n",
+      "HoleLib.tla": "---- MODULE HoleLib ----\nCONSTANT Op(_)\nInv == ~ENABLED Op(0)\n====\n",
+      "HoleMid.tla": "---- MODULE HoleMid ----\nEXTENDS Naturals\nVARIABLES a, b\nB(p) == a' = 1 - a /\\ b' = b + p\nL == INSTANCE HoleLib WITH Op <- B\nInv == L!Inv\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-178,198-215"
+  },
+  {
+    "test": "s23_p06_obligations::measured_hole_and_hole2",
+    "case": 3,
+    "module": "HoleMid",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::measured_hole_and_hole2/case-003/HoleMid.tla",
+    "sources": {
+      "Hole.tla": "---- MODULE Hole ----\nEXTENDS Naturals\nVARIABLE x\nM == INSTANCE HoleMid WITH a <- x, b <- x\nInit == x = 0\nNext == x' = 1 - x\nAInv == M!Inv\n====\n",
+      "HoleLib.tla": "---- MODULE HoleLib ----\nCONSTANT Op(_)\nInv == ~ENABLED Op(0)\n====\n",
+      "HoleMid.tla": "---- MODULE HoleMid ----\nEXTENDS Naturals\nVARIABLES a, b\nB(p) == a' = 1 - a /\\ b' = b + p\nL == INSTANCE HoleLib WITH Op <- B\nInv == L!Inv\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "HoleMid",
+        "place": [
+          5,
+          1,
+          5,
+          34
+        ],
+        "message": "Level error in instantiating module 'HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+      }
+    ],
+    "reference": "InstanceNode.java:166-178,198-215"
+  },
+  {
+    "test": "s23_p06_obligations::measured_n2",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::measured_n2/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nProbe == C'\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nId(p) == p\nM == INSTANCE L WITH C <- Id(x)\nInit == x = 0\nNext == UNCHANGED x\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          4,
+          1,
+          4,
+          31
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the expression or operator substituted for 'C' \nmust be at most 0."
+      }
+    ],
+    "reference": "InstanceNode.java:166-215",
+    "check": {
+      "constancy": {
+        "L": "Nonconstant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::measured_n2",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::measured_n2/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nProbe == C'\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nId(p) == p\nM == INSTANCE L WITH C <- Id(x)\nInit == x = 0\nNext == UNCHANGED x\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-215"
+  },
+  {
+    "test": "s23_p06_obligations::measured_r2",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::measured_r2/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nASSUME C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nInit == x = 0\nNext == UNCHANGED x\nI == INSTANCE L WITH C <- []TRUE\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-244; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "L": "Constant"
+      }
+    },
+    "cfg": "INIT Init\nNEXT Next\nINVARIANT Inv\nCHECK_DEADLOCK FALSE\n"
+  },
+  {
+    "test": "s23_p06_obligations::measured_r2",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::measured_r2/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nASSUME C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nInit == x = 0\nNext == UNCHANGED x\nI == INSTANCE L WITH C <- []TRUE\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-244; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::measured_r4",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::measured_r4/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe(v) == Op(v)\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nInit == x = 0\nNext == UNCHANGED x\nOp(a, b) == a\nINSTANCE L\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-244; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "L": "Constant"
+      },
+      "deferred": true
+    },
+    "cfg": "INIT Init\nNEXT Next\nINVARIANT Inv\nCHECK_DEADLOCK FALSE\n"
+  },
+  {
+    "test": "s23_p06_obligations::measured_r4",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::measured_r4/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe(v) == Op(v)\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nInit == x = 0\nNext == UNCHANGED x\nOp(a, b) == a\nINSTANCE L\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-244; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "L": "Constant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 3,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-003/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nValue == C\nLOCAL Witness == []TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          27
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the expression or operator substituted for 'C' \nmust be at most 0."
+      }
+    ],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "L": "Nonconstant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 4,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-004/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nValue == C\nLOCAL Witness == []TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 5,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-005/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nValue == C\nLOCAL Witness == []TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE C\nI == INSTANCE L\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          15
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the expression or operator substituted for 'C' \nmust be at most 0."
+      }
+    ],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "L": "Nonconstant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 6,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-006/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nValue == C\nLOCAL Witness == []TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE C\nI == INSTANCE L\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 7,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-007/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nVARIABLE v\nValue == v\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH v <- x'\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          28
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the expression or operator substituted for 'v' \nmust be at most 1."
+      }
+    ],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "L": "Nonconstant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 8,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-008/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nVARIABLE v\nValue == v\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH v <- x'\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 9,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-009/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nVARIABLE v\nValue == v\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH v <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "L": "Nonconstant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 10,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-010/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nVARIABLE v\nValue == v\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH v <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 11,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-011/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nValue == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == TRUE'\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "L": "Constant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 12,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-012/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nValue == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == TRUE'\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 13,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-013/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nValue == Op(TRUE)\nLOCAL Witness == []TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == TRUE'\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          28
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+      }
+    ],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "L": "Nonconstant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::ceilings_and_constancy_mirrors",
+    "case": 14,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::ceilings_and_constancy_mirrors/case-014/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nValue == Op(TRUE)\nLOCAL Witness == []TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == TRUE'\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-215; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::capability_minima",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::capability_minima/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == Op([]TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          28
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the argument 0 of the operator K \nmust be at least 0."
+      }
+    ],
+    "reference": "InstanceNode.java:218-244; LetInNode.java:139-194; ModuleNode.java:1046-1050",
+    "check": {
+      "constancy": {
+        "L": "Nonconstant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::capability_minima",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::capability_minima/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == Op([]TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:218-244; LetInNode.java:139-194; ModuleNode.java:1046-1050"
+  },
+  {
+    "test": "s23_p06_obligations::capability_minima",
+    "case": 3,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::capability_minima/case-003/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == Op([]TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == ~p\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:218-244; LetInNode.java:139-194; ModuleNode.java:1046-1050",
+    "check": {
+      "constancy": {
+        "L": "Nonconstant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::capability_minima",
+    "case": 4,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::capability_minima/case-004/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == Op([]TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == ~p\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:218-244; LetInNode.java:139-194; ModuleNode.java:1046-1050"
+  },
+  {
+    "test": "s23_p06_obligations::capability_minima",
+    "case": 5,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::capability_minima/case-005/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == LET Unused == Op([]TRUE) IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          28
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the argument 0 of the operator K \nmust be at least null."
+      }
+    ],
+    "reference": "InstanceNode.java:218-244; LetInNode.java:139-194; ModuleNode.java:1046-1050",
+    "check": {
+      "constancy": {
+        "L": "Constant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::capability_minima",
+    "case": 6,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::capability_minima/case-006/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == LET Unused == Op([]TRUE) IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:218-244; LetInNode.java:139-194; ModuleNode.java:1046-1050"
+  },
+  {
+    "test": "s23_p06_obligations::capability_minima",
+    "case": 7,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::capability_minima/case-007/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == LET Unused == Op([]TRUE) IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == ~p\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:218-244; LetInNode.java:139-194; ModuleNode.java:1046-1050",
+    "check": {
+      "constancy": {
+        "L": "Constant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::capability_minima",
+    "case": 8,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::capability_minima/case-008/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == LET Unused == Op([]TRUE) IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == ~p\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:218-244; LetInNode.java:139-194; ModuleNode.java:1046-1050"
+  },
+  {
+    "test": "s23_p06_obligations::direct_and_two_hop_links",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::direct_and_two_hop_links/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE L WITH Op <- K, C <- []TRUE\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          41
+        ],
+        "message": "Level error when instantiating module 'L':\nThe level of the argument 0 of the operator Op' \nmust be at most 2."
+      }
+    ],
+    "reference": "InstanceNode.java:248-275; Subst.java:113-238; SubstInNode.java:318-432",
+    "check": {
+      "constancy": {
+        "L": "Constant"
+      },
+      "exact_copies": false
+    }
+  },
+  {
+    "test": "s23_p06_obligations::direct_and_two_hop_links",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::direct_and_two_hop_links/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE L WITH Op <- K, C <- []TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:248-275; Subst.java:113-238; SubstInNode.java:318-432"
+  },
+  {
+    "test": "s23_p06_obligations::direct_and_two_hop_links",
+    "case": 3,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::direct_and_two_hop_links/case-003/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE L WITH Op <- K, C <- TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:248-275; Subst.java:113-238; SubstInNode.java:318-432",
+    "check": {
+      "constancy": {
+        "L": "Constant"
+      },
+      "exact_copies": true
+    }
+  },
+  {
+    "test": "s23_p06_obligations::direct_and_two_hop_links",
+    "case": 4,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::direct_and_two_hop_links/case-004/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE L WITH Op <- K, C <- TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:248-275; Subst.java:113-238; SubstInNode.java:318-432"
+  },
+  {
+    "test": "s23_p06_obligations::direct_and_two_hop_links",
+    "case": 5,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::direct_and_two_hop_links/case-005/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "Mid.tla": "---- MODULE Mid ----\nCONSTANT F(_), D\nINSTANCE L WITH Op <- F, C <- D\n====\n",
+      "Mid2.tla": "---- MODULE Mid2 ----\nCONSTANT H(_), E\nINSTANCE Mid WITH F <- H, D <- E\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE Mid2 WITH H <- K, E <- []TRUE\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          43
+        ],
+        "message": "Level error when instantiating module 'Mid2':\nThe level of the argument 0 of the operator H' \nmust be at most 2."
+      }
+    ],
+    "reference": "InstanceNode.java:248-275; Subst.java:113-238; SubstInNode.java:318-432",
+    "check": {
+      "constancy": {
+        "L": "Constant",
+        "Mid": "Constant",
+        "Mid2": "Constant"
+      },
+      "exact_copies": false
+    }
+  },
+  {
+    "test": "s23_p06_obligations::direct_and_two_hop_links",
+    "case": 6,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::direct_and_two_hop_links/case-006/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "Mid.tla": "---- MODULE Mid ----\nCONSTANT F(_), D\nINSTANCE L WITH Op <- F, C <- D\n====\n",
+      "Mid2.tla": "---- MODULE Mid2 ----\nCONSTANT H(_), E\nINSTANCE Mid WITH F <- H, D <- E\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE Mid2 WITH H <- K, E <- []TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:248-275; Subst.java:113-238; SubstInNode.java:318-432"
+  },
+  {
+    "test": "s23_p06_obligations::direct_and_two_hop_links",
+    "case": 7,
+    "module": "Mid",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::direct_and_two_hop_links/case-007/Mid.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "Mid.tla": "---- MODULE Mid ----\nCONSTANT F(_), D\nINSTANCE L WITH Op <- F, C <- D\n====\n",
+      "Mid2.tla": "---- MODULE Mid2 ----\nCONSTANT H(_), E\nINSTANCE Mid WITH F <- H, D <- E\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE Mid2 WITH H <- K, E <- []TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:248-275; Subst.java:113-238; SubstInNode.java:318-432"
+  },
+  {
+    "test": "s23_p06_obligations::direct_and_two_hop_links",
+    "case": 8,
+    "module": "Mid2",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::direct_and_two_hop_links/case-008/Mid2.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "Mid.tla": "---- MODULE Mid ----\nCONSTANT F(_), D\nINSTANCE L WITH Op <- F, C <- D\n====\n",
+      "Mid2.tla": "---- MODULE Mid2 ----\nCONSTANT H(_), E\nINSTANCE Mid WITH F <- H, D <- E\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE Mid2 WITH H <- K, E <- []TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:248-275; Subst.java:113-238; SubstInNode.java:318-432"
+  },
+  {
+    "test": "s23_p06_obligations::direct_and_two_hop_links",
+    "case": 9,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::direct_and_two_hop_links/case-009/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "Mid.tla": "---- MODULE Mid ----\nCONSTANT F(_), D\nINSTANCE L WITH Op <- F, C <- D\n====\n",
+      "Mid2.tla": "---- MODULE Mid2 ----\nCONSTANT H(_), E\nINSTANCE Mid WITH F <- H, D <- E\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE Mid2 WITH H <- K, E <- TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:248-275; Subst.java:113-238; SubstInNode.java:318-432",
+    "check": {
+      "constancy": {
+        "L": "Constant",
+        "Mid": "Constant",
+        "Mid2": "Constant"
+      },
+      "exact_copies": true
+    }
+  },
+  {
+    "test": "s23_p06_obligations::direct_and_two_hop_links",
+    "case": 10,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::direct_and_two_hop_links/case-010/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "Mid.tla": "---- MODULE Mid ----\nCONSTANT F(_), D\nINSTANCE L WITH Op <- F, C <- D\n====\n",
+      "Mid2.tla": "---- MODULE Mid2 ----\nCONSTANT H(_), E\nINSTANCE Mid WITH F <- H, D <- E\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE Mid2 WITH H <- K, E <- TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:248-275; Subst.java:113-238; SubstInNode.java:318-432"
+  },
+  {
+    "test": "s23_p06_obligations::direct_and_two_hop_links",
+    "case": 11,
+    "module": "Mid",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::direct_and_two_hop_links/case-011/Mid.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "Mid.tla": "---- MODULE Mid ----\nCONSTANT F(_), D\nINSTANCE L WITH Op <- F, C <- D\n====\n",
+      "Mid2.tla": "---- MODULE Mid2 ----\nCONSTANT H(_), E\nINSTANCE Mid WITH F <- H, D <- E\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE Mid2 WITH H <- K, E <- TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:248-275; Subst.java:113-238; SubstInNode.java:318-432"
+  },
+  {
+    "test": "s23_p06_obligations::direct_and_two_hop_links",
+    "case": 12,
+    "module": "Mid2",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::direct_and_two_hop_links/case-012/Mid2.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "Mid.tla": "---- MODULE Mid ----\nCONSTANT F(_), D\nINSTANCE L WITH Op <- F, C <- D\n====\n",
+      "Mid2.tla": "---- MODULE Mid2 ----\nCONSTANT H(_), E\nINSTANCE Mid WITH F <- H, D <- E\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE Mid2 WITH H <- K, E <- TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:248-275; Subst.java:113-238; SubstInNode.java:318-432"
+  },
+  {
+    "test": "s23_p06_obligations::non_leibniz_actuals",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::non_leibniz_actuals/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nValue == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p'\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          28
+        ],
+        "message": "Error in instantiating module 'L':\n A non-Leibniz operator substituted for 'Op'."
+      }
+    ],
+    "reference": "InstanceNode.java:184-194; OpDefNode.java:1042-1057",
+    "check": {
+      "constancy": {
+        "L": "Constant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::non_leibniz_actuals",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::non_leibniz_actuals/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nValue == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p'\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:184-194; OpDefNode.java:1042-1057"
+  },
+  {
+    "test": "s23_p06_obligations::non_leibniz_actuals",
+    "case": 3,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::non_leibniz_actuals/case-003/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nValue == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:184-194; OpDefNode.java:1042-1057",
+    "check": {
+      "constancy": {
+        "L": "Constant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::non_leibniz_actuals",
+    "case": 4,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::non_leibniz_actuals/case-004/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nValue == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:184-194; OpDefNode.java:1042-1057"
+  },
+  {
+    "test": "s23_p06_obligations::non_leibniz_actuals",
+    "case": 5,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::non_leibniz_actuals/case-005/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nValue == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nUse(F(_), p) == F(p)\nPrime(q) == q'\nK(p) == Use(Prime, p)\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          5,
+          1,
+          5,
+          28
+        ],
+        "message": "Error in instantiating module 'L':\n A non-Leibniz operator substituted for 'Op'."
+      }
+    ],
+    "reference": "OpApplNode.java:724-741; InstanceNode.java:184-194"
+  },
+  {
+    "test": "s23_p06_obligations::non_leibniz_actuals",
+    "case": 6,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::non_leibniz_actuals/case-006/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nValue == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nUse(F(_), p) == F(p)\nPrime(q) == q'\nK(p) == Use(Prime, p)\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "OpApplNode.java:724-741; InstanceNode.java:184-194"
+  },
+  {
+    "test": "s23_p06_obligations::own_local_and_inherited_private",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::own_local_and_inherited_private/case-001/R.tla",
+    "sources": {
+      "Hidden.tla": "---- MODULE Hidden ----\nLOCAL Witness == []TRUE\nPublic == LET Unused == Witness IN TRUE\n====\n",
+      "L.tla": "---- MODULE L ----\nLOCAL Witness == []TRUE\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          27
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the expression or operator substituted for 'C' \nmust be at most 0."
+      }
+    ],
+    "reference": "ModuleNode.java:1029-1059; Generator.java:4968-5064; Context.java:381-392",
+    "check": {
+      "constancy": {
+        "L": "Nonconstant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::own_local_and_inherited_private",
+    "case": 2,
+    "module": "Hidden",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::own_local_and_inherited_private/case-002/Hidden.tla",
+    "sources": {
+      "Hidden.tla": "---- MODULE Hidden ----\nLOCAL Witness == []TRUE\nPublic == LET Unused == Witness IN TRUE\n====\n",
+      "L.tla": "---- MODULE L ----\nLOCAL Witness == []TRUE\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:1029-1059; Generator.java:4968-5064; Context.java:381-392"
+  },
+  {
+    "test": "s23_p06_obligations::own_local_and_inherited_private",
+    "case": 3,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::own_local_and_inherited_private/case-003/L.tla",
+    "sources": {
+      "Hidden.tla": "---- MODULE Hidden ----\nLOCAL Witness == []TRUE\nPublic == LET Unused == Witness IN TRUE\n====\n",
+      "L.tla": "---- MODULE L ----\nLOCAL Witness == []TRUE\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:1029-1059; Generator.java:4968-5064; Context.java:381-392"
+  },
+  {
+    "test": "s23_p06_obligations::own_local_and_inherited_private",
+    "case": 4,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::own_local_and_inherited_private/case-004/R.tla",
+    "sources": {
+      "Hidden.tla": "---- MODULE Hidden ----\nLOCAL Witness == []TRUE\nPublic == LET Unused == Witness IN TRUE\n====\n",
+      "L.tla": "---- MODULE L ----\nEXTENDS Hidden\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:1029-1059; Generator.java:4968-5064; Context.java:381-392",
+    "check": {
+      "constancy": {
+        "Hidden": "Nonconstant",
+        "L": "Constant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::own_local_and_inherited_private",
+    "case": 5,
+    "module": "Hidden",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::own_local_and_inherited_private/case-005/Hidden.tla",
+    "sources": {
+      "Hidden.tla": "---- MODULE Hidden ----\nLOCAL Witness == []TRUE\nPublic == LET Unused == Witness IN TRUE\n====\n",
+      "L.tla": "---- MODULE L ----\nEXTENDS Hidden\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:1029-1059; Generator.java:4968-5064; Context.java:381-392"
+  },
+  {
+    "test": "s23_p06_obligations::own_local_and_inherited_private",
+    "case": 6,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::own_local_and_inherited_private/case-006/L.tla",
+    "sources": {
+      "Hidden.tla": "---- MODULE Hidden ----\nLOCAL Witness == []TRUE\nPublic == LET Unused == Witness IN TRUE\n====\n",
+      "L.tla": "---- MODULE L ----\nEXTENDS Hidden\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:1029-1059; Generator.java:4968-5064; Context.java:381-392"
+  },
+  {
+    "test": "s23_p06_obligations::theorem_and_ignored_let_context",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::theorem_and_ignored_let_context/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nGood == LET Unused == C' IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:1053-1059; LetInNode.java:139-194; SubstInNode.java:318-335",
+    "check": {
+      "constancy": {
+        "L": "Constant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::theorem_and_ignored_let_context",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::theorem_and_ignored_let_context/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nGood == LET Unused == C' IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:1053-1059; LetInNode.java:139-194; SubstInNode.java:318-335"
+  },
+  {
+    "test": "s23_p06_obligations::theorem_and_ignored_let_context",
+    "case": 3,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::theorem_and_ignored_let_context/case-003/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nTHEOREM T == []TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          27
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the expression or operator substituted for 'C' \nmust be at most 0."
+      }
+    ],
+    "reference": "ModuleNode.java:1053-1059; LetInNode.java:139-194; SubstInNode.java:318-335",
+    "check": {
+      "constancy": {
+        "L": "Nonconstant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::theorem_and_ignored_let_context",
+    "case": 4,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::theorem_and_ignored_let_context/case-004/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nTHEOREM T == []TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:1053-1059; LetInNode.java:139-194; SubstInNode.java:318-335"
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nTHEOREM T == ASSUME TRUE PROVE TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "check": {
+      "has_pending": true,
+      "constancy": {
+        "L": "RetainedGap"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nTHEOREM T == ASSUME TRUE PROVE TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 3,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-003/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nVARIABLE v\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x, v <- x\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          35
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the expression or operator substituted for 'C' \nmust be at most 0."
+      }
+    ],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "check": {
+      "has_pending": true,
+      "constancy": {
+        "L": "Nonconstant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 4,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-004/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nVARIABLE v\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x, v <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 5,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-005/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nGood == LET Unused == C' IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nI == INSTANCE L WITH C <- []TRUE\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          1,
+          2,
+          32
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the expression or operator substituted for 'C' \nmust be at most 1."
+      }
+    ],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "check": {
+      "has_pending": true,
+      "constancy": {
+        "L": "RetainedGap"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 6,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-006/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nGood == LET Unused == C' IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nI == INSTANCE L WITH C <- []TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 7,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-007/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nTHEOREM T == ASSUME TRUE PROVE TRUE\nProbe == LET Unused == Op([]TRUE) IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          28
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the argument 0 of the operator K \nmust be at least null."
+      }
+    ],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "check": {
+      "has_pending": true,
+      "constancy": {
+        "L": "RetainedGap"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 8,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-008/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nTHEOREM T == ASSUME TRUE PROVE TRUE\nProbe == LET Unused == Op([]TRUE) IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 9,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-009/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nProbe == Op(C)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE L WITH Op <- K, C <- []TRUE\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          41
+        ],
+        "message": "Level error when instantiating module 'L':\nThe level of the argument 0 of the operator Op' \nmust be at most 2."
+      }
+    ],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "check": {
+      "has_pending": true,
+      "constancy": {
+        "L": "RetainedGap"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 10,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-010/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nProbe == Op(C)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE L WITH Op <- K, C <- []TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 11,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-011/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nTHEOREM T == ASSUME TRUE PROVE TRUE\nValue == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p'\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          28
+        ],
+        "message": "Error in instantiating module 'L':\n A non-Leibniz operator substituted for 'Op'."
+      }
+    ],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "check": {
+      "has_pending": true,
+      "constancy": {
+        "L": "RetainedGap"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 12,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-012/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nTHEOREM T == ASSUME TRUE PROVE TRUE\nValue == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p'\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 13,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-013/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nTHEOREM T == ASSUME TRUE PROVE TRUE\nI == INSTANCE L WITH C <- T\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          27,
+          3,
+          27
+        ],
+        "message": "ASSUME/PROVE used where an expression is required."
+      }
+    ],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "check": {
+      "has_pending": true,
+      "constancy": {
+        "L": "Constant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 14,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-014/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nTHEOREM T == ASSUME TRUE PROVE TRUE\nI == INSTANCE L WITH C <- T\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 15,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-015/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == LET Unused == Op([]TRUE) IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nTHEOREM T == ASSUME TRUE PROVE TRUE\nK(p) == T\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          9,
+          3,
+          9
+        ],
+        "message": "ASSUME/PROVE used where an expression is required."
+      }
+    ],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "check": {
+      "has_pending": true,
+      "known_pending": "minimum",
+      "constancy": {
+        "L": "Constant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 16,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-016/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == LET Unused == Op([]TRUE) IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nTHEOREM T == ASSUME TRUE PROVE TRUE\nK(p) == T\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 17,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-017/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "R.tla": "---- MODULE R ----\nTHEOREM T == ASSUME TRUE PROVE TRUE\nK(p) == T\nI == INSTANCE L WITH Op <- K, C <- TRUE\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          9,
+          3,
+          9
+        ],
+        "message": "ASSUME/PROVE used where an expression is required."
+      }
+    ],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "check": {
+      "has_pending": true,
+      "known_pending": "link",
+      "constancy": {
+        "L": "Constant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 18,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-018/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nProbe == Op(C)\n====\n",
+      "R.tla": "---- MODULE R ----\nTHEOREM T == ASSUME TRUE PROVE TRUE\nK(p) == T\nI == INSTANCE L WITH Op <- K, C <- TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_composition",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_composition/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nProbe == Op(C)\n====\n",
+      "Mid.tla": "---- MODULE Mid ----\nCONSTANT F(_), D\nINSTANCE L WITH Op <- F, C <- D\n====\n",
+      "Mid2.tla": "---- MODULE Mid2 ----\nCONSTANT H(_), E\nINSTANCE Mid WITH F <- H, D <- E\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE Mid2 WITH H <- K, E <- []TRUE\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          43
+        ],
+        "message": "Level error when instantiating module 'Mid2':\nThe level of the argument 0 of the operator H' \nmust be at most 2."
+      }
+    ],
+    "reference": "Subst.java:113-238",
+    "check": {
+      "has_pending": true,
+      "constancy": {
+        "L": "RetainedGap",
+        "Mid": "RetainedGap",
+        "Mid2": "RetainedGap"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_composition",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_composition/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nProbe == Op(C)\n====\n",
+      "Mid.tla": "---- MODULE Mid ----\nCONSTANT F(_), D\nINSTANCE L WITH Op <- F, C <- D\n====\n",
+      "Mid2.tla": "---- MODULE Mid2 ----\nCONSTANT H(_), E\nINSTANCE Mid WITH F <- H, D <- E\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE Mid2 WITH H <- K, E <- []TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "Subst.java:113-238"
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_composition",
+    "case": 3,
+    "module": "Mid",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_composition/case-003/Mid.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nProbe == Op(C)\n====\n",
+      "Mid.tla": "---- MODULE Mid ----\nCONSTANT F(_), D\nINSTANCE L WITH Op <- F, C <- D\n====\n",
+      "Mid2.tla": "---- MODULE Mid2 ----\nCONSTANT H(_), E\nINSTANCE Mid WITH F <- H, D <- E\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE Mid2 WITH H <- K, E <- []TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "Subst.java:113-238"
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_composition",
+    "case": 4,
+    "module": "Mid2",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_composition/case-004/Mid2.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_), C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nProbe == Op(C)\n====\n",
+      "Mid.tla": "---- MODULE Mid ----\nCONSTANT F(_), D\nINSTANCE L WITH Op <- F, C <- D\n====\n",
+      "Mid2.tla": "---- MODULE Mid2 ----\nCONSTANT H(_), E\nINSTANCE Mid WITH F <- H, D <- E\n====\n",
+      "R.tla": "---- MODULE R ----\nK(p) == p = TRUE\nI == INSTANCE Mid2 WITH H <- K, E <- []TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "Subst.java:113-238"
+  },
+  {
+    "test": "s23_p06_obligations::instance_formals_and_let",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::instance_formals_and_let/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nI(p) == INSTANCE L WITH C <- p\nGood == I(TRUE)!Value\nLocal == LET J(q) == INSTANCE L WITH C <- q IN J(TRUE)!Value\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:281-350; LetInNode.java:125-194",
+    "check": {
+      "exact_copies": true,
+      "no_formal_constraints": true
+    }
+  },
+  {
+    "test": "s23_p06_obligations::instance_formals_and_let",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::instance_formals_and_let/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nI(p) == INSTANCE L WITH C <- p\nGood == I(TRUE)!Value\nLocal == LET J(q) == INSTANCE L WITH C <- q IN J(TRUE)!Value\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:281-350; LetInNode.java:125-194"
+  },
+  {
+    "test": "s23_p06_obligations::fixture_pairs",
+    "case": 1,
+    "module": "InstanceCeiling",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::fixture_pairs/case-001/InstanceCeiling.tla",
+    "sources": {
+      "InstanceCeilingTarget.tla": "---- MODULE InstanceCeilingTarget ----\nCONSTANT C\nValue == C\n====\n",
+      "InstanceCeiling.tla": "---- MODULE InstanceCeiling ----\nVARIABLE x\nI == INSTANCE InstanceCeilingTarget WITH C <- x\nInit == x = 0\nNext == UNCHANGED x\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "InstanceCeilingTarget": "Constant"
+      },
+      "has_pending": false
+    },
+    "cfg": "INIT Init\nNEXT Next\nINVARIANT Inv\nCHECK_DEADLOCK FALSE\n",
+    "fixture": "semantic/instance_levels/InstanceCeiling/InstanceCeiling.tla"
+  },
+  {
+    "test": "s23_p06_obligations::fixture_pairs",
+    "case": 2,
+    "module": "InstanceCeilingTarget",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::fixture_pairs/case-002/InstanceCeilingTarget.tla",
+    "sources": {
+      "InstanceCeilingTarget.tla": "---- MODULE InstanceCeilingTarget ----\nCONSTANT C\nValue == C\n====\n",
+      "InstanceCeiling.tla": "---- MODULE InstanceCeiling ----\nVARIABLE x\nI == INSTANCE InstanceCeilingTarget WITH C <- x\nInit == x = 0\nNext == UNCHANGED x\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "fixture": "semantic/instance_levels/InstanceCeiling/InstanceCeilingTarget.tla"
+  },
+  {
+    "test": "s23_p06_obligations::fixture_pairs",
+    "case": 3,
+    "module": "LinkedActual",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::fixture_pairs/case-003/LinkedActual.tla",
+    "sources": {
+      "LinkedActualTarget.tla": "---- MODULE LinkedActualTarget ----\nCONSTANT Op(_), C\nValue == Op(C)\n====\n",
+      "LinkedActual.tla": "---- MODULE LinkedActual ----\nVARIABLE x\nK(p) == p = TRUE\nI == INSTANCE LinkedActualTarget WITH Op <- K, C <- TRUE\nInit == x = 0\nNext == UNCHANGED x\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "LinkedActualTarget": "Constant"
+      },
+      "has_pending": false
+    },
+    "cfg": "INIT Init\nNEXT Next\nINVARIANT Inv\nCHECK_DEADLOCK FALSE\n",
+    "fixture": "semantic/instance_levels/LinkedActual/LinkedActual.tla"
+  },
+  {
+    "test": "s23_p06_obligations::fixture_pairs",
+    "case": 4,
+    "module": "LinkedActualTarget",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::fixture_pairs/case-004/LinkedActualTarget.tla",
+    "sources": {
+      "LinkedActualTarget.tla": "---- MODULE LinkedActualTarget ----\nCONSTANT Op(_), C\nValue == Op(C)\n====\n",
+      "LinkedActual.tla": "---- MODULE LinkedActual ----\nVARIABLE x\nK(p) == p = TRUE\nI == INSTANCE LinkedActualTarget WITH Op <- K, C <- TRUE\nInit == x = 0\nNext == UNCHANGED x\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "fixture": "semantic/instance_levels/LinkedActual/LinkedActualTarget.tla"
+  },
+  {
+    "test": "s23_p06_obligations::fixture_pairs",
+    "case": 5,
+    "module": "LeibnizActual",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::fixture_pairs/case-005/LeibnizActual.tla",
+    "sources": {
+      "LeibnizActualTarget.tla": "---- MODULE LeibnizActualTarget ----\nCONSTANT Op(_)\nValue == Op(TRUE)\n====\n",
+      "LeibnizActual.tla": "---- MODULE LeibnizActual ----\nVARIABLE x\nK(p) == p\nI == INSTANCE LeibnizActualTarget WITH Op <- K\nInit == x = 0\nNext == UNCHANGED x\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "LeibnizActualTarget": "Constant"
+      },
+      "has_pending": false
+    },
+    "cfg": "INIT Init\nNEXT Next\nINVARIANT Inv\nCHECK_DEADLOCK FALSE\n",
+    "fixture": "semantic/instance_levels/LeibnizActual/LeibnizActual.tla"
+  },
+  {
+    "test": "s23_p06_obligations::fixture_pairs",
+    "case": 6,
+    "module": "LeibnizActualTarget",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::fixture_pairs/case-006/LeibnizActualTarget.tla",
+    "sources": {
+      "LeibnizActualTarget.tla": "---- MODULE LeibnizActualTarget ----\nCONSTANT Op(_)\nValue == Op(TRUE)\n====\n",
+      "LeibnizActual.tla": "---- MODULE LeibnizActual ----\nVARIABLE x\nK(p) == p\nI == INSTANCE LeibnizActualTarget WITH Op <- K\nInit == x = 0\nNext == UNCHANGED x\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "fixture": "semantic/instance_levels/LeibnizActual/LeibnizActualTarget.tla"
+  },
+  {
+    "test": "s23_p06_obligations::fixture_pairs",
+    "case": 7,
+    "module": "ConstancyGap",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::fixture_pairs/case-007/ConstancyGap.tla",
+    "sources": {
+      "ConstancyGapTarget.tla": "---- MODULE ConstancyGapTarget ----\nCONSTANT C\nTHEOREM T == ASSUME TRUE PROVE TRUE\n====\n",
+      "ConstancyGap.tla": "---- MODULE ConstancyGap ----\nVARIABLE x\nI == INSTANCE ConstancyGapTarget WITH C <- x\nInit == x = 0\nNext == UNCHANGED x\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "ConstancyGapTarget": "RetainedGap"
+      },
+      "has_pending": true
+    },
+    "cfg": "INIT Init\nNEXT Next\nINVARIANT Inv\nCHECK_DEADLOCK FALSE\n",
+    "fixture": "semantic/instance_levels/ConstancyGap/ConstancyGap.tla"
+  },
+  {
+    "test": "s23_p06_obligations::fixture_pairs",
+    "case": 8,
+    "module": "ConstancyGapTarget",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::fixture_pairs/case-008/ConstancyGapTarget.tla",
+    "sources": {
+      "ConstancyGapTarget.tla": "---- MODULE ConstancyGapTarget ----\nCONSTANT C\nTHEOREM T == ASSUME TRUE PROVE TRUE\n====\n",
+      "ConstancyGap.tla": "---- MODULE ConstancyGap ----\nVARIABLE x\nI == INSTANCE ConstancyGapTarget WITH C <- x\nInit == x = 0\nNext == UNCHANGED x\nInv == x = 0\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-275; ModuleNode.java:1029-1059",
+    "fixture": "semantic/instance_levels/ConstancyGap/ConstancyGapTarget.tla"
+  },
+  {
+    "test": "s23_p06_obligations::own_local_and_inherited_private",
+    "case": 7,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::own_local_and_inherited_private/case-007/R.tla",
+    "sources": {
+      "Hidden.tla": "---- MODULE Hidden ----\nLOCAL Witness == []TRUE\nPublic == LET Unused == Witness IN TRUE\n====\n",
+      "L.tla": "---- MODULE L ----\nINSTANCE Hidden\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "Hidden": "Nonconstant",
+        "L": "Constant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::own_local_and_inherited_private",
+    "case": 8,
+    "module": "Hidden",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::own_local_and_inherited_private/case-008/Hidden.tla",
+    "sources": {
+      "Hidden.tla": "---- MODULE Hidden ----\nLOCAL Witness == []TRUE\nPublic == LET Unused == Witness IN TRUE\n====\n",
+      "L.tla": "---- MODULE L ----\nINSTANCE Hidden\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::own_local_and_inherited_private",
+    "case": 9,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::own_local_and_inherited_private/case-009/L.tla",
+    "sources": {
+      "Hidden.tla": "---- MODULE Hidden ----\nLOCAL Witness == []TRUE\nPublic == LET Unused == Witness IN TRUE\n====\n",
+      "L.tla": "---- MODULE L ----\nINSTANCE Hidden\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::copied_signatures",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::copied_signatures/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nIdentity == C\nIgnored == TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059",
+    "check": {
+      "levels": {
+        "I!Identity": 1,
+        "I!Ignored": 0
+      },
+      "exact_copies": true
+    }
+  },
+  {
+    "test": "s23_p06_obligations::copied_signatures",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::copied_signatures/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nIdentity == C\nIgnored == TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::copied_signatures",
+    "case": 3,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::copied_signatures/case-003/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nI(p) == INSTANCE L WITH C <- p'\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059",
+    "check": {
+      "levels": {
+        "I!Value": 2
+      },
+      "non_leibniz_copy": "I!Value",
+      "no_formal_constraints": true
+    }
+  },
+  {
+    "test": "s23_p06_obligations::copied_signatures",
+    "case": 4,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::copied_signatures/case-004/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nI(p) == INSTANCE L WITH C <- p'\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::non_leibniz_actuals",
+    "case": 7,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::non_leibniz_actuals/case-007/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nValue == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nI == INSTANCE L WITH Op <- LAMBDA p: p'\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          1,
+          2,
+          39
+        ],
+        "message": "Error in instantiating module 'L':\n A non-Leibniz operator substituted for 'Op'."
+      }
+    ],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059",
+    "check": {
+      "non_leibniz_true_flag": true
+    }
+  },
+  {
+    "test": "s23_p06_obligations::non_leibniz_actuals",
+    "case": 8,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::non_leibniz_actuals/case-008/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nValue == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nI == INSTANCE L WITH Op <- LAMBDA p: p'\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::theorem_and_ignored_let_context",
+    "case": 5,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::theorem_and_ignored_let_context/case-005/R.tla",
+    "sources": {
+      "Hidden.tla": "---- MODULE Hidden ----\nTHEOREM []TRUE\n====\n",
+      "L.tla": "---- MODULE L ----\nEXTENDS Hidden\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          1,
+          3,
+          27
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the expression or operator substituted for 'C' \nmust be at most 0."
+      }
+    ],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059",
+    "check": {
+      "constancy": {
+        "L": "Nonconstant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::theorem_and_ignored_let_context",
+    "case": 6,
+    "module": "Hidden",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::theorem_and_ignored_let_context/case-006/Hidden.tla",
+    "sources": {
+      "Hidden.tla": "---- MODULE Hidden ----\nTHEOREM []TRUE\n====\n",
+      "L.tla": "---- MODULE L ----\nEXTENDS Hidden\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::theorem_and_ignored_let_context",
+    "case": 7,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::theorem_and_ignored_let_context/case-007/L.tla",
+    "sources": {
+      "Hidden.tla": "---- MODULE Hidden ----\nTHEOREM []TRUE\n====\n",
+      "L.tla": "---- MODULE L ----\nEXTENDS Hidden\nCONSTANT C\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nI == INSTANCE L WITH C <- x\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 19,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-019/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nGood == LET Unused == C' IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nTHEOREM T == ASSUME TRUE PROVE TRUE\nI == INSTANCE L WITH C <- T\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          27,
+          3,
+          27
+        ],
+        "message": "ASSUME/PROVE used where an expression is required."
+      }
+    ],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059",
+    "check": {
+      "has_pending": true,
+      "known_pending": "bound",
+      "constancy": {
+        "L": "Constant"
+      }
+    }
+  },
+  {
+    "test": "s23_p06_obligations::retained_gap_controls",
+    "case": 20,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::retained_gap_controls/case-020/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nGood == LET Unused == C' IN TRUE\n====\n",
+      "R.tla": "---- MODULE R ----\nTHEOREM T == ASSUME TRUE PROVE TRUE\nI == INSTANCE L WITH C <- T\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "SubstInNode.java:318-432; InstanceNode.java:184-194; ModuleNode.java:1029-1059"
+  },
+  {
+    "test": "s23_p06_obligations::recursive_gap_controls",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::recursive_gap_controls/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nRECURSIVE F(_)\nF(p) == LET I == INSTANCE L WITH C <- p IN IF TRUE THEN I!Value ELSE F(p)\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:792-865",
+    "check": {
+      "constancy": {
+        "R": "RetainedGap",
+        "L": "RetainedGap"
+      },
+      "recursive_gaps": true,
+      "has_pending": true
+    }
+  },
+  {
+    "test": "s23_p06_obligations::recursive_gap_controls",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::recursive_gap_controls/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nRECURSIVE F(_)\nF(p) == LET I == INSTANCE L WITH C <- p IN IF TRUE THEN I!Value ELSE F(p)\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:792-865"
+  },
+  {
+    "test": "s23_p06_obligations::recursive_gap_controls",
+    "case": 3,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::recursive_gap_controls/case-003/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nRECURSIVE F(_)\nF(p) == LET I == INSTANCE L WITH C <- p IN IF TRUE THEN I!Value ELSE F(p)\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:792-865",
+    "check": {
+      "constancy": {
+        "R": "Nonconstant",
+        "L": "RetainedGap"
+      },
+      "recursive_gaps": true,
+      "has_pending": true
+    }
+  },
+  {
+    "test": "s23_p06_obligations::recursive_gap_controls",
+    "case": 4,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::recursive_gap_controls/case-004/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT C\nTHEOREM T == ASSUME TRUE PROVE TRUE\nValue == C\n====\n",
+      "R.tla": "---- MODULE R ----\nVARIABLE x\nRECURSIVE F(_)\nF(p) == LET I == INSTANCE L WITH C <- p IN IF TRUE THEN I!Value ELSE F(p)\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:792-865"
+  },
+  {
+    "test": "s23_p06_obligations::recursive_actual_capability",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::recursive_actual_capability/case-001/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nRECURSIVE K(_)\nK(p) == IF TRUE THEN p ELSE K(p)\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:792-865; InstanceNode.java:218-244"
+  },
+  {
+    "test": "s23_p06_obligations::recursive_actual_capability",
+    "case": 2,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::recursive_actual_capability/case-002/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == Op(TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nRECURSIVE K(_)\nK(p) == IF TRUE THEN p ELSE K(p)\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:792-865; InstanceNode.java:218-244"
+  },
+  {
+    "test": "s23_p06_obligations::recursive_actual_capability",
+    "case": 3,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::recursive_actual_capability/case-003/R.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == Op([]TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nRECURSIVE K(_)\nK(p) == IF TRUE THEN p ELSE K(p)\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          4,
+          1,
+          4,
+          28
+        ],
+        "message": "Level error in instantiating module 'L':\nThe level of the argument 0 of the operator K \nmust be at least 0."
+      }
+    ],
+    "reference": "ModuleNode.java:792-865; InstanceNode.java:218-244"
+  },
+  {
+    "test": "s23_p06_obligations::recursive_actual_capability",
+    "case": 4,
+    "module": "L",
+    "evidence": "MEASURED 2026-11-16 with SANY s23_p06_obligations::recursive_actual_capability/case-004/L.tla",
+    "sources": {
+      "L.tla": "---- MODULE L ----\nCONSTANT Op(_)\nProbe == Op([]TRUE)\n====\n",
+      "R.tla": "---- MODULE R ----\nRECURSIVE K(_)\nK(p) == IF TRUE THEN p ELSE K(p)\nI == INSTANCE L WITH Op <- K\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "ModuleNode.java:792-865; InstanceNode.java:218-244"
+  }
+]

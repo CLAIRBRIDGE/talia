@@ -1,0 +1,1162 @@
+[
+  {
+    "name": "quantifier_values",
+    "source": "quantifier_values.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "literal_values": "Holds",
+      "state_values": "Holds",
+      "computed_values": "Holds",
+      "not_all_values": "Witness"
+    }
+  },
+  {
+    "name": "recursion_sum",
+    "source": "recursion_sum.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "total_is_ten": "Holds"
+    }
+  },
+  {
+    "name": "recursion_decreases_violation",
+    "source": "recursion_decreases_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "recursion_decreases_violation.tal:4:26: recursive call to 'grow' does not decrease"
+  },
+  {
+    "name": "recursion_requires_violation",
+    "source": "recursion_requires_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "recursion_requires_violation.tal:5:26: recursive call to 'countdown' violates requires"
+  },
+  {
+    "name": "swap",
+    "source": "swap.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "sum_preserved": "Holds",
+      "swapped": "Witness"
+    }
+  },
+  {
+    "name": "branch_guard",
+    "source": "branch_guard.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "changed": "Unreachable"
+    }
+  },
+  {
+    "name": "indexed_domain_violation",
+    "source": "indexed_domain_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "indexed_domain_violation.tal:3:15: indexed update is outside the fixed domain"
+  },
+  {
+    "name": "missing_initial_key",
+    "source": "missing_initial_key.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "missing_initial_key.tal:2:8: flags does not have its declared fixed key set"
+  },
+  {
+    "name": "replacement_removes_key",
+    "source": "replacement_removes_key.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "replacement_removes_key.tal:3:15: flags does not have its declared fixed key set"
+  },
+  {
+    "name": "fixed_domain_replacement_violation",
+    "source": "fixed_domain_replacement_violation.tal",
+    "outcomes": {
+      "<structural>": "Error",
+      "keys_ok": "Error"
+    },
+    "error": "fixed_domain_replacement_violation.tal:6:21: d does not have its declared fixed key set"
+  },
+  {
+    "name": "fair_instance_choice",
+    "source": "fair_instance_choice.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "flag_eventually": "Counterexample",
+      "flag_seen": "Unreachable"
+    }
+  },
+  {
+    "name": "dynamic_domain",
+    "source": "dynamic_domain.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "keeps_existing_entry": "Holds",
+      "inserts_new_key": "Witness"
+    }
+  },
+  {
+    "name": "dynamic_overlap",
+    "source": "dynamic_overlap.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "dynamic_overlap.tal:6:5: indexed update targets overlap; first write at "
+  },
+  {
+    "name": "disabled_guard",
+    "source": "disabled_guard.tal",
+    "outcomes": {
+      "<structural>": "Holds"
+    }
+  },
+  {
+    "name": "indexed_old_key",
+    "source": "indexed_old_key.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "old_key_written": "Holds",
+      "advanced": "Witness"
+    }
+  },
+  {
+    "name": "equivalent_map_forms",
+    "source": "equivalent_map_forms.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "same_maps": "Holds",
+      "same_all": "Holds",
+      "same_any": "Holds",
+      "same_range": "Holds",
+      "same_modulo": "Holds",
+      "inserted": "Witness"
+    }
+  },
+  {
+    "name": "operator_precedence",
+    "source": "operator_precedence.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "multiplication_first": "Holds",
+      "parentheses_first": "Holds",
+      "subtraction_left_associative": "Holds",
+      "conjunction_before_disjunction": "Holds",
+      "implication_last": "Holds"
+    }
+  },
+  {
+    "name": "choice_updates",
+    "source": "choice_updates.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "only_left": "Witness",
+      "only_right": "Witness",
+      "both": "Witness"
+    }
+  },
+  {
+    "name": "discard_parameters",
+    "source": "discard_parameters.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "zero": "Holds"
+    }
+  },
+  {
+    "name": "wildcard_case",
+    "source": "wildcard_case.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "zero_value": "Holds"
+    }
+  },
+  {
+    "name": "modulo_zero",
+    "source": "modulo_zero.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "modulo_zero.tal:3:16: modulo requires a positive divisor"
+  },
+  {
+    "name": "modulo_negative",
+    "source": "modulo_negative.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "modulo_negative.tal:2:16: modulo requires a positive divisor"
+  },
+  {
+    "name": "absent_lookup",
+    "source": "absent_lookup.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "absent_lookup.tal:2:16: map lookup key is absent"
+  },
+  {
+    "name": "false_assumption",
+    "source": "false_assumption.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "is false"
+  },
+  {
+    "name": "empty_collections",
+    "source": "empty_collections.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "empty_keys": "Holds",
+      "every": "Holds",
+      "none": "Holds",
+      "callbacks": "Holds"
+    }
+  },
+  {
+    "name": "nested_maps",
+    "source": "nested_maps.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "untouched_row": "Holds",
+      "untouched_cell": "Holds",
+      "written": "Witness"
+    }
+  },
+  {
+    "name": "indexed_swap",
+    "source": "indexed_swap.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "one_flag": "Holds",
+      "sentinel": "Holds",
+      "swapped": "Witness"
+    }
+  },
+  {
+    "name": "negative_parameter",
+    "source": "negative_parameter.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "negative": "Holds"
+    }
+  },
+  {
+    "name": "empty_choice_bfs",
+    "source": "empty_choice.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "empty_choice.tal:5:21: choose has no candidates (empty choice)",
+    "search": "bfs"
+  },
+  {
+    "name": "empty_choice_dfid",
+    "source": "empty_choice.tal",
+    "search": "dfid",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "empty_choice.tal:5:21: choose has no candidates (empty choice)"
+  },
+  {
+    "name": "string_values",
+    "source": "string_values.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "text": "Holds",
+      "escapes": "Holds"
+    }
+  },
+  {
+    "name": "temporal_equality",
+    "source": "temporal_equality.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "agreement": "Counterexample",
+      "equality": "Counterexample",
+      "helper": "Counterexample",
+      "same_spellings": "Holds",
+      "inequality": "Holds",
+      "locals": "Holds",
+      "unused_argument": "Holds",
+      "local_capture": "Holds",
+      "binder_capture": "Holds",
+      "quantifier_forms": "Holds",
+      "substituted_binder": "Holds",
+      "same_at_some_point": "Holds",
+      "never_sent": "Counterexample",
+      "initially_unsent": "Holds",
+      "equivalence_precedence": "Holds",
+      "implication_association": "Holds"
+    }
+  },
+  {
+    "name": "local_empty_types",
+    "source": "local_empty_types.tal",
+    "search": "bfs",
+    "tautology_jobs": ["vacuous_future@main"],
+    "outcomes": {
+      "<structural>": "Holds",
+      "empty_equal": "Holds",
+      "vacuous_all": "Holds",
+      "none": "Holds",
+      "nested_empty": "Holds",
+      "empty_maps": "Holds",
+      "vacuous_future": "Holds"
+    }
+  },
+  {
+    "name": "range_message_field_violation",
+    "source": "range_message_field_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_message_field_violation.tal:7:54: ballot is outside its declared range"
+  },
+  {
+    "name": "range_record_field_violation",
+    "source": "range_record_field_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_record_field_violation.tal:3:25: value is outside its declared range"
+  },
+  {
+    "name": "range_set_violation",
+    "source": "range_set_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_set_violation.tal:2:17: values is outside its declared range"
+  },
+  {
+    "name": "range_list_violation",
+    "source": "range_list_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_list_violation.tal:2:17: values is outside its declared range"
+  },
+  {
+    "name": "range_map_key_violation",
+    "source": "range_map_key_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_map_key_violation.tal:2:17: values is outside its declared range"
+  },
+  {
+    "name": "range_map_value_violation",
+    "source": "range_map_value_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_map_value_violation.tal:2:17: values is outside its declared range"
+  },
+  {
+    "name": "range_function_argument_violation",
+    "source": "range_function_argument_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_function_argument_violation.tal:4:29: ballot is outside its declared range"
+  },
+  {
+    "name": "range_function_return_violation",
+    "source": "range_function_return_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_function_return_violation.tal:1:32: bump return value is outside its declared range"
+  },
+  {
+    "name": "bool_reflexive",
+    "source": "bool_reflexive.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "reflexive": "Holds"
+    }
+  },
+  {
+    "name": "fairness_scope",
+    "source": "fairness_scope.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "every_instance_runs": "Counterexample"
+    },
+    "jobs": {
+      "every_instance_runs@per_instance": "Holds",
+      "every_instance_runs@whole_branch": "Counterexample",
+      "every_instance_runs@one_instance": "Counterexample"
+    }
+  },
+  {
+    "name": "spec_clauses",
+    "source": "spec_clauses.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "eventually_progress": "Holds"
+    },
+    "jobs": {
+      "eventually_progress@full": "Counterexample",
+      "eventually_progress@subset": "Holds"
+    }
+  },
+  {
+    "name": "strong_fairness",
+    "source": "strong_fairness.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "eventually_taken": "Holds"
+    },
+    "jobs": {
+      "eventually_taken@weak": "Counterexample",
+      "eventually_taken@strong": "Holds"
+    }
+  },
+  {
+    "name": "fairness_report",
+    "source": "fairness_report.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "eventually_taken": "Holds"
+    },
+    "jobs": {
+      "eventually_taken@weak": "Counterexample",
+      "eventually_taken@intermittent": "Counterexample",
+      "eventually_taken@strong": "Holds"
+    }
+  },
+  {
+    "name": "env_fairness",
+    "source": "env_fairness.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "eventually_ready": "Holds"
+    }
+  },
+  {
+    "name": "deadlock",
+    "source": "deadlock.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Deadlock",
+      "valid_phase": "Deadlock"
+    }
+  },
+  {
+    "name": "set_library",
+    "source": "set_library.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "union_works": "Holds",
+      "intersection_works": "Holds",
+      "difference_works": "Holds",
+      "remove_works": "Holds",
+      "subset_works": "Holds",
+      "filter_works": "Holds",
+      "map_works": "Holds",
+      "size_works": "Holds",
+      "empty_works": "Holds",
+      "chooses_everything": "Witness"
+    }
+  },
+  {
+    "name": "scenario_parameters",
+    "source": "scenario_parameters.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "configured": "Holds"
+    }
+  },
+  {
+    "name": "allow_deadlock",
+    "source": "allow_deadlock.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "boolean_done": "Holds"
+    }
+  },
+  {
+    "name": "spec_expectations",
+    "source": "spec_expectations.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "ready_holds": "Holds",
+      "stays_ready": "Holds"
+    }
+  },
+  {
+    "name": "int_range_tuple_map",
+    "source": "int_range_tuple_map.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "valid_status": "Holds"
+    }
+  },
+  {
+    "name": "fragment_updates",
+    "source": "fragment_updates.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "booleans_stay_boolean": "Holds",
+      "all_true": "Witness"
+    }
+  },
+  {
+    "name": "fragment_updates_inlined",
+    "source": "fragment_updates_inlined.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "booleans_stay_boolean": "Holds",
+      "all_true": "Witness"
+    }
+  },
+  {
+    "name": "records",
+    "source": "records.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "constructed": "Holds",
+      "copied": "Holds",
+      "collections": "Holds",
+      "replayed": "Witness"
+    }
+  },
+  {
+    "name": "lists",
+    "source": "lists.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "operations": "Holds",
+      "consumed": "Witness"
+    }
+  },
+  {
+    "name": "list_empty_error",
+    "source": "list_empty_error.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "list_empty_error.tal:3:16: list.first requires a non-empty list"
+  },
+  {
+    "name": "list_empty_rest_error",
+    "source": "list_empty_rest_error.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "list_empty_rest_error.tal:3:17: list.rest requires a non-empty list"
+  },
+  {
+    "name": "init_choice",
+    "source": "init_choice.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "selected": "Holds"
+    }
+  },
+  {
+    "name": "init_empty_choice",
+    "source": "init_empty_choice.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "init_empty_choice.tal:4:22: choose has no candidates (empty choice)"
+  },
+  {
+    "name": "scenario_record",
+    "source": "scenario_record.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "configured_value": "Holds"
+    }
+  },
+  {
+    "name": "range_holds",
+    "source": "range_holds.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "bounded": "Holds",
+      "at_limit": "Witness"
+    }
+  },
+  {
+    "name": "range_violation",
+    "source": "range_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_violation.tal:3:14: count is outside its declared range"
+  },
+  {
+    "name": "range_init_violation",
+    "source": "range_init_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_init_violation.tal:1:14: count is outside its declared range"
+  },
+  {
+    "name": "range_map_violation",
+    "source": "range_map_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_map_violation.tal:3:23: level is outside its declared range"
+  },
+  {
+    "name": "range_parameter_violation",
+    "source": "range_parameter_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_parameter_violation.tal:1:14: limit is outside its declared range"
+  },
+  {
+    "name": "absent_lookup_step",
+    "source": "absent_lookup_step.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "absent_lookup_step.tal:9:12: map lookup key is absent"
+  },
+  {
+    "name": "modulo_zero_step",
+    "source": "modulo_zero_step.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "modulo_zero_step.tal:11:16: modulo requires a positive divisor"
+  },
+  {
+    "name": "empty_choice_alternative",
+    "source": "empty_choice_alternative.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "empty_choice_alternative.tal:8:28: choose has no candidates (empty choice)"
+  },
+  {
+    "name": "dependent_empty_choice",
+    "source": "dependent_empty_choice.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "later_slot": "Holds",
+      "took_one": "Witness",
+      "took_two": "Unreachable"
+    }
+  },
+  {
+    "name": "init_dependent_empty_choice",
+    "source": "init_dependent_empty_choice.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "pair": "Holds"
+    }
+  },
+  {
+    "name": "init_nested_empty_choice",
+    "source": "init_nested_empty_choice.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "init_nested_empty_choice.tal:7:22: choose has no candidates (empty choice)"
+  },
+  {
+    "name": "case_forms",
+    "source": "case_forms.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "rank_matches_phase": "Holds",
+      "bit_matches_flag": "Holds",
+      "done_turns_off": "Holds",
+      "weight_is_recomputed": "Holds",
+      "finished": "Witness"
+    }
+  },
+  {
+    "name": "dynamic_map_growth",
+    "source": "dynamic_map_growth.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "empties": "Holds",
+      "inserted_values": "Holds",
+      "both": "Witness",
+      "three": "Unreachable"
+    }
+  },
+  {
+    "name": "parameterized_branches",
+    "source": "parameterized_branches.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "all_seen": "Unreachable",
+      "two_seen": "Unreachable",
+      "large_marked": "Unreachable"
+    },
+    "jobs": {
+      "all_seen@tiny": "Witness",
+      "all_seen@pair": "Witness",
+      "all_seen@wide": "Unreachable",
+      "two_seen@tiny": "Unreachable",
+      "two_seen@pair": "Witness",
+      "two_seen@wide": "Unreachable"
+    }
+  },
+  {
+    "name": "shadowing",
+    "source": "shadowing.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "global_limit_unchanged": "Holds",
+      "parameter_wins": "Holds",
+      "shifted_by_parameter": "Witness",
+      "state_count_read": "Unreachable"
+    }
+  },
+  {
+    "name": "nested_invocation",
+    "source": "nested_invocation.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "written_from_old_cursor": "Holds",
+      "untouched_tail": "Holds",
+      "both_written": "Witness"
+    }
+  },
+  {
+    "name": "integer_big_literal",
+    "source": "integer_big_literal.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "native_outcomes": {
+      "<structural>": "Holds"
+    },
+    "error": "TLC can't handle a number this big"
+  },
+  {
+    "name": "integer_big_scenario_parameter",
+    "source": "integer_big_scenario_parameter.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "native_outcomes": {
+      "<structural>": "Holds"
+    },
+    "error": "For input string: \"3000000000\""
+  },
+  {
+    "name": "integer_add_overflow",
+    "source": "integer_add_overflow.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "native_outcomes": {
+      "<structural>": "Holds"
+    },
+    "error": "Overflow when computing 2147483647+1"
+  },
+  {
+    "name": "integer_multiply_overflow",
+    "source": "integer_multiply_overflow.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "native_outcomes": {
+      "<structural>": "Holds"
+    },
+    "error": "Overflow when computing 50000*50000"
+  },
+  {
+    "name": "integer_max_boundary",
+    "source": "integer_max_boundary.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "at_maximum": "Holds"
+    }
+  },
+  {
+    "name": "integer_i64_overflow",
+    "source": "integer_i64_overflow.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "native_outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "Overflow when computing"
+  },
+  {
+    "name": "collections_syntax",
+    "source": "collections_syntax.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "collection_forms": "Holds"
+    }
+  },
+  {
+    "name": "list_index_out_of_range",
+    "source": "list_index_out_of_range.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "list_index_out_of_range.tal:2:16: list index is out of range"
+  },
+  {
+    "name": "fixed_map_spread_out_of_range",
+    "source": "fixed_map_spread_out_of_range.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "fixed_map_spread_out_of_range.tal:5:31: map update key is outside the fixed domain"
+  },
+  {
+    "name": "pattern_binders_empty",
+    "source": "pattern_binders_empty.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "empty_all": "Holds",
+      "empty_any": "Holds",
+      "shared_ballot": "Holds",
+      "chose_accept": "Unreachable"
+    }
+  },
+  {
+    "name": "block_bodies",
+    "source": "block_bodies.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "block_forms": "Holds",
+      "image_filters": "Holds"
+    }
+  },
+  {
+    "name": "binder_lists",
+    "source": "binder_lists.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "binder_list_semantics": "Holds",
+      "picked_pair": "Witness",
+      "no_combination_ran": "Unreachable"
+    }
+  },
+  {
+    "name": "tuples",
+    "source": "tuples.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "tuple_semantics": "Holds"
+    }
+  },
+  {
+    "name": "tuple_graph",
+    "source": "tuple_graph.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "link_type": "Holds",
+      "n1_reaches_n3": "Witness"
+    }
+  },
+  {
+    "name": "tuple_range_violation",
+    "source": "tuple_range_violation.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "tuple_range_violation.tal:2:15: pair is outside its declared range"
+  },
+  {
+    "name": "constructor_punning",
+    "source": "constructor_punning.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "constructed": "Holds",
+      "copied": "Witness"
+    }
+  },
+  {
+    "name": "pick_values",
+    "source": "pick_values.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "ints": "Holds",
+      "enums": "Holds",
+      "records": "Holds",
+      "fields": "Holds",
+      "tuples": "Holds",
+      "strings": "Holds",
+      "filtered": "Holds",
+      "moved_on": "Witness"
+    }
+  },
+  {
+    "name": "pick_nested",
+    "source": "pick_nested.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "sets": "Holds",
+      "lists": "Holds",
+      "messages_first": "Holds",
+      "maps": "Holds"
+    }
+  },
+  {
+    "name": "pick_empty",
+    "source": "pick_empty.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "pick_empty.tal:5:16: pick has no element to choose (empty set)"
+  },
+  {
+    "name": "pick_empty_step",
+    "source": "pick_empty_step.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "pick_empty_step.tal:9:19: pick has no element to choose (empty set)"
+  },
+  {
+    "name": "guard_absent_lookup",
+    "source": "guard_absent_lookup.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "guard_absent_lookup.tal:5:11: map lookup key is absent"
+  },
+  {
+    "name": "guard_division_zero",
+    "source": "guard_division_zero.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "guard_division_zero.tal:5:11: division requires a positive divisor"
+  },
+  {
+    "name": "guard_requires",
+    "source": "guard_requires.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "guard_requires.tal:11:11: call to 'half' violates requires"
+  },
+  {
+    "name": "empty_choice_allow_deadlock",
+    "source": "empty_choice_allow_deadlock.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "empty_choice_allow_deadlock.tal:4:21: choose has no candidates (empty choice)"
+  },
+  {
+    "name": "empty_choice_constraint",
+    "source": "empty_choice_constraint.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "empty_choice_constraint.tal:5:21: choose has no candidates (empty choice)"
+  },
+  {
+    "name": "guard_list_first",
+    "source": "guard_list_first.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "guard_list_first.tal:5:11: list.first requires a non-empty list"
+  },
+  {
+    "name": "init_empty_choice_allow_deadlock",
+    "source": "init_empty_choice_allow_deadlock.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "init_empty_choice_allow_deadlock.tal:5:22: choose has no candidates (empty choice)"
+  },
+  {
+    "name": "init_map_value_division",
+    "source": "init_map_value_division.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "init_map_value_division.tal:3:28: division requires a positive divisor"
+  },
+  {
+    "name": "filter_predicate_division",
+    "source": "filter_predicate_division.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "filter_predicate_division.tal:5:52: division requires a positive divisor"
+  },
+  {
+    "name": "init_range_fallback",
+    "source": "init_range_fallback.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "init_range_fallback.tal:3:12: map lookup key is absent"
+  },
+  {
+    "name": "guard_binder_empty_choice",
+    "source": "guard_binder_empty_choice.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "guard_binder_empty_choice.tal:7:17: choose has no candidates (empty choice)"
+  },
+  {
+    "name": "constant_zero_divisor",
+    "source": "constant_zero_divisor.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "constant_zero_divisor.tal:4:12: division requires a positive divisor"
+  },
+  {
+    "name": "step_invariant_lookup",
+    "source": "step_invariant_lookup.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "grows": "Holds"
+    }
+  },
+  {
+    "name": "step_invariant_absent_key",
+    "source": "step_invariant_absent_key.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "grows": "Error"
+    },
+    "parity_outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "step_invariant_absent_key.tal:8:19: map lookup key is absent"
+  },
+  {
+    "name": "anonymous_step_counterexample",
+    "source": "anonymous_step_counterexample.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "small": "Counterexample"
+    }
+  },
+  {
+    "name": "range_other_property",
+    "source": "range_other_property.tal",
+    "outcomes": {
+      "<structural>": "Error",
+      "nonneg": "Error"
+    },
+    "error": "range_other_property.tal:3:10: x is outside its declared range"
+  },
+  {
+    "name": "range_function_argument_holds",
+    "source": "range_function_argument_holds.tal",
+    "outcomes": {
+      "<structural>": "Holds"
+    }
+  },
+  {
+    "name": "range_function_argument_property",
+    "source": "range_function_argument_property.tal",
+    "outcomes": {
+      "<structural>": "Holds",
+      "p": "Error"
+    },
+    "parity_outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_function_argument_property.tal:6:17: v is outside its declared range"
+  },
+  {
+    "name": "range_invariant_bad_state",
+    "source": "range_invariant_bad_state.tal",
+    "outcomes": {
+      "<structural>": "Error",
+      "small": "Error"
+    },
+    "error": "range_invariant_bad_state.tal:2:10: x is outside its declared range"
+  },
+  {
+    "name": "range_invariant_same_state",
+    "source": "range_invariant_same_state.tal",
+    "outcomes": {
+      "<structural>": "Error",
+      "small": "Counterexample"
+    },
+    "error": "range_invariant_same_state.tal:2:10: x is outside its declared range"
+  },
+  {
+    "name": "range_invariant_later",
+    "source": "range_invariant_later.tal",
+    "outcomes": {
+      "<structural>": "Error",
+      "small": "Error"
+    },
+    "error": "range_invariant_later.tal:2:10: x is outside its declared range"
+  },
+  {
+    "name": "range_write_order",
+    "source": "range_write_order.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "range_write_order.tal:3:14: count is outside its declared range"
+  },
+  {
+    "name": "shared_check_order",
+    "source": "shared_check_order.tal",
+    "outcomes": {
+      "<structural>": "Error"
+    },
+    "error": "shared_check_order.tal:15:10: division requires a positive divisor"
+  },
+  {
+    "name": "filtered_set_equality_m1",
+    "source": "filtered_set_equality/m1.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "differ": "Holds"
+    }
+  },
+  {
+    "name": "filtered_set_equality_m2",
+    "source": "filtered_set_equality/m2.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "same": "Unreachable"
+    }
+  },
+  {
+    "name": "tlc_initial_invariant",
+    "source": "tlc_initial_invariant.tal",
+    "search": "bfs",
+    "outcomes": {
+      "<structural>": "Holds",
+      "i": "Counterexample"
+    }
+  }
+]

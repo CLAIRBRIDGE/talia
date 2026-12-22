@@ -1,0 +1,6 @@
+# A filtered pick with two binders builds the whole filter on every engine: the error at (2, 1)
+# is reached although (1, 1) holds.
+state z: Int
+init { z = 0 }
+step { next {} }
+invariant p_pairs { pick {i in {1, 2}, j in {1} | i == 1 || 7 // z > 0} == (1, 1) }

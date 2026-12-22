@@ -1,0 +1,12 @@
+state items: Set(Int)
+state queue: List(Int)
+
+init {
+  items = {1}
+  queue = []
+}
+
+step { next { queue' = set.to_list(items) } }
+
+invariant bounded { list.length(queue) <= 1 }
+spec main {}

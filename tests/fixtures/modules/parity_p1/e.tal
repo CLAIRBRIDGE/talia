@@ -1,0 +1,5 @@
+use mod
+inst m = mod()
+step { m.tick }
+
+spec main {}

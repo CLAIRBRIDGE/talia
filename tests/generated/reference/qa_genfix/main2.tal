@@ -1,0 +1,14 @@
+use cell2
+
+inst a = cell2()
+
+inst b = cell2()
+
+step {
+  choose {
+    a.inc
+    next {}
+  }
+}
+
+spec main {}

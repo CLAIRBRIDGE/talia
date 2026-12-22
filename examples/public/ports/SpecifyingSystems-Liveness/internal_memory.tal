@@ -1,0 +1,121 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/Liveness/InternalMemory.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module InternalMemory (with MemoryInterface), instantiated by mc_live_internal_memory.tal.
+# do_or_rsp names Do(p) \/ Rsp(p) (a regrouping of INext, same transitions) so that
+# LiveInternalMemory's Liveness2 can make it fair.
+# Send, Reply and InitMemInt are the MCSend, MCReply and MCInitMemInt of
+# MCLiveInternalMemory.tla and MCLiveWriteThroughCache.tla:
+#   MCSend(p, d, oldMemInt, newMemInt)  == newMemInt = <<p, d>>
+#   MCReply(p, d, oldMemInt, newMemInt) == newMemInt = <<p, d>>
+#   MCInitMemInt == {<<CHOOSE p \in Proc : TRUE, NoVal>>}
+
+use memory_interface *
+
+param procs: Set(Proc)
+param adrs: Set(Adr)
+param vals: Set(Val)
+
+# MReq == [op : {"Rd"}, adr: Adr] \cup [op : {"Wr"}, adr: Adr, val : Val]
+const mreq = {Rd(adr: a) for a in adrs} union {Wr(adr: a, val: v) for a in adrs, v in vals}
+
+# MReq \cup Val \cup {NoVal}
+const data_values = mreq union {Value(val: v) for v in vals} union {NoVal}
+
+# The function set [Adr -> Val], built one address at a time. A local recursion.
+fn memories_over(rest: List(Adr), values: Set(Val)) -> Set(Map(Adr, Val)) {
+  if list.is_empty(rest) {
+    {{:}}
+  } else {
+    let smaller = memories_over(list.rest(rest), values)
+    {map.insert(m, list.first(rest), v) for m in smaller, v in values}
+  }
+}
+
+const memories = memories_over(set.to_list(adrs), vals)
+
+state mem[adrs]: Val
+state ctl[procs]: String
+state buf[procs]: Datum
+state mem_int: (Proc, Datum)
+
+init {
+  choose m in memories {
+    mem = m
+  }
+  ctl     = {p in procs |-> "rdy"}
+  buf     = {p in procs |-> NoVal}
+  mem_int = (pick procs, NoVal)
+}
+
+pub derived type_invariant = (
+  all a in adrs { mem[a] in vals } &&
+    all p in procs {
+      ctl[p] in {"rdy", "busy", "done"} && buf[p] in data_values
+    }
+)
+
+action req(p: Proc) {
+  require ctl[p] == "rdy"
+  choose r in mreq {
+    next {
+      mem_int' = (p, r)
+      buf'[p]  = r
+      ctl'[p]  = "busy"
+    }
+  }
+}
+
+action do(p: Proc) {
+  require ctl[p] == "busy"
+  choose {
+    choose Wr(adr: a, val: v) in {buf[p]} {
+      next {
+        mem'[a] = v
+        buf'[p] = NoVal
+        ctl'[p] = "done"
+      }
+    }
+    choose Rd(adr: a) in {buf[p]} {
+      next {
+        buf'[p] = Value(val: mem[a])
+        ctl'[p] = "done"
+      }
+    }
+  }
+}
+
+action rsp(p: Proc) {
+  require ctl[p] == "done"
+  next {
+    mem_int' = (p, buf[p])
+    ctl'[p]  = "rdy"
+  }
+}
+
+# Do(p) \/ Rsp(p), named so that LiveInternalMemory can make it fair (Liveness2).
+action do_or_rsp(p: Proc) {
+  choose {
+    do(p)
+    rsp(p)
+  }
+}
+
+# INext == \E p \in Proc: Req(p) \/ Do(p) \/ Rsp(p)
+action i_next {
+  choose p in procs {
+    choose {
+      req(p)
+      do_or_rsp(p)
+    }
+  }
+}
+
+step { i_next }
+
+# LISpec == ISpec /\ Liveness2 (LiveInternalMemory.tla), with
+#   Liveness2 == \A p \in Proc : WF_vars(Do(p) \/ Rsp(p))
+# mc_live_write_through_cache.tal refines it.
+spec li_spec {
+  fair do_or_rsp
+}

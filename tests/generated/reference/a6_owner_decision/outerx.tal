@@ -1,0 +1,19 @@
+use cell
+
+state x: Int
+
+init { x = 0 }
+
+pub action xgo { next { x' = 1 - x } }
+
+inst c = cell()
+
+step { xgo }
+
+temporal p2 { always { eventually { !c.go } } }
+
+temporal p2n { always { eventually { c.ng } } }
+
+temporal p3 { eventually { always { c.go } } }
+
+temporal p3n { eventually { always { c.isgo } } }

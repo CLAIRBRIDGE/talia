@@ -1,0 +1,9 @@
+state count: Int
+init { count = 0 }
+action pick(value: Int) {
+  choose {
+    action { next { count' = value } }
+  }
+}
+step { pick(1, 2) }
+spec main {}

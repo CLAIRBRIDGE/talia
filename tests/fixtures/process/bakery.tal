@@ -1,0 +1,289 @@
+# Port of tlaplus/Examples specifications/Bakery-Boulangerie/MCBakery.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Bakery.tla (EXTENDed by MCBakery.tla) checked with MCBakery.cfg: the
+# specification is ISpec == Inv /\ [][Next]_vars, so the initial states are
+# every state that satisfies Inv, not the PlusCal Init.
+
+param n: Int
+param max_nat: Int
+
+const procs = 1..n
+const pcs   = {Ncs, E1, E2, E3, E4, W1, W2, Cs, Exit}
+
+process proc(procs) tracks pc: Pc {
+  Ncs
+  E1
+  E2
+  E3
+  E4
+  W1
+  W2
+  Cs
+  Exit
+}
+
+# One process's slice of the PlusCal variables.
+type Local {
+  Local(
+    num: 0..max_nat,
+    flag: Bool,
+    unchecked: Set(1..n),
+    max_seen: 0..max_nat,
+    nxt: 1..n,
+    pc: Pc,
+  )
+}
+
+state num[procs]: 0..max_nat
+state flag[procs]: Bool
+state unchecked[procs]: Set(1..n)
+state max_seen[procs]: 0..max_nat
+state nxt[procs]: 1..n
+
+# a \prec b
+fn prec(a: (Int, Int), b: (Int, Int)) -> Bool {
+  a.0 < b.0 || (a.0 == b.0 && a.1 < b.1)
+}
+
+# Before(i, j), over a candidate global state s (one Local per process).
+fn before(s: Map(Int, Local), i: Int, j: Int) -> Bool {
+  s[i].num > 0 && (
+    s[j].pc in {Ncs, E1, Exit}
+    || (s[j].pc == E2 && (i in s[j].unchecked || s[j].max_seen >= s[i].num))
+    || (s[j].pc == E3 && s[j].max_seen >= s[i].num)
+    || (
+      s[j].pc in {E4, W1, W2}
+      && prec((s[i].num, i), (s[j].num, j))
+      && (s[j].pc in {W1, W2} => i in s[j].unchecked)
+    )
+  )
+}
+
+# IInv, over a candidate global state s.
+fn iinv(s: Map(Int, Local)) -> Bool {
+  all i in procs {
+    (s[i].pc in {E4, W1, W2, Cs} => s[i].num != 0)
+    && (s[i].pc in {E2, E3} => s[i].flag)
+    && (s[i].pc == W2 => s[i].nxt != i)
+    && (s[i].pc in {W1, W2} => i notin s[i].unchecked)
+    && (s[i].pc in {W1, W2} => all j in (procs - s[i].unchecked) - {i} { before(s, i, j) })
+    && ((
+      s[i].pc == W2
+      && (
+        (s[s[i].nxt].pc == E2 && i notin s[s[i].nxt].unchecked)
+        || s[s[i].nxt].pc == E3
+      )
+    ) => s[s[i].nxt].max_seen >= s[i].num)
+    && (s[i].pc == Cs => all j in procs - {i} { before(s, i, j) })
+  }
+}
+
+# The per-process part of TypeOK /\ IInv that mentions only process i, used to
+# keep the enumeration of candidate initial states small. Every state it
+# excludes already violates Inv, so the initial states are unchanged.
+fn locals(i: Int) -> Set(Local) {
+  {Local(num: v, flag: f, unchecked: u, max_seen: m, nxt: x, pc: c) for v in 0..max_nat,
+                                                                   f in {False, True},
+                                                                   u in set.subsets(procs),
+                                                                   m in 0..max_nat,
+                                                                   x in procs,
+                                                                   c in pcs | {
+                                                                     let a = (c in {E4, W1, W2, Cs} => v != 0)
+                                                                     let b = (c in {E2, E3} => f)
+                                                                     let d = (c == W2 => x != i)
+                                                                     let e = (c in {W1, W2} => i notin u)
+                                                                     a && b && d && e
+                                                                   }}
+}
+
+# Every function from the given process keys to Local states satisfying locals.
+fn candidates(keys: Set(Int)) -> Set(Map(Int, Local))
+  decreases set.size(keys)
+{
+  if keys == {} {
+    {{:}}
+  } else {
+    let k    = pick keys
+    let rest = candidates(keys - {k})
+    {{..f, k: l} for f in rest, l in locals(k)}
+  }
+}
+
+# ISpec's initial states: Inv == TypeOK /\ IInv.
+const initial_states = {s in candidates(procs) | iinv(s)}
+
+init {
+  choose s in initial_states {
+    num       = {p in procs |-> s[p].num}
+    flag      = {p in procs |-> s[p].flag}
+    unchecked = {p in procs |-> s[p].unchecked}
+    max_seen  = {p in procs |-> s[p].max_seen}
+    nxt       = {p in procs |-> s[p].nxt}
+    pc        = {p in procs |-> s[p].pc}
+  }
+}
+
+action ncs(self: proc[Ncs -> E1]) {}
+
+action e1(self: proc[E1 -> {E1, E2}]) {
+  choose {
+    action {
+      next {
+        flag'[self] = !flag[self]
+        pc'[self]   = E1
+      }
+    }
+    action {
+      next {
+        flag'[self]      = True
+        unchecked'[self] = procs - {self}
+        max_seen'[self]  = 0
+        pc'[self]        = E2
+      }
+    }
+  }
+}
+
+action e2(self: proc[E2 -> {E2, E3}]) {
+  when unchecked[self] != {} {
+    choose i in unchecked[self] {
+      next {
+        unchecked'[self] = unchecked[self] - {i}
+        max_seen'[self]  = if num[i] > max_seen[self] { num[i] } else { max_seen[self] }
+        pc'[self]        = E2
+      }
+    }
+  } else {
+    next { pc'[self] = E3 }
+  }
+}
+
+action e3(self: proc[E3 -> {E3, E4}]) {
+  choose {
+    action {
+      choose k in 0..max_nat {
+        next {
+          num'[self] = k
+          pc'[self]  = E3
+        }
+      }
+    }
+    action {
+      choose i in {j in 0..max_nat | j > max_seen[self]} {
+        next {
+          num'[self] = i
+          pc'[self]  = E4
+        }
+      }
+    }
+  }
+}
+
+action e4(self: proc[E4 -> {E4, W1}]) {
+  choose {
+    action {
+      next {
+        flag'[self] = !flag[self]
+        pc'[self]   = E4
+      }
+    }
+    action {
+      next {
+        flag'[self]      = False
+        unchecked'[self] = procs - {self}
+        pc'[self]        = W1
+      }
+    }
+  }
+}
+
+action w1(self: proc[W1 -> {W2, Cs}]) {
+  when unchecked[self] != {} {
+    choose i in unchecked[self] {
+      require !flag[i]
+      next {
+        nxt'[self] = i
+        pc'[self]  = W2
+      }
+    }
+  } else {
+    next { pc'[self] = Cs }
+  }
+}
+
+action w2(self: proc[W2 -> W1]) {
+  require num[nxt[self]] == 0 || prec((num[self], self), (num[nxt[self]], nxt[self]))
+  next {
+    unchecked'[self] = unchecked[self] - {nxt[self]}
+  }
+}
+
+action cs(self: proc[Cs -> Exit]) {}
+
+action exit(self: proc[Exit -> {Exit, Ncs}]) {
+  choose {
+    action {
+      choose k in 0..max_nat {
+        next {
+          num'[self] = k
+          pc'[self]  = Exit
+        }
+      }
+    }
+    action {
+      next {
+        num'[self] = 0
+        pc'[self]  = Ncs
+      }
+    }
+  }
+}
+
+step {
+  choose self in procs {
+    proc(self)
+  }
+}
+
+invariant mutual_exclusion {
+  all i, j in procs { i != j => !(pc[i] == Cs && pc[j] == Cs) }
+}
+
+invariant type_ok {
+  all i in procs {
+    num[i] >= 0 && num[i] <= max_nat
+    && unchecked[i] subseteq procs
+    && max_seen[i] >= 0 && max_seen[i] <= max_nat
+    && nxt[i] in procs
+  }
+}
+
+invariant inv {
+  iinv({p in procs |-> Local(
+    num: num[p],
+    flag: flag[p],
+    unchecked: unchecked[p],
+    max_seen: max_seen[p],
+    nxt: nxt[p],
+    pc: pc[p],
+  )})
+}
+
+# MCBakery.cfg: N = 2, MaxNat = 2, Nat <- 0 .. MaxNat.
+scenario mc_bakery {
+  n       = 2
+  max_nat = 2
+}
+
+# CHECK_DEADLOCK FALSE
+spec main {
+  allow Deadlock
+  run mc_bakery
+}
+
+# The assumptions are at the end of the file: an assume before a recursive fn is emitted
+# inside the TLA+ RECURSIVE section, which SANY rejects (a compiler bug).
+assume n_in_nat { n >= 0 }
+
+assume max_nat_in_nat { max_nat >= 0 }

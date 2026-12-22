@@ -1,0 +1,15 @@
+# rule: state-subset
+# expect: map lookup key is absent
+const nodes = 0..2
+state m[nodes]: Int
+state st: Set(Int)
+
+init {
+  m  = {i in nodes |-> 0}
+  st = {}
+}
+action put(k: Int) { next { st' = set.insert(st, k) } }
+step { choose k in 0..3 { put(k) } }
+invariant proved { all k in nodes { m[k] >= 0 } }
+invariant ok { all k in st { m[k] >= 0 } }
+spec main {}

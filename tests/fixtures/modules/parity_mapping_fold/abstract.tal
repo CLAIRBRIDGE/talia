@@ -1,0 +1,11 @@
+param ids: Set(Int)
+
+state mem[ids]: Int
+
+init { mem |-> 0 }
+
+action stay { next { mem' = mem } }
+
+step { stay }
+
+spec abstract_spec {}

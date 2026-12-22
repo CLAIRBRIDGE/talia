@@ -1,0 +1,12 @@
+use abstract
+
+type Phase {
+  Off
+  On
+}
+
+state phase: Phase
+init { phase = Off }
+step { next { phase' = On } }
+inst target = abstract(phase_t = Phase, off = Off, on = On) maps { phase = phase }
+spec main { refines target }

@@ -1,0 +1,25 @@
+# CALCULATED from the graph: two levels of eight states, then two singleton levels.
+# The last singleton violates `before_end`; stopping there has no worker race in counts.
+# Heap values survive RAM joins and must be encoded before the rootless disk collection.
+state lane: Int
+state depth: Int
+state payload: List(Int)
+init {
+  choose n in 0..7 {
+    lane    = n
+    depth   = 0
+    payload = [n, n + 10]
+  }
+}
+action advance {
+  require depth < 3
+  next {
+    depth'   = depth + 1
+    lane'    = if depth == 0 { lane } else { 0 }
+    payload' = if depth == 0 { [lane + 20, lane + 30] } else { [40, 50] }
+  }
+}
+step { advance }
+invariant bounded { depth <= 3 }
+invariant before_end { depth < 3 }
+spec main { allow Deadlock }

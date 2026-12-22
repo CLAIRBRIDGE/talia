@@ -1,0 +1,37 @@
+# The certificate check of a spec with a state `constraint`, which the reference does not read:
+# a claim under that spec is refused, and a claim under the other spec is checked. Under
+# `bounded` the state 2 is not expanded, so 3 is not reached.
+
+state x: 0..5
+
+derived low = x <= 1
+
+init {
+  x = 0
+}
+
+action up {
+  require x < 5
+  next {
+    x' = x + 1
+  }
+}
+
+step {
+  up
+}
+
+invariant below_three {
+  x < 3
+}
+
+spec open {
+  allow Deadlock
+  expect Counterexample for below_three
+}
+
+spec bounded {
+  allow Deadlock
+  constraint low
+  expect Holds for below_three
+}

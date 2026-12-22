@@ -1,0 +1,19 @@
+{
+  "engines": [
+    "native"
+  ],
+  "failure_mode": "compiler-crash",
+  "fixed_in": "1.0.0-beta.1",
+  "form": "model",
+  "id": "fuzz_diff/007-record-const-stack-overflow",
+  "note": "A const of a record type that contains itself overflowed the stack of the pipeline thread. A declared value cannot have a recursive type.",
+  "replay": {
+    "length": 3,
+    "run": "new native",
+    "timeout": 60
+  },
+  "root": "record-const-stack-overflow",
+  "signature": "crash: native: stack overflow",
+  "status": "fixed",
+  "test": "fuzz_diff"
+}

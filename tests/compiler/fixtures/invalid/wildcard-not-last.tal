@@ -1,0 +1,8 @@
+state value
+init { value = 0 }
+step { next {} }
+spec main {}
+invariant check_case { case True {
+ _    -> True
+ True -> False
+} }

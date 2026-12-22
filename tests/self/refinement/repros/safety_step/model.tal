@@ -1,0 +1,37 @@
+# Two counters whose sum maps to the abstract counter. Each concrete step is one
+# abstract `inc`. Expected: `a` holds.
+use abs
+
+state lo: Int
+state hi: Int
+
+inst a = abs() maps {
+  count = lo + hi
+}
+
+init {
+  lo = 0
+  hi = 0
+}
+
+action up_lo {
+  require lo + hi < 2
+  next { lo' = lo + 1 }
+}
+
+action up_hi {
+  require lo + hi < 2
+  next { hi' = hi + 1 }
+}
+
+step {
+  choose {
+    up_lo
+    up_hi
+  }
+}
+
+spec main {
+  allow Deadlock
+  refines a
+}

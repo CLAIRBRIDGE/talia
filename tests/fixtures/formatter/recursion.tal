@@ -1,0 +1,6 @@
+fn close(current: Set(Int), universe: Set(Int)) -> Set(Int)
+  requires current subseteq universe
+  decreases set.size(universe - current)
+{
+  if current == universe { current } else { close(current union {1}, universe) }
+}

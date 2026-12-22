@@ -1,0 +1,6 @@
+# The refined module of refinement.tal: its TLA+ module is a module of its own, whose
+# strings TLC reads before the root's. It writes "b c" before "a b".
+state w: String
+init { w = pick {"b c", "a b"} }
+step { next { w' = w } }
+spec main {}

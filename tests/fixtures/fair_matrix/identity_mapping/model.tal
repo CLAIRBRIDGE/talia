@@ -1,0 +1,50 @@
+use abs
+
+state marked: Set(Int)
+state todo: Set(Int)
+state at: Int
+
+inst a = abs() maps {
+  todo = todo
+  pc   = at
+}
+
+init {
+  marked = {}
+  todo   = {1, 2}
+  at     = 0
+}
+
+action go(v: Int) {
+  require at == 0
+  require v in todo
+  next {
+    marked' = marked union {v}
+    todo'   = todo - {v}
+  }
+}
+
+action end {
+  require at == 0
+  require todo == {}
+  next { at' = 1 }
+}
+
+action stop {
+  require at == 1
+  next {}
+}
+
+step {
+  choose {
+    choose v in {1, 2} { go(v) }
+    end
+    stop
+  }
+}
+
+spec main {
+  fair go
+  fair end
+  refines a
+}

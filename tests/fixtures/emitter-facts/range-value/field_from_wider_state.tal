@@ -1,0 +1,15 @@
+# rule: range-value
+# expect: x is outside its declared range
+param p: Int
+type Rec {
+  Rec(x: 0..3)
+}
+state n: 0..4
+state r: Rec
+init {
+  n = 4
+  r = Rec(x: p)
+}
+step { next { r' = Rec(x: n) } }
+scenario s { p = 0 }
+spec main { run s }

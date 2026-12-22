@@ -1,0 +1,296 @@
+# Port of tlaplus/Examples specifications/detector_chan96/EnvironmentController.tla at commit a997ee6813b7c20951311e3658a8579270d9f306.
+# License: the upstream file says "This file is a subject to the license that is bundled together
+# with this package and can be found in the file LICENSE." tlaplus/Examples bundles no such file with
+# it. What tlaplus/Examples states for its examples is the MIT License (LICENSE.md at the commit
+# above; see ../../upstream/LICENSE.md).
+# Also covers Age_Channel.tla and EPFailureDetector.tla, which EnvironmentController
+# instantiates with every variable shared; they are flattened into this one module.
+
+type MessageType {
+  Alive
+}
+
+type Message {
+  Message(from: Int, to: Int, kind: MessageType)
+}
+
+type Box {
+  Box(content: Message, age: Int)
+}
+
+type Moved {
+  No
+  Init
+  Send
+  Receive
+  Predict
+  Crash
+}
+
+param n: Int
+param t: Int
+param d0: Int
+param send_point: Int
+param predict_point: Int
+param delta_bound: Int
+param phi: Int
+
+assume point_assumption {
+  0 < predict_point && 0 < send_point && predict_point % send_point != 0 && send_point % predict_point != 0
+}
+
+const procs     = 1..n
+const k         = set.max({q in 0..(send_point * predict_point * phi) | q * delta_bound <= send_point * predict_point * phi}) + 1
+const max_age   = k * (send_point * predict_point * phi)
+const max_delta = max_age
+
+state in_transit: Set(Box)
+state in_delivery: Set(Message)
+state suspected[procs]: Set(Int)
+state delta[procs]: Map(Int, Int)
+state from_last_heard[procs]: Map(Int, Int)
+state local_clock[procs]: Int
+state outgoing_messages[procs]: Set(Message)
+state proc_pause[procs]: Int
+state moved[procs]: Moved
+state failed[procs]: Bool
+state f: Int
+
+init {
+  in_transit        = {}
+  in_delivery       = {}
+  suspected         |-> set.empty()
+  delta             |-> {j in procs |-> d0}
+  from_last_heard   |-> {j in procs |-> 0}
+  local_clock       |-> 0
+  outgoing_messages |-> set.empty()
+  proc_pause        |-> 0
+  moved             |-> Init
+  failed            |-> False
+  f                 = 0
+}
+
+fn make_alive_msgs_for_all(sender: Int) -> Set(Message) {
+  {Message(from: sender, to: receiver, kind: Alive) for receiver in procs}
+}
+
+fn next_clock(i: Int) -> Int {
+  if (all j in procs { delta[i][j] < local_clock[i] }) && send_point < local_clock[i] && predict_point < local_clock[i] {
+    0
+  } else {
+    local_clock[i] + 1
+  }
+}
+
+fn bump_heard(i: Int) -> Map(Int, Int) {
+  {j in procs |-> if from_last_heard[i][j] <= delta[i][j] {
+    from_last_heard[i][j] + 1
+  } else {
+    from_last_heard[i][j]
+  }}
+}
+
+fn phi_ok(failed_next: Map(Int, Bool), pause_next: Map(Int, Int)) -> Bool {
+  all i in procs { failed_next[i] == False => pause_next[i] <= phi }
+}
+
+fn delta_ok(failed_next: Map(Int, Bool), moved_next: Map(Int, Moved), transit_next: Set(Box)) -> Bool {
+  all i in procs {
+    (failed_next[i] == False && moved_next[i] == Receive) =>
+      all m in transit_next { m.content.to != i || m.age <= delta_bound }
+  }
+}
+
+action crash {
+  choose i in procs {
+    require failed[i] == False
+    require f < t
+    let failed_next = {..failed, i: True}
+    let moved_next  = {..moved, i: Crash}
+    let pause_next  = {..proc_pause, i: -1}
+    require phi_ok(failed_next, pause_next)
+    require delta_ok(failed_next, moved_next, in_transit)
+    next {
+      failed'[i]     = True
+      f'             = f + 1
+      moved'[i]      = Crash
+      proc_pause'[i] = -1
+    }
+  }
+}
+
+action env_tick {
+  require any p in procs { moved[p] != Crash && moved[p] != No }
+  let transit_next = {Box(content: b.content, age: b.age + 1) for b in in_transit}
+  let moved_next   = {p in procs |-> No}
+  let pause_next   = {p in procs |-> if failed[p] == False { proc_pause[p] + 1 } else { -1 }}
+  require phi_ok(failed, pause_next)
+  require delta_ok(failed, moved_next, transit_next)
+  next {
+    in_transit'  = transit_next
+    in_delivery' = {}
+    moved'       = moved_next
+    proc_pause'  = pause_next
+  }
+}
+
+action dead_deliver(i: Int) {
+  require failed[i] == True
+  choose boxes in set.subsets({b in in_transit | b.content.to == i}) {
+    let transit_next = in_transit - boxes
+    require phi_ok(failed, proc_pause)
+    require delta_ok(failed, moved, transit_next)
+    next {
+      in_transit'  = transit_next
+      in_delivery' = {b.content for b in boxes}
+    }
+  }
+}
+
+action predict(i: Int) {
+  require failed[i] == False
+  require moved[i] == No
+  let pause_next = {..proc_pause, i: 0}
+  let moved_next = {..moved, i: Predict}
+  require phi_ok(failed, pause_next)
+  require delta_ok(failed, moved_next, in_transit)
+  require local_clock[i] % predict_point == 0
+  require local_clock[i] % send_point != 0
+  next {
+    proc_pause'[i]      = 0
+    moved'[i]           = Predict
+    local_clock'[i]     = next_clock(i)
+    suspected'[i]       = suspected[i] union {j in procs | from_last_heard[i][j] > delta[i][j]}
+    from_last_heard'[i] = bump_heard(i)
+  }
+}
+
+action send_alive(i: Int) {
+  require failed[i] == False
+  require moved[i] == No
+  require local_clock[i] % predict_point != 0
+  require local_clock[i] % send_point == 0
+  let sent         = {m in make_alive_msgs_for_all(i) | failed[m.to] == False}
+  let transit_next = in_transit union {Box(content: m, age: 0) for m in sent}
+  let pause_next   = {..proc_pause, i: 0}
+  let moved_next   = {..moved, i: Send}
+  require phi_ok(failed, pause_next)
+  require delta_ok(failed, moved_next, transit_next)
+  next {
+    proc_pause'[i]        = 0
+    moved'[i]             = Send
+    local_clock'[i]       = next_clock(i)
+    outgoing_messages'[i] = make_alive_msgs_for_all(i)
+    from_last_heard'[i]   = bump_heard(i)
+    in_transit'           = transit_next
+    in_delivery'          = {}
+  }
+}
+
+action receive(i: Int) {
+  require failed[i] == False
+  require moved[i] == No
+  require (local_clock[i] % predict_point == 0 && local_clock[i] % send_point == 0) || (local_clock[i] % predict_point != 0 && local_clock[i] % send_point != 0)
+  choose boxes in set.subsets({b in in_transit | b.content.to == i}) {
+    let incoming     = {b.content for b in boxes}
+    let heard        = {m.from for m in incoming}
+    let transit_next = in_transit - boxes
+    let pause_next   = {..proc_pause, i: 0}
+    let moved_next   = {..moved, i: Receive}
+    require phi_ok(failed, pause_next)
+    require delta_ok(failed, moved_next, transit_next)
+    next {
+      proc_pause'[i]      = 0
+      moved'[i]           = Receive
+      in_transit'         = transit_next
+      in_delivery'        = incoming
+      local_clock'[i]     = next_clock(i)
+      from_last_heard'[i] = {j in procs |-> if j in heard {
+        0
+      } else {
+        if j notin suspected[i] {
+          if from_last_heard[i][j] <= delta[i][j] { from_last_heard[i][j] + 1 } else { from_last_heard[i][j] }
+        } else {
+          from_last_heard[i][j]
+        }
+      }}
+      delta'[i]     = {j in procs |-> if j in suspected[i] && j in heard { delta[i][j] + 1 } else { delta[i][j] }}
+      suspected'[i] = suspected[i] - {j in procs | j in heard}
+    }
+  }
+}
+
+action proc_tick {
+  choose i in procs {
+    choose {
+      dead_deliver(i)
+      predict(i)
+      send_alive(i)
+      receive(i)
+    }
+  }
+}
+
+action tick {
+  choose {
+    env_tick
+    proc_tick
+  }
+}
+
+step {
+  choose {
+    crash
+    env_tick
+    proc_tick
+  }
+}
+
+invariant type_ok {
+  (all box in in_transit { box.content.from in procs && box.content.to in procs }) &&
+    (all m in in_delivery { m.from in procs && m.to in procs }) &&
+    (all i in procs { suspected[i] subseteq procs }) &&
+    (all i in procs { all m in outgoing_messages[i] { m.from in procs && m.to in procs } }) &&
+    (all i in procs { proc_pause[i] == -1 || (0 <= proc_pause[i] && proc_pause[i] <= phi) }) &&
+    (all i in procs { failed[i] == True <=> proc_pause[i] == -1 }) &&
+    (0 <= f && f <= t) &&
+    (all i, j in procs { 0 <= delta[i][j] && delta[i][j] <= max_delta }) &&
+    (all box in in_transit { 0 <= box.age && box.age <= max_age }) &&
+    (all i, j in procs { from_last_heard[i][j] <= max_age })
+}
+
+temporal strong_completeness {
+  eventually {
+    always {
+      all j in procs {
+        failed[j] == True => all i in procs { failed[i] == True || j in suspected[i] }
+      }
+    }
+  }
+}
+
+temporal eventually_strong_accuracy {
+  eventually {
+    always {
+      all i, j in procs {
+        (failed[i] == False && failed[j] == False) => j notin suspected[i]
+      }
+    }
+  }
+}
+
+scenario environment_controller {
+  n             = 3
+  t             = 1
+  d0            = 2
+  send_point    = 2
+  predict_point = 3
+  delta_bound   = 1
+  phi           = 1
+}
+
+spec main {
+  fair tick
+  expect Holds for type_ok, strong_completeness, eventually_strong_accuracy
+  run environment_controller
+}

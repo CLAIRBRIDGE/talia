@@ -1,0 +1,26 @@
+# The abstract side of the symmetric strong-fairness refinement repro.
+state a: Int
+
+init { a = 0 }
+
+pub action move {
+  require a == 0
+  next { a' = 1 }
+}
+
+pub action take {
+  require a == 1
+  next { a' = 2 }
+}
+
+step {
+  choose {
+    move
+    take
+  }
+}
+
+spec main {
+  strong fair take
+  allow Deadlock
+}

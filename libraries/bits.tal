@@ -1,0 +1,15 @@
+fn intrinsic_and(left: Int, right: Int) -> Int { 0 }
+
+fn intrinsic_xor(left: Int, right: Int) -> Int { 0 }
+
+pub fn and(left: Int, right: Int) -> Int
+  requires left >= 0 && right >= 0
+{
+  intrinsic_and(left, right)
+}
+
+pub fn xor(left: Int, right: Int) -> Int
+  requires left >= 0 && right >= 0
+{
+  intrinsic_xor(left, right)
+}

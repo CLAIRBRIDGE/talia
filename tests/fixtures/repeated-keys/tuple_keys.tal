@@ -1,0 +1,16 @@
+# Tuple keys are equal when x is 1.
+state x: 0..3
+state m: Map((Int, Int), Int)
+init {
+  x = 0
+  m = {(0, 0): 0}
+}
+action bump {
+  require x < 3
+  next {
+    x' = x + 1
+    m' = {(x, 7): 5, (1, 7): 6}
+  }
+}
+step { bump }
+spec main { allow Deadlock }

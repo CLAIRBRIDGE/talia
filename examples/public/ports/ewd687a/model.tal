@@ -1,0 +1,214 @@
+# Port of tlaplus/Examples specifications/ewd687a/EWD687a.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers MCEWD687a.tla (cfg MCEWD687a.cfg) and EWD687a_anim.tla (cfg EWD687a_anim.cfg).
+
+use talia:graphs
+
+# Model values of both cfgs: L, P1..P5 (EWD687a_anim) and Leader, P1..P3 (MCEWD687a).
+type Proc {
+  L
+  Leader
+  P1
+  P2
+  P3
+  P4
+  P5
+}
+
+param procs: Set(Proc)
+param leader: Proc
+param edges: Set((Proc, Proc))
+# MaxCounter, the bound of MCEWD687a's StateConstraint (unused by EWD687a_anim).
+param max_counter: Int
+
+const non_leaders = procs - {leader}
+
+assume edge_facts {
+  all e in edges { e.0 in procs && e.1 in procs && e.0 != e.1 } &&
+    leader in procs &&
+    in_edges(leader).size == 0
+}
+
+fn in_edges(p: Proc) -> Set((Proc, Proc)) {
+  {e in edges | e.1 == p}
+}
+
+fn out_edges(p: Proc) -> Set((Proc, Proc)) {
+  {e in edges | e.0 == p}
+}
+
+state active[procs]: Bool
+state sent_unacked[edges]: Int
+state rcvd_unacked[edges]: Int
+# NotAnEdge (<< >>) is None.
+state up_edge[non_leaders]: Option((Proc, Proc))
+state msgs[edges]: Int
+state acks[edges]: Int
+
+fn neutral(p: Proc) -> Bool {
+  !active[p] &&
+    all e in in_edges(p) { rcvd_unacked[e] == 0 } &&
+    all e in out_edges(p) { sent_unacked[e] == 0 }
+}
+
+init {
+  active       = {p in procs |-> p == leader}
+  msgs         = {e in edges |-> 0}
+  acks         = {e in edges |-> 0}
+  sent_unacked = {e in edges |-> 0}
+  rcvd_unacked = {e in edges |-> 0}
+  up_edge      = {p in non_leaders |-> None}
+}
+
+action send_msg(p: Proc) {
+  require active[p]
+  choose e in out_edges(p) {
+    next {
+      sent_unacked'[e] = sent_unacked[e] + 1
+      msgs'[e]         = msgs[e] + 1
+    }
+  }
+}
+
+action rcv_ack(p: Proc) {
+  choose e in out_edges(p) {
+    require acks[e] > 0
+    next {
+      acks'[e]         = acks[e] - 1
+      sent_unacked'[e] = sent_unacked[e] - 1
+    }
+  }
+}
+
+action send_ack(p: Proc) {
+  choose e in in_edges(p) {
+    require rcvd_unacked[e] > 0
+    require Some(e) == up_edge[p] => (
+      rcvd_unacked[e] > 1 || (
+        !active[p] &&
+          all d in in_edges(p) - {e} { rcvd_unacked[d] == 0 } &&
+          all d in out_edges(p) { sent_unacked[d] == 0 }
+      )
+    )
+    next {
+      rcvd_unacked'[e] = rcvd_unacked[e] - 1
+      acks'[e]         = acks[e] + 1
+      # UP: a process that is neutral after the ack leaves the overlay tree.
+      if !active[p] &&
+        all d in in_edges(p) { rcvd_unacked'[d] == 0 } &&
+        all d in out_edges(p) { sent_unacked[d] == 0 } {
+        up_edge'[p] = None
+      }
+    }
+  }
+}
+
+action rcv_msg(p: Proc) {
+  choose e in in_edges(p) {
+    require msgs[e] > 0
+    next {
+      msgs'[e]         = msgs[e] - 1
+      rcvd_unacked'[e] = rcvd_unacked[e] + 1
+      active'[p]       = True
+      if neutral(p) { up_edge'[p] = Some(e) }
+    }
+  }
+}
+
+action idle(p: Proc) {
+  require active[p]
+  next { active'[p] = False }
+}
+
+# Next == \E p \in Procs : SendMsg(p) \/ SendAck(p) \/ RcvMsg(p) \/ RcvAck(p) \/ Idle(p)
+action next_step {
+  choose p in procs {
+    choose {
+      send_msg(p)
+      send_ack(p)
+      rcv_msg(p)
+      rcv_ack(p)
+      idle(p)
+    }
+  }
+}
+
+step { next_step }
+
+invariant type_ok {
+  all e in edges {
+    msgs[e] >= 0 && acks[e] >= 0 && sent_unacked[e] >= 0 && rcvd_unacked[e] >= 0
+  } &&
+    all p in non_leaders {
+      up_edge[p] == None || (up_edge[p].value in edges && up_edge[p].value.1 == p)
+    }
+}
+
+invariant counters_consistent {
+  all e in edges { sent_unacked[e] == rcvd_unacked[e] + acks[e] + msgs[e] }
+}
+
+derived overlay_edges = {e for Some(e) in {up_edge[p] for p in non_leaders}}
+derived overlay_nodes = {e.1 for e in overlay_edges} union {leader}
+
+invariant tree_with_root {
+  graphs.is_tree_with_root(overlay_nodes, graphs.transpose(overlay_edges), leader) &&
+    all n in overlay_nodes - {leader} { !neutral(n) }
+}
+
+invariant dt1_inv {
+  neutral(leader) => all p in non_leaders { neutral(p) }
+}
+
+derived terminated = (all p in procs { !active[p] }) && all e in edges { msgs[e] == 0 }
+
+temporal dt2 { always { terminated => eventually { neutral(leader) } } }
+
+
+# MCEWD687a.cfg: MCProcs, MCEdges (the duplicate <<P1, P2>> is one set element), MaxCounter = 3.
+scenario mc_ewd687a {
+  procs       = {Leader, P1, P2, P3}
+  leader      = Leader
+  edges       = {(Leader, P1), (P1, P2), (P2, P1), (P2, P3)}
+  max_counter = 3
+}
+
+# EWD687a_anim.cfg: Procs = NodesOfNetwork, Edges = Network, Leader = L; no CONSTRAINT.
+# max_counter is unused (no CONSTRAINT).
+scenario ewd687a_anim {
+  procs  = {L, P1, P2, P3, P4, P5}
+  leader = L
+  edges  = {
+    (L, P1), (L, P2), (L, P3), (P1, P2), (P1, P4), (P2, P3),
+    (P2, P5), (P4, P3), (P4, P5), (P3, P1), (P3, P5), (P5, P4),
+  }
+  max_counter = 0
+}
+
+# MCEWD687a.cfg: Spec = Init /\ [][Next]_vars /\ WF_vars(Next), CHECK_DEADLOCK FALSE.
+# INVARIANTS TypeOK CountersConsistent TreeWithRoot DT1Inv, PROPERTY DT2.
+# StateConstraint == \A e \in Edges : msgs[e] < MaxCounter /\ acks[e] < MaxCounter
+#   /\ sentUnacked[e] < MaxCounter /\ rcvdUnacked[e] < MaxCounter (MCEWD687a.tla line 12)
+derived state_constraint = all e in edges {
+  msgs[e] < max_counter && acks[e] < max_counter && sent_unacked[e] < max_counter
+  && rcvd_unacked[e] < max_counter
+}
+
+spec mc {
+  constraint state_constraint
+  check type_ok, counters_consistent, tree_with_root, dt1_inv, dt2
+  fair next_step
+  allow Deadlock
+  run mc_ewd687a
+  expect Holds for type_ok, counters_consistent, tree_with_root, dt1_inv, dt2
+}
+
+# EWD687a_anim.cfg: INVARIANT TypeOK DT1Inv InterestingBehavior, PROPERTY DT2.
+# InterestingBehavior (TLCGet("level")) is not ported; see PORT-NOTES.md.
+spec anim {
+  check type_ok, dt1_inv, dt2
+  fair next_step
+  allow Deadlock
+  run ewd687a_anim
+  expect Holds for type_ok, dt1_inv, dt2
+}

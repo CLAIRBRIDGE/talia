@@ -1,0 +1,90 @@
+use m1
+
+state y: Int
+state cs_a_y: Map(1..2, Int)
+state cs_a_cs_b_y: Map(1..2, Map(0..0, Int))
+state cs_a_cs_b_cs_c_n: Map(1..2, Map(0..0, Map(0..0, Int)))
+state cs_a_cs_b_cs_c_f: Map(1..2, Map(0..0, Map(0..0, Bool)))
+
+inst cs_a[i in 1..2] = m1() maps {
+  y           = cs_a_y[i]
+  cs_b_y      = cs_a_cs_b_y[i]
+  cs_b_cs_c_n = cs_a_cs_b_cs_c_n[i]
+  cs_b_cs_c_f = cs_a_cs_b_cs_c_f[i]
+}
+
+init {
+  y                = 0
+  cs_a_y           = {1: 0, 2: 0}
+  cs_a_cs_b_y      = {1: {0: 0}, 2: {0: 0}}
+  cs_a_cs_b_cs_c_n = {1: {0: {0: 0}}, 2: {0: {0: 0}}}
+  cs_a_cs_b_cs_c_f = {1: {0: {0: False}}, 2: {0: {0: False}}}
+}
+
+pub action go(k: Int) {
+  assert w0_ok { y == 0 || k != 1 }
+  choose i in 1..2 {
+    require cs_a_y[i] < 2 && k in 1..2
+    next { cs_a_y'[i] = cs_a_y[i] + 1 }
+  }
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+pub action bump0 {
+  choose i0 in 1..2 {
+  require cs_a_y[i0] < 2
+  next { cs_a_y'[i0] = cs_a_y[i0] + 1 }
+  }
+}
+
+pub action bump1 {
+  choose i0 in 1..2 {
+  choose i1 in 0..0 {
+  require cs_a_cs_b_y[i0][i1] < 2
+  next { cs_a_cs_b_y'[i0][i1] = cs_a_cs_b_y[i0][i1] + 1 }
+  }
+  }
+}
+
+pub action bump2 {
+  choose i0 in 1..2 {
+  choose i1 in 0..0 {
+  choose i2 in 0..0 {
+  require cs_a_cs_b_cs_c_n[i0][i1][i2] < 2
+  next { cs_a_cs_b_cs_c_n'[i0][i1][i2] = cs_a_cs_b_cs_c_n[i0][i1][i2] + 1 }
+  }
+  }
+  }
+}
+
+pub action bump3 {
+  choose i0 in 1..2 {
+  choose i1 in 0..0 {
+  choose i2 in 0..0 {
+  next { cs_a_cs_b_cs_c_f'[i0][i1][i2] = !cs_a_cs_b_cs_c_f[i0][i1][i2] }
+  }
+  }
+  }
+}
+
+step {
+  choose {
+    choose k in 1..2 { go(k) }
+    tick
+    bump0
+    bump1
+    bump2
+    bump3
+  }
+}
+
+invariant e_inv { y < 2 }
+
+spec main {
+  allow Deadlock
+  fair tick
+}

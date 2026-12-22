@@ -1,0 +1,40 @@
+use mid
+use outer
+
+type Item {
+  One
+  Two
+}
+type Left {
+  L
+}
+type Right {
+  R
+}
+
+inst two_left = mid(middle = Item, initial = One)
+inst two_right = mid(middle = Item, initial = Two)
+inst three_left = outer(outer = Item, initial = One)
+inst three_right = outer(outer = Item, initial = Two)
+inst distinct_left = outer(outer = Left, initial = L)
+inst distinct_right = outer(outer = Right, initial = R)
+
+action same_two_levels { two_left.replace(two_right.exposed) }
+action same_three_levels { three_left.replace(three_right.exposed) }
+action same_across_depths { two_left.replace(three_left.exposed) }
+
+step {
+  choose {
+    same_two_levels
+    same_three_levels
+    same_across_depths
+    next {}
+  }
+}
+
+invariant remain_singletons {
+  two_left.exposed == [One] && two_right.exposed == [Two] &&
+  three_left.exposed == [One] && three_right.exposed == [Two] &&
+  distinct_left.exposed == [L] && distinct_right.exposed == [R]
+}
+spec main { expect Holds for remain_singletons }

@@ -1,0 +1,13 @@
+# rule: calls
+# expect: k is outside its declared range
+state y: Int
+fn ranged(k: 0..3) -> Int {
+  k
+}
+fn pass(v: Int) -> Int {
+  ranged(v)
+}
+init { y = 0 }
+step { next {} }
+invariant ok { pass(1) >= 0 && pass(5) >= 0 }
+spec main {}

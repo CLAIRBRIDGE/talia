@@ -1,0 +1,13 @@
+state m: Map(1..2, 0..3)
+init { m = {1: 0} }
+action put(k: Int) {
+  require k in 1..9
+  next { m' = map.insert(m, k, 0) }
+}
+step {
+  choose {
+    choose k in 1..9 { put(k) }
+    next {}
+  }
+}
+spec main {}

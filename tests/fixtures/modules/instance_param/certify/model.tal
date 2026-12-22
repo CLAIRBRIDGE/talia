@@ -1,0 +1,13 @@
+use ranged
+
+inst left = ranged(limit = 1)
+inst right = ranged(limit = 2)
+
+step {
+  next {
+    left.value'  = right.value
+    right.value' = left.value
+  }
+}
+
+spec main {}

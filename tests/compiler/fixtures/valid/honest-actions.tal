@@ -1,0 +1,115 @@
+state count: 0..2
+state phase: Bool
+
+init {
+  count = 2
+  phase = False
+}
+
+update set_phase(value: Bool) {
+  phase' = value
+}
+
+update decrement() {
+  let amount = 1
+  count' = count - amount
+}
+
+update combined() {
+  decrement()
+  set_phase(False)
+}
+
+update guarded_phase() {
+  require count >= 0
+  next { phase' = True }
+}
+
+update conditional_update() {
+  when phase && count < 2 {
+    next { count' = count + 1 }
+  } else {
+    next { count' = count }
+  }
+}
+
+update legacy_next() {
+  phase' = !phase
+}
+
+update copy_new_count() {
+  phase' = count' == 1
+}
+
+action conditional_write {
+  require count > 0
+  next {
+    count' = count - 1
+    if count' == 0 {
+      phase' = True
+    }
+  }
+}
+
+action value_if {
+  next {
+    count' = if count < 2 { count + 1 } else if count > 0 { count - 1 } else { 0 }
+  }
+}
+
+action split {
+  when count < 1 {
+    next { count' = count + 1 }
+  } else when count > 1 {
+    next {
+      combined()
+    }
+  } else {
+    next {}
+  }
+}
+
+action guarded_update {
+  next { guarded_phase() }
+}
+
+action split_update {
+  next { conditional_update() }
+}
+
+action old_update_form {
+  next { legacy_next() }
+}
+
+action cross_update_prime {
+  require count < 2
+  next {
+    count' = count + 1
+    copy_new_count()
+  }
+}
+
+action group {
+  choose {
+    conditional_write
+    value_if
+    split
+    guarded_update
+    split_update
+    old_update_form
+    cross_update_prime
+  }
+}
+
+action legacy_group {
+  choose {
+    group
+    action { next {} }
+  }
+}
+
+step { legacy_group }
+
+invariant count_is_bounded { count >= 0 }
+
+spec main {}

@@ -1,0 +1,36 @@
+# Neighbour of guarded.tal, holds: the step calls a with no guard of its own. a has the guard x == 2
+# (in place of x >= 2) so that the state space is finite.
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+action a {
+  require x == 2
+  next { x' = x + 1 }
+}
+
+action idle { next {} }
+
+step {
+  choose {
+    up
+    a
+    idle
+  }
+}
+
+temporal live { eventually { x == 3 } }
+
+spec main {
+  fair a on (x)
+  fair up
+}

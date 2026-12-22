@@ -1,0 +1,5 @@
+use mid
+
+inst c = mid()
+
+action run { c.go }

@@ -1,0 +1,55 @@
+state big
+state small
+
+init {
+  big   = 0
+  small = 0
+}
+
+action fill_big {
+  next { big' = 5 }
+}
+
+action fill_small {
+  next { small' = 3 }
+}
+
+action empty_big {
+  next { big' = 0 }
+}
+
+action empty_small {
+  next { small' = 0 }
+}
+
+action pour_small_into_big {
+  let amount = min(small, 5 - big)
+  next {
+    big'   = big + amount
+    small' = small - amount
+  }
+}
+
+action pour_big_into_small {
+  let amount = min(big, 3 - small)
+  next {
+    big'   = big - amount
+    small' = small + amount
+  }
+}
+
+step {
+  choose {
+    fill_big
+    fill_small
+    empty_big
+    empty_small
+    pour_small_into_big
+    pour_big_into_small
+  }
+}
+
+invariant within_capacity {
+  big >= 0 && big <= 5
+  && small >= 0 && small <= 3
+}

@@ -1,0 +1,46 @@
+# Two workers each take one job and finish it, as a process with one stage per step.
+# 1. A worker in stage Idle takes a job and is Busy.
+# 2. A Busy worker finishes and is Done.
+# 3. Seen from outside, the count of finished jobs grows by one at a time (finished.tal).
+# Checks: a Done worker took a job (1, 2); the model refines the count of finished.tal (3).
+
+use finished
+
+const ids = 1..2
+
+process worker(ids) tracks phase: Phase start Idle {
+  Idle
+  Busy
+  Done
+}
+
+state taken: 0..2
+
+init { taken = 0 }
+
+# 1
+action take(self: worker[Idle -> Busy]) {
+  next { taken' = taken + 1 }
+}
+
+# 2
+action finish(self: worker[Busy -> Done]) {
+  next {}
+}
+
+step { worker }
+
+# 3
+inst count = finished(limit = 2) maps {
+  done = {self in ids | phase[self] == Done}.size
+}
+
+# 1, 2
+invariant done_took_a_job {
+  {self in ids | phase[self] == Done}.size <= taken
+}
+
+spec main {
+  allow Deadlock
+  refines count
+}

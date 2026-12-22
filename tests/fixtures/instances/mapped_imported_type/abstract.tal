@@ -1,0 +1,6 @@
+use types *
+
+pub state phase: Phase
+init { phase = Off }
+step { next { phase' = On } }
+spec main {}

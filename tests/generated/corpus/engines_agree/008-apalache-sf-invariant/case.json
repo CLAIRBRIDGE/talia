@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/008-apalache-sf-invariant",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["apalache", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "apalache",
+    "length": 3,
+    "property": "inv22",
+    "scenario": "main"
+  },
+  "signature": "apalache vs native: invariant invN expects BoundedHolds, got ToolError: Operator spec_main of N arguments is defined as: (Init() ∧ □([Next()]_",
+  "failure_mode": "engine-rejects-emitted",
+  "root": "apalache-quantified-fairness",
+  "count": 54,
+  "seeds": [19, 24, 28, 40, 49, 50, 56, 57, 79, 95, 101, 111, 118, 140, 151, 161, 165, 184, 192, 197, 200, 204, 211, 231, 272, 284, 292, 297],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 19",
+  "first_finding": "0024-seed19-base",
+  "note": "Apalache rejects spec_main (quantified SF) on an invariant job."
+}

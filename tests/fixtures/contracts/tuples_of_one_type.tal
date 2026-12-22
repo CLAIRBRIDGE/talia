@@ -1,0 +1,37 @@
+# A tuple whose elements have one type, where no declared name gives the tuple a type.
+# Each engine checks each form.
+state n: Int
+
+init { n = 0 }
+
+action go { next { n' = 1 - n } }
+
+step { go }
+
+invariant map_key { {(n, 6): 11}[(n, 6)] == 11 }
+
+invariant set_element { {(n, 2)} == {(n, 2)} && set.size({(n, 2), (n, 3)}) == 2 }
+
+invariant member { (n, 2) in {(0, 2), (1, 2)} }
+
+invariant compared { (n, 2) != (2, n + 5) }
+
+invariant position { (n, 2).1 == 2 && ((n, 1), (2, 3)).0.0 == n }
+
+invariant three { {(n, 1, 2)} == {(n, 1, 2)} }
+
+invariant filter_of_two { {a in {5, 6}, b in {7, 8} | a + b > 13 + n} == {(6, 8)} || n == 1 }
+
+invariant image { {(a, a + n) for a in {1, 2}} == {(1, 1 + n), (2, 2 + n)} }
+
+invariant lookup_of_two { {a in {5}, b in {6} |-> a + b + n}[(5, 6)] == 11 + n }
+
+invariant pattern_all { all (x, y) in {(1, 2)} { x + n < y + 2 } }
+
+invariant pattern_any { any (x, y) in {(1, 2), (n, 3)} { x < y } }
+
+invariant pattern_image { {x + y for (x, y) in {(1, 2), (3, n)}} == {3, 3 + n} }
+
+reach second { (n, n) == (1, 1) }
+
+spec main {}

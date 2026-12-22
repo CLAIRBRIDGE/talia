@@ -1,0 +1,16 @@
+use cell
+
+state n: Int
+
+init { n = 0 }
+
+action inc {
+  require n < 1
+  next { n' = n + 1 }
+}
+
+inst c = cell() maps { n = n }
+
+step { inc }
+
+spec main { allow Deadlock }

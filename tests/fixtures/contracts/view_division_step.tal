@@ -1,0 +1,11 @@
+# A zero divisor in a view that only a later state reaches is an error.
+state x: 0..3
+init { x = 2 }
+action down { require x > 0
+  next { x' = x - 1 } }
+step { down }
+derived seen = 6 // x
+invariant ok { x >= 0 }
+spec main {
+  view seen
+}

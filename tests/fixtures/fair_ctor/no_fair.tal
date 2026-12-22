@@ -1,0 +1,36 @@
+# A control: the constructor pattern is on the way to t, and t has no fair clause;
+# fair other has no parameters. It compiles. t is not fair, so a run can stay at
+# x = 0 for ever: reaches fails.
+type Slot {
+  Used(k: Int)
+  Spare(k: Int)
+}
+
+state x: Int
+
+init { x = 0 }
+
+action t(i: Int) {
+  require x < i
+  next { x' = x + 1 }
+}
+
+action other {
+  require x == 1
+  next { x' = 2 }
+}
+
+step {
+  choose {
+    choose Used(k) in {Used(k: 1), Spare(k: 2)} { t(k) }
+    other
+  }
+}
+
+temporal reaches { eventually { x >= 1 } }
+
+spec main {
+  allow Deadlock
+  fair other
+  expect Counterexample for reaches
+}

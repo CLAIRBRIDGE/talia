@@ -1,0 +1,15 @@
+state holder: Option(Int)
+state ttl: 0..2
+init {
+  holder = None
+  ttl    = 0
+}
+action move(c: Int) {
+  next {
+    holder' = if ttl == 0 { Some(c) } else { if ttl == 1 { None } else { holder } }
+    ttl'    = if ttl == 2 { 0 } else { ttl + 1 }
+  }
+}
+step { choose c in {1, 2} { move(c) } }
+invariant fine { ttl >= 0 }
+spec main {}

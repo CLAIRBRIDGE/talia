@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SlushProtocol/Slush.tla",
+  "upstream_config": "specifications/SlushProtocol/SlushLarge.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "inv",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/SlushProtocol/Slush.tla",
+      "upstream_config": "specifications/SlushProtocol/SlushLarge.cfg",
+      "scenario": "slush_large",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 27728142,
+        "seconds": 601.3,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 601.3 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/SlushProtocol/Slush.tla",
+      "upstream_config": "specifications/SlushProtocol/SlushMedium.cfg",
+      "scenario": "slush_medium",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 9886336,
+        "seconds": 244.6,
+        "workers": 3
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SlushProtocol/Slush.tla",
+      "upstream_config": "specifications/SlushProtocol/SlushSmall.cfg",
+      "scenario": "slush_small",
+      "manifest_result": "success",
+      "manifest_distinct_states": 274678,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 274678,
+        "seconds": 8.5,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

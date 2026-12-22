@@ -1,0 +1,7 @@
+main.tal	t	Holds	the reference before the repair of declared (2026-11-12, run of the old program): the name of a formula of the owner read as one step formula with the frame of the owner
+main.tal	tr	Holds	the reference before the repair of declared (2026-11-12, run of the old program): the name of a formula of the owner read as one step formula with the frame of the owner
+main.tal	tne	Holds	the reference before the repair of declared (2026-11-12, run of the old program): the name of a formula of the owner read as one step formula with the frame of the owner
+main.tal	tl	Holds	the reference before the repair of declared (2026-11-12, run of the old program): the name of a formula of the owner read as one step formula with the frame of the owner
+main.tal	tk	Holds	the reference before the repair of declared (2026-11-12, run of the old program): the name of a formula of the owner read as one step formula with the frame of the owner
+mix.tal	tm	Holds	the reference before the repair of declared (2026-11-12, run of the old program): the name of a formula of the owner read as one step formula with the frame of the owner
+nest.tal	b.ot	Holds	the reference before the repair of declared (2026-11-12, run of the old program): the name of a formula of the owner read as one step formula with the frame of the owner

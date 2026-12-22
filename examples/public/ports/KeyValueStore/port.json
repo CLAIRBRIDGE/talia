@@ -1,0 +1,74 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/KeyValueStore/MCKVS.tla",
+  "upstream_config": "specifications/KeyValueStore/MCKVSSafetyLarge.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "tx_lifecycle",
+  "sources": ["model.tal", "mckvsnap.tal", "client_centric.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/KeyValueStore/MCKVS.tla",
+      "upstream_config": "specifications/KeyValueStore/MCKVSSafetyLarge.cfg",
+      "scenario": "safety_large",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 17105290,
+        "seconds": 601.1,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 601.1 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/KeyValueStore/MCKVS.tla",
+      "upstream_config": "specifications/KeyValueStore/MCKVSSafetyMedium.cfg",
+      "scenario": "safety_medium",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 17220672,
+        "seconds": 576.1,
+        "workers": 3
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/KeyValueStore/MCKVS.tla",
+      "upstream_config": "specifications/KeyValueStore/MCKVSSafetySmall.cfg",
+      "scenario": "safety_small",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 3409605,
+        "seconds": 166.8,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/KeyValueStore/MCKVsnap.tla",
+      "upstream_config": "specifications/KeyValueStore/MCKVsnap.cfg",
+      "scenario": "snap",
+      "entry": "mckvsnap.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 32293,
+        "seconds": 15.2,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+# The check of the successor of lane 4 divides by zero, in a spec with a symmetric set.
+type P {
+  P1
+  P2
+}
+param procs: Set(P)
+state mark[procs]: Int
+state lane: Int
+state phase: Int
+init { phase = 0
+  lane = 0
+  mark |-> 0 }
+action spread { require phase == 0
+  choose value in 0..7 { next { lane' = value
+    phase' = 1 } } }
+action grow { require phase >= 1 && phase < 3
+  choose k in 0..3 { next { phase' = phase + 1
+    lane' = lane } } }
+step { choose { spread
+  grow } }
+invariant ok { phase != 2 || (lane != 4 || 1 // (4 - lane) > 0) }
+spec main { check ok
+  symmetric procs }
+scenario s2 {
+  procs = set.of(P1, P2) }

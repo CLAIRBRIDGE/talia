@@ -1,0 +1,67 @@
+# The function reserve_fixed of reserve.py, as two requests run it at the same time.
+# 1. A request takes one unit in one statement: the database checks the stock and
+#    writes it in one step, or takes nothing when the stock is 0.
+# 2. A request that took a unit records its reservation (a second round trip).
+# 3. Never more reservations than units in stock at the start (1).
+
+type Phase {
+  Start
+  Taken
+  Done
+}
+
+const requests = 1..2
+
+state stock: 0..1
+state phase[requests]: Phase
+state reserved[requests]: Bool
+
+init {
+  stock    = 1
+  phase    |-> Start
+  reserved |-> False
+}
+
+# 1
+# reserve.py:30
+action take(r) {
+  require phase[r] == Start
+  next {
+    # reserve.py:31
+    if stock >= 1 {
+      stock'    = stock - 1
+      phase'[r] = Taken
+    } else {
+      phase'[r] = Done
+    }
+  }
+}
+
+# 2
+# reserve.py:36
+action record(r) {
+  require phase[r] == Taken
+  next {
+    reserved'[r] = True
+    phase'[r]    = Done
+  }
+}
+
+step {
+  choose r in requests {
+    choose {
+      take(r)
+      record(r)
+    }
+  }
+}
+
+# 3
+invariant no_oversell {
+  {r in requests | reserved[r]}.size <= 1
+}
+
+spec main {
+  allow Deadlock
+  expect Holds for no_oversell
+}

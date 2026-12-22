@@ -1,0 +1,9 @@
+# "IF" is a string of the model, but the only pick is over integers: no error.
+const keyword = "IF"
+const numbers = {3, 1, 2}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks { pick numbers == 1 }
+invariant uses_keyword { keyword == "IF" }
+spec main {}

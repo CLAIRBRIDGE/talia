@@ -1,0 +1,20 @@
+# Gap test: a property of an instance, selected by `check` with
+# its dotted path, that reads the hidden instance state.
+use cell_prop
+
+state x: 0..1
+
+init { x = 0 }
+
+inst c = cell_prop()
+
+derived v = x
+
+step { next {} }
+
+invariant stays_zero { x == 0 }
+
+spec main {
+  view v
+  check c.val_zero
+}

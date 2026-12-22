@@ -1,0 +1,149 @@
+# Port of tlaplus/Examples specifications/allocator/SchedulingAllocator.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module SchedulingAllocator (CONSTANTS Clients, Resources). mc_scheduling_allocator.tal
+# instantiates it for SchedulingAllocator.cfg, model.tal as Sched == INSTANCE SchedulingAllocator,
+# and allocator_refinement.tal (AllocatorRefinement EXTENDS SchedulingAllocator).
+
+param clients: Set(Int)
+param resources: Set(Int)
+
+# unsat: set of all outstanding requests per process
+pub state unsat[clients]: Set(Int)
+# alloc: set of resources allocated to given process
+pub state alloc[clients]: Set(Int)
+# sched: schedule represented as a sequence of clients
+pub state sched: List(Int)
+
+# TypeInvariant
+pub derived is_type_invariant = (
+  all c in clients { unsat[c] subseteq resources && alloc[c] subseteq resources }
+  && list.to_set(sched) subseteq clients
+)
+
+# Resources are available iff they have not been allocated.
+pub derived available = resources - {r for c in clients, r in alloc[c]}
+
+# Range(sched)
+derived scheduled = list.to_set(sched)
+
+# Clients with pending requests that have not yet been scheduled
+pub derived to_schedule = {c in clients | unsat[c] != {} && c notin scheduled}
+
+# Initially, no resources have been requested or allocated.
+init {
+  unsat = {c in clients |-> { {} }}
+  alloc = {c in clients |-> { {} }}
+  sched = []
+}
+
+# A client c may request a set of resources provided that all of its previous requests
+# have been satisfied and that it doesn't hold any resources.
+pub action request(c: Int, s: Set(Int)) {
+  require unsat[c] == {} && alloc[c] == {}
+  require s != {}
+  next { unsat'[c] = s }
+}
+
+# Allocation of a set of available resources to a client that has requested them (the entire
+# request does not have to be filled). The process must appear in the schedule, and no process
+# earlier in the schedule may have requested one of the resources. The schedule index i is
+# zero-based here (the TLA+ DOMAIN sched is 1..Len(sched)).
+pub action allocate(c: Int, s: Set(Int)) {
+  require s != {} && s subseteq (available intersect unsat[c])
+  choose i in 0..(sched.size - 1) {
+    require sched[i] == c
+    require all j in 0..(i - 1) { (unsat[sched[j]] intersect s) == {} }
+    next {
+      sched'    = if s == unsat[c] { list.remove_at(sched, i) } else { sched }
+      alloc'[c] = alloc[c] union s
+      unsat'[c] = unsat[c] - s
+    }
+  }
+}
+
+# Client c returns a set of resources that it holds. It may do so even before its full
+# request has been honored.
+pub action return(c: Int, s: Set(Int)) {
+  require s != {} && s subseteq alloc[c]
+  next { alloc'[c] = alloc[c] - s }
+}
+
+# The allocator extends its schedule by adding the processes from the set of clients to be
+# scheduled, in some unspecified order (PermSeqs(toSchedule) is list.permutations).
+pub action schedule {
+  require to_schedule != {}
+  choose sq in list.permutations(to_schedule) {
+    next { sched' = sched + sq }
+  }
+}
+
+# \E S \in SUBSET Resources : Allocate(c, S), the action the fairness condition names.
+pub action allocate_some(c: Int) {
+  choose s in set.subsets(resources) { allocate(c, s) }
+}
+
+# unsat[c]={} /\ Return(c, alloc[c]), the action the fairness condition names.
+pub action return_satisfied(c: Int) {
+  require unsat[c] == {}
+  return(c, alloc[c])
+}
+
+# Next == \/ \E c \in Clients, S \in SUBSET Resources : Request(c,S) \/ Allocate(c,S) \/ Return(c,S)
+#         \/ Schedule
+# allocate_some(c) is Allocate(c, S) for every S, and return_satisfied(c) is a Return(c, S):
+# they add no transition, they name the fair actions.
+step {
+  choose {
+    choose c in clients {
+      choose {
+        choose s in set.subsets(resources) {
+          choose {
+            request(c, s)
+            return(c, s)
+          }
+        }
+        allocate_some(c)
+        return_satisfied(c)
+      }
+    }
+    schedule
+  }
+}
+
+# UnscheduledClients: clients that do not appear in the schedule
+derived unscheduled_clients = clients - scheduled
+
+# PrevResources(i): resources that will be available when client i has to be satisfied
+# (i is a zero-based schedule index)
+fn prev_resources(i: Int) -> Set(Int) {
+  available
+  union {r for j in 0..(i - 1), r in (unsat[sched[j]] union alloc[sched[j]])}
+  union {r for c in unscheduled_clients, r in alloc[c]}
+}
+
+# AllocatorInvariant: a lower-level invariant
+pub derived is_allocator_invariant = (
+  # all clients in the schedule have outstanding requests
+  all i in 0..(sched.size - 1) { unsat[sched[i]] != {} }
+  # all clients that need to be scheduled have outstanding requests
+  && all c in to_schedule { unsat[c] != {} }
+  # clients never hold a resource requested by a process earlier in the schedule
+  && all i in 0..(sched.size - 1) {
+    all j in 0..(i - 1) { (alloc[sched[i]] intersect unsat[sched[j]]) == {} }
+  }
+  # the allocator can satisfy the requests of any scheduled client assuming that the clients
+  # scheduled earlier release their resources
+  && all i in 0..(sched.size - 1) { unsat[sched[i]] subseteq prev_resources(i) }
+)
+
+# Liveness:
+#   /\ \A c \in Clients : WF_vars(unsat[c]={} /\ Return(c,alloc[c]))
+#   /\ \A c \in Clients : WF_vars(\E S \in SUBSET Resources : Allocate(c, S))
+#   /\ WF_vars(Schedule)
+# Allocator == Init /\ [][Next]_vars /\ Liveness
+spec main {
+  fair return_satisfied
+  fair allocate_some
+  fair schedule
+}

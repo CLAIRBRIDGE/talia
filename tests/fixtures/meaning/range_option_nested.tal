@@ -1,0 +1,27 @@
+# The range sits under a set and an option. The write is out of range.
+state s: Set(Option(0..3))
+state pc: 0..1
+
+init {
+  s  = {}
+  pc = 0
+}
+
+action w {
+  require pc == 0
+  next {
+    pc' = 1
+    s'  = {Some(pc + 5)}
+  }
+}
+
+step {
+  choose {
+    w
+    next {}
+  }
+}
+
+invariant safe { pc < 5 }
+
+spec main {}

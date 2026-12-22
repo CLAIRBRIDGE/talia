@@ -1,0 +1,14 @@
+param limit: Int
+
+pub const start = 0
+
+assume limit_positive { limit > 0 }
+
+pub state count: 0..3
+
+init { count = start }
+
+pub action inc {
+  require count < 2
+  next { count' = count + 1 }
+}

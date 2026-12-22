@@ -1,0 +1,78 @@
+# Symmetry with liveness. Five interchangeable processes with
+# a level 0..2 each and a shared pulse 0..2: 21 orbits of the levels times 3 pulses. `drop`
+# sends a process from the top back to 0, so the graph has cycles and quotient edges that carry
+# a permutation. Fairness on `climb` and `drop` is per process (one symmetric argument).
+type Process {
+  P1
+  P2
+  P3
+  P4
+  P5
+}
+
+const processes = Process
+
+state level[processes]: Int
+state pulse: Int
+
+init {
+  level |-> 0
+  pulse = 0
+}
+
+action climb(p: Process) {
+  require level[p] < 2
+  next {
+    level'[p] = level[p] + 1
+    pulse'    = (pulse + 1) % 3
+  }
+}
+
+action drop(p: Process) {
+  require level[p] == 2
+  next { level'[p] = 0 }
+}
+
+step {
+  choose p in processes {
+    choose {
+      climb(p)
+      drop(p)
+    }
+  }
+}
+
+temporal each_tops { all p in processes { eventually { level[p] == 2 } } }
+temporal each_returns { all p in processes { always { eventually { level[p] == 0 } } } }
+temporal pulse_moves { always { eventually { pulse == 1 } } }
+
+spec sym_weak {
+  fair climb
+  fair drop
+  symmetric processes
+  allow Deadlock
+}
+
+spec sym_strong {
+  strong fair climb
+  strong fair drop
+  symmetric processes
+  allow Deadlock
+}
+
+spec sym_weak_climb_only {
+  fair climb
+  symmetric processes
+  allow Deadlock
+}
+
+spec sym_no_fair {
+  symmetric processes
+  allow Deadlock
+}
+
+spec plain_weak {
+  fair climb
+  fair drop
+  allow Deadlock
+}

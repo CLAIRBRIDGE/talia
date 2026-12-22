@@ -1,0 +1,6 @@
+start_dot_through_state.json	through-state	0	15
+arrow_through_state.json	through-state	12	2
+forward_runs_close.json	near	34	40
+returns_close.json	near	0	1
+size_beyond_limit.json	outside	size
+arrows_on_one_line.json	shared	11	12

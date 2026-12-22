@@ -1,0 +1,12 @@
+use limit_cell
+
+inst c = limit_cell(limit = True)
+
+step {
+  choose {
+    c.inc
+    next {}
+  }
+}
+
+spec main {}

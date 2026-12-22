@@ -1,0 +1,64 @@
+# Symmetry with liveness, wide enough for twins at 16 bits of fingerprint. Seven interchangeable processes with a
+# level 0..4 each and a shared pulse 0..4 (`climb` adds 1, `drop` adds 3): 330 orbits of the levels times 5 pulses = 1,650 states for the symmetric specs. `drop`
+# sends a process from the top back to 0, so the graph has cycles and quotient edges that carry a permutation. After
+# `TALIA_TEST_SEEN_FP_BITS=16` two orbits share a fingerprint with high probability (some thousand states in 65,536 values).
+type Process {
+  P1
+  P2
+  P3
+  P4
+  P5
+  P6
+  P7
+}
+
+const processes = Process
+
+state level[processes]: Int
+state pulse: Int
+
+init {
+  level |-> 0
+  pulse = 0
+}
+
+action climb(p: Process) {
+  require level[p] < 4
+  next {
+    level'[p] = level[p] + 1
+    pulse'    = (pulse + 1) % 5
+  }
+}
+
+action drop(p: Process) {
+  require level[p] == 4
+  next {
+    level'[p] = 0
+    pulse'    = (pulse + 3) % 5
+  }
+}
+
+step {
+  choose p in processes {
+    choose {
+      climb(p)
+      drop(p)
+    }
+  }
+}
+
+temporal each_tops { all p in processes { eventually { level[p] == 4 } } }
+temporal each_returns { all p in processes { always { eventually { level[p] == 0 } } } }
+temporal pulse_moves { always { eventually { pulse == 1 } } }
+
+spec sym_weak {
+  fair climb
+  fair drop
+  symmetric processes
+  allow Deadlock
+}
+
+spec sym_no_fair {
+  symmetric processes
+  allow Deadlock
+}

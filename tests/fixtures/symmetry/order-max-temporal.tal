@@ -1,0 +1,29 @@
+type P {
+  P1
+  P2
+  P3
+}
+
+const ps = {P1, P2, P3}
+
+state owner: Option(P)
+
+init { owner = None }
+
+action take(w: P) {
+  require owner == None
+  next { owner' = Some(w) }
+}
+
+step {
+  choose {
+    choose w in ps { take(w) }
+    next { }
+  }
+}
+
+temporal never_max { always { owner != Some(set.max(ps)) } }
+
+spec main {
+  symmetric ps
+}

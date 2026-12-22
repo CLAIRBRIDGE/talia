@@ -1,0 +1,29 @@
+state x: Int
+
+init { x = -1 }
+
+action fanout(value: Int) {
+  require x < 2
+  next { x' = value }
+}
+
+action finish {
+  require x == 64
+  next { x' = 65 }
+}
+
+step {
+  choose {
+    choose value in 0..64 { fanout(value) }
+    finish
+  }
+}
+
+invariant bounded { x <= 65 }
+invariant stops_before_last { x < 65 }
+
+spec main {
+  allow Deadlock
+  check bounded, stops_before_last
+  expect Counterexample for stops_before_last
+}

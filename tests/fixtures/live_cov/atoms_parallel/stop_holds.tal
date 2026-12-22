@@ -1,0 +1,17 @@
+# A temporal property that HOLDS when the pass of its atoms completes (8,193 states: runs of 4096, 4096 and 1). A stop
+# inside the parallel pass (--timeout, --max-millis, SIGINT) must never leave it Holds.
+state n: 0..8192
+
+init { n = 0 }
+
+step {
+  require n < 8192
+  next { n' = n + 1 }
+}
+
+temporal stays_nonnegative { always { eventually { n >= 0 } } }
+
+spec main {
+  allow Deadlock
+  check stays_nonnegative
+}

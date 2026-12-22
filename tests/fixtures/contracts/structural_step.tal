@@ -1,0 +1,11 @@
+param key: Int
+state m: Map(Int, Int)
+init { m = { k in 1..1 |-> 0 } }
+step {
+  require m[1] == 0
+  next { m' = { k in 1..1 |-> 1 } }
+}
+invariant grows { m'[key] >= m[1] }
+spec main { allow Deadlock }
+scenario breach { key = 2 }
+scenario clean { key = 1 }

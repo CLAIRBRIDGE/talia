@@ -1,0 +1,66 @@
+# Port of tlaplus/Examples specifications/DieHard/DieHard.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+state big: Int
+state small: Int
+
+init {
+  big   = 0
+  small = 0
+}
+
+action fill_small {
+  next { small' = 3 }
+}
+
+action fill_big {
+  next { big' = 5 }
+}
+
+action empty_small {
+  next { small' = 0 }
+}
+
+action empty_big {
+  next { big' = 0 }
+}
+
+action small_to_big {
+  let combined = big + small
+  let new_big  = min(combined, 5)
+  next {
+    big'   = new_big
+    small' = small - (new_big - big)
+  }
+}
+
+action big_to_small {
+  let combined  = big + small
+  let new_small = min(combined, 3)
+  next {
+    small' = new_small
+    big'   = big - (new_small - small)
+  }
+}
+
+step {
+  choose {
+    fill_small
+    fill_big
+    empty_small
+    empty_big
+    small_to_big
+    big_to_small
+  }
+}
+
+invariant type_ok {
+  small >= 0 && small <= 3 && big >= 0 && big <= 5
+}
+
+invariant not_solved {
+  big != 4
+}
+spec main {
+  expect Counterexample for not_solved
+}

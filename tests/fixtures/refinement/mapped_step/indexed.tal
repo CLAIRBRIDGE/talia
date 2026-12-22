@@ -1,0 +1,34 @@
+# An indexed mapped instance with `refines`, and its step invariant read in a
+# concrete step invariant. Each step moves one counter by one: `a` and
+# `each_moved` hold. `each` reads every index at each step. a[i].by_one is framed
+# per index: the counter that does not move keeps xs[i], so
+# by_one is true there and `each` holds. Before, it was a Counterexample.
+use counter
+
+state xs[1..2]: Int
+
+inst a[i in 1..2] = counter() maps {
+  count = xs[i]
+}
+
+init { xs |-> 0 }
+
+action inc(i: Int) {
+  require xs[i] < 3
+  next { xs'[i] = xs[i] + 1 }
+}
+
+step {
+  choose i in 1..2 { inc(i) }
+}
+
+invariant each_moved { all i in 1..2 { xs'[i] != xs[i] => a[i].by_one } }
+
+invariant each { all i in 1..2 { a[i].by_one } }
+
+spec main {
+  allow Deadlock
+  refines a
+  expect Holds for each_moved
+  expect Holds for each
+}

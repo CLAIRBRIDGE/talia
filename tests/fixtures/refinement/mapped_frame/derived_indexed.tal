@@ -1,0 +1,27 @@
+# An indexed mapped instance of a module whose step invariant reads a derived
+# value: a[i] maps count = xs[i]. a.grows reads twice of a[i], a map over the
+# index read at i. Before, the model did not compile.
+use dcounter
+
+state xs[0..1]: Int
+
+inst a[i in 0..1] = dcounter() maps {
+  count = xs[i]
+}
+
+init { xs |-> 0 }
+
+action inc(i: Int) {
+  require xs[i] < 2
+  next { xs'[i] = xs[i] + 1 }
+}
+
+step {
+  choose i in 0..1 { inc(i) }
+}
+
+spec main {
+  allow Deadlock
+  refines a
+  expect Holds for a.grows
+}

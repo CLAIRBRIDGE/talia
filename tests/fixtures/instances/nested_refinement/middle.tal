@@ -1,0 +1,19 @@
+use abstract
+
+pub state concrete_count: 0..2
+
+init { concrete_count = 0 }
+
+pub action inc {
+  require concrete_count < 2
+  next { concrete_count' = concrete_count + 1 }
+}
+
+inst td = abstract() maps { count = concrete_count }
+
+step {
+  choose {
+    inc
+    next {}
+  }
+}

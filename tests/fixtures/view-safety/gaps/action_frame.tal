@@ -1,0 +1,39 @@
+# Gap test: an action named in a step invariant tests the exact
+# step, and so reads every variable that the action does not write (it must be
+# unchanged), the hidden y too. go writes y = 1. From the kept y = 0 the step of go
+# changes y, so it is not a step of probe; from y = 1 it is.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+action go {
+  require x == 0
+  next {
+    x' = 1
+    y' = 1
+  }
+}
+
+action probe {
+  require x == 0
+  next { x' = 1 }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant never_probe { !probe }
+
+spec main { view v }

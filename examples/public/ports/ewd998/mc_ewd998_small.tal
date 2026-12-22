@@ -1,0 +1,44 @@
+# Port of tlaplus/Examples specifications/ewd998/EWD998.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Model: EWD998Small.cfg (scenario ewd998_small): CONSTANTS N = 3; CONSTRAINTS StateConstraint;
+# SPECIFICATION Spec; INVARIANT TerminationDetection, Inv, TypeOK; CHECK_DEADLOCK FALSE.
+# The PROPERTIES section of the .cfg is commented out, so this entry has no temporal property
+# and no refinement (a spec runs every property of its entry file; mc_ewd998.tal has them).
+# The module itself is ewd998.tal; its state is the instance ewd.
+
+use ewd998
+
+param n: Int
+
+inst ewd = ewd998(n = n, init_kind = "default")
+
+step {
+  choose {
+    ewd.system
+    ewd.environment
+  }
+}
+
+invariant termination_detection { ewd.termination_detection }
+
+invariant inv { ewd.inv }
+
+invariant type_ok { ewd.type_ok }
+
+scenario ewd998_small { n = 3 }
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(System); the fairness only matters to liveness.
+spec main {
+  constraint ewd.state_constraint
+  check termination_detection, inv, type_ok
+  fair ewd.system
+  allow Deadlock
+  expect Holds for termination_detection, inv, type_ok
+  run ewd998_small
+}
+
+# The module is used with `inst`, which does not check its assumes, so the ASSUME of the
+# root module that TLC checks is stated here.
+# ASSUME NAssumption == N \in Nat \ {0} (EWD998.tla, the module of EWD998Small.cfg)
+assume n_assumption { n >= 1 }

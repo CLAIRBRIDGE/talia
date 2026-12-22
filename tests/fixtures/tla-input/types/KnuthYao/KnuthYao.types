@@ -1,0 +1,2 @@
+# KnuthYao.types
+Transition: Map(String, Map(String, String))

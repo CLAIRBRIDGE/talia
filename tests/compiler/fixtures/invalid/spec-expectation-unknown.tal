@@ -1,0 +1,6 @@
+state ready: Bool
+init { ready = True }
+step { next {} }
+spec main {
+  expect Holds for missing_property
+}

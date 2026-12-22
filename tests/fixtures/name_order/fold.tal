@@ -1,0 +1,9 @@
+# fold_set takes the values in the order of pick; the operation here keeps that order.
+use talia:functions { fold_set }
+const both   = {"aq", "spec_main"}
+const joined = fold_set(both, fn(acc, word) { list.append(acc, word) }, ["x0"])
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant fold_aq_first { joined == ["x0", "aq", "spec_main"] }
+spec main {}

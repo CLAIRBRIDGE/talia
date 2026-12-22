@@ -1,0 +1,8 @@
+# A zero divisor in an action constraint is an error.
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant ok { x >= 0 }
+spec main {
+  action constraint 6 // x' > 0 || x >= 0
+}

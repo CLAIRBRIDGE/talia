@@ -1,0 +1,6 @@
+=== TLC Round3LocInstance
+Model checking completed. No error has been found.
+2 states generated, 1 distinct states found, 0 states left on queue.
+=== TLC Round6LocalNamedInstance
+Model checking completed. No error has been found.
+2 states generated, 1 distinct states found, 0 states left on queue.

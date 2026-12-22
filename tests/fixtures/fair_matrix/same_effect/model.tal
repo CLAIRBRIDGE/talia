@@ -1,0 +1,28 @@
+use abs
+
+state a_v: Int
+state a_g: Bool
+state a_h: Bool
+state c: Int
+
+inst a = abs() maps {
+  v = a_v
+  g = a_g
+  h = a_h
+}
+
+init {
+  a_v = 0
+  a_g = False
+  a_h = True
+  c   = 0
+}
+
+action spin { next { c' = 1 - c } }
+
+step { spin }
+
+spec main {
+  fair spin
+  refines a
+}

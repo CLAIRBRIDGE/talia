@@ -1,0 +1,26 @@
+use abstract
+
+state concrete_value: Int
+
+init {
+  concrete_value = 1
+}
+
+action increment {
+  require concrete_value < 2
+  next { concrete_value' = concrete_value + 1 }
+}
+
+step { increment }
+
+inst target = abstract() maps {
+  value = concrete_value
+}
+
+scenario one {}
+
+spec main {
+  refines target
+  allow Deadlock
+  run one
+}

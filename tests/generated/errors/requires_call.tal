@@ -1,0 +1,11 @@
+# A call that violates the requires of a function.
+fn half(n: Int) -> Int
+  requires n != 0
+{
+  n
+}
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { half(x) >= 0 }
+spec main {}

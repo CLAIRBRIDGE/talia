@@ -1,0 +1,12 @@
+# nested temporal forms (not an always_stop state-only body)
+state x: 0..5
+init { x = 0 }
+action up { require x < 5
+  next { x' = x + 1 } }
+action stay { next { x' = x } }
+step { choose { up
+  stay } }
+temporal alw_ev { always { eventually { x < 5 } } }
+temporal step_body { always { eventually { x' < 5 } } }
+temporal never_five { always { x < 5 } }
+spec main { allow Deadlock }

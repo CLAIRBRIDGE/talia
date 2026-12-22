@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "general/tests/test40.tla",
+  "upstream_config": "general/tests/test40.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 1,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "All 22 active Inv clauses retained; integer membership is expressed by the Int type and Nat membership by nonnegativity. Inactive comments remain inactive.",
+  "models": [
+    {
+      "upstream_module": "general/tests/test40.tla",
+      "upstream_config": "general/tests/test40.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 1,
+        "source": "general/tests/README and paired .cfg; All 22 active Inv clauses retained; integer membership is expressed by the Int type and Nat membership by nonnegativity. Inactive comments remain inactive.; identical suite model: tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test40.java"
+      }
+    }
+  ],
+  "property_renames": {
+    "Inv": "inv"
+  }
+}

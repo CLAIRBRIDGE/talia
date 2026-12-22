@@ -1,0 +1,6 @@
+const filtered = {left in {1}, right in {2} | left < right}
+state ok: Bool
+init { ok = True }
+step { next {} }
+invariant accepted { filtered == {(1, 2)} && ok }
+spec main {}

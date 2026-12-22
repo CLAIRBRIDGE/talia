@@ -1,0 +1,75 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/HourClock/HourClock.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# HourClock.tla (HC), HourClock2.tla (HC2) and the Apalache-annotated wrappers
+# APHourClock.tla and APHourClock2.tla (which only add `@type: Int` to hr).
+# `clock` selects which next-state relation the model uses; hourclock2.tal is
+# the abstract HC2 that HourClock2.cfg checks HC against.
+
+use hourclock2
+
+type Clock {
+  Hc
+  Hc2
+}
+
+param clock: Clock
+
+state hr: Int
+
+# HCini == hr \in (1 .. 12)
+init {
+  choose h in 1..12 {
+    hr = h
+  }
+}
+
+# HCnxt == hr' = IF hr # 12 THEN hr + 1 ELSE 1
+action hc_nxt {
+  require clock == Hc
+  next { hr' = if hr != 12 { hr + 1 } else { 1 } }
+}
+
+# HCnxt2 == hr' = (hr % 12) + 1
+action hc_nxt2 {
+  require clock == Hc2
+  next { hr' = (hr % 12) + 1 }
+}
+
+step {
+  choose {
+    hc_nxt
+    hc_nxt2
+  }
+}
+
+# HCini, checked as INVARIANT.
+invariant hc_ini { hr >= 1 && hr <= 12 }
+
+inst abstract = hourclock2() maps {
+  hr = hr
+}
+
+# APHourClock.cfg
+scenario ap_hour_clock { clock = Hc }
+
+# APHourClock2.cfg
+scenario ap_hour_clock2 { clock = Hc2 }
+
+# HourClock.cfg
+scenario hour_clock { clock = Hc }
+
+# HourClock2.cfg
+scenario hour_clock2 { clock = Hc }
+
+# SPECIFICATION HC / HC2, INVARIANT HCini.
+spec hc_ini_spec {
+  run ap_hour_clock, ap_hour_clock2, hour_clock
+  expect Holds for hc_ini
+}
+
+# SPECIFICATION HC, PROPERTY HC2.
+spec hc_implies_hc2 {
+  refines abstract
+  run hour_clock2
+}

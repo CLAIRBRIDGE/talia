@@ -1,0 +1,51 @@
+# Growth suite, item A3: temporal formula construction has no memo.
+# Cost that must not grow: a chain of N nested temporal `<=>` builds each side
+# positive and negative, so the formula and its tableau grow with N (scale-live:
+# 41, 160, 617, 2,380, 9,221 tableau states at N = 2..6, about 3.9x per level).
+# Open item: the test records today's growth and fails if it gets worse. The
+# second form, reuse_N, names a temporal definition that uses the one before it
+# twice: 2^N build calls that the interning hides (tableau 1 state), so only
+# the instruction count shows it. Weak fairness of `tick`.
+#
+state x: Int
+init { x = 0 }
+action tick { next { x' = (x + 1) % 4 } }
+step { tick }
+
+temporal equiv_2 { (((eventually { x == 0 }) <=> (eventually { (x + 1) % 4 == 0 })) <=> (eventually { (x + 2) % 4 == 0 })) }
+temporal equiv_3 { ((((eventually { x == 0 }) <=> (eventually { (x + 1) % 4 == 0 })) <=> (eventually { (x + 2) % 4 == 0 })) <=> (eventually { (x + 3) % 4 == 0 })) }
+temporal equiv_4 { (((((eventually { x == 0 }) <=> (eventually { (x + 1) % 4 == 0 })) <=> (eventually { (x + 2) % 4 == 0 })) <=> (eventually { (x + 3) % 4 == 0 })) <=> (eventually { (x + 4) % 4 == 0 })) }
+temporal equiv_5 { ((((((eventually { x == 0 }) <=> (eventually { (x + 1) % 4 == 0 })) <=> (eventually { (x + 2) % 4 == 0 })) <=> (eventually { (x + 3) % 4 == 0 })) <=> (eventually { (x + 4) % 4 == 0 })) <=> (eventually { (x + 5) % 4 == 0 })) }
+temporal equiv_6 { (((((((eventually { x == 0 }) <=> (eventually { (x + 1) % 4 == 0 })) <=> (eventually { (x + 2) % 4 == 0 })) <=> (eventually { (x + 3) % 4 == 0 })) <=> (eventually { (x + 4) % 4 == 0 })) <=> (eventually { (x + 5) % 4 == 0 })) <=> (eventually { (x + 6) % 4 == 0 })) }
+
+temporal reused_0 { eventually { x == 0 } }
+temporal reused_1 { reused_0 && reused_0 }
+temporal reused_2 { reused_1 && reused_1 }
+temporal reused_3 { reused_2 && reused_2 }
+temporal reused_4 { reused_3 && reused_3 }
+temporal reused_5 { reused_4 && reused_4 }
+temporal reused_6 { reused_5 && reused_5 }
+temporal reused_7 { reused_6 && reused_6 }
+temporal reused_8 { reused_7 && reused_7 }
+temporal reused_9 { reused_8 && reused_8 }
+temporal reused_10 { reused_9 && reused_9 }
+temporal reused_11 { reused_10 && reused_10 }
+temporal reused_12 { reused_11 && reused_11 }
+temporal reused_13 { reused_12 && reused_12 }
+temporal reused_14 { reused_13 && reused_13 }
+temporal reused_15 { reused_14 && reused_14 }
+temporal reused_16 { reused_15 && reused_15 }
+temporal reused_17 { reused_16 && reused_16 }
+temporal reused_18 { reused_17 && reused_17 }
+temporal reused_19 { reused_18 && reused_18 }
+temporal reused_20 { reused_19 && reused_19 }
+temporal reused_21 { reused_20 && reused_20 }
+temporal reused_22 { reused_21 && reused_21 }
+temporal reused_23 { reused_22 && reused_22 }
+temporal reused_24 { reused_23 && reused_23 }
+
+scenario s {}
+spec main {
+  fair tick
+  run s
+}

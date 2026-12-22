@@ -1,0 +1,16 @@
+state tag: Int
+state m: Map(Int, Map(Int, Int))
+
+init {
+  choose i in 1..2 {
+    tag = i
+    m   = {k in 1..1 |-> {j in i..i |-> 1}}
+  }
+}
+
+step { next {} }
+
+invariant first { tag != 1 || m[1] == {1: 0} }
+invariant last { tag != 2 || m[1] == {2: 0} }
+
+spec main {}

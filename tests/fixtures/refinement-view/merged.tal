@@ -1,0 +1,66 @@
+# Two specs run scenario s. In safe the constraint keeps k below 2, so steal never runs and the
+# refinement holds. wild has no constraint and no refines; its steal is no step of lock.
+use lock
+
+const clients = {1, 2}
+param limit: Int
+state holder: Option(Int)
+state k: 0..2
+
+inst spec_lock = lock(clients = clients) maps {
+  owner = holder
+}
+
+init {
+  holder = None
+  k      = 0
+}
+
+action acquire(c: Int) {
+  require holder == None
+  next { holder' = Some(c) }
+}
+
+action release(c: Int) {
+  require holder == Some(c)
+  next { holder' = None }
+}
+
+action tick {
+  require k < limit
+  next { k' = k + 1 }
+}
+
+action steal(c: Int) {
+  require k == 2 && holder != None && holder != Some(c)
+  next { holder' = Some(c) }
+}
+
+step {
+  choose {
+    tick
+    choose c in clients {
+      choose {
+        acquire(c)
+        release(c)
+        steal(c)
+      }
+    }
+  }
+}
+
+derived small = k < 2
+
+scenario s { limit = 2 }
+
+spec safe {
+  constraint small
+  allow Deadlock
+  refines spec_lock.main
+  run s
+}
+
+spec wild {
+  allow Deadlock
+  run s
+}

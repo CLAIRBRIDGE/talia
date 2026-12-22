@@ -1,0 +1,25 @@
+# The guard of `a` is a shared template with a binder `j`. `b` calls `a` with an
+# argument that holds `enabled a(1)`, so the template is copied into its own
+# argument. Each copy binds its own `j`.
+# enabled a(i) is s <= 2 - i, so enabled b is s <= 2.
+# Expected: `ok` holds, `bad` fails at s = 2.
+state s: Int
+
+init { s = 0 }
+
+action a(i: Int) {
+  require any j in 0..2 { j == i + s }
+  next { s' = s + 1 }
+}
+
+action b { a(if (enabled a(1)) { 1 } else { 0 }) }
+
+step { b }
+
+invariant ok { (enabled b) == (s <= 2) }
+
+invariant bad { (enabled b) == (s <= 1) }
+
+spec main {
+  allow Deadlock
+}

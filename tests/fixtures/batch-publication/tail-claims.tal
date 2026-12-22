@@ -1,0 +1,14 @@
+# A state bound early in a wide level: the expand-only tail scan claims each new successor.
+state lane: Int
+state phase: Int
+state marks: Set(Int)
+init { choose value in 0..3999 { lane = value
+  phase = 0
+  marks = {value, value + 4000, value + 8000} } }
+action move { require phase < 2
+  next { phase' = phase + 1
+    marks' = marks union {phase + 12000} } }
+step { move }
+temporal finishes { eventually { phase == 2 } }
+spec main { check finishes
+  fair move }

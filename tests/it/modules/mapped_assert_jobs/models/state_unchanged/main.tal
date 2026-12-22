@@ -1,0 +1,18 @@
+use cell
+
+state n: Int
+
+init { n = 0 }
+
+action stay(k: Int) {
+  require k in 1..2
+  next {}
+}
+
+inst c = cell() maps { n = n }
+
+step {
+  choose k in 1..2 { stay(k) }
+}
+
+spec main {}

@@ -1,0 +1,20 @@
+state x: Int
+
+init { x = 0 }
+
+action inc { next { x' = x + 1 } }
+
+step {
+  when x < 2 {
+    inc
+  } else {
+    next {}
+  }
+}
+
+temporal reaches_three { eventually { x == 3 } }
+
+spec main {
+  fair inc
+  expect Counterexample for reaches_three
+}

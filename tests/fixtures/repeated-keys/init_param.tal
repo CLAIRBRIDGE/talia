@@ -1,0 +1,10 @@
+# A parameter key equals a literal key in init.
+param p: Int
+state m: Map(Int, Int)
+init { m = {p: 10, 1: 20} }
+step { next {} }
+scenario one { p = 1 }
+spec main {
+  run one
+  allow Deadlock
+}

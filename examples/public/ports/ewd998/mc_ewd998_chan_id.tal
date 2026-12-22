@@ -1,0 +1,113 @@
+# Port of tlaplus/Examples specifications/ewd998/EWD998ChanID.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Model: EWD998ChanID.cfg (scenario ewd998_chan_id): CONSTANTS Node = {n1,n2,n3,n4,n5};
+# CONSTRAINTS EWD998ChanStateConstraint; SPECIFICATION Spec; INVARIANT EWD998Safe,
+# Max3TokenRounds; PROPERTIES EWD998ChanSpec, EWD998Live; VIEW View; CHECK_DEADLOCK FALSE.
+# The module itself is ewd998_chan_id.tal; its state is the instance id. The VIEW is not
+# covered (PORT-NOTES.md).
+#
+# The refinement chain is EWD998ChanID -> EWD998Chan -> EWD998 -> AsyncTerminationDetection (the EWD998 hop is composed into td):
+#   chan: EWD998Chan == INSTANCE EWD998Chan WITH active <- Node2Nat(active), color <- ...,
+#                       inbox <- Node2Nat(EWD998ChanInbox)
+#   td:   EWD998Chan!EWD998!TD, mapped from id
+# EWD998Safe == EWD998Chan!EWD998!TD!Safe and EWD998Live == EWD998Chan!EWD998!TD!Live.
+
+use ewd998_chan_id { N1, N2, N3, N4, N5, Tok, Pl }
+use ewd998_chan
+use async_termination_detection
+
+inst id = ewd998_chan_id(node = {N1, N2, N3, N4, N5}, init_kind = "default")
+
+# Node2Nat(fcn) == [ i \in 0..N-1 |-> fcn[nat2node[i]] ]
+# EWD998ChanInbox drops the src and the vc from the payload message:
+#   Pl -> [type |-> "pl"], i.e. ("pl", 0, ""); Tok -> [type |-> "tok", q |-> m.q, color |-> m.color]
+inst chan = ewd998_chan(n = id.node_count) maps {
+  active  = {ring_pos in 0..(id.node_count - 1) |-> id.active[id.nat2node[ring_pos]]}
+  color   = {ring_pos in 0..(id.node_count - 1) |-> id.color[id.nat2node[ring_pos]]}
+  counter = {ring_pos in 0..(id.node_count - 1) |-> id.counter[id.nat2node[ring_pos]]}
+  inbox   = {
+    ring_pos in 0..(id.node_count - 1) |-> [
+      case item {
+        Tok(q: tq, color: tc, ..) -> { ("tok", tq, tc) }
+        Pl(..)                    -> { ("pl", 0, "") }
+      } for item in id.inbox[id.nat2node[ring_pos]]
+    ]
+  }
+}
+
+# EWD998Chan!EWD998!TD, mapped directly from id (not through the intermediate instance
+# EWD998Chan!EWD998):
+#   active  <- EWD998Chan!EWD998!active = Node2Nat(active)
+#   pending <- the number of "pl" messages in Node2Nat(EWD998ChanInbox)[n]
+#   terminationDetected <- EWD998Chan!EWD998!terminationDetected: the token is at position 0
+#     (the initiator), it is white, token.q + counter[0] = 0, color[0] is white, node 0 is
+#     inactive. There is exactly one token, so this is the terminationDetected of
+#     ewd998_chan_id.tal written with positions.
+inst td = async_termination_detection(n = id.node_count) maps {
+  active  = {ring_pos in 0..(id.node_count - 1) |-> id.active[id.nat2node[ring_pos]]}
+  pending = {
+    owner in 0..(id.node_count - 1) |-> [
+      item in id.inbox[id.nat2node[owner]] | case item {
+        Pl(..)  -> { True }
+        Tok(..) -> { False }
+      }
+    ].size
+  }
+  termination_detected = (
+    (any slot in 0..(id.inbox[id.nat2node[0]].size - 1) {
+      any Tok(q: tq, color: tc, ..) in {id.inbox[id.nat2node[0]][slot]} {
+        tc == "white" && tq + id.counter[id.nat2node[0]] == 0
+      }
+    })
+    && id.color[id.nat2node[0]] == "white"
+    && !id.active[id.nat2node[0]]
+  )
+}
+
+step {
+  choose x in id.nodes {
+    choose {
+      id.system(x)
+      id.environment(x)
+    }
+  }
+}
+
+# EWD998Safe == EWD998Chan!EWD998!TD!Safe
+invariant ewd998_safe { td.safe }
+
+invariant max_3_token_rounds { id.max_3_token_rounds }
+
+# EWD998Live == EWD998Chan!EWD998!TD!Live == terminated ~> terminationDetected
+temporal ewd998_live { always { td.terminated => eventually { td.termination_detected } } }
+
+# View == <<active, color, counter, EWD998ChanInbox, passes>> (the VIEW of EWD998ChanID.cfg):
+# the state without the vector clocks, and the inboxes without the vc and src fields.
+derived view = (
+  id.active,
+  id.color,
+  id.counter,
+  {x in id.nodes |-> [
+    case item {
+      Tok(q: tq, color: tc, ..) -> { ("tok", tq, tc) }
+      Pl(..)                    -> { ("pl", 0, "") }
+    } for item in id.inbox[x]
+  ]},
+  id.passes
+)
+
+scenario ewd998_chan_id {}
+
+# Spec == Init /\ [][\E n \in Node: Next(n)]_vars /\ \A n \in Node: WF_vars(System(n));
+# PROPERTY EWD998ChanSpec == EWD998Chan!Spec is refines chan.main.
+spec main {
+  constraint id.state_constraint
+  view view
+  check ewd998_safe, max_3_token_rounds, ewd998_live
+  fair id.system
+  refines chan.main
+  allow Deadlock
+  expect Holds for ewd998_safe, max_3_token_rounds, ewd998_live
+  run ewd998_chan_id
+}

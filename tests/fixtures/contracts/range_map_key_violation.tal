@@ -1,0 +1,4 @@
+state values: Map(0..1, Int)
+init { values = {2: 0} }
+step { next {} }
+spec main {}

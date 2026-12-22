@@ -1,0 +1,7 @@
+use left
+use right
+
+state x: Bool
+init { x = False }
+step { next { x' = True } }
+invariant ok { x || !x }

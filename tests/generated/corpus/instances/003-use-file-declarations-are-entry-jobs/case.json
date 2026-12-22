@@ -1,0 +1,13 @@
+{
+  "id": "instances/003-use-file-declarations-are-entry-jobs",
+  "test": "use_writings_agree",
+  "seed": 1,
+  "engines": ["native"],
+  "signature": "A2 native star-plain2: a job that one-plain2 does not have (a job with no instance)",
+  "failure_mode": "wrong-jobs",
+  "root": "file-loaded-by-a-template-is-also-emitted-for-the-entry",
+  "status": "fixed",
+  "minimized": true,
+  "origin": "generated seed 1",
+  "note": "`mid.tal` is `use base *` (also `use base { names }` and `use base`), `base.tal` declares the state, the actions and the properties, and the entry has `inst a = mid()`. The jobs `a.P` have the verdicts of the one-file writing. But the declarations of `base.tal` are also declarations of the entry: the report has a state `n` with no instance (`unbounded (n: Int, a.n: Int)`) and one more job for each property, with no instance path (`up`, `small`). The state `n` never changes, so a stray step invariant `n' > n` is a Counterexample that no model asked for, and a stray `reach` is Unreachable. The declarations of a loaded file are declarations of the template of the instance, and its states are states of the instance. An earlier build has the stray jobs too. Read: `src/modules/flatten/declarations.rs` makes a module `template_only` only when it is the target of an instance; a file that the target loads is no target. Fixed: a module is part of the entry only when the entry reaches it over `use` lines without passing the module of an instance (`src/modules/flatten/entry_parts.rs`). `base.tal` is no part of the entry here: the report has the states and the jobs of the one-file writing (`cs.n` only, the jobs `cs.P`), on native, TLC and Z3."
+}

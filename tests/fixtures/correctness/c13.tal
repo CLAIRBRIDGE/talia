@@ -1,0 +1,5 @@
+fn loop(n: Int) -> Int { if n == 0 { 0 } else { loop(n - 0) } }
+state x: Int
+init { x = 0 }
+step { next {} }
+spec main {}

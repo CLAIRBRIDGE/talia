@@ -1,0 +1,33 @@
+# F2: parity-symbolic skips a job pair when one engine times out, also when the
+# other engine found a definite violation that fails the expectation.
+# `zzbadzz` fails at depth 2 and expects Holds. fake/apalache-wrap makes the
+# Apalache run of spec `a` time out; spec `b` runs the real Apalache.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 4
+  next { x' = x + 1 }
+}
+
+# No deadlock: Apalache reports a deadlock as an error.
+action stay {
+  require x == 4
+  next {}
+}
+
+step {
+  choose {
+    go
+    stay
+  }
+}
+
+invariant zzbadzz { x < 2 }
+
+invariant good { x <= 4 }
+
+spec a { check zzbadzz }
+
+spec b { check good }

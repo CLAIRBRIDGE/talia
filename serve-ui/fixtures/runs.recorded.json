@@ -1,0 +1,1340 @@
+{
+  "StoppedKeptExpected": {
+    "format": "talia-check-v1",
+    "graph_omitted": "not_requested",
+    "selection": {
+      "scenario": [],
+      "property": [],
+      "selected": 3,
+      "total": 3
+    },
+    "stopped": "the state budget",
+    "jobs": [
+      {
+        "incomplete": {
+          "budget": "max_states",
+          "states": 20,
+          "transitions": 29,
+          "elapsed_ms": 0
+        },
+        "property": "<structural>",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 23,
+          "column": 1,
+          "start": 280,
+          "end": 284
+        },
+        "expected": "Holds",
+        "actual": "NotChecked",
+        "matched": null,
+        "trace": null,
+        "error": null,
+        "reason": "budget exhausted",
+        "engine": "native",
+        "bound": null,
+        "states": 20,
+        "transitions": 29,
+        "transitions_by_site": [],
+        "diagnosis": null,
+        "depends_on": []
+      },
+      {
+        "property": "bad_early",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 21,
+          "column": 1,
+          "start": 219,
+          "end": 228
+        },
+        "expected": "Counterexample",
+        "actual": "Counterexample",
+        "matched": true,
+        "trace": {
+          "steps": [
+            {
+              "index": 0,
+              "initial": true,
+              "action": {
+                "name": "init",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 3,
+                  "column": 1,
+                  "start": 32,
+                  "end": 36
+                },
+                "call": "init"
+              },
+              "changes": [
+                {
+                  "path": "a",
+                  "before": null,
+                  "after": 0
+                },
+                {
+                  "path": "b",
+                  "before": null,
+                  "after": 0
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "initial": false,
+              "action": {
+                "name": "step_a",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 7,
+                  "column": 1,
+                  "start": 57,
+                  "end": 63
+                },
+                "call": "step_a"
+              },
+              "changes": [
+                {
+                  "path": "a",
+                  "before": 0,
+                  "after": 1
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "initial": false,
+              "action": {
+                "name": "step_a",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 7,
+                  "column": 1,
+                  "start": 57,
+                  "end": 63
+                },
+                "call": "step_a"
+              },
+              "changes": [
+                {
+                  "path": "a",
+                  "before": 1,
+                  "after": 2
+                }
+              ]
+            }
+          ],
+          "end": null
+        },
+        "error": "the search stopped at the state budget; this result is what it found before the stop",
+        "reason": "search stopped",
+        "engine": "native",
+        "bound": null,
+        "states": 20,
+        "transitions": 29,
+        "transitions_by_site": [
+          {
+            "location": {
+              "file": "model.tal",
+              "line": 16,
+              "column": 3,
+              "start": 182,
+              "end": 188
+            },
+            "kind": "choose",
+            "name": "alternatives",
+            "count": 30,
+            "percent": 100.0
+          }
+        ],
+        "diagnosis": null,
+        "depends_on": [],
+        "replay": {
+          "checked": true,
+          "steps": 2
+        }
+      },
+      {
+        "incomplete": {
+          "budget": "max_states",
+          "states": 20,
+          "transitions": 29,
+          "elapsed_ms": 0
+        },
+        "property": "huge_ok",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 22,
+          "column": 1,
+          "start": 249,
+          "end": 258
+        },
+        "expected": "Holds",
+        "actual": "NotChecked",
+        "matched": null,
+        "trace": null,
+        "error": null,
+        "reason": "budget exhausted",
+        "engine": "native",
+        "bound": null,
+        "states": 20,
+        "transitions": 29,
+        "transitions_by_site": [],
+        "diagnosis": null,
+        "depends_on": []
+      }
+    ],
+    "warnings": [
+      {
+        "kind": "fingerprint_collision",
+        "message": "fingerprint mode: observed-size reference calculation at most 4 in 10^36 (20 stored rows including stopped rows; longest observed seen key: 5 bytes; 7 POLYVAL blocks per pair)\nThis calculation applies only to a fixed, key-independent set of distinct seen keys within these dimensions, with two independent uniform POLYVAL keys. Talia uses fixed public keys.\nA collision can hide a candidate before it is stored. This number does not bound the chance that this run missed a state or returned a wrong verdict or trace.\nRaw replay comparisons, including the 64-bit spill check when used, are not covered.\nThe search did not finish; the observed rows and lengths do not cover all candidates. --exact compares full states",
+        "source": {
+          "file": "model.tal",
+          "line": 23,
+          "column": 1,
+          "start": 280,
+          "end": 284
+        },
+        "states": 20,
+        "max_state_bytes": 5,
+        "polyval_blocks": 7,
+        "fingerprint_algorithm": "polyval_fields",
+        "reference_scope": "fixed_seen_keys_with_observed_dimensions",
+        "reference_bound": 3.908518716484106e-36,
+        "uncovered_risks": [
+          "first_divergence",
+          "replay",
+          "incomplete_search"
+        ]
+      }
+    ]
+  },
+  "StoppedKeptUnexpected": {
+    "format": "talia-check-v1",
+    "graph_omitted": "not_requested",
+    "selection": {
+      "scenario": [],
+      "property": [],
+      "selected": 3,
+      "total": 3
+    },
+    "stopped": "the state budget",
+    "jobs": [
+      {
+        "incomplete": {
+          "budget": "max_states",
+          "states": 20,
+          "transitions": 29,
+          "elapsed_ms": 0
+        },
+        "property": "<structural>",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 23,
+          "column": 1,
+          "start": 280,
+          "end": 284
+        },
+        "expected": "Holds",
+        "actual": "NotChecked",
+        "matched": null,
+        "trace": null,
+        "error": null,
+        "reason": "budget exhausted",
+        "engine": "native",
+        "bound": null,
+        "states": 20,
+        "transitions": 29,
+        "transitions_by_site": [],
+        "diagnosis": null,
+        "depends_on": []
+      },
+      {
+        "property": "bad_early",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 21,
+          "column": 1,
+          "start": 219,
+          "end": 228
+        },
+        "expected": "Holds",
+        "actual": "Counterexample",
+        "matched": false,
+        "trace": {
+          "steps": [
+            {
+              "index": 0,
+              "initial": true,
+              "action": {
+                "name": "init",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 3,
+                  "column": 1,
+                  "start": 32,
+                  "end": 36
+                },
+                "call": "init"
+              },
+              "changes": [
+                {
+                  "path": "a",
+                  "before": null,
+                  "after": 0
+                },
+                {
+                  "path": "b",
+                  "before": null,
+                  "after": 0
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "initial": false,
+              "action": {
+                "name": "step_a",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 7,
+                  "column": 1,
+                  "start": 57,
+                  "end": 63
+                },
+                "call": "step_a"
+              },
+              "changes": [
+                {
+                  "path": "a",
+                  "before": 0,
+                  "after": 1
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "initial": false,
+              "action": {
+                "name": "step_a",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 7,
+                  "column": 1,
+                  "start": 57,
+                  "end": 63
+                },
+                "call": "step_a"
+              },
+              "changes": [
+                {
+                  "path": "a",
+                  "before": 1,
+                  "after": 2
+                }
+              ]
+            }
+          ],
+          "end": null
+        },
+        "error": "the search stopped at the state budget; this result is what it found before the stop",
+        "reason": "search stopped",
+        "engine": "native",
+        "bound": null,
+        "states": 20,
+        "transitions": 29,
+        "transitions_by_site": [
+          {
+            "location": {
+              "file": "model.tal",
+              "line": 16,
+              "column": 3,
+              "start": 182,
+              "end": 188
+            },
+            "kind": "choose",
+            "name": "alternatives",
+            "count": 30,
+            "percent": 100.0
+          }
+        ],
+        "diagnosis": null,
+        "depends_on": [],
+        "replay": {
+          "checked": true,
+          "steps": 2
+        }
+      },
+      {
+        "incomplete": {
+          "budget": "max_states",
+          "states": 20,
+          "transitions": 29,
+          "elapsed_ms": 0
+        },
+        "property": "huge_ok",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 22,
+          "column": 1,
+          "start": 249,
+          "end": 258
+        },
+        "expected": "Holds",
+        "actual": "NotChecked",
+        "matched": null,
+        "trace": null,
+        "error": null,
+        "reason": "budget exhausted",
+        "engine": "native",
+        "bound": null,
+        "states": 20,
+        "transitions": 29,
+        "transitions_by_site": [],
+        "diagnosis": null,
+        "depends_on": []
+      }
+    ],
+    "warnings": [
+      {
+        "kind": "fingerprint_collision",
+        "message": "fingerprint mode: observed-size reference calculation at most 4 in 10^36 (20 stored rows including stopped rows; longest observed seen key: 5 bytes; 7 POLYVAL blocks per pair)\nThis calculation applies only to a fixed, key-independent set of distinct seen keys within these dimensions, with two independent uniform POLYVAL keys. Talia uses fixed public keys.\nA collision can hide a candidate before it is stored. This number does not bound the chance that this run missed a state or returned a wrong verdict or trace.\nRaw replay comparisons, including the 64-bit spill check when used, are not covered.\nThe search did not finish; the observed rows and lengths do not cover all candidates. --exact compares full states",
+        "source": {
+          "file": "model.tal",
+          "line": 23,
+          "column": 1,
+          "start": 280,
+          "end": 284
+        },
+        "states": 20,
+        "max_state_bytes": 5,
+        "polyval_blocks": 7,
+        "fingerprint_algorithm": "polyval_fields",
+        "reference_scope": "fixed_seen_keys_with_observed_dimensions",
+        "reference_bound": 3.908518716484106e-36,
+        "uncovered_risks": [
+          "first_divergence",
+          "replay",
+          "incomplete_search"
+        ]
+      }
+    ]
+  },
+  "StoppedOneScenarioFinished": {
+    "format": "talia-check-v1",
+    "graph_omitted": "not_requested",
+    "selection": {
+      "scenario": [],
+      "property": [],
+      "selected": 4,
+      "total": 4
+    },
+    "stopped": "the state budget",
+    "jobs": [
+      {
+        "property": "<structural>",
+        "scenario": "s1",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 23,
+          "column": 1,
+          "start": 244,
+          "end": 252
+        },
+        "expected": "Holds",
+        "actual": "Holds",
+        "matched": true,
+        "trace": null,
+        "error": null,
+        "reason": null,
+        "engine": "native",
+        "bound": null,
+        "states": 4,
+        "transitions": 4,
+        "transitions_by_site": [
+          {
+            "location": {
+              "file": "model.tal",
+              "line": 17,
+              "column": 3,
+              "start": 189,
+              "end": 195
+            },
+            "kind": "choose",
+            "name": "alternatives",
+            "count": 4,
+            "percent": 100.0
+          }
+        ],
+        "diagnosis": null,
+        "depends_on": []
+      },
+      {
+        "property": "ok",
+        "scenario": "s1",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 22,
+          "column": 1,
+          "start": 218,
+          "end": 227
+        },
+        "expected": "Holds",
+        "actual": "Holds",
+        "matched": true,
+        "trace": null,
+        "error": null,
+        "reason": null,
+        "engine": "native",
+        "bound": null,
+        "states": 4,
+        "transitions": 4,
+        "transitions_by_site": [
+          {
+            "location": {
+              "file": "model.tal",
+              "line": 17,
+              "column": 3,
+              "start": 189,
+              "end": 195
+            },
+            "kind": "choose",
+            "name": "alternatives",
+            "count": 4,
+            "percent": 100.0
+          }
+        ],
+        "diagnosis": null,
+        "depends_on": []
+      },
+      {
+        "incomplete": {
+          "budget": "max_states",
+          "states": 20,
+          "transitions": 25,
+          "elapsed_ms": 0
+        },
+        "property": "<structural>",
+        "scenario": "s2",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 24,
+          "column": 1,
+          "start": 268,
+          "end": 276
+        },
+        "expected": "Holds",
+        "actual": "NotChecked",
+        "matched": null,
+        "trace": null,
+        "error": null,
+        "reason": "budget exhausted",
+        "engine": "native",
+        "bound": null,
+        "states": 16,
+        "transitions": 21,
+        "transitions_by_site": [],
+        "diagnosis": null,
+        "depends_on": []
+      },
+      {
+        "incomplete": {
+          "budget": "max_states",
+          "states": 20,
+          "transitions": 25,
+          "elapsed_ms": 0
+        },
+        "property": "ok",
+        "scenario": "s2",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 22,
+          "column": 1,
+          "start": 218,
+          "end": 227
+        },
+        "expected": "Holds",
+        "actual": "NotChecked",
+        "matched": null,
+        "trace": null,
+        "error": null,
+        "reason": "budget exhausted",
+        "engine": "native",
+        "bound": null,
+        "states": 16,
+        "transitions": 21,
+        "transitions_by_site": [],
+        "diagnosis": null,
+        "depends_on": []
+      }
+    ],
+    "warnings": [
+      {
+        "kind": "fingerprint_collision",
+        "message": "fingerprint mode: observed-size reference calculation at most 4 in 10^36 (20 stored rows including stopped rows; longest observed seen key: 5 bytes; 7 POLYVAL blocks per pair)\nThis calculation applies only to a fixed, key-independent set of distinct seen keys within these dimensions, with two independent uniform POLYVAL keys. Talia uses fixed public keys.\nA collision can hide a candidate before it is stored. This number does not bound the chance that this run missed a state or returned a wrong verdict or trace.\nRaw replay comparisons, including the 64-bit spill check when used, are not covered.\nThe search did not finish; the observed rows and lengths do not cover all candidates. --exact compares full states",
+        "source": {
+          "file": "model.tal",
+          "line": 23,
+          "column": 1,
+          "start": 244,
+          "end": 252
+        },
+        "states": 20,
+        "max_state_bytes": 5,
+        "polyval_blocks": 7,
+        "fingerprint_algorithm": "polyval_fields",
+        "reference_scope": "fixed_seen_keys_with_observed_dimensions",
+        "reference_bound": 3.908518716484106e-36,
+        "uncovered_risks": [
+          "first_divergence",
+          "replay",
+          "incomplete_search"
+        ]
+      }
+    ]
+  },
+  "StoppedNothingDecided": {
+    "format": "talia-check-v1",
+    "graph_omitted": "not_requested",
+    "selection": {
+      "scenario": [],
+      "property": [],
+      "selected": 3,
+      "total": 3
+    },
+    "stopped": "the state budget",
+    "jobs": [
+      {
+        "incomplete": {
+          "budget": "max_states",
+          "states": 2,
+          "transitions": 1,
+          "elapsed_ms": 0
+        },
+        "property": "<structural>",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 23,
+          "column": 1,
+          "start": 280,
+          "end": 284
+        },
+        "expected": "Holds",
+        "actual": "NotChecked",
+        "matched": null,
+        "trace": null,
+        "error": null,
+        "reason": "budget exhausted",
+        "engine": "native",
+        "bound": null,
+        "states": 2,
+        "transitions": 1,
+        "transitions_by_site": [],
+        "diagnosis": null,
+        "depends_on": []
+      },
+      {
+        "incomplete": {
+          "budget": "max_states",
+          "states": 2,
+          "transitions": 1,
+          "elapsed_ms": 0
+        },
+        "property": "bad_early",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 21,
+          "column": 1,
+          "start": 219,
+          "end": 228
+        },
+        "expected": "Counterexample",
+        "actual": "NotChecked",
+        "matched": null,
+        "trace": null,
+        "error": null,
+        "reason": "budget exhausted",
+        "engine": "native",
+        "bound": null,
+        "states": 2,
+        "transitions": 1,
+        "transitions_by_site": [],
+        "diagnosis": null,
+        "depends_on": []
+      },
+      {
+        "incomplete": {
+          "budget": "max_states",
+          "states": 2,
+          "transitions": 1,
+          "elapsed_ms": 0
+        },
+        "property": "huge_ok",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 22,
+          "column": 1,
+          "start": 249,
+          "end": 258
+        },
+        "expected": "Holds",
+        "actual": "NotChecked",
+        "matched": null,
+        "trace": null,
+        "error": null,
+        "reason": "budget exhausted",
+        "engine": "native",
+        "bound": null,
+        "states": 2,
+        "transitions": 1,
+        "transitions_by_site": [],
+        "diagnosis": null,
+        "depends_on": []
+      }
+    ],
+    "warnings": [
+      {
+        "kind": "fingerprint_collision",
+        "message": "fingerprint mode: observed-size reference calculation at most 3 in 10^38 (2 stored rows including stopped rows; longest observed seen key: 5 bytes; 7 POLYVAL blocks per pair)\nThis calculation applies only to a fixed, key-independent set of distinct seen keys within these dimensions, with two independent uniform POLYVAL keys. Talia uses fixed public keys.\nA collision can hide a candidate before it is stored. This number does not bound the chance that this run missed a state or returned a wrong verdict or trace.\nRaw replay comparisons, including the 64-bit spill check when used, are not covered.\nThe search did not finish; the observed rows and lengths do not cover all candidates. --exact compares full states",
+        "source": {
+          "file": "model.tal",
+          "line": 23,
+          "column": 1,
+          "start": 280,
+          "end": 284
+        },
+        "states": 2,
+        "max_state_bytes": 5,
+        "polyval_blocks": 7,
+        "fingerprint_algorithm": "polyval_fields",
+        "reference_scope": "fixed_seen_keys_with_observed_dimensions",
+        "reference_bound": 2.0571151139390031e-38,
+        "uncovered_risks": [
+          "first_divergence",
+          "replay",
+          "incomplete_search"
+        ]
+      }
+    ]
+  },
+  "Finished": {
+    "format": "talia-check-v1",
+    "graph_omitted": "not_requested",
+    "selection": {
+      "scenario": [],
+      "property": [],
+      "selected": 5,
+      "total": 5
+    },
+    "jobs": [
+      {
+        "property": "<structural>",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 12,
+          "column": 1,
+          "start": 204,
+          "end": 208
+        },
+        "expected": "Holds",
+        "actual": "Holds",
+        "matched": true,
+        "trace": null,
+        "error": null,
+        "reason": null,
+        "engine": "native",
+        "bound": null,
+        "states": 3,
+        "transitions": 2,
+        "transitions_by_site": [
+          {
+            "location": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "kind": "action",
+            "name": "inc",
+            "count": 2,
+            "percent": 100.0
+          }
+        ],
+        "diagnosis": null,
+        "depends_on": []
+      },
+      {
+        "property": "ok_inv",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 8,
+          "column": 1,
+          "start": 95,
+          "end": 104
+        },
+        "expected": "Holds",
+        "actual": "Holds",
+        "matched": true,
+        "trace": null,
+        "error": null,
+        "reason": null,
+        "engine": "native",
+        "bound": null,
+        "states": 3,
+        "transitions": 2,
+        "transitions_by_site": [
+          {
+            "location": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "kind": "action",
+            "name": "inc",
+            "count": 2,
+            "percent": 100.0
+          }
+        ],
+        "diagnosis": null,
+        "depends_on": []
+      },
+      {
+        "property": "bad_inv",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 9,
+          "column": 1,
+          "start": 123,
+          "end": 132
+        },
+        "expected": "Holds",
+        "actual": "Counterexample",
+        "matched": false,
+        "trace": {
+          "steps": [
+            {
+              "index": 0,
+              "initial": true,
+              "action": {
+                "name": "init",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 2,
+                  "column": 1,
+                  "start": 14,
+                  "end": 18
+                },
+                "call": "init"
+              },
+              "changes": [
+                {
+                  "path": "x",
+                  "before": null,
+                  "after": 0
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "initial": false,
+              "action": {
+                "name": "inc",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 3,
+                  "column": 1,
+                  "start": 29,
+                  "end": 35
+                },
+                "call": "inc"
+              },
+              "changes": [
+                {
+                  "path": "x",
+                  "before": 0,
+                  "after": 1
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "initial": false,
+              "action": {
+                "name": "inc",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 3,
+                  "column": 1,
+                  "start": 29,
+                  "end": 35
+                },
+                "call": "inc"
+              },
+              "changes": [
+                {
+                  "path": "x",
+                  "before": 1,
+                  "after": 2
+                }
+              ]
+            }
+          ],
+          "end": null
+        },
+        "error": null,
+        "reason": null,
+        "engine": "native",
+        "bound": null,
+        "states": 3,
+        "transitions": 2,
+        "transitions_by_site": [
+          {
+            "location": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "kind": "action",
+            "name": "inc",
+            "count": 2,
+            "percent": 100.0
+          }
+        ],
+        "diagnosis": null,
+        "depends_on": [],
+        "replay": {
+          "checked": true,
+          "steps": 2
+        }
+      },
+      {
+        "property": "can_reach",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 10,
+          "column": 1,
+          "start": 151,
+          "end": 156
+        },
+        "expected": "Witness",
+        "actual": "Witness",
+        "matched": true,
+        "trace": {
+          "steps": [
+            {
+              "index": 0,
+              "initial": true,
+              "action": {
+                "name": "init",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 2,
+                  "column": 1,
+                  "start": 14,
+                  "end": 18
+                },
+                "call": "init"
+              },
+              "changes": [
+                {
+                  "path": "x",
+                  "before": null,
+                  "after": 0
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "initial": false,
+              "action": {
+                "name": "inc",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 3,
+                  "column": 1,
+                  "start": 29,
+                  "end": 35
+                },
+                "call": "inc"
+              },
+              "changes": [
+                {
+                  "path": "x",
+                  "before": 0,
+                  "after": 1
+                }
+              ]
+            },
+            {
+              "index": 2,
+              "initial": false,
+              "action": {
+                "name": "inc",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 3,
+                  "column": 1,
+                  "start": 29,
+                  "end": 35
+                },
+                "call": "inc"
+              },
+              "changes": [
+                {
+                  "path": "x",
+                  "before": 1,
+                  "after": 2
+                }
+              ]
+            }
+          ],
+          "end": null
+        },
+        "error": null,
+        "reason": null,
+        "engine": "native",
+        "bound": null,
+        "states": 3,
+        "transitions": 2,
+        "transitions_by_site": [
+          {
+            "location": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "kind": "action",
+            "name": "inc",
+            "count": 2,
+            "percent": 100.0
+          }
+        ],
+        "diagnosis": null,
+        "depends_on": [],
+        "replay": {
+          "checked": true,
+          "steps": 2
+        }
+      },
+      {
+        "property": "no_reach",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 11,
+          "column": 1,
+          "start": 178,
+          "end": 183
+        },
+        "expected": "Witness",
+        "actual": "Unreachable",
+        "matched": false,
+        "trace": null,
+        "error": null,
+        "reason": null,
+        "engine": "native",
+        "bound": null,
+        "states": 3,
+        "transitions": 2,
+        "transitions_by_site": [
+          {
+            "location": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "kind": "action",
+            "name": "inc",
+            "count": 2,
+            "percent": 100.0
+          }
+        ],
+        "diagnosis": null,
+        "depends_on": []
+      }
+    ],
+    "warnings": [
+      {
+        "kind": "fingerprint_collision",
+        "message": "fingerprint mode: observed-size reference calculation at most 4 in 10^38 (3 stored rows including stopped rows; longest observed seen key: 3 bytes; 4 POLYVAL blocks per pair)\nThis calculation applies only to a fixed, key-independent set of distinct seen keys within these dimensions, with two independent uniform POLYVAL keys. Talia uses fixed public keys.\nA collision can hide a candidate before it is stored. This number does not bound the chance that this run missed a state or returned a wrong verdict or trace.\nRaw replay comparisons, including the 64-bit spill check when used, are not covered. --exact compares full states",
+        "source": {
+          "file": "model.tal",
+          "line": 12,
+          "column": 1,
+          "start": 204,
+          "end": 208
+        },
+        "states": 3,
+        "max_state_bytes": 3,
+        "polyval_blocks": 4,
+        "fingerprint_algorithm": "polyval_fields",
+        "reference_scope": "fixed_seen_keys_with_observed_dimensions",
+        "reference_bound": 3.5264830524668625e-38,
+        "uncovered_risks": [
+          "first_divergence",
+          "replay"
+        ]
+      }
+    ]
+  },
+  "RunTimeErrorAlone": {
+    "format": "talia-check-v1",
+    "graph_omitted": "not_requested",
+    "selection": {
+      "scenario": [],
+      "property": [],
+      "selected": 3,
+      "total": 3
+    },
+    "jobs": [
+      {
+        "property": "<structural>",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 7,
+          "column": 1,
+          "start": 123,
+          "end": 127
+        },
+        "expected": "Holds",
+        "actual": "ToolError",
+        "matched": false,
+        "trace": null,
+        "error": "Talia model.tal:1:10: x is outside its declared range",
+        "reason": null,
+        "engine": "native",
+        "bound": null,
+        "states": null,
+        "transitions": 1,
+        "transitions_by_site": [
+          {
+            "location": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "kind": "action",
+            "name": "up",
+            "count": 1,
+            "percent": 100.0
+          }
+        ],
+        "diagnosis": null,
+        "depends_on": []
+      },
+      {
+        "property": "small",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 5,
+          "column": 1,
+          "start": 75,
+          "end": 84
+        },
+        "expected": "Holds",
+        "actual": "ToolError",
+        "matched": false,
+        "trace": null,
+        "error": "Talia model.tal:1:10: x is outside its declared range",
+        "reason": null,
+        "engine": "native",
+        "bound": null,
+        "states": null,
+        "transitions": 1,
+        "transitions_by_site": [
+          {
+            "location": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "kind": "action",
+            "name": "up",
+            "count": 1,
+            "percent": 100.0
+          }
+        ],
+        "diagnosis": null,
+        "depends_on": []
+      },
+      {
+        "property": "one",
+        "scenario": "main",
+        "spec": "main",
+        "source": {
+          "file": "model.tal",
+          "line": 6,
+          "column": 1,
+          "start": 102,
+          "end": 107
+        },
+        "expected": "Witness",
+        "actual": "Witness",
+        "matched": true,
+        "trace": {
+          "steps": [
+            {
+              "index": 0,
+              "initial": true,
+              "action": {
+                "name": "init",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 2,
+                  "column": 1,
+                  "start": 14,
+                  "end": 18
+                },
+                "call": "init"
+              },
+              "changes": [
+                {
+                  "path": "x",
+                  "before": null,
+                  "after": 0
+                }
+              ]
+            },
+            {
+              "index": 1,
+              "initial": false,
+              "action": {
+                "name": "up",
+                "arguments": [],
+                "source": {
+                  "file": "model.tal",
+                  "line": 3,
+                  "column": 1,
+                  "start": 29,
+                  "end": 35
+                },
+                "call": "up"
+              },
+              "changes": [
+                {
+                  "path": "x",
+                  "before": 0,
+                  "after": 1
+                }
+              ]
+            }
+          ],
+          "end": null
+        },
+        "error": null,
+        "reason": null,
+        "engine": "native",
+        "bound": null,
+        "states": 2,
+        "transitions": 1,
+        "transitions_by_site": [
+          {
+            "location": {
+              "file": "model.tal",
+              "line": 3,
+              "column": 1,
+              "start": 29,
+              "end": 35
+            },
+            "kind": "action",
+            "name": "up",
+            "count": 1,
+            "percent": 100.0
+          }
+        ],
+        "diagnosis": null,
+        "depends_on": [],
+        "replay": {
+          "checked": true,
+          "steps": 1
+        }
+      }
+    ],
+    "warnings": [
+      {
+        "kind": "fingerprint_collision",
+        "message": "fingerprint mode: observed-size reference calculation at most 2 in 10^38 (2 stored rows including stopped rows; longest observed seen key: 3 bytes; 4 POLYVAL blocks per pair)\nThis calculation applies only to a fixed, key-independent set of distinct seen keys within these dimensions, with two independent uniform POLYVAL keys. Talia uses fixed public keys.\nA collision can hide a candidate before it is stored. This number does not bound the chance that this run missed a state or returned a wrong verdict or trace.\nRaw replay comparisons, including the 64-bit spill check when used, are not covered.\nThe search did not finish; the observed rows and lengths do not cover all candidates. --exact compares full states",
+        "source": {
+          "file": "model.tal",
+          "line": 7,
+          "column": 1,
+          "start": 123,
+          "end": 127
+        },
+        "states": 2,
+        "max_state_bytes": 3,
+        "polyval_blocks": 4,
+        "fingerprint_algorithm": "polyval_fields",
+        "reference_scope": "fixed_seen_keys_with_observed_dimensions",
+        "reference_bound": 1.1754943508222875e-38,
+        "uncovered_risks": [
+          "first_divergence",
+          "replay",
+          "incomplete_search"
+        ]
+      }
+    ]
+  }
+}

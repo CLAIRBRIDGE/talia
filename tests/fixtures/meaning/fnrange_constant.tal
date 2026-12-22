@@ -1,0 +1,13 @@
+# A function argument out of its range, with no state in the call.
+state x: 0..3
+init { x = 0 }
+fn arg(v: 0..3) -> Int { v }
+action a {
+  next { x' = x }
+}
+step {
+  choose {
+    a
+  }
+}
+invariant p { arg(9) > 0 }

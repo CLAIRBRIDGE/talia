@@ -1,0 +1,25 @@
+# below_three holds at init and after one step, and is false three steps later
+# (n = 3). An induction check must never prove it: Z3 and Apalache `--inductive` find
+# the counterexample to induction n = 2 -> 3.
+state n: 0..5
+
+init { n = 0 }
+
+action inc {
+  require n < 5
+  next { n' = n + 1 }
+}
+
+step {
+  choose {
+    inc
+  }
+}
+
+invariant below_three { n < 3 }
+
+# The run stops at n = 5.
+spec main {
+  allow Deadlock
+  expect Counterexample for below_three
+}

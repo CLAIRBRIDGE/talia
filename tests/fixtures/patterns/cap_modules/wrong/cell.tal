@@ -1,0 +1,13 @@
+# `On` is not a constructor of this module; the argument `on = On` reads the
+# constructor On of the entry file. A compile error, as in the entry file.
+param phase_t: Type
+param on: phase_t
+
+pub state count: 0..3
+
+init { count = 0 }
+
+pub action inc {
+  require count < 2
+  choose On in {on} { next { count' = count + 1 } }
+}

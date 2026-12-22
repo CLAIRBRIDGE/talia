@@ -1,0 +1,41 @@
+state bound: Int
+
+init { bound = 10002 }
+step { next { bound' = 10001 } }
+
+invariant members_32 { all x in 1..32 { x <= bound } }
+invariant members_33 { all x in 1..33 { x <= bound } }
+invariant members_48 { all x in 1..48 { x <= bound } }
+invariant members_1000 { all x in 1..1000 { x <= bound } }
+invariant members_10001 { all x in 1..10001 { x <= bound } }
+invariant nested_at_budget {
+  all x in 1..100 { all y in 1..100 { x + y <= bound } }
+}
+invariant nested_over_budget {
+  all x in 1..101 { all y in 1..100 { x + y <= bound } }
+}
+invariant member_error {
+  all x in 1..48 { x != 48 || unreachable("budget member") }
+}
+
+type Node {
+  A
+  B
+  C
+}
+
+const nodes = {A, B, C}
+
+fn others(n: Node) -> Set(Node) { {m in nodes | m != n} }
+
+invariant inner_bound_unknown {
+  all n in nodes { all m in others(n) { m != n && bound > 2 } }
+}
+invariant small_outer_over_budget {
+  all x in 1..20 { all y in 1..1000 { x + y <= bound } }
+}
+invariant large_outer_small_inner {
+  all x in 1..101 { all y in 1..3 { x + y <= bound } }
+}
+
+spec main {}

@@ -1,0 +1,44 @@
+type Message {
+  Work(id: Int)
+  Stop
+}
+
+const messages = {Work(id: 1), Stop}
+
+state count: Int
+
+init { count = 0 }
+
+update guarded(id: Int) {
+  require count < id
+  next { count' = id }
+}
+
+action via_update(id: Int) {
+  next { guarded(id) }
+}
+
+action selected {
+  choose Work(id) in messages {
+    via_update(id)
+  }
+}
+
+action group {
+  choose {
+    selected
+    action {
+      require count > 10
+      next {}
+    }
+  }
+}
+
+step { group }
+
+invariant every_guard_form { enabled group <=> count < 1 }
+
+spec main {
+  allow Deadlock
+  expect Holds for every_guard_form
+}

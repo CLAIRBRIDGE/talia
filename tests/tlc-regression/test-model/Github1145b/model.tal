@@ -1,0 +1,23 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Github1145b.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/Github1145bTest.java.
+const seq     = {i in 1..4 |-> 0}
+const changed = map.insert(seq, 2, 1)
+fn f(values: Map(Int, Int)) -> Map(Int, Int) {
+  {i in 1..1 |-> values[i + 1]}
+}
+state x: Int
+init {
+  x = f(changed)[1] }
+step {
+  next {} }
+invariant inv { x != 1 }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  check inv
+  expect Counterexample for inv
+  allow Deadlock
+}

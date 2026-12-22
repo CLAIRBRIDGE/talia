@@ -1,0 +1,23 @@
+# Two actions make the same step. Apalache names no step, and the native
+# replay finds two actions between the two states, so the step has no name:
+# a name that can be wrong is not printed.
+state x: Int
+
+init { x = 0 }
+
+action up { next { x' = 1 } }
+
+action set_one { next { x' = 1 } }
+
+step {
+  choose {
+    up
+    set_one
+  }
+}
+
+invariant small { x < 1 }
+
+spec main {
+  expect Counterexample for small
+}

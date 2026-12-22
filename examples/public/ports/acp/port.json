@@ -1,0 +1,93 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/acp/ACP_NB_TLC.tla",
+  "upstream_config": "specifications/acp/ACP_NB_TLC.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 4284,
+  "comparison_property": "ac1",
+  "sources": [
+    "model.tal",
+    "nb.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/acp/ACP_NB_TLC.tla",
+      "upstream_config": "specifications/acp/ACP_NB_TLC.cfg",
+      "scenario": "acp_nb_tlc",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4284,
+      "entry": "nb.tal",
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4284,
+        "seconds": 2.6,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/acp/ACP_NB_WRONG_TLC.tla",
+      "upstream_config": "specifications/acp/ACP_NB_WRONG_TLC.cfg",
+      "scenario": "acp_nb_wrong_tlc",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "entry": "nb.tal",
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "invariant",
+        "distinct_states": 11852,
+        "seconds": 2.0,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "ac1"
+      ],
+      "expected_difference": {
+        "native": {
+          "verdict": "invariant",
+          "distinct_states": 13756
+        },
+        "tlc": {
+          "verdict": "invariant",
+          "distinct_states": 13756
+        },
+        "reason": "TLC on the original model stops at the first violation or deadlock; the port checks properties as separate jobs, so its structural exploration stops at a different count."
+      }
+    },
+    {
+      "upstream_module": "specifications/acp/ACP_SB_TLC.tla",
+      "upstream_config": "specifications/acp/ACP_SB_TLC.cfg",
+      "scenario": "acp_sb_tlc",
+      "manifest_result": "success",
+      "manifest_distinct_states": 54944,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 54944,
+        "seconds": 2.7,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/acp/APACP_SB.tla",
+      "upstream_config": "specifications/acp/APACP_SB.cfg",
+      "properties": ["type_inv", "ac1", "ac2", "ac3_1"],
+      "scenario": "apacp_sb",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "entry": "nb.tal",
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 54944,
+        "seconds": 3.2,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

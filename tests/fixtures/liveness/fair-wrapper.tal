@@ -1,0 +1,29 @@
+# `fair inc_any` is fairness of the wrapper relation intersected with `step`,
+# even though `step` names `inc` directly rather than naming the wrapper.
+state x: Int
+
+init { x = 0 }
+
+action inc {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+action pause { next {} }
+
+step {
+  choose {
+    inc
+    pause
+  }
+}
+
+action inc_any { inc }
+
+temporal reaches_two { eventually { x == 2 } }
+
+spec main {
+  fair inc_any
+  allow Deadlock
+  expect Holds for reaches_two
+}

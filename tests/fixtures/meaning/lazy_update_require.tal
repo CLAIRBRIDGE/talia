@@ -1,0 +1,23 @@
+# The require of the update is false, and the argument is bad: as for a fn, the argument is
+# evaluated at the call, before the body (its require) runs.
+state n: Int
+state m: Map(Int, Int)
+init {
+  n = 0
+  m = {:}
+}
+update closed(v: Int) {
+  require n > 100
+  next { n' = n + 1 }
+}
+step {
+  require n < 2
+  choose {
+    next { closed(m[n]) }
+    next { n' = n + 1 }
+  }
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

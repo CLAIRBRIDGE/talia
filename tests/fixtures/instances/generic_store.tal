@@ -1,0 +1,26 @@
+param item: Type
+param initial: item
+
+type Box {
+  Box(value: item)
+}
+
+type Event {
+  Put(value: item)
+  Clear
+}
+
+pub state current: Box
+pub state event: Event
+
+init {
+  current = Box(value: initial)
+  event   = Clear
+}
+
+pub action install(box: Box, next_event: Event) {
+  next {
+    current' = box
+    event'   = next_event
+  }
+}

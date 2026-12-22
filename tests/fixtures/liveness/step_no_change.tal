@@ -1,0 +1,24 @@
+# One state and its self-loop: every step changes no state. By
+# docs/reference/semantics.md ("Steps in temporal properties") such a step is
+# never an S step and S is not evaluated on it, so neither 1 // x stops.
+# TLC 1.7.4 reads A before the subscript in <>[][A]_vars and stops on
+# box_reads; it does not read A in []<><<A>>_vars (angle_reads).
+state x: Int
+
+init { x = 0 }
+
+action stay { next { x' = x } }
+
+step { stay }
+
+temporal box_reads { eventually { always { x' == 1 // x } } }
+
+temporal angle_reads { always { eventually { x' == 1 // x } } }
+
+temporal box_false { eventually { always { x' == x + 1 } } }
+
+temporal angle_true { always { eventually { x' == x } } }
+
+# No expect line: the Lean reference (certificate::reference) reads only models with one, and
+# its lassos are out of its coverage (CEILING_TRACE_KIND). The tests assert each verdict.
+spec main { fair stay }

@@ -1,0 +1,6 @@
+# A map lookup of an absent key.
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { {0: 1}[x + 1] >= 0 }
+spec main {}

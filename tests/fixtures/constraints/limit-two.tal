@@ -1,0 +1,15 @@
+# limit-one.tal with a second constraint: keep2 fails on the multiples of 4, so x = 0 and x = 12 fail both.
+state x: 0..2000
+init { choose v in 0..19 { x = v } }
+action a { require x < 2000
+  next { x' = x + 20 } }
+step { a }
+derived keep  = x % 3 != 0
+derived keep2 = x % 4 != 0
+invariant ok { x >= 0 }
+spec main {
+  check ok
+  constraint keep
+  constraint keep2
+  allow Deadlock
+}

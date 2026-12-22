@@ -1,0 +1,4 @@
+state invalid: (Int,)
+init { invalid = 1 }
+step { next {} }
+spec main {}

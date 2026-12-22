@@ -1,0 +1,16 @@
+# Sources in distinct batches reach the same target with distinct fair labels.
+state x: Int
+init { choose value in 0..3 { x = value } }
+action weak { next { x' = 4 } }
+action strong { next { x' = 4 } }
+action reset { require x == 4
+  next { x' = 0 } }
+step { choose { weak
+  strong
+  reset } }
+invariant bounded { x >= 0 && x <= 4 }
+temporal visits { always { eventually { x == 4 } } }
+temporal takes_weak { always { eventually { weak } } }
+spec main { check bounded, visits, takes_weak
+  fair weak
+  strong fair strong }

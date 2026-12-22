@@ -1,0 +1,33 @@
+# Port of tlaplus/Examples specifications/FiniteMonotonic/ReplicatedLog.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Shared by ap_replicated_log.tal (APReplicatedLog) and mc_replicated_log.tal
+# (MCReplicatedLog). The entry files declare the actions and the step relation:
+# MCReplicatedLog replaces Next with ReductionNext and guards every action with
+# its CONSTRAINT.
+
+type Node {
+  N1
+  N2
+  N3
+}
+
+type Transaction {
+  Tx1
+  Tx2
+}
+
+param nodes: Set(Node)
+param transactions: Set(Transaction)
+
+state log: List(Transaction)
+state executed[nodes]: Int
+
+init {
+  log      = []
+  executed = {n in nodes |-> 0}
+}
+
+invariant safety {
+  all n in nodes { executed[n] <= log.size }
+}

@@ -1,0 +1,3 @@
+type Message { Accept(ballot: Int) }
+const messages = {Accept(ballot: 1)}
+const ballots  = {ballot for Missing(ballot, ..) in messages}

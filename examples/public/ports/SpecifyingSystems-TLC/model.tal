@@ -1,0 +1,73 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/TLC/ABCorrectness.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# ABCorrectness.cfg: CONSTANT Data = {d1, d2}, SPECIFICATION ABCSpec, INVARIANT TypeInv.
+
+use data *
+
+param data: Set(Data)
+
+state s_bit: 0..1
+state s_ack: 0..1
+state r_bit: 0..1
+state sent: Data
+state rcvd: Data
+
+# ABCInit
+init {
+  choose b in 0..1 {
+    s_bit = b
+    s_ack = b
+    r_bit = b
+  }
+  choose d in data {
+    sent = d
+  }
+  choose d in data {
+    rcvd = d
+  }
+}
+
+action c_snd_new_value(d: Data) {
+  require s_ack == s_bit
+  next {
+    sent'  = d
+    s_bit' = 1 - s_bit
+  }
+}
+
+action c_rcv_msg {
+  require r_bit != s_bit
+  next {
+    r_bit' = s_bit
+    rcvd'  = sent
+  }
+}
+
+action c_rcv_ack {
+  require r_bit != s_ack
+  next { s_ack' = r_bit }
+}
+
+# ABCNext
+step {
+  choose {
+    choose d in data { c_snd_new_value(d) }
+    c_rcv_msg
+    c_rcv_ack
+  }
+}
+
+invariant type_inv {
+  s_bit in 0..1 && s_ack in 0..1 && r_bit in 0..1 && sent in data && rcvd in data
+}
+
+scenario abcorrectness { data = {D1, D2} }
+
+# ABCSpec == ABCInit /\ [][ABCNext]_cvars /\ ABCFairness
+spec abc_spec {
+  fair c_rcv_msg
+  fair c_rcv_ack
+  run abcorrectness
+  expect Holds for type_inv
+}

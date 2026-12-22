@@ -1,0 +1,26 @@
+How to build the Lean checker talia-ref again
+
+talia-ref is the Lean checker of counterexample traces that `talia check --certify` runs. It is
+built from the folder `proofs/` of the Talia source of the same release, with the Lean toolchain
+that `proofs/lean-toolchain` names (leanprover/lean4:v4.24.0). The Lean build links these
+libraries of that toolchain into the program statically: the Lean runtime and its libraries
+(Apache 2.0), GNU MP (libgmp.a, GNU LGPL v3: GMP-LGPL-3.0.txt), libuv (libuv.a) and LLVM's
+libc++ and libc++abi. The C library of the system is linked dynamically.
+
+1. Get the Talia source of the release, and install Lean 4.24.0 for your platform: with elan,
+   which reads proofs/lean-toolchain, or from the Lean 4.24.0 release archive.
+2. Build:
+
+       cd proofs
+       lake build talia-ref
+
+   The program is proofs/.lake/build/bin/talia-ref.
+3. Check it: `talia-ref --version` prints the line `talia-ref`, `talia-ref-trace`, `2` (with
+   tabs) and the line `lean`, `4.24.0`.
+4. Use it: put it next to the `talia` program, or set the environment variable TALIA_REF_BIN to
+   its path. `talia doctor` prints the line "Lean checker" with the path and the versions.
+
+To link talia-ref with a modified GNU MP: the Lean build links with `leanc`, whose flags
+(`leanc --print-ldflags`) link `-lgmp`; the toolchain holds it as `lib/libgmp.a`. Put your static
+libgmp.a there in place of the toolchain's, remove proofs/.lake/build/bin/talia-ref, and run
+`lake build talia-ref` again. (This relink step has not been tested yet.)

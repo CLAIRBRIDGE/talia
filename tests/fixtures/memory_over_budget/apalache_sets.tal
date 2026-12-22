@@ -1,0 +1,15 @@
+# A set of 201 numbers filtered against itself: the Apalache encoding is quadratic per step and
+# outgrows a 2048 MB budget within seconds.
+state s: Set(0..200)
+
+init { s = 0..200 }
+
+action shrink {
+  next { s' = {x in s | any y in s { x <= y && y != x + 1 }} }
+}
+
+step { shrink }
+
+invariant sized { set.size(s) >= 0 }
+
+spec main { allow Deadlock }

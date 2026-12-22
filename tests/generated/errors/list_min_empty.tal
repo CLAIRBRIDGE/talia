@@ -1,0 +1,6 @@
+# list.min of an empty list.
+state xs: List(Int)
+init { xs = [] }
+step { next {} }
+invariant p { list.min(xs) >= 0 }
+spec main {}

@@ -1,0 +1,2 @@
+hx.tal	*	the checker refuses the entry (the right result, as for hc.tal: the index binder x is named like a state); the reference refuses the job can and decides the other jobs
+hxn.tal	*	the same: the checker refuses the entry; the reference refuses the job never

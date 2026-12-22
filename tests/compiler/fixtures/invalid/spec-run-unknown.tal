@@ -1,0 +1,5 @@
+state ready: Bool
+init { ready = False }
+step { next {} }
+scenario worker {}
+spec main { run workre }

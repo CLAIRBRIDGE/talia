@@ -1,0 +1,81 @@
+# A sender sends payments to a receiver over a network that can deliver a message
+# twice and in any order.
+# 1. The sender sends each payment once.
+# 2. The network delivers any message in flight, and may deliver it again later.
+# 3. A naive receiver adds every delivery to its total.
+# 4. A careful receiver remembers the ids it has applied and ignores a repeat.
+# Checks: the naive total is at most the sum sent (3); the careful total is too (4).
+
+type Message {
+  Pay(id: Int, amount: Int)
+}
+
+const ids = 1..2
+
+state sent[ids]: Bool
+state in_flight: Set(Message)
+state naive_total: 0..9
+state careful_total: 0..9
+state applied: Set(Int)
+
+init {
+  sent          |-> False
+  in_flight     = {}
+  naive_total   = 0
+  careful_total = 0
+  applied       = {}
+}
+
+# 1
+action send(id) {
+  require !sent[id]
+  next {
+    sent'[id]  = True
+    in_flight' = set.insert(in_flight, Pay(id: id, amount: 1))
+  }
+}
+
+# 2, 3, 4
+env action deliver(id, amount) {
+  require Pay(id: id, amount: amount) in in_flight
+  next {
+    naive_total' = naive_total + amount
+    if id notin applied {
+      careful_total' = careful_total + amount
+      applied'       = set.insert(applied, id)
+    }
+  }
+}
+
+step {
+  choose {
+    choose id in ids { send(id) }
+    choose Pay(id, amount) in in_flight { deliver(id, amount) }
+  }
+}
+
+derived total_sent = {id in ids | sent[id]}.size
+
+# 3
+invariant naive_counts_once {
+  naive_total <= total_sent
+}
+
+# 4
+invariant careful_counts_once {
+  careful_total <= total_sent
+}
+
+# 2, 3, 4
+reach same_id_twice {
+  total_sent == 1 && naive_total == 2 && careful_total == 1
+}
+
+spec main {
+  allow Deadlock
+  constraint bounded
+  expect Counterexample for naive_counts_once
+  expect Holds for careful_counts_once
+}
+
+derived bounded = naive_total < 9

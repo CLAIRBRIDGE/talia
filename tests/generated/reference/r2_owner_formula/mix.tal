@@ -1,0 +1,31 @@
+use cell
+
+state x: Int
+
+init { x = 0 }
+
+action tick { next { x' = 1 - x } }
+
+inst a = cell()
+
+inst b = cell()
+
+step {
+  choose {
+    b.go
+    tick
+  }
+}
+
+invariant qm { a.up && x' != x }
+
+invariant qo { b.up || x' != x }
+
+temporal tm { always { eventually { qm } } }
+
+temporal to { always { eventually { qo } } }
+
+spec main {
+  fair b.go
+  fair tick
+}

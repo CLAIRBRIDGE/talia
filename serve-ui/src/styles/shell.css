@@ -1,0 +1,87 @@
+html,
+body {
+  height: 100%;
+}
+body {
+  overflow: hidden;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+button:not(:disabled) {
+  cursor: pointer;
+}
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100dvh;
+}
+.main {
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+#app {
+  display: contents;
+}
+
+/* What a select-all or a drag takes. The controls and the page's own words (labels, key hints, status and hint lines,
+   the canvas, the card heads) are left out; what a person copies stays in: names, counts, explanations, file places,
+   values, trace steps and the output. A control added later is a button, a heading or a hint, so it is left out with
+   no new line. Screen readers read all of it as before. */
+:is(
+  button,
+  kbd,
+  select,
+  label,
+  legend,
+  h2,
+  h3,
+  dt,
+  [role="option"],
+  [role="status"],
+  .sr,
+  .hint,
+  .connection,
+  .canvas-note,
+  .grid-tools,
+  .message,
+  .field,
+  .verdict,
+  .rail-bar,
+  .rail-tabs,
+  .rail-filter,
+  .step-scrubber,
+  .state-tools,
+  .diff-tag,
+  .guard-badge,
+  .output-head,
+  .card-head,
+  .canvas,
+  .temporal-diagram,
+  .step-next
+) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+:is(
+  .field > .sources,
+  .rail-bar > .sources,
+  .verdict > .counts,
+  .row-text,
+  .step-no,
+  .step > b,
+  .step > small,
+  .source-ref
+) {
+  -webkit-user-select: text;
+  user-select: text;
+}

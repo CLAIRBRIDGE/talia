@@ -1,0 +1,7 @@
+# The same model with a positive divisor holds.
+state x: Int
+init { x = 1 }
+step { next {} }
+derived ratio = 6 // x
+invariant ok { ratio >= 0 || x >= 0 }
+spec main {}

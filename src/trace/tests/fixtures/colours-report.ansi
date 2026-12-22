@@ -1,0 +1,19 @@
+[33mwarning:[0m scenario spare is not run by any spec [2m(model.tal:40)[0m
+[2mhelp: run it from a spec or delete it[0m
+model.tal, spec main: 3 states, 4 transitions (native)
+[1;31m✗[0m [1mprogress[0m: expected Holds, got [31mCounterexample[0m     [2mmodel.tal:12[0m
+  [1m0 init[0m
+     phase: Idle
+  [1m1 start[0m [2m(model.tal:20)[0m
+     phase: Idle → [1mBusy[0m
+  [31m↺ loops to step 1[0m
+  [33mdiagnosis:[0m spec main has no fairness; add `spec main { fair X }`
+[1;31m✗[0m [1mfinishes[0m: expected Holds, got [31mCounterexample[0m     [2mmodel.tal:12[0m
+  [1m0 init[0m
+     phase: Idle
+  [1m1 start[0m [2m(model.tal:20)[0m
+     phase: Idle → [1mBusy[0m
+  [31m↺ stutters forever from step 1[0m
+[32m✓[0m [1meventually_done[0m holds                            [2mmodel.tal:12[0m
+  [32mholds only because of[0m [1mfair start[0m [2m(start runs whenever it can)[0m, [2mmodel.tal:30[0m
+  [32mholds only because of[0m [1mfair start[0m, [2mmodel.tal:30[0m

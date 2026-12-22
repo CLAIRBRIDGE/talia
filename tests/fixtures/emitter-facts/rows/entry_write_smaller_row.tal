@@ -1,0 +1,12 @@
+# rule: rows
+# expect: map lookup key is absent
+const nodes = 0..1
+const cols  = 0..2
+state t[nodes]: Map(Int, Int)
+init { t = {a in nodes |-> {k in cols |-> 0}} }
+action shrink {
+  next { t'[0] = {k in 0..1 |-> 0} }
+}
+step { shrink }
+invariant ok { t[0][2] >= 0 }
+spec main {}

@@ -1,0 +1,59 @@
+type Code {
+  Accepted
+  Refused
+  Replay
+}
+
+type Reply {
+  Reply(process: Int, code: Code, readable: Bool)
+}
+
+const first   = Reply(process: 1, code: Refused, readable: False)
+const retried = Reply(..first, code: Replay, readable: True)
+
+fn is_readable(candidate: Reply) -> Bool {
+  candidate.readable
+}
+
+state reply: Reply
+state replies: Set(Reply)
+state by_process: Map(Int, Reply)
+
+init {
+  reply      = first
+  replies    = set.of(first, retried)
+  by_process = map.from_keys(set.of(1), fn(process) { first })
+}
+
+action retry {
+  require reply.code == Refused
+  next {
+    reply' = Reply(..reply, code: Replay)
+  }
+}
+
+step {
+  choose {
+    retry
+    action {
+      require reply.code == Replay
+      next {}
+    }
+  }
+}
+
+invariant constructed {
+  first.process == 1 && first.code == Refused && !first.readable
+}
+
+invariant copied {
+  retried.process == 1 && retried.code == Replay && is_readable(retried)
+}
+
+invariant collections {
+  set.contains(replies, first) && by_process[1].code == Refused
+}
+
+reach replayed { reply.code == Replay }
+
+spec main {}

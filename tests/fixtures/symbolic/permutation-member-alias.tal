@@ -1,0 +1,19 @@
+state a: Int
+state b: Int
+state c: Int
+
+init {
+  a = 1
+  b = 1
+  c = 2
+}
+
+step { next {} }
+
+invariant distinct_members {
+  all p in list.permutations({a, b, c}) {
+    list.length(p) == 2 && p[0] != p[1]
+  }
+}
+
+spec main {}

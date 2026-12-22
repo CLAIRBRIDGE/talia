@@ -1,0 +1,37 @@
+# Guarded updates keep declared ranges; the range bound comes from the scenario.
+param limit: 1..5
+const workers = set.of(1, 2)
+state count: 0..limit
+state level[workers]: 0..1
+
+init {
+  count = 0
+  level |-> 0
+}
+
+action tick {
+  require count < limit
+  next { count' = count + 1 }
+}
+
+action raise(worker: Int) {
+  require level[worker] == 0
+  next { level'[worker] = 1 }
+}
+
+step {
+  choose {
+    tick
+    action {
+      choose worker in workers { raise(worker) }
+    }
+    action { next {} }
+  }
+}
+
+invariant bounded { count <= limit }
+reach at_limit { count == limit }
+
+spec main {}
+
+scenario small { limit = 2 }

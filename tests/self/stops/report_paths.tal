@@ -1,0 +1,366 @@
+# Default native and TLC reports after a resource stop, as in the sealed build. See NOTES.md.
+# The inputs describe what has already happened; they do not model search,
+# timers, allocation, trace replay or the edge log. A known state need not have
+# been expanded. Each case has one stop and one representative job, with an
+# undecided companion if liveness was cut. The reconstruction case has a signal
+# followed by a memory stop. Outcomes of a completed search are input facts.
+type Stop {
+  Deadline
+  Signal
+  ResidentMemory
+  ConfiguredMemory
+  ReconstructionMemory
+  TlcHeap
+  TlcDeadline
+  StateBudget
+}
+type Place {
+  InsideLevel
+  LevelEnd
+  Finish
+  Reporting
+  EarlierGraph
+  Sweep
+  TlcProcess
+  TailScan
+}
+type Kind {
+  Safety
+  Reach
+  Temporal
+  Fairness
+  RecordedAlways
+}
+type Outcome {
+  Holds
+  Unreachable
+  Counterexample
+  Witness
+  Deadlock
+  Timeout
+  ToolError
+  NotChecked
+}
+type Reason {
+  NoneGiven
+  Interrupted
+  MemoryLimit
+  Partial
+  DeadlockKnowledge
+  PartialDeadlockKnowledge
+  BudgetExhausted
+  BudgetWithReadFault
+}
+type Error {
+  NoError
+  Clock
+  SignalText
+  ResidentText
+  ReservationText
+  PartialClock
+  PartialSignal
+  PartialMemory
+  LivenessClock
+  LivenessSignal
+  LivenessMemory
+  ReconstructionText
+  TlcHeapText
+  TlcClock
+}
+type Report { Report(actual: Outcome, matched: Bool, trace: Bool, reason: Reason, error: Error) }
+type Case {
+  Case(stop: Stop, place: Place, kind: Kind, expanded: Bool, found: Bool,
+    deadlock: Bool, complete: Outcome, waiting_read_failed: Bool)
+}
+
+const input = {
+  Case(stop: stop, place: place, kind: kind, expanded: expanded, found: found, deadlock: deadlock, complete: complete, waiting_read_failed: fault) for stop in {Deadline, Signal, ResidentMemory, ConfiguredMemory, ReconstructionMemory, TlcHeap, TlcDeadline, StateBudget},
+      place in {InsideLevel, LevelEnd, Finish, Reporting, EarlierGraph, Sweep, TlcProcess, TailScan},
+      kind in {Safety, Reach, Temporal, Fairness, RecordedAlways},
+      expanded in {False, True}, found in {False, True}, deadlock in {False, True},
+      complete in {Holds, Unreachable, Counterexample, Witness, Deadlock}, fault in {False, True}
+}
+
+fn possible_place(c: Case) -> Bool {
+  if c.stop in {TlcHeap, TlcDeadline} {
+    c.place == TlcProcess && c.kind == Safety && !c.expanded && !c.found && !c.deadlock
+  } else if c.stop == ConfiguredMemory {
+    c.place == Sweep && !c.expanded && c.kind in {Safety, Reach}
+  } else if c.stop == ReconstructionMemory {
+    c.place == Reporting && c.expanded && c.kind == Reach && c.found
+  } else if c.stop == StateBudget || c.place == TailScan {
+    c.place == TailScan && (c.stop in {StateBudget, Signal, ResidentMemory}) && !c.expanded
+    && !c.found && !c.deadlock
+  } else if c.place == EarlierGraph {
+    c.stop == ResidentMemory && c.expanded
+  } else if c.place == Reporting {
+    c.stop == Signal && c.expanded
+  } else if c.place == Finish {
+    c.expanded
+  } else if c.place == InsideLevel {
+    !c.expanded
+  } else {
+    c.place == LevelEnd
+  }
+}
+
+fn valid(c: Case) -> Bool {
+  possible_place(c)
+  && (c.kind != RecordedAlways || c.found)
+  && (c.kind != Fairness || !c.found)
+  && (!c.waiting_read_failed || (c.place == TailScan && c.kind == Safety))
+  && (c.complete == Deadlock <=> (c.deadlock && !c.found))
+  && (if c.kind == Reach {
+    c.complete == (if c.found { Witness } else if c.deadlock { Deadlock } else { Unreachable })
+  } else {
+    c.complete == (if c.found { Counterexample } else if c.deadlock { Deadlock } else { Holds })
+  })
+}
+
+state supplied: Case
+state report: Report
+state done: Bool
+state exit: Int
+state next_search_runs: Bool
+
+fn shown(actual: Outcome, matched: Bool, trace: Bool, reason: Reason, error: Error) -> Report {
+  Report(actual: actual, matched: matched, trace: trace, reason: reason, error: error)
+}
+
+init {
+  choose c in {c in input | valid(c)} { supplied = c }
+  report           = shown(Holds, False, False, NoneGiven, NoError)
+  done             = False
+  exit             = -1
+  next_search_runs = False
+}
+
+fn reads_liveness(kind: Kind) -> Bool {
+  kind == Temporal || kind == Fairness || kind == RecordedAlways
+}
+
+fn cuts_liveness(c: Case) -> Bool {
+  c.expanded && (c.place == LevelEnd || c.place == Finish)
+}
+
+# stop_cut.rs:20-21,27-50; always_stop.rs:231-247.
+fn keeps_proof(c: Case) -> Bool {
+  !reads_liveness(c.kind) && (
+    (cuts_liveness(c) && (c.stop == Deadline || c.stop == Signal))
+    || (c.place == Reporting && c.stop == Signal)
+    || (c.place == EarlierGraph && c.stop == ResidentMemory)
+  )
+}
+
+fn has_trace(actual: Outcome) -> Bool {
+  actual == Counterexample || actual == Witness || actual == Deadlock
+}
+
+fn knowledge(c: Case) -> Reason {
+  if c.deadlock { DeadlockKnowledge } else { NoneGiven }
+}
+
+# The representative job expects its completed outcome where the language allows
+# it; `reach` cannot expect Deadlock. `matched` means the report can pass, so the
+# JSON null of an undecided budget report is False here.
+fn complete_matches(c: Case) -> Bool {
+  c.kind != Reach || c.complete != Deadlock
+}
+
+# A retained deadlock is partial and never matches. A partial own result matches by its
+# own expect (2026-12-15); the stop of the run fails the run.
+fn retained(c: Case) -> Bool {
+  (c.found || c.deadlock)
+  && (c.kind != Temporal || c.stop == Deadline)
+  && !(c.kind == Temporal && (c.place == Reporting || c.place == EarlierGraph))
+}
+
+fn finished(c: Case) -> Report {
+  if c.stop == ReconstructionMemory {
+    # ReconstructionScope masks the signal, but the memory watch still
+    # cancels the trace read. Late interrupt reporting supplies the reason.
+    shown(ToolError, False, False, MemoryLimit, ReconstructionText)
+  } else if c.stop == TlcHeap {
+    shown(Timeout, False, False, NoneGiven, TlcHeapText)
+  } else if c.stop == TlcDeadline {
+    shown(Timeout, False, False, NoneGiven, TlcClock)
+  } else if c.stop == StateBudget {
+    shown(NotChecked, False, False, BudgetExhausted, NoError)
+  } else if keeps_proof(c) {
+    shown(c.complete, complete_matches(c), has_trace(c.complete), knowledge(c), NoError)
+  } else if retained(c) {
+    let error  = if c.stop == Deadline { PartialClock } else if c.stop == Signal { PartialSignal } else { PartialMemory }
+    let reason = if c.deadlock { PartialDeadlockKnowledge } else { Partial }
+    shown(c.complete, c.found, has_trace(c.complete), reason, error)
+  } else if c.stop == Deadline {
+    shown(Timeout, False, False, NoneGiven, if cuts_liveness(c) { LivenessClock } else { Clock })
+  } else if c.stop == Signal {
+    shown(ToolError, False, False, Interrupted, if cuts_liveness(c) { LivenessSignal } else { SignalText })
+  } else {
+    let error = if c.stop == ConfiguredMemory { ReservationText } else if cuts_liveness(c) { LivenessMemory } else { ResidentText }
+    shown(ToolError, False, False, MemoryLimit, error)
+  }
+}
+
+# result_order.rs:406-426. The read fault is a separate diagnostic. It
+# changes neither the state-budget verdict nor the signal/memory reason.
+fn with_waiting_read_fault(c: Case, original: Report) -> Report {
+  if c.waiting_read_failed && original.actual == NotChecked {
+    Report(..original, reason: BudgetWithReadFault)
+  } else {
+    original
+  }
+}
+
+action publish {
+  require !done
+  next {
+    report'           = with_waiting_read_fault(supplied, finished(supplied))
+    done'             = True
+    exit'             = if supplied.stop == Signal { 130 } else { 1 }
+    next_search_runs' = supplied.stop in {Deadline, ConfiguredMemory, TlcHeap, TlcDeadline}
+  }
+}
+step { publish }
+
+invariant p_complete_cut_preserves_safety {
+  (done && supplied.kind in {Safety, Reach} && supplied.expanded
+    && supplied.place in {LevelEnd, Finish, Reporting}
+    && supplied.stop in {Deadline, Signal})
+  => (report.actual == supplied.complete && report.matched == complete_matches(supplied) && report.reason == knowledge(supplied)
+    && report.error == NoError && report.trace == has_trace(supplied.complete))
+}
+
+invariant p_complete_reach_does_not_match_deadlock {
+  (done && supplied.kind == Reach && supplied.complete == Deadlock)
+  => !report.matched
+}
+
+invariant p_no_proof_inside_level {
+  (done && supplied.kind in {Safety, Reach} && !supplied.found && !supplied.deadlock
+    && !supplied.expanded && supplied.place in {InsideLevel, LevelEnd})
+  => (report.actual == Timeout || report.actual == ToolError)
+}
+
+invariant p_liveness_cut_has_own_error {
+  (done && supplied.expanded && supplied.place in {LevelEnd, Finish}
+    && supplied.kind in {Temporal, Fairness} && !supplied.found && !supplied.deadlock)
+  => (if supplied.stop == Deadline {
+    report.actual == Timeout && report.error == LivenessClock
+  } else if supplied.stop == Signal {
+    report.actual == ToolError && report.error == LivenessSignal && report.reason == Interrupted
+  } else {
+    report.actual == ToolError && report.error == LivenessMemory && report.reason == MemoryLimit
+  })
+}
+
+invariant p_partial_always_has_trace_and_note {
+  (done && supplied.kind == RecordedAlways)
+  => (report.actual == Counterexample && report.trace && report.reason in {Partial, PartialDeadlockKnowledge})
+}
+
+invariant p_memory_is_not_signal_or_proof {
+  (done && supplied.stop in {ConfiguredMemory, ResidentMemory, ReconstructionMemory})
+  => (exit == 1 && report.reason != Interrupted
+    && ((report.actual == ToolError) => (report.reason == MemoryLimit && !report.trace && !report.matched))
+    && ((supplied.place != EarlierGraph && !supplied.found && !supplied.deadlock) => report.actual == ToolError))
+}
+
+invariant p_reservation_is_not_storage_io {
+  (done && supplied.stop == ConfiguredMemory && !supplied.found && !supplied.deadlock)
+  => (report.actual == ToolError && report.reason == MemoryLimit && report.error == ReservationText)
+}
+
+invariant p_typed_memory_is_not_process_wide {
+  (done && supplied.stop in {ConfiguredMemory, ResidentMemory, ReconstructionMemory})
+  => (next_search_runs == (supplied.stop == ConfiguredMemory))
+}
+
+invariant p_reconstruction_still_reads_memory {
+  (done && supplied.stop == ReconstructionMemory)
+  => (report.actual == ToolError && report.error == ReconstructionText && !report.trace && exit == 1)
+}
+
+invariant p_earlier_graph_exempts_only_safety {
+  (done && supplied.place == EarlierGraph && supplied.kind != RecordedAlways)
+  => (if supplied.kind in {Safety, Reach} {
+    report.actual == supplied.complete && report.matched == complete_matches(supplied) && report.reason == knowledge(supplied)
+  } else if supplied.kind == Fairness && supplied.deadlock {
+    report.actual == Deadlock && !report.matched && report.reason == PartialDeadlockKnowledge
+  } else {
+    report.actual == ToolError && report.reason == MemoryLimit
+  })
+}
+
+invariant p_heap_is_timeout_class_only {
+  (done && supplied.stop == TlcHeap)
+  => (report.actual == Timeout && report.error == TlcHeapText && report.reason == NoneGiven && exit == 1)
+}
+
+invariant p_tlc_deadline_is_not_heap_exhaustion {
+  (done && supplied.stop == TlcDeadline)
+  => (report.actual == Timeout && report.error == TlcClock && report.reason == NoneGiven && exit == 1)
+}
+
+invariant p_waiting_read_fault_keeps_stop_class_and_reason {
+  (done && supplied.waiting_read_failed)
+  => (if supplied.stop == StateBudget {
+    report.actual == NotChecked && report.reason == BudgetWithReadFault && report.error == NoError
+  } else if supplied.stop == Signal {
+    report.actual == ToolError && report.reason == Interrupted
+  } else {
+    report.actual == ToolError && report.reason == MemoryLimit
+  })
+}
+
+reach c_cut_proves_unreachable {
+  done && supplied.place == Finish && supplied.stop == Deadline && report.actual == Unreachable && report.matched
+}
+reach c_signal_keeps_proved_deadlock {
+  done && supplied.place == Reporting && supplied.stop == Signal && supplied.kind == Safety
+  && report.actual == Deadlock && report.reason == DeadlockKnowledge && report.matched && report.trace && exit == 130
+}
+reach c_nonfinal_level_has_plain_timeout {
+  done && supplied.place == LevelEnd && !supplied.expanded && supplied.stop == Deadline && report.error == Clock
+}
+reach c_typed_memory_keeps_recorded_safety {
+  done && supplied.stop == ConfiguredMemory && supplied.kind == Safety && report.reason == Partial && report.trace
+}
+reach c_typed_memory_declines_claim {
+  done && supplied.stop == ConfiguredMemory && report.error == ReservationText && report.reason == MemoryLimit
+}
+reach c_resident_memory_declines_proof_after_last_level {
+  done && supplied.place == Finish && supplied.stop == ResidentMemory && supplied.kind == Safety && report.reason == MemoryLimit
+}
+reach c_resident_memory_keeps_recorded_always {
+  done && supplied.stop == ResidentMemory && supplied.kind == RecordedAlways && report.reason == Partial && report.trace
+}
+reach c_memory_reaches_fingerprint_reconstruction {
+  done && supplied.stop == ReconstructionMemory && report.error == ReconstructionText
+}
+reach c_earlier_graph_keeps_holds {
+  done && supplied.place == EarlierGraph && supplied.kind == Safety && report.actual == Holds && report.matched
+}
+reach c_tlc_heap_preserves_timeout_class {
+  done && supplied.stop == TlcHeap && report.actual == Timeout && report.error == TlcHeapText
+}
+reach c_waiting_read_fault_annotates_budget {
+  done && supplied.waiting_read_failed && report.actual == NotChecked && report.reason == BudgetWithReadFault
+}
+
+scenario paths {}
+
+spec main {
+  allow Deadlock
+  run paths
+  check p_complete_cut_preserves_safety, p_complete_reach_does_not_match_deadlock,
+    p_no_proof_inside_level, p_liveness_cut_has_own_error,
+    p_partial_always_has_trace_and_note, p_memory_is_not_signal_or_proof, p_reservation_is_not_storage_io,
+    p_typed_memory_is_not_process_wide,
+    p_reconstruction_still_reads_memory, p_earlier_graph_exempts_only_safety, p_heap_is_timeout_class_only,
+    p_waiting_read_fault_keeps_stop_class_and_reason, p_tlc_deadline_is_not_heap_exhaustion,
+    c_cut_proves_unreachable, c_signal_keeps_proved_deadlock, c_nonfinal_level_has_plain_timeout,
+    c_typed_memory_keeps_recorded_safety, c_typed_memory_declines_claim, c_resident_memory_declines_proof_after_last_level,
+    c_resident_memory_keeps_recorded_always, c_memory_reaches_fingerprint_reconstruction, c_earlier_graph_keeps_holds,
+    c_tlc_heap_preserves_timeout_class, c_waiting_read_fault_annotates_budget
+}

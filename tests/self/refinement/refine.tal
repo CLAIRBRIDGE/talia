@@ -1,0 +1,1145 @@
+# The `refines` check against the definition of refinement.
+# Source revision of the first repair plus the second repair (NOTES.md).
+# NOTES.md has the definition and the table of modeled Rust functions.
+# init chooses a concrete graph, a mapping, an abstract model and one fair
+# clause. compute runs the pure functions once. The invariants read the results.
+param n: Int          # 2 or 3 concrete states; state 0 is the initial state
+param st_p: Int       # the abstract clause: 1 = fair (WF), 2 = strong fair (SF), 0 = each
+param fcmode: Int     # concrete fairness: 0 none, 1 WF(c), 2 SF(c)
+param cact_all: Bool  # True: c is every raw edge; False: each subset of them
+param safe_only: Bool # True: only graphs whose safety holds by the definition
+param f0_p: Int       # the abstract state of concrete state 0: -1 = each, else this one
+param gi_p: Int       # the inner guard of t, see gt_set (-1 = each)
+param go_p: Int       # the outer guard on the path to t, see go_set (-1 = each)
+param nc_p: Int       # t has a branch that changes nothing: 0 no, 1 yes, -1 each
+param ui_p: Int       # the second path of the step, see uset (-1 = each)
+param ki_p: Int       # the instances of t in the step: 0 = {1}, 1 = {1, 2}, -1 = each
+param fi_p: Int       # the frame of the clause: 0 = all (x, y), 1 = on (x), -1 = each
+param ai_p: Int       # the clause: 0 = fair t (each instance), 1 = fair t(1), -1 = each
+param sym: Bool       # True: n = 3, states 1 and 2 are symmetric (`symmetric`)
+param mut: Int        # 0 = the code; else one seeded fault, see NOTES.md
+
+# ---------- The concrete graph ----------
+# Edge id = u * 6 + v (6 vertices of the lifted product). The stutter at u is u * 7.
+fn nodes() -> Set(Int) { 0..(n - 1) }
+fn src(e: Int) -> Int { e // 6 }
+fn dst(e: Int) -> Int { e % 6 }
+fn raw_ids() -> Set(Int) { {u * 6 + v for u in nodes(), v in nodes()} - {u * 7 for u in nodes()} }
+
+# ---------- The abstract model ----------
+# Abstract state a = 2 * x + y, with x and y in 0..1. A pair (a, b) is a * 4 + b.
+# t(k) flips x when k = 1 and y when k = 2, under its inner guard. The step is
+# `choose k in K { gated(k) }` with `gated(k) { require outer; t(k) }`, plus a
+# second path. The abstract init is { x = 0, y = 0 }.
+fn ax(a: Int) -> Int { a // 2 }
+fn ay(a: Int) -> Int { a % 2 }
+fn pr(a: Int, b: Int) -> Int { a * 4 + b }
+fn pa(p: Int) -> Int { p // 4 }
+fn flip(k: Int, a: Int) -> Int {
+  if k == 1 { (1 - ax(a)) * 2 + ay(a) } else { ax(a) * 2 + 1 - ay(a) }
+}
+# 4 is x == 1: t is not enabled at the abstract init 0.
+fn gt_set(i: Int) -> Set(Int) {
+  if i == 0 { 0..3 } else { if i == 1 { {0, 1} } else { if i == 2 { {0, 2} } else { if i == 3 { {0} } else { {2, 3} } } } }
+}
+fn go_set(i: Int) -> Set(Int) {
+  if i == 0 { 0..3 } else { if i == 1 { {0, 1} } else { {1, 3} } }
+}
+fn tset_of(k: Int, i: Int, c: Bool) -> Set(Int) {
+  {pr(a, flip(k, a)) for a in gt_set(i)} union (if c { {pr(a, a) for a in gt_set(i)} } else { {} })
+}
+# 0: none. 1: the effect of t(1) on every state. 2: back to 0 on every state.
+fn uset_of(i: Int) -> Set(Int) {
+  if i == 1 { {pr(a, flip(1, a)) for a in 0..3} } else { if i == 2 { {pr(a, 0) for a in 0..3} } else { {} } }
+}
+fn kstep_of(i: Int) -> Set(Int) { if i == 0 { {1} } else { {1, 2} } }
+fn stepa_of(i: Int, o: Int, c: Bool, u: Int, kk: Int) -> Set(Int) {
+  let ts    = if 2 in kstep_of(kk) { tset_of(1, i, c) union tset_of(2, i, c) } else { tset_of(1, i, c) }
+  let gated = {p in ts | pa(p) in go_set(o)}
+  gated union uset_of(u)
+}
+
+state raw: Set(Int)
+state cact: Set(Int)
+state fm: Map(Int, Int)
+state gi: Int
+state go: Int
+state nc: Bool
+state ui: Int
+state ki: Int
+state fi: Int
+state ai: Int
+state st: Int
+state phase: Int
+state r_def_safe: Bool
+state r_nat_safe: Bool
+state r_def_fair: Bool
+state r_nat_fair: Bool
+state r_z3_fair: Bool
+state r_trace_ok: Bool
+
+fn menu(p: Int, size: Int) -> Set(Int) { if p < 0 { 0..(size - 1) } else { {p} } }
+fn reach_of(g: Set(Int), front: Set(Int), seen: Set(Int)) -> Set(Int)
+  decreases 8 - set.size(seen)
+{
+  let more = {dst(e) for e in {x in g | src(x) in front}} - seen
+  if more == {} { seen } else { reach_of(g, more, seen union more) }
+}
+fn safe_of(g: Set(Int), m: Map(Int, Int), sa: Set(Int)) -> Bool {
+  let r = reach_of(g, {0}, {0})
+  m[0] == 0 && all e in g { src(e) notin r || m[src(e)] == m[dst(e)] || pr(m[src(e)], m[dst(e)]) in sa }
+}
+fn map_of(a: Int, b: Int, c: Int) -> Map(Int, Int) {
+  {v in nodes() |-> (if v == 0 { a } else { if v == 1 { b } else { c } })}
+}
+fn maps_of() -> Set(Map(Int, Int)) {
+  {map_of(a, b, c) for a in menu(f0_p, 4), b in 0..3, c in (if n == 3 { 0..3 } else { {0} })}
+}
+# Symmetry: the permutation that swaps states 1 and 2. A symmetric model keeps
+# its edges, its mapping and its concrete fair action under it.
+fn sig(v: Int) -> Int { if v == 1 { 2 } else { if v == 2 { 1 } else { v } } }
+fn sig_set(g: Set(Int)) -> Set(Int) { {sig(src(e)) * 6 + sig(dst(e)) for e in g} }
+fn graphs_of() -> Set(Set(Int)) { {g in set.subsets(raw_ids()) | !sym || sig_set(g) == g} }
+
+init {
+  choose s in (if st_p == 0 { {1, 2} } else { {st_p} }) {
+    choose i in menu(gi_p, 5) {
+      choose o in menu(go_p, 3) {
+        choose c in (if nc_p < 0 { {False, True} } else { {nc_p == 1} }) {
+          choose u in menu(ui_p, 3) {
+            choose kk in menu(ki_p, 2) {
+              choose fr in menu(fi_p, 2) {
+                choose ar in menu(ai_p, 2) {
+                  choose g in graphs_of() {
+                    choose ca in {x in (if fcmode == 0 { {{}} } else { if cact_all { {g} } else { set.subsets(g) } }) | !sym || sig_set(x) == x} {
+                      choose m in {x in maps_of() | (!sym || x[1] == x[2]) && (!safe_only || safe_of(g, x, stepa_of(i, o, c, u, kk)))} {
+                        raw        = g
+                        cact       = ca
+                        fm         = m
+                        gi         = i
+                        go         = o
+                        nc         = c
+                        ui         = u
+                        ki         = kk
+                        fi         = fr
+                        ai         = ar
+                        st         = s
+                        phase      = 0
+                        r_def_safe = True
+                        r_nat_safe = True
+                        r_def_fair = True
+                        r_nat_fair = True
+                        r_z3_fair  = True
+                        r_trace_ok = True
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+action compute {
+  require phase == 0
+  next {
+    phase'      = 1
+    r_def_safe' = def_safe()
+    r_nat_safe' = nat_safe()
+    r_def_fair' = def_fair(rec_sets())
+    r_nat_fair' = nat_fair()
+    r_z3_fair'  = z3_fair(rec_sets())
+    r_trace_ok' = trace_ok()
+  }
+}
+step { compute }
+
+# ---------- The chosen model, read from the state ----------
+fn reached() -> Set(Int) { reach_of(raw, {0}, {0}) }
+# search_setup.rs:finish adds the stutter at each state of the graph.
+fn edges() -> Set(Int) { {e in raw | src(e) in reached()} union {v * 7 for v in reached()} }
+fn tset(k: Int) -> Set(Int) { tset_of(k, gi, nc) }
+fn kstep() -> Set(Int) { kstep_of(ki) }
+fn stepa() -> Set(Int) { stepa_of(gi, go, nc, ui, ki) }
+# Variable ids: 1 = x, 2 = y.
+fn frame() -> Set(Int) { if fi == 0 { {1, 2} } else { {1} } }
+fn changed(fr: Set(Int), a: Int, b: Int) -> Bool {
+  (1 in fr && ax(a) != ax(b)) || (2 in fr && ay(a) != ay(b))
+}
+# components.rs:enabled and edge_matches for the concrete clause on c.
+fn cen(v: Int) -> Bool { any e in cact { src(e) == v } }
+fn verts(es: Set(Int)) -> Set(Int) { {src(e) for e in es} union {dst(e) for e in es} }
+
+# ---------- Definition: TLA+ refinement, brute force over all lassos ----------
+# Safety: Init maps into the abstract Init, and each reachable step maps to an
+# abstract Step or keeps the whole mapped state.
+fn def_safe() -> Bool { safe_of(raw, fm, stepa()) }
+# The instances of `fair t` are those of the step (resolve/fairness.rs on the
+# abstract module, as TLC reads it); `fair t(1)` is one instance.
+fn def_values() -> Set(Int) { if ai == 1 { {1} } else { kstep() } }
+# ENABLED <<t(k) /\ Step>>_frame at abstract state a.
+fn def_en(k: Int, a: Int) -> Bool {
+  any b in 0..3 { pr(a, b) in tset(k) && pr(a, b) in stepa() && changed(frame(), a, b) }
+}
+# A step of <<t(k) /\ Step>>_frame.
+fn def_tk(k: Int, e: Int) -> Bool {
+  let a = fm[src(e)]
+  let b = fm[dst(e)]
+  pr(a, b) in tset(k) && pr(a, b) in stepa() && changed(frame(), a, b)
+}
+# A lasso is a walk from state 0 and the set es of edges it takes for ever.
+fn reaches(es: Set(Int), u: Int, v: Int) -> Bool {
+  u == v || (u * 6 + v) in es || any w in nodes() { (u * 6 + w) in es && (w * 6 + v) in es }
+}
+fn recurrent(es: Set(Int)) -> Bool {
+  es != {} && all u in verts(es), v in verts(es) { reaches(es, u, v) }
+}
+fn rec_sets() -> Set(Set(Int)) { {es in set.subsets(edges()) | recurrent(es)} }
+fn def_cfair(es: Set(Int)) -> Bool {
+  if fcmode == 0 { True } else {
+    let hit = any e in es { e in cact }
+    if fcmode == 1 { hit || !(all v in verts(es) { cen(v) }) } else { hit || !(any v in verts(es) { cen(v) }) }
+  }
+}
+fn def_viol(k: Int, rs: Set(Set(Int))) -> Bool {
+  any es in rs {
+    def_cfair(es) && !(any e in es { def_tk(k, e) })
+    && (if st == 2 { any v in verts(es) { def_en(k, fm[v]) } } else { all v in verts(es) { def_en(k, fm[v]) } })
+  }
+}
+fn def_fair(rs: Set(Set(Int))) -> Bool { !(any k in def_values() { def_viol(k, rs) }) }
+
+# ---------- Native safety: mapped/properties.rs, guards.rs, relations.rs ----------
+# M5: y is left out of the state list of the relations. M6: no stutter case.
+# relation_for_init, checked at each initial state (search_setup.rs:202-240).
+fn refinement_init_ok() -> Bool { if mut == 5 { ax(fm[0]) == 0 } else { fm[0] == 0 } }
+# relation_for_statements on the abstract step: each written state equals its
+# value, each other state keeps its value (relation_for_update_set).
+fn relation_for_statements(a: Int, b: Int) -> Bool {
+  if mut == 5 { any c in 0..3 { ax(c) == ax(b) && pr(a, c) in stepa() } } else { pr(a, b) in stepa() }
+}
+# emit_properties: the stutter, every mapped state unchanged.
+fn stutter_rel(a: Int, b: Int) -> Bool { if mut == 6 { False } else { if mut == 5 { ax(a) == ax(b) } else { a == b } } }
+# emit_properties: the step property is the step relation or the stutter.
+fn refinement_step_ok(e: Int) -> Bool {
+  relation_for_statements(fm[src(e)], fm[dst(e)]) || stutter_rel(fm[src(e)], fm[dst(e)])
+}
+fn nat_safe() -> Bool { refinement_init_ok() && all e in raw { src(e) notin reached() || refinement_step_ok(e) } }
+
+# ---------- Native and Z3 fairness helpers: mapped/fair_values.rs, fairness.rs, fair_path.rs ----------
+# emit_fair_values: the instances of t in the abstract step.
+# M1: the values of the concrete fair clauses (k = 1).
+fn fair_values() -> Set(Int) { if mut == 1 { {1} } else { kstep() } }
+# refinement_conditions.rs:refinement_fair_conditions.
+fn refinement_fair_conditions() -> Set(Int) { if ai == 1 { {1} } else { fair_values() } }
+# emit_framed_fairness: no `on` is every state of the abstract module.
+# M7: that frame leaves out y.
+fn nat_frame() -> Set(Int) { if mut == 7 && fi == 0 { {1} } else { frame() } }
+# fair_path.rs:emit_step_accepts: the abstract step can reach these next values.
+fn step_accepts(a: Int, b: Int) -> Bool { pr(a, b) in stepa() }
+# The fair guard (emit_framed_fairness, guards.rs:framed_guard_for_statements,
+# relations.rs:frame_change_for_updates): a path of t(k) that changes the frame
+# and that the step can reach. M3: no step test.
+fn refinement_guard_enabled(k: Int, a: Int) -> Bool {
+  any b in 0..3 { pr(a, b) in tset(k) && changed(nat_frame(), a, b) && (mut == 3 || step_accepts(a, b)) }
+}
+# The fair action (emit_framed_fairness): t(k) as an action predicate, and a
+# change of the frame. M2: no frame change.
+fn refinement_edge_matches(k: Int, e: Int) -> Bool {
+  let a = fm[src(e)]
+  let b = fm[dst(e)]
+  pr(a, b) in tset(k) && (mut == 2 || changed(nat_frame(), a, b))
+}
+
+# ---------- Native graph check: liveness/refinement_check.rs ----------
+fn fw(adj: Set(Int), allowed: Set(Int), front: Set(Int), seen: Set(Int)) -> Set(Int)
+  decreases 8 - set.size(seen)
+{
+  let more = {w in allowed | w notin seen && any e in adj { src(e) in front && dst(e) == w }}
+  if more == {} { seen } else { fw(adj, allowed, more, seen union more) }
+}
+fn bw(adj: Set(Int), allowed: Set(Int), front: Set(Int), seen: Set(Int)) -> Set(Int)
+  decreases 8 - set.size(seen)
+{
+  let more = {w in allowed | w notin seen && any e in adj { dst(e) in front && src(e) == w }}
+  if more == {} { seen } else { bw(adj, allowed, more, seen union more) }
+}
+fn comp_of(adj: Set(Int), allowed: Set(Int), v: Int) -> Set(Int) {
+  fw(adj, allowed, {v}, {v}) intersect bw(adj, allowed, {v}, {v})
+}
+# components.rs:strongly_connected walks product.adjacency in order: the
+# transitions, then the stutter (search_setup.rs:finish). The model takes the
+# transitions by target. The walk writes 10 + v when it finds v, v when v ends.
+fn succs(adj: Set(Int), allowed: Set(Int), v: Int) -> List(Int) {
+  set.to_list({w in allowed | w != v && (v * 6 + w) in adj}) + (if (v * 7) in adj { [v] } else { [] })
+}
+fn dfs(adj: Set(Int), allowed: Set(Int), stack: List(List(Int)), seen: Set(Int), ev: List(Int), fuel: Int) -> List(Int)
+  decreases fuel
+{
+  if fuel <= 0 || list.is_empty(stack) { ev } else {
+    let top  = list.first(stack)
+    let rest = list.rest(stack)
+    if list.length(top) == 1 { dfs(adj, allowed, rest, seen, ev + [top[0]], fuel - 1) } else {
+      let w    = top[1]
+      let left = [top[0]] + list.rest(list.rest(top))
+      if w in seen { dfs(adj, allowed, [left] + rest, seen, ev, fuel - 1) } else {
+        dfs(adj, allowed, [[w] + succs(adj, allowed, w), left] + rest, seen union {w}, ev + [10 + w], fuel - 1)
+      }
+    }
+  }
+}
+fn found(ev: List(Int)) -> Set(Int) { {x - 10 for x in {y in list.to_set(ev) | y >= 10}} }
+fn dfs_roots(adj: Set(Int), allowed: Set(Int), roots: List(Int), ev: List(Int)) -> List(Int)
+  decreases list.length(roots)
+{
+  if list.is_empty(roots) { ev } else {
+    let r = list.first(roots)
+    if r in found(ev) { dfs_roots(adj, allowed, list.rest(roots), ev) } else {
+      dfs_roots(adj, allowed, list.rest(roots),
+        dfs(adj, allowed, [[r] + succs(adj, allowed, r)], found(ev) union {r}, ev + [10 + r], 80))
+    }
+  }
+}
+fn pos(xs: List(Int), x: Int, i: Int) -> Int
+  decreases list.length(xs) - i
+{
+  if i >= list.length(xs) { 100 } else { if xs[i] == x { i } else { pos(xs, x, i + 1) } }
+}
+# The members in the order of discovery, from position i of the walk.
+fn disc(ev: List(Int), c: Set(Int), i: Int) -> List(Int)
+  decreases list.length(ev) - i
+{
+  if i >= list.length(ev) { [] } else {
+    if ev[i] >= 10 && (ev[i] - 10) in c { [ev[i] - 10] + disc(ev, c, i + 1) } else { disc(ev, c, i + 1) }
+  }
+}
+fn rev_list(xs: List(Int)) -> List(Int)
+  decreases list.length(xs)
+{
+  if list.is_empty(xs) { [] } else { rev_list(list.rest(xs)) + [list.first(xs)] }
+}
+# Tarjan gives a component when its root ends; the root ends last of its
+# members. A component lists its members in reverse order of discovery.
+fn emit(adj: Set(Int), allowed: Set(Int), ev: List(Int), i: Int) -> List(List(Int))
+  decreases list.length(ev) - i
+{
+  if i >= list.length(ev) { [] } else {
+    let v = ev[i]
+    if v >= 10 { emit(adj, allowed, ev, i + 1) } else {
+      let c = comp_of(adj, allowed, v)
+      if (all w in c { pos(ev, w, 0) <= i }) { [rev_list(disc(ev, c, 0))] + emit(adj, allowed, ev, i + 1) } else {
+        emit(adj, allowed, ev, i + 1)
+      }
+    }
+  }
+}
+fn strongly_connected(adj: Set(Int), allowed: Set(Int)) -> List(List(Int)) {
+  emit(adj, allowed, dfs_roots(adj, allowed, set.to_list(allowed), []), 0)
+}
+fn has_cycle(adj: Set(Int), c: Set(Int)) -> Bool { set.size(c) > 1 || any v in c { (v * 7) in adj } }
+fn inside(adj: Set(Int), c: Set(Int)) -> Set(Int) { {e in adj | src(e) in c && dst(e) in c} }
+
+# ---------- The annotated quotient: refinement_check.rs (symmetry path) ----------
+# The search stores one state of each orbit: 0 and 1 (2 is the image of 1). A
+# lifted vertex is (stored state r, permutation c), id r + 3 * c; it stands for
+# concrete state c(r). A stored edge u -> w goes to the stored state of w, with
+# the permutation that maps it to w. 1 -> 2 and 2 -> 1 flip the permutation.
+fn orbit_rep(v: Int) -> Int { if v == 2 { 1 } else { v } }
+fn lcs(l: Int) -> Int { if l // 3 == 1 { sig(l % 3) } else { l % 3 } }
+fn lstep(l: Int, w: Int) -> Int {
+  let c = (l // 3 + (if w != orbit_rep(w) { 1 } else { 0 })) % 2
+  orbit_rep(w) + 3 * c
+}
+# The lifted edge of stored edge e from vertex l, or -1 when e does not leave
+# the stored state of l.
+fn lgo(l: Int, e: Int) -> Int { if src(e) == l % 3 { l * 6 + lstep(l, dst(e)) } else { -1 } }
+fn lifted_all() -> Set(Int) {
+  let moves = {lgo(l, e) for l in {0, 1, 3, 4}, e in raw}
+  {x in moves | x >= 0} union {l * 7 for l in 0..5}
+}
+fn lreached() -> Set(Int) { reach_of(lifted_all(), {0}, {0}) }
+fn ledges() -> Set(Int) { {e in lifted_all() | src(e) in lreached()} }
+
+# The product of either path: its vertices, all its edges, the concrete state of
+# a vertex, and the concrete edge of an edge.
+fn pverts(lift: Bool) -> Set(Int) { if lift { lreached() } else { reached() } }
+fn pedges(lift: Bool) -> Set(Int) { if lift { ledges() } else { edges() } }
+fn cv(v: Int, lift: Bool) -> Int { if lift { lcs(v) } else { v } }
+fn conc(e: Int, lift: Bool) -> Int { cv(src(e), lift) * 6 + cv(dst(e), lift) }
+# The breadth-first distance of each product vertex from the initial vertex.
+fn dist_from(g: Set(Int), front: Set(Int), seen: Set(Int), v: Int, d: Int) -> Int
+  decreases 8 - set.size(seen)
+{
+  if v in front { d } else {
+    let more = {dst(e) for e in {x in g | src(x) in front}} - seen
+    if more == {} { 100 } else { dist_from(g, more, seen union more, v, d + 1) }
+  }
+}
+fn pdist(v: Int, lift: Bool) -> Int { dist_from(pedges(lift), {0}, {0}, v, 0) }
+
+# acceptance.rs:accepting_component_with_conditions with no property clause.
+# `recurring`: for strong fairness an accepted component has an edge from an
+# enabled state (the fix of the first repair). M9: no such rule, the code before that
+# fix. M10: no such rule, the fix of the second liveness self-model. M8: the concrete fair
+# clauses are left out.
+fn accept(adj: Set(Int), queue: List(List(Int)), ens: Set(Int), sf: Bool, lift: Bool, acc: List(List(Int)), fuel: Int) -> List(List(Int))
+  decreases fuel
+{
+  if fuel <= 0 || list.is_empty(queue) { acc } else {
+    let cl  = list.first(queue)
+    let c   = list.to_set(cl)
+    let q   = list.rest(queue)
+    let fc  = if mut == 8 { 0 } else { fcmode }
+    let ins = inside(adj, c)
+    let ctk = any e in ins { conc(e, lift) in cact }
+    if !has_cycle(adj, c) { accept(adj, q, ens, sf, lift, acc, fuel - 1) } else {
+      if sf && mut != 9 && mut != 10 && !(any e in ins { src(e) in ens }) { accept(adj, q, ens, sf, lift, acc, fuel - 1) } else {
+        if fc == 1 && !ctk && (all v in c { cen(cv(v, lift)) }) { accept(adj, q, ens, sf, lift, acc, fuel - 1) } else {
+          if fc == 2 && !ctk && (any v in c { cen(cv(v, lift)) }) {
+            accept(adj, q + strongly_connected(adj, {v in c | !cen(cv(v, lift))}), ens, sf, lift, acc, fuel - 1)
+          } else { accept(adj, q, ens, sf, lift, acc + [cl], fuel - 1) }
+        }
+      }
+    }
+  }
+}
+# M4: strong fairness read as weak fairness.
+fn is_strong() -> Bool { st == 2 && mut != 4 }
+fn ens_of(k: Int) -> Set(Int) { {v in pverts(sym) | refinement_guard_enabled(k, fm[cv(v, sym)])} }
+# The product of refinement_fairness_counterexample. Both paths drop the edges
+# of the fair action. Weak fairness: the plain path keeps the edges between
+# enabled states; the symmetry path keeps the edges into enabled states.
+fn prod(k: Int) -> Set(Int) {
+  let ens  = ens_of(k)
+  let kept = {e in pedges(sym) | !refinement_edge_matches(k, conc(e, sym)) && (is_strong() || (dst(e) in ens && (sym || src(e) in ens)))}
+  kept
+}
+fn accepted(k: Int) -> List(List(Int)) {
+  let adj = prod(k)
+  accept(adj, strongly_connected(adj, pverts(sym)), ens_of(k), is_strong(), sym, [], 80)
+}
+# min_by_key on the distance of each component, the first one on a tie. The
+# distance is breadth-first (the second repair). M9 on the plain path: every distance 0.
+# M10: under strong fairness, 0 at an enabled state and 1 elsewhere.
+fn comp_key(cl: List(Int), k: Int) -> Int {
+  if mut == 10 && is_strong() { set.min({(if v in ens_of(k) { 0 } else { 1 }) for v in list.to_set(cl)}) } else {
+    if mut == 9 && !sym { 0 } else { set.min({pdist(v, sym) for v in list.to_set(cl)}) }
+  }
+}
+fn first_min(fl: List(List(Int)), k: Int, best: List(Int), bk: Int) -> List(Int)
+  decreases list.length(fl)
+{
+  if list.is_empty(fl) { best } else {
+    let key = comp_key(list.first(fl), k)
+    if key < bk { first_min(list.rest(fl), k, list.first(fl), key) } else { first_min(list.rest(fl), k, best, bk) }
+  }
+}
+fn picked(k: Int) -> List(Int) { first_min(accepted(k), k, [], 1000) }
+fn cond_violated(k: Int) -> Bool {
+  let cl = picked(k)
+  !list.is_empty(cl) && ((mut != 9 && mut != 10) || !is_strong() || any v in list.to_set(cl) { v in ens_of(k) })
+}
+fn nat_fair() -> Bool { !(any k in refinement_fair_conditions() { cond_violated(k) }) }
+
+# The trace. Since the second repair: lasso::lasso_edges_with_conditions builds a loop in the
+# component that takes an internal step of the concrete fair action if there is
+# one, else (weak) visits a state where it is disabled, and (strong abstract
+# clause) takes an edge from an enabled state. The loop is a real counterexample
+# when the component has what it needs.
+fn lasso_real(k: Int, cl: List(Int)) -> Bool {
+  let c          = list.to_set(cl)
+  let adj        = prod(k)
+  let ens        = ens_of(k)
+  let ctk        = any e in inside(adj, c) { conc(e, sym) in cact }
+  let cw         = fcmode == 1 && (any v in c { !cen(cv(v, sym)) })
+  let cs2        = fcmode == 2 && !(any v in c { cen(cv(v, sym)) })
+  let cfair      = fcmode == 0 || ctk || cw || cs2
+  let abs_broken = if st == 2 { any v in c { v in ens } } else { all v in c { v in ens } }
+  cfair && abs_broken && !(any e in inside(adj, c) { def_tk(k, conc(e, sym)) })
+}
+# The traces before the second repair (M9, M10, M11): the path to one state and a stutter
+# there for ever; the first enabled member under strong fairness (the first repair).
+fn first_in(xs: List(Int), s: Set(Int)) -> Int
+  decreases list.length(xs)
+{
+  if list.is_empty(xs) { -1 } else { if list.first(xs) in s { list.first(xs) } else { first_in(list.rest(xs), s) } }
+}
+fn stutter_real(k: Int, cl: List(Int)) -> Bool {
+  let v = if is_strong() && mut == 11 { first_in(cl, ens_of(k)) } else { cl[0] }
+  v >= 0 && def_en(k, fm[cv(v, sym)]) && (fcmode == 0 || !cen(cv(v, sym)))
+}
+fn trace_ok() -> Bool {
+  let bad = {k in refinement_fair_conditions() | cond_violated(k)}
+  if bad == {} { True } else {
+    let k = set.min(bad)
+    if mut == 9 || mut == 10 || mut == 11 { stutter_real(k, picked(k)) } else { lasso_real(k, picked(k)) }
+  }
+}
+
+# ---------- Z3: temporal/refinement_fairness.rs:assert_refinement_unfair ----------
+# The same helpers as native, on each lasso (the bound covers every lasso here).
+fn z3_en(k: Int, v: Int) -> Bool { refinement_guard_enabled(k, fm[v]) }
+fn z3_viol(k: Int, rs: Set(Set(Int))) -> Bool {
+  any es in rs {
+    def_cfair(es) && !(any e in es { refinement_edge_matches(k, e) })
+    && (if st == 2 { any v in verts(es) { z3_en(k, v) } } else { all v in verts(es) { z3_en(k, v) } })
+  }
+}
+fn z3_fair(rs: Set(Set(Int))) -> Bool { !(any k in refinement_fair_conditions() { z3_viol(k, rs) }) }
+
+# ---------- Properties ----------
+invariant safe_agrees { phase == 0 || r_nat_safe == r_def_safe }
+invariant fair_agrees { phase == 0 || !r_def_safe || r_nat_fair == r_def_fair }
+invariant z3_agrees { phase == 0 || !r_def_safe || r_z3_fair == r_def_fair }
+invariant trace_real { phase == 0 || !r_def_safe || r_trace_ok }
+# Coverage: each scenario has graphs with each verdict.
+reach safe_holds { phase == 1 && r_def_safe }
+reach safe_fails { phase == 1 && (safe_only || !r_def_safe) }
+reach fair_holds { phase == 1 && (!safe_only || (r_def_safe && r_def_fair)) }
+reach fair_fails { phase == 1 && (!safe_only || (r_def_safe && !r_def_fair)) }
+# Graphs where safety fails and the fair clauses hold. Before the second repair TLC's
+# fairness job checked the whole abstract spec and failed on them; native's
+# checks the fair clauses only, and since the second repair TLC's does too.
+reach jobs_differ { phase == 1 && (safe_only || (r_nat_fair && !(r_def_safe && r_def_fair))) }
+
+spec refine_spec {
+  check safe_agrees, fair_agrees, z3_agrees, trace_real
+  check safe_holds, safe_fails, fair_holds, fair_fails, jobs_differ
+  allow Deadlock
+}
+
+# ---------- Scenarios (NOTES.md has the bounds) ----------
+scenario two_safety {
+  n         = 2
+  st_p      = 1
+  fcmode    = 0
+  cact_all  = False
+  safe_only = False
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = 0
+  ai_p      = 0
+  sym       = False
+  mut       = 0
+}
+scenario three_safety {
+  n         = 3
+  st_p      = 1
+  fcmode    = 0
+  cact_all  = False
+  safe_only = False
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = 0
+  ui_p      = -1
+  ki_p      = 1
+  fi_p      = 0
+  ai_p      = 0
+  sym       = False
+  mut       = 0
+}
+scenario two_wf {
+  n         = 2
+  st_p      = 1
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 0
+}
+scenario two_sf {
+  n         = 2
+  st_p      = 2
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 0
+}
+scenario two_wf_cwf {
+  n         = 2
+  st_p      = 1
+  fcmode    = 1
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 0
+}
+scenario two_sf_cwf {
+  n         = 2
+  st_p      = 2
+  fcmode    = 1
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 0
+}
+scenario two_wf_csf {
+  n         = 2
+  st_p      = 1
+  fcmode    = 2
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 0
+}
+scenario two_sf_csf {
+  n         = 2
+  st_p      = 2
+  fcmode    = 2
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 0
+}
+scenario three_wf {
+  n         = 3
+  st_p      = 1
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = 0
+  ui_p      = -1
+  ki_p      = 0
+  fi_p      = 0
+  ai_p      = 1
+  sym       = False
+  mut       = 0
+}
+scenario three_sf {
+  n         = 3
+  st_p      = 2
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = 0
+  ui_p      = -1
+  ki_p      = 0
+  fi_p      = 0
+  ai_p      = 1
+  sym       = False
+  mut       = 0
+}
+scenario three_wf_cwf {
+  n         = 3
+  st_p      = 1
+  fcmode    = 1
+  cact_all  = True
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = 0
+  ui_p      = -1
+  ki_p      = 0
+  fi_p      = 0
+  ai_p      = 1
+  sym       = False
+  mut       = 0
+}
+scenario three_sf_csf {
+  n         = 3
+  st_p      = 2
+  fcmode    = 2
+  cact_all  = True
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = 0
+  ui_p      = -1
+  ki_p      = 0
+  fi_p      = 0
+  ai_p      = 1
+  sym       = False
+  mut       = 0
+}
+scenario three_frames_sf {
+  n         = 3
+  st_p      = 2
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = 0
+  ki_p      = 1
+  fi_p      = -1
+  ai_p      = 0
+  sym       = False
+  mut       = 0
+}
+scenario sym_wf {
+  n         = 3
+  st_p      = 1
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = True
+  mut       = 0
+}
+scenario sym_sf {
+  n         = 3
+  st_p      = 2
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = True
+  mut       = 0
+}
+scenario sym_wf_cwf {
+  n         = 3
+  st_p      = 1
+  fcmode    = 1
+  cact_all  = False
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = True
+  mut       = 0
+}
+scenario sym_sf_csf {
+  n         = 3
+  st_p      = 2
+  fcmode    = 2
+  cact_all  = False
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = True
+  mut       = 0
+}
+# Mutations, and M10: the fix of the second liveness self-model as a variant (NOTES.md).
+scenario m1 {
+  n         = 2
+  st_p      = 1
+  fcmode    = 1
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = 1
+  fi_p      = -1
+  ai_p      = 0
+  sym       = False
+  mut       = 1
+}
+scenario m2 {
+  n         = 2
+  st_p      = 1
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 2
+}
+scenario m3 {
+  n         = 2
+  st_p      = 1
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 3
+}
+scenario m4 {
+  n         = 2
+  st_p      = 2
+  fcmode    = 1
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 4
+}
+scenario m5 {
+  n         = 2
+  st_p      = 1
+  fcmode    = 0
+  cact_all  = False
+  safe_only = False
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = 0
+  ai_p      = 0
+  sym       = False
+  mut       = 5
+}
+scenario m6 {
+  n         = 2
+  st_p      = 1
+  fcmode    = 0
+  cact_all  = False
+  safe_only = False
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = 0
+  ai_p      = 0
+  sym       = False
+  mut       = 6
+}
+scenario m7 {
+  n         = 2
+  st_p      = 1
+  fcmode    = 1
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = 1
+  fi_p      = 0
+  ai_p      = -1
+  sym       = False
+  mut       = 7
+}
+scenario m8 {
+  n         = 2
+  st_p      = 1
+  fcmode    = 1
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 8
+}
+scenario m9 {
+  n         = 2
+  st_p      = 2
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 9
+}
+scenario m9_three {
+  n         = 3
+  st_p      = 2
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = 0
+  ui_p      = -1
+  ki_p      = 0
+  fi_p      = 0
+  ai_p      = 1
+  sym       = False
+  mut       = 9
+}
+scenario m9_sym {
+  n         = 3
+  st_p      = 2
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = True
+  mut       = 9
+}
+scenario m10_two_sf {
+  n         = 2
+  st_p      = 2
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 10
+}
+scenario m10_two_sf_cwf {
+  n         = 2
+  st_p      = 2
+  fcmode    = 1
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 10
+}
+scenario m10_two_sf_csf {
+  n         = 2
+  st_p      = 2
+  fcmode    = 2
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 10
+}
+scenario m10_three_sf {
+  n         = 3
+  st_p      = 2
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = 0
+  ui_p      = -1
+  ki_p      = 0
+  fi_p      = 0
+  ai_p      = 1
+  sym       = False
+  mut       = 10
+}
+scenario m10_three_frames_sf {
+  n         = 3
+  st_p      = 2
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = 0
+  ki_p      = 1
+  fi_p      = -1
+  ai_p      = 0
+  sym       = False
+  mut       = 10
+}
+scenario m10_sym_sf {
+  n         = 3
+  st_p      = 2
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = True
+  mut       = 10
+}
+scenario m11_two_wf_cwf {
+  n         = 2
+  st_p      = 1
+  fcmode    = 1
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 11
+}
+scenario m11_two_sf {
+  n         = 2
+  st_p      = 2
+  fcmode    = 0
+  cact_all  = False
+  safe_only = True
+  f0_p      = -1
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = False
+  mut       = 11
+}
+scenario m11_sym_wf_cwf {
+  n         = 3
+  st_p      = 1
+  fcmode    = 1
+  cact_all  = False
+  safe_only = True
+  f0_p      = 0
+  gi_p      = -1
+  go_p      = -1
+  nc_p      = -1
+  ui_p      = -1
+  ki_p      = -1
+  fi_p      = -1
+  ai_p      = -1
+  sym       = True
+  mut       = 11
+}

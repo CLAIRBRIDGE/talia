@@ -1,0 +1,32 @@
+name: Set up Lean
+description: Install the pinned native Lean toolchain for proofs and reference tests
+runs:
+  using: composite
+  steps:
+    - name: Put GNU timeout on the macOS path for the Lean build
+      if: runner.os == 'macOS'
+      shell: bash
+      run: bun scripts/ci/lean_timeout.ts
+    - name: Install the pinned Lean toolchain
+      shell: bash
+      env:
+        LEAN_PLATFORM: >-
+          ${{ runner.os == 'Linux' && runner.arch == 'X64' && 'linux' ||
+              runner.os == 'Linux' && runner.arch == 'ARM64' && 'linux_aarch64' ||
+              runner.os == 'macOS' && runner.arch == 'ARM64' && 'darwin_aarch64' || 'unsupported' }}
+        LEAN_SHA256: >-
+          ${{ runner.os == 'Linux' && runner.arch == 'X64' && '8f2ce2aa6de5ede5847a3e9517a930ede3d6954444f44535155da3250ac7f2fc' ||
+              runner.os == 'Linux' && runner.arch == 'ARM64' && '4560b34fdf73a422b1125766eb285cb10cc005af2500b171e70d6b67f7ecd52f' ||
+              runner.os == 'macOS' && runner.arch == 'ARM64' && '45145252e273df9dafe596ffd7093e9d1b05f7e6ee3c9b80d4a418742813c59a' || 'unsupported' }}
+      run: |
+        set -euo pipefail
+        toolchain=$(cat proofs/lean-toolchain)
+        [[ "$toolchain" =~ ^leanprover/lean4:v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+        version=${toolchain##*:v}
+        bundle="lean-$version-$LEAN_PLATFORM"
+        curl -fsSL --retry 3 --max-time 300 -o "$RUNNER_TEMP/$bundle.zip" \
+          "https://github.com/leanprover/lean4/releases/download/v$version/$bundle.zip"
+        echo "$LEAN_SHA256  $RUNNER_TEMP/$bundle.zip" | shasum -a 256 -c -
+        unzip -q "$RUNNER_TEMP/$bundle.zip" -d "$RUNNER_TEMP"
+        "$RUNNER_TEMP/$bundle/bin/lean" --version
+        echo "TALIA_LEAN=$RUNNER_TEMP/$bundle/bin/lean" >> "$GITHUB_ENV"

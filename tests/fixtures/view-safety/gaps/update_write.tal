@@ -1,0 +1,25 @@
+# Gap test: a write inside an update that an action calls.
+state x: 0..1
+state h: Int
+
+init {
+  x = 0
+  h = 0
+}
+
+derived v = x
+
+update bump() {
+  h' = 1
+}
+
+action poke {
+  require x == 0
+  next { bump() }
+}
+
+step { poke }
+
+invariant h_zero { h == 0 }
+
+spec main { view v }

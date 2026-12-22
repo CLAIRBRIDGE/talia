@@ -1,0 +1,15 @@
+state flags[0..1]
+init { flags |-> True }
+
+action write(first, second) {
+  next {
+    flags'[first]  = True
+    flags'[second] = False
+  }
+}
+
+step { write(0, 0) }
+
+reach later_write_wins { !flags[0] && flags[1] }
+
+spec main {}

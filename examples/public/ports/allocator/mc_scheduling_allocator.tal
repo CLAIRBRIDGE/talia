@@ -1,0 +1,86 @@
+# Port of tlaplus/Examples specifications/allocator/SchedulingAllocator.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# SchedulingAllocator.cfg: CONSTANTS Clients = {c1,c2,c3}, Resources = {r1,r2};
+# SPECIFICATION Allocator; INVARIANTS TypeInvariant, ResourceMutex, AllocatorInvariant;
+# PROPERTIES ClientsWillReturn, InfOftenSatisfied, ClientsWillObtain.
+# The module itself is scheduling_allocator.tal; its state is the instance scheduling.
+
+use scheduling_allocator
+
+param clients: Set(Int)
+param resources: Set(Int)
+
+inst scheduling = scheduling_allocator(clients = clients, resources = resources)
+
+# Next == \/ \E c \in Clients, S \in SUBSET Resources : Request(c,S) \/ Allocate(c,S) \/ Return(c,S)
+#         \/ Schedule
+# scheduling.allocate_some(c) is Allocate(c, S) for every S, and scheduling.return_satisfied(c)
+# is a Return(c, S): they add no transition, they name the fair actions.
+step {
+  choose {
+    choose c in clients {
+      choose {
+        choose s in set.subsets(resources) {
+          choose {
+            scheduling.request(c, s)
+            scheduling.return(c, s)
+          }
+        }
+        scheduling.allocate_some(c)
+        scheduling.return_satisfied(c)
+      }
+    }
+    scheduling.schedule
+  }
+}
+
+invariant type_invariant { scheduling.is_type_invariant }
+
+# ResourceMutex: resources are allocated exclusively
+invariant resource_mutex {
+  all c1, c2 in clients {
+    c1 != c2 => (scheduling.alloc[c1] intersect scheduling.alloc[c2]) == {}
+  }
+}
+
+# AllocatorInvariant: a lower-level invariant
+invariant allocator_invariant { scheduling.is_allocator_invariant }
+
+# ClientsWillReturn
+temporal clients_will_return {
+  all c in clients {
+    always { scheduling.unsat[c] == {} => eventually { scheduling.alloc[c] == {} } }
+  }
+}
+
+# ClientsWillObtain
+temporal clients_will_obtain {
+  all c in clients {
+    all r in resources {
+      always { r in scheduling.unsat[c] => eventually { r in scheduling.alloc[c] } }
+    }
+  }
+}
+
+# InfOftenSatisfied
+temporal inf_often_satisfied {
+  all c in clients { always { eventually { scheduling.unsat[c] == {} } } }
+}
+
+scenario scheduling_allocator {
+  clients   = {1, 2, 3}
+  resources = {1, 2}
+}
+
+# Liveness:
+#   /\ \A c \in Clients : WF_vars(unsat[c]={} /\ Return(c,alloc[c]))
+#   /\ \A c \in Clients : WF_vars(\E S \in SUBSET Resources : Allocate(c, S))
+#   /\ WF_vars(Schedule)
+# Allocator == Init /\ [][Next]_vars /\ Liveness
+spec main {
+  fair scheduling.return_satisfied
+  fair scheduling.allocate_some
+  fair scheduling.schedule
+  run scheduling_allocator
+}

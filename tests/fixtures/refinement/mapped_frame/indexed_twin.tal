@@ -1,0 +1,33 @@
+# The twin of indexed.tal: bad adds two to xs[1] after index 0 moved, so by_one of
+# index 1 fails. The shortest trace is inc of index 0, then bad.
+use counter
+
+state xs[0..1]: Int
+
+inst a[i in 0..1] = counter() maps {
+  count = xs[i]
+}
+
+init { xs |-> 0 }
+
+action inc(i: Int) {
+  require xs[i] < 2
+  next { xs'[i] = xs[i] + 1 }
+}
+
+action bad {
+  require xs[0] == 1 && xs[1] == 0
+  next { xs'[1] = 2 }
+}
+
+step {
+  choose {
+    choose i in 0..1 { inc(i) }
+    bad
+  }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for a.by_one
+}

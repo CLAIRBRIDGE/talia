@@ -1,0 +1,49 @@
+# Port of tlaplus/Examples specifications/ewd998/SmokeEWD998.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Model: SmokeEWD998.cfg (scenario smoke_ewd998): CONSTANT N = 3, Init <- SmokeInit;
+# SPECIFICATION Spec; INVARIANT Inv; PROPERTY TDSpec; CONSTRAINT StopAfter; CHECK_DEADLOCK FALSE.
+# SmokeEWD998 EXTENDS EWD998: the module is ewd998.tal and its state is the instance ewd;
+# init_kind "smoke" is SmokeInit. RandomSubset in SmokeInit is the whole function set here,
+# and the TLC-only ASSUME on the run mode, StopAfter (a stop after 1 s or 100 traces) and the
+# BF and PN operators are not ported (PORT-NOTES.md).
+
+use ewd998
+use async_termination_detection
+
+param n: Int
+
+inst ewd = ewd998(n = n, init_kind = "smoke")
+
+# TD == INSTANCE AsyncTerminationDetection; TDSpec == TD!Spec is refines td.
+inst td = async_termination_detection(n = n) maps {
+  active               = ewd.active
+  pending              = ewd.pending
+  termination_detected = (
+    ewd.token_pos == 0
+    && ewd.token_color == "white"
+    && ewd.token_q + ewd.counter[0] == 0
+    && ewd.color[0] == "white"
+    && !ewd.active[0]
+  )
+}
+
+step {
+  choose {
+    ewd.system
+    ewd.environment
+  }
+}
+
+invariant inv { ewd.inv }
+
+scenario smoke_ewd998 { n = 3 }
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(System)
+spec main {
+  fair ewd.system
+  refines td
+  allow Deadlock
+  expect Holds for inv
+  run smoke_ewd998
+}

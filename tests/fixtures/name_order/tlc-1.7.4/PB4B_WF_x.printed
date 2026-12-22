@@ -1,0 +1,3 @@
+error: ***Parse Error***
+error: Fatal errors while parsing TLA+ spec in file PB4B_WF_x
+error: Error: Parsing or semantic analysis failed.

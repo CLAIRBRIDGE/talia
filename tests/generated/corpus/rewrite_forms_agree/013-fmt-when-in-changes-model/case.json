@@ -1,0 +1,20 @@
+{
+  "id": "rewrite_forms_agree/013-fmt-when-in-changes-model",
+  "test": "rewrite_forms_agree",
+  "form": "base",
+  "engines": ["native", "native"],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "fmt refuses a valid file: <loc> formatting would change the lowered model",
+  "failure_mode": "fmt-refuses-valid",
+  "root": "fmt-when-in",
+  "count": 37,
+  "seeds": [41, 43, 51, 90, 129, 131, 239, 261, 326, 344, 377, 424, 462, 670, 692, 697, 706, 761, 829, 1014, 1094, 1147, 1183, 1194, 1264, 1388, 1411, 1432, 1436, 1444, 1445, 1515, 1602, 1649, 1764, 1832, 1844],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 41",
+  "first_finding": "0108-seed41-base",
+  "note": "fmt refuses `when (2 in S)`: its rewrite would change the lowered model."
+}

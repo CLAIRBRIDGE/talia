@@ -1,0 +1,33 @@
+# A step atom that stops only on the step into x == 2, a state that the
+# constraint stops: that step is no edge of the liveness graph, so the atom is
+# not read there. Native (with or without the edge rows) and TLC hold.
+state x: 0..3
+
+derived small = x < 2
+
+init { x = 0 }
+
+action inc {
+  require x < 3
+  next { x' = x + 1 }
+}
+
+action back {
+  require x > 0
+  next { x' = x - 1 }
+}
+
+step {
+  choose {
+    inc
+    back
+  }
+}
+
+temporal settles { eventually { always { 1 // (2 - x') >= 0 } } }
+
+spec main {
+  constraint small
+  allow Deadlock
+  expect Holds for settles
+}

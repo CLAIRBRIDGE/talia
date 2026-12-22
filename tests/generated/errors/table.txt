@@ -1,0 +1,75 @@
+# The obligation table: each run-time error of the native engine, with a model in
+# this folder that reaches the failing value, and the answer of each engine for one
+# job of that model. tests/generated/error_table.rs reads this file; tests/README.md,
+# "Run-time error tests", says how to read and change it.
+#
+# Fields, separated by "|" (no field holds one):
+#   row        the model <row>.tal in this folder
+#   error      the text of the native error
+#   native at  the place in src/explore that raises it
+#   job        the job that is compared (the whole model runs; this job is read)
+#   native     L:C = a ToolError with the text of the row at line L, column C of
+#              the model; or a verdict (Counterexample)
+#   tlc z3 apalache
+#              =          the answer of native (verdict, text and place)
+#              @L:C       the text of the row at another place
+#              "T"@L:C    another text T at L:C; "T" alone: T with no source place
+#              a verdict  Holds, BoundedHolds, Counterexample
+#              refused    a located refusal ("not supported ...")
+#              -          not run (the note says why)
+#              R !F T     R is the right answer; the open fault F gives T today.
+#                         When the engine gives R, the test fails and asks to
+#                         remove the mark.
+#   note       why a cell is not "="
+#
+# row | error | native at | job | native | tlc | z3 | apalache | note
+state_range_step | x is outside its declared range | refinements.rs:68 (action_buffer.rs:120) | <structural> | 2:10 | = | = | = |
+state_range_init | x is outside its declared range | refinements.rs:68 (init write) | <structural> | 2:10 | = | = | = |
+param_range | k is outside its declared range | refinements.rs:68 (range_checks.rs:56) | <structural> | 2:10 | = | = | = |
+const_range | c is outside its declared range | refinements.rs:68 (range_checks.rs:84) | <structural> | 2:10 | = | = | = |
+field_range | id is outside its declared range | refinements.rs:68 (compiled_eval/maps.rs:201) | <structural> | 5:29 | = | = | = |
+field_range_copy | id is outside its declared range | refinements.rs:68 (compiled_eval/maps.rs:250) | <structural> | 9:34 | = | = | = | Z3 gave BoundedHolds in an earlier build
+fn_parameter_range | b is outside its declared range | refinements.rs:68 (operators.rs:96) | <structural> | 5:25 | = | = | = |
+fn_result_range | bump return value is outside its declared range | refinements.rs:68 (compiled_eval/calls.rs:206) | <structural> | 2:27 | = | = | = |
+map_value_range | m is outside its declared range | refinements.rs:68 (map values) | <structural> | 4:20 | = | = | = |
+div_zero | division requires a positive divisor | compiled_eval/ops.rs:46 | p | 5:15 | = | = | = |
+div_negative | division requires a positive divisor | compiled_eval/ops.rs:46 | p | 5:15 | = | = | = |
+mod_zero | modulo requires a positive divisor | compiled_eval/ops.rs:53 | p | 5:15 | = | = | = |
+mod_negative | modulo requires a positive divisor | compiled_eval/ops.rs:53 | p | 5:15 | = | = | = |
+pow_zero_zero | 0 ^ 0 is undefined | compiled_eval/ops.rs:63 | p | 5:15 | = | = | = |
+pow_negative | power requires a non-negative exponent | compiled_eval/ops.rs:60 | p | 5:15 | = | = | = |
+pow_negative_constant | power requires a non-negative exponent | compiled_eval/ops.rs:60 | p | 5:15 | = | = | = | Apalache folded the constant power itself in an earlier build
+overflow | integer exceeds the native engine's 64-bit range | mod.rs:50 (compiled_eval/ops.rs:36) | p | 5:15 | "TLC can't handle a number this big" | BoundedHolds | BoundedHolds | decided: mathematical integers, the native engine stops at 64 bits; TLC has 32-bit integers
+map_absent_key | map lookup key is absent | compiled_eval/maps/reads.rs:71 | p | 5:15 | = | = | = |
+list_index | list index is out of range | compiled_eval/maps/builtins.rs:66 | p | 5:15 | = | = | = |
+list_index_negative | list index is out of range | compiled_eval/maps/builtins.rs:66 | p | 5:15 | = | = | = |
+map_update_fixed | map update key is outside the fixed domain | compiled_eval/maps.rs:99 | <structural> | 4:34 | = | = | = |
+indexed_update_outside | indexed update is outside the fixed domain | updates.rs:281 | <structural> | 8:15 | = | = | = |
+indexed_update_overlap | indexed update targets overlap | updates.rs:297 | <structural> | 7:5 | = | = | = |
+fixed_key_set | flags does not have its declared fixed key set | refinements.rs:321 | <structural> | 3:8 | = | = !Z3-FIXED-KEY-PLACE @2:1 | = | open (tests/it/apalache/engines_ranges.rs): Z3 names the state declaration
+pick_empty | pick has no element to choose (empty set) | compiled_eval/sets/builtins.rs:426 | p | 5:15 | = | = | refused | Apalache: pick is not supported (docs)
+choose_empty | choose has no candidates (empty choice) | compiled_eval/calls/builtins.rs:181 | <structural> | 4:20 | = | = | = |
+set_max_empty | set.max requires a non-empty set | compiled_eval/sets/builtins.rs:59 | p | 5:15 | = | = | = |
+set_min_empty | set.min requires a non-empty set | compiled_eval/sets/builtins.rs:61 | p | 5:15 | = | = | = |
+list_first_empty | list.first requires a non-empty list | list_builtins.rs:49 | p | 5:15 | = | = | = |
+list_rest_empty | list.rest requires a non-empty list | list_builtins.rs:56 | p | 5:27 | = | = | = |
+list_max_empty | list.max requires a non-empty list | list_builtins.rs:328 | p | 5:15 | = | = | = |
+list_min_empty | list.min requires a non-empty list | list_builtins.rs:330 | p | 5:15 | = | = | = |
+list_remove_at | list.remove_at index is out of range | list_builtins.rs:139 | p | 5:27 | = | = | = |
+list_index_of_absent | list.index_of element is absent | list_builtins.rs:191 | p | 5:15 | = | = | = |
+list_common_prefix_empty | list.longest_common_prefix requires a non-empty set | list_builtins.rs:162 | p | 5:27 | = | = | = |
+list_bounded_negative | list.bounded length must be nonnegative | list_builtins.rs:285 | p | 5:24 | = | refused | refused | Z3 and Apalache need a fixed non-negative length
+sum_on_absent_key | map lookup key is absent | library_functions.rs:300 | p | 5:15 | = | = | = | TLC-SUM-ON-TEXT (an earlier TLC translation: its own text with no source place)
+requires_call | call to 'half' violates requires | operators.rs:29 | p | 10:15 | = | = | = |
+library_requires | call to 'functions.to_list' violates requires | operators.rs:29 | p | 6:27 | = | refused | refused | the native check of a negative length (compiled_eval/maps/builtins.rs:179) is not reachable: the requires of functions.to_list comes first
+recursive_requires_outer | call to 'down' violates requires | operators.rs:29 (compiled_eval/calls.rs:313) | <structural> | 9:17 | = !TLA-OUTER-REQUIRES "recursive call to 'down' violates requires"@6:26 | = | = !TLA-OUTER-REQUIRES "recursive call to 'down' violates requires"@6:26 | Z3 gave BoundedHolds in an earlier build; TLC and Apalache name the inner call
+recursive_requires_inner | recursive call to 'down' violates requires | compiled_eval/calls.rs:328 | <structural> | 6:26 | = | = | = | F2
+decreases_negative | recursive call to 'f' has a negative decreases measure | compiled_eval/calls.rs:340 | <structural> | 5:27 | = | = | = | Z3 gave another text in an earlier build; Apalache held in an earlier build: the last unrolled level built no check
+decreases_not_smaller | recursive call to 'g' does not decrease | compiled_eval/calls.rs:345 | <structural> | 5:26 | = | = | = | Z3 gave BoundedHolds in an earlier build
+structural_shrink | recursive call to 'f' does not structurally shrink parameter 'n' | compiled_eval/calls.rs:370 | <structural> | 3:27 | = | = | = | Apalache held in an earlier build: the shrink check was removed as not reachable
+recursion_depth | recursive evaluation exceeded the depth limit of 2048 calls | compiled_eval/calls.rs:318 | <structural> | 5:26 | Holds | - | - | a limit of the native engine (docs: Recursion); Z3 and Apalache unroll 3000 calls and stop at the memory or time limit (z3checks LIMIT: no depth limit on the constant path)
+assume_false | assumption is false | range_checks.rs:35 | <structural> | 3:19 | = | = | = |
+assert_fails | (an assert job fails) | assert job | ok | Counterexample | = | = | = |
+unreachable_reached | reached unreachable: x is 0 | compiled_eval/unreachable.rs:10 | p | 5:24 | = | = | = |
+unreachable_argument | reached unreachable: argument | compiled_eval/unreachable.rs:10 | <structural> | 5:32 | Holds | = | = | decided: TLC does not evaluate an argument that the body does not read; --strict-tla gives the error
+update_argument | reached unreachable: update argument | compiled_eval/unreachable.rs:10 | <structural> | 5:39 | Holds | = | = | decided: an update follows the rule of a fn; TLC does not evaluate an argument that the body does not read; --strict-tla gives the error

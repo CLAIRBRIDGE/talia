@@ -1,0 +1,9 @@
+use cell
+
+inst cs[i in 0..1] = cell()
+
+action mv { cs[1].go }
+
+step { mv }
+
+spec main { fair mv }

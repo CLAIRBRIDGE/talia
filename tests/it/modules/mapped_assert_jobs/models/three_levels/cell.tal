@@ -1,0 +1,14 @@
+use mid2
+
+pub state n: Int
+
+init { n = 0 }
+
+inst e = mid2() maps { p = n }
+
+pub action up {
+  require n == 0
+  next { n' = 1 }
+}
+
+step { up }

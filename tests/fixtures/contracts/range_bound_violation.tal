@@ -1,0 +1,12 @@
+# Twin of range_bound_unreached_holds: the range bound is evaluated, and its call fails
+# `requires`. Before, Z3 refused the bound ("non-constant finite domain").
+fn half(n: Int) -> Int
+  requires n > 0
+{
+  n // 2
+}
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { if x >= 0 { 3 in 0..half(0) } else { True } }
+spec main {}

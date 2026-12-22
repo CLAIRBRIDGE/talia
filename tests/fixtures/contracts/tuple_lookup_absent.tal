@@ -1,0 +1,12 @@
+# The key of a map from two binders is a tuple. An absent key is an error on each engine.
+state n: Int
+
+init { n = 0 }
+
+action go { next { n' = 1 - n } }
+
+step { go }
+
+invariant found { {a in {5}, b in {6} |-> a + b}[(5, 6 + n)] == 11 }
+
+spec main {}

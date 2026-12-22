@@ -1,0 +1,6 @@
+# list.bounded with a negative length.
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { set.size(list.bounded({x}, 0 - 1)) >= 0 }
+spec main {}

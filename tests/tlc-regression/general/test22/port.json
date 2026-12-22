@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "general/tests/test22.tla",
+  "upstream_config": "general/tests/test22.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 64,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "README correct test; Init says all states are initial. There are 8 x assignments and 8 y assignments. Count derived from the exact finite domains.",
+  "models": [
+    {
+      "upstream_module": "general/tests/test22.tla",
+      "upstream_config": "general/tests/test22.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 64,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 64,
+        "source": "general/tests/README and paired .cfg; README correct test; Init says all states are initial. There are 8 x assignments and 8 y assignments. Count derived from the exact finite domains.; identical suite model: tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test22.java"
+      }
+    }
+  ],
+  "property_renames": {
+    "S": "s",
+    "T": "t",
+    "Inv": "inv"
+  }
+}

@@ -1,0 +1,1487 @@
+{
+  "lease_lock": {
+    "actions": [
+      {
+        "card": [
+          {
+            "condition": {
+              "source": "ttl == 0",
+              "span": { "column": 11, "end": 352, "file": "lease_lock.tal", "line": 18, "start": 344 }
+            },
+            "kind": "requires"
+          },
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "holder'",
+            "value": {
+              "source": "Some(c)",
+              "span": { "column": 15, "end": 383, "file": "lease_lock.tal", "line": 20, "start": 376 }
+            },
+            "via": null
+          },
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "ttl'",
+            "value": {
+              "source": "2",
+              "span": { "column": 15, "end": 399, "file": "lease_lock.tal", "line": 21, "start": 398 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "lease_lock.acquire",
+        "parameters": [{ "name": "c", "type": "Int" }],
+        "reads": ["ttl"],
+        "source": { "column": 1, "end": 315, "file": "lease_lock.tal", "line": 17, "start": 309 },
+        "writes": ["holder", "ttl"]
+      },
+      {
+        "card": [
+          {
+            "condition": {
+              "source": "ttl > 0 && holder == Some(c)",
+              "span": { "column": 11, "end": 468, "file": "lease_lock.tal", "line": 26, "start": 440 }
+            },
+            "kind": "requires"
+          },
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "ttl'",
+            "value": {
+              "source": "2",
+              "span": { "column": 17, "end": 486, "file": "lease_lock.tal", "line": 27, "start": 485 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "renew",
+        "parameters": [{ "name": "c", "type": "Int" }],
+        "reads": ["holder", "ttl"],
+        "source": { "column": 1, "end": 413, "file": "lease_lock.tal", "line": 25, "start": 407 },
+        "writes": ["ttl"]
+      },
+      {
+        "card": [
+          {
+            "condition": {
+              "source": "ttl > 0",
+              "span": { "column": 11, "end": 560, "file": "lease_lock.tal", "line": 31, "start": 553 }
+            },
+            "kind": "requires"
+          },
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "ttl'",
+            "value": {
+              "source": "ttl - 1",
+              "span": { "column": 17, "end": 584, "file": "lease_lock.tal", "line": 32, "start": 577 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "tick",
+        "parameters": [],
+        "reads": ["ttl"],
+        "source": { "column": 1, "end": 535, "file": "lease_lock.tal", "line": 30, "start": 529 },
+        "writes": ["ttl"]
+      },
+      {
+        "card": [
+          {
+            "condition": {
+              "source": "ttl > 0 && holder == Some(c)",
+              "span": { "column": 11, "end": 711, "file": "lease_lock.tal", "line": 36, "start": 683 }
+            },
+            "kind": "requires"
+          },
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "ttl'",
+            "value": {
+              "source": "0",
+              "span": { "column": 17, "end": 729, "file": "lease_lock.tal", "line": 37, "start": 728 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "lease_lock.release",
+        "parameters": [{ "name": "c", "type": "Int" }],
+        "reads": ["holder", "ttl"],
+        "source": { "column": 1, "end": 654, "file": "lease_lock.tal", "line": 35, "start": 648 },
+        "writes": ["ttl"]
+      }
+    ],
+    "files": ["lock.tal", "lease_lock.tal"],
+    "flow": [],
+    "format": "talia-view-v1",
+    "machines": [
+      {
+        "domain": null,
+        "edges": [
+          {
+            "action": "lease_lock.acquire",
+            "condition": null,
+            "delta": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "holder'",
+                "value": {
+                  "source": "Some(c)",
+                  "span": { "column": 15, "end": 383, "file": "lease_lock.tal", "line": 20, "start": 376 }
+                },
+                "via": null
+              }
+            ],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "holder'",
+                "value": {
+                  "source": "Some(c)",
+                  "span": { "column": 15, "end": 383, "file": "lease_lock.tal", "line": 20, "start": 376 }
+                },
+                "via": null
+              },
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "ttl'",
+                "value": {
+                  "source": "2",
+                  "span": { "column": 15, "end": 399, "file": "lease_lock.tal", "line": 21, "start": 398 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": false,
+            "qualifier": null,
+            "source": { "column": 1, "end": 315, "file": "lease_lock.tal", "line": 17, "start": 309 },
+            "to": { "kind": "state", "name": "Some" }
+          },
+          {
+            "action": "lease_lock.release",
+            "condition": null,
+            "delta": [],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "ttl'",
+                "value": {
+                  "source": "0",
+                  "span": { "column": 17, "end": 729, "file": "lease_lock.tal", "line": 37, "start": 728 }
+                },
+                "via": null
+              }
+            ],
+            "from": "Some",
+            "preserves": true,
+            "qualifier": null,
+            "source": { "column": 1, "end": 654, "file": "lease_lock.tal", "line": 35, "start": 648 },
+            "to": { "kind": "state", "name": "Some" }
+          },
+          {
+            "action": "renew",
+            "condition": null,
+            "delta": [],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "ttl'",
+                "value": {
+                  "source": "2",
+                  "span": { "column": 17, "end": 486, "file": "lease_lock.tal", "line": 27, "start": 485 }
+                },
+                "via": null
+              }
+            ],
+            "from": "Some",
+            "preserves": true,
+            "qualifier": null,
+            "source": { "column": 1, "end": 413, "file": "lease_lock.tal", "line": 25, "start": 407 },
+            "to": { "kind": "state", "name": "Some" }
+          },
+          {
+            "action": "tick",
+            "condition": null,
+            "delta": [],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "ttl'",
+                "value": {
+                  "source": "ttl - 1",
+                  "span": { "column": 17, "end": 584, "file": "lease_lock.tal", "line": 32, "start": 577 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": true,
+            "qualifier": null,
+            "source": { "column": 1, "end": 535, "file": "lease_lock.tal", "line": 30, "start": 529 },
+            "to": { "kind": "any", "source": null }
+          }
+        ],
+        "enum": "Option(Int)",
+        "instances": { "generic": false, "keys": [], "total": 0 },
+        "kind": "tags",
+        "map": false,
+        "nodes": [
+          {
+            "initial": false,
+            "kind": "any",
+            "name": "any",
+            "source": { "column": 1, "end": 104, "file": "lease_lock.tal", "line": 5, "start": 99 }
+          },
+          {
+            "initial": false,
+            "kind": "variant",
+            "name": "Some",
+            "source": { "column": 1, "end": 104, "file": "lease_lock.tal", "line": 5, "start": 99 }
+          },
+          {
+            "initial": true,
+            "kind": "variant",
+            "name": "None",
+            "source": { "column": 1, "end": 104, "file": "lease_lock.tal", "line": 5, "start": 99 }
+          }
+        ],
+        "scenario_instances": [],
+        "source": { "column": 1, "end": 104, "file": "lease_lock.tal", "line": 5, "start": 99 },
+        "state": "holder",
+        "trivial": false,
+        "unchanged_by": ["lease_lock.release", "renew", "tick"]
+      }
+    ],
+    "properties": [
+      {
+        "body": null,
+        "kind": "invariant",
+        "name": "spec_lock_refinement_init",
+        "reads": [],
+        "source": { "column": 1, "end": 268, "file": "lease_lock.tal", "line": 8, "start": 142 }
+      },
+      {
+        "body": null,
+        "kind": "invariant",
+        "name": "spec_lock_refinement_step",
+        "reads": [],
+        "source": { "column": 1, "end": 268, "file": "lease_lock.tal", "line": 8, "start": 142 }
+      }
+    ],
+    "scenario": null,
+    "state": [
+      {
+        "domain": null,
+        "name": "holder",
+        "source": { "column": 1, "end": 104, "file": "lease_lock.tal", "line": 5, "start": 99 },
+        "type": "Option(Int)"
+      },
+      {
+        "domain": null,
+        "name": "ttl",
+        "source": { "column": 1, "end": 130, "file": "lease_lock.tal", "line": 6, "start": 125 },
+        "type": "0..2"
+      }
+    ]
+  },
+  "bool_flag": {
+    "actions": [
+      {
+        "card": [
+          {
+            "condition": {
+              "source": "!busy",
+              "span": { "column": 11, "end": 107, "file": "bool-flag.tal", "line": 10, "start": 102 }
+            },
+            "kind": "requires"
+          },
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "busy'",
+            "value": {
+              "source": "True",
+              "span": { "column": 18, "end": 129, "file": "bool-flag.tal", "line": 11, "start": 125 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "start",
+        "parameters": [],
+        "reads": ["busy"],
+        "source": { "column": 1, "end": 83, "file": "bool-flag.tal", "line": 9, "start": 77 },
+        "writes": ["busy"]
+      },
+      {
+        "card": [
+          {
+            "condition": {
+              "source": "busy",
+              "span": { "column": 11, "end": 163, "file": "bool-flag.tal", "line": 15, "start": 159 }
+            },
+            "kind": "requires"
+          },
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "busy'",
+            "value": {
+              "source": "False",
+              "span": { "column": 18, "end": 186, "file": "bool-flag.tal", "line": 16, "start": 181 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "stop",
+        "parameters": [],
+        "reads": ["busy"],
+        "source": { "column": 1, "end": 141, "file": "bool-flag.tal", "line": 14, "start": 135 },
+        "writes": ["busy"]
+      },
+      {
+        "card": [
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "busy'",
+            "value": {
+              "source": "!busy",
+              "span": { "column": 18, "end": 228, "file": "bool-flag.tal", "line": 20, "start": 223 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "flip",
+        "parameters": [],
+        "reads": ["busy"],
+        "source": { "column": 1, "end": 198, "file": "bool-flag.tal", "line": 19, "start": 192 },
+        "writes": ["busy"]
+      },
+      {
+        "card": [
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "busy'",
+            "value": {
+              "source": "ready",
+              "span": { "column": 18, "end": 270, "file": "bool-flag.tal", "line": 24, "start": 265 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "copy",
+        "parameters": [],
+        "reads": ["ready"],
+        "source": { "column": 1, "end": 240, "file": "bool-flag.tal", "line": 23, "start": 234 },
+        "writes": ["busy"]
+      },
+      {
+        "card": [
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "ready'",
+            "value": {
+              "source": "busy == False",
+              "span": { "column": 19, "end": 320, "file": "bool-flag.tal", "line": 28, "start": 307 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "arm",
+        "parameters": [],
+        "reads": ["busy"],
+        "source": { "column": 1, "end": 282, "file": "bool-flag.tal", "line": 27, "start": 276 },
+        "writes": ["ready"]
+      }
+    ],
+    "files": ["bool-flag.tal"],
+    "flow": [],
+    "format": "talia-view-v1",
+    "machines": [
+      {
+        "domain": null,
+        "edges": [
+          {
+            "action": "arm",
+            "condition": null,
+            "delta": [],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "ready'",
+                "value": {
+                  "source": "busy == False",
+                  "span": { "column": 19, "end": 320, "file": "bool-flag.tal", "line": 28, "start": 307 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": true,
+            "qualifier": null,
+            "source": { "column": 1, "end": 282, "file": "bool-flag.tal", "line": 27, "start": 276 },
+            "to": { "kind": "any", "source": null }
+          },
+          {
+            "action": "copy",
+            "condition": null,
+            "delta": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "busy'",
+                "value": {
+                  "source": "ready",
+                  "span": { "column": 18, "end": 270, "file": "bool-flag.tal", "line": 24, "start": 265 }
+                },
+                "via": null
+              }
+            ],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "busy'",
+                "value": {
+                  "source": "ready",
+                  "span": { "column": 18, "end": 270, "file": "bool-flag.tal", "line": 24, "start": 265 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": false,
+            "qualifier": null,
+            "source": { "column": 1, "end": 240, "file": "bool-flag.tal", "line": 23, "start": 234 },
+            "to": { "kind": "any", "source": "ready" }
+          },
+          {
+            "action": "flip",
+            "condition": null,
+            "delta": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "busy'",
+                "value": {
+                  "source": "!busy",
+                  "span": { "column": 18, "end": 228, "file": "bool-flag.tal", "line": 20, "start": 223 }
+                },
+                "via": null
+              }
+            ],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "busy'",
+                "value": {
+                  "source": "!busy",
+                  "span": { "column": 18, "end": 228, "file": "bool-flag.tal", "line": 20, "start": 223 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": false,
+            "qualifier": null,
+            "source": { "column": 1, "end": 198, "file": "bool-flag.tal", "line": 19, "start": 192 },
+            "to": { "kind": "any", "source": "!busy" }
+          },
+          {
+            "action": "start",
+            "condition": null,
+            "delta": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "busy'",
+                "value": {
+                  "source": "True",
+                  "span": { "column": 18, "end": 129, "file": "bool-flag.tal", "line": 11, "start": 125 }
+                },
+                "via": null
+              }
+            ],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "busy'",
+                "value": {
+                  "source": "True",
+                  "span": { "column": 18, "end": 129, "file": "bool-flag.tal", "line": 11, "start": 125 }
+                },
+                "via": null
+              }
+            ],
+            "from": "False",
+            "preserves": false,
+            "qualifier": null,
+            "source": { "column": 1, "end": 83, "file": "bool-flag.tal", "line": 9, "start": 77 },
+            "to": { "kind": "state", "name": "True" }
+          },
+          {
+            "action": "stop",
+            "condition": null,
+            "delta": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "busy'",
+                "value": {
+                  "source": "False",
+                  "span": { "column": 18, "end": 186, "file": "bool-flag.tal", "line": 16, "start": 181 }
+                },
+                "via": null
+              }
+            ],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "busy'",
+                "value": {
+                  "source": "False",
+                  "span": { "column": 18, "end": 186, "file": "bool-flag.tal", "line": 16, "start": 181 }
+                },
+                "via": null
+              }
+            ],
+            "from": "True",
+            "preserves": false,
+            "qualifier": null,
+            "source": { "column": 1, "end": 141, "file": "bool-flag.tal", "line": 14, "start": 135 },
+            "to": { "kind": "state", "name": "False" }
+          }
+        ],
+        "enum": "Bool",
+        "instances": { "generic": false, "keys": [], "total": 0 },
+        "kind": "bool",
+        "map": false,
+        "nodes": [
+          {
+            "initial": false,
+            "kind": "any",
+            "name": "any",
+            "source": { "column": 1, "end": 5, "file": "bool-flag.tal", "line": 1, "start": 0 }
+          },
+          {
+            "initial": true,
+            "kind": "variant",
+            "name": "False",
+            "source": { "column": 1, "end": 5, "file": "bool-flag.tal", "line": 1, "start": 0 }
+          },
+          {
+            "initial": false,
+            "kind": "variant",
+            "name": "True",
+            "source": { "column": 1, "end": 5, "file": "bool-flag.tal", "line": 1, "start": 0 }
+          }
+        ],
+        "scenario_instances": [],
+        "source": { "column": 1, "end": 5, "file": "bool-flag.tal", "line": 1, "start": 0 },
+        "state": "busy",
+        "trivial": false,
+        "unchanged_by": ["arm"]
+      },
+      {
+        "domain": null,
+        "edges": [
+          {
+            "action": "arm",
+            "condition": null,
+            "delta": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "ready'",
+                "value": {
+                  "source": "busy == False",
+                  "span": { "column": 19, "end": 320, "file": "bool-flag.tal", "line": 28, "start": 307 }
+                },
+                "via": null
+              }
+            ],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "ready'",
+                "value": {
+                  "source": "busy == False",
+                  "span": { "column": 19, "end": 320, "file": "bool-flag.tal", "line": 28, "start": 307 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": false,
+            "qualifier": null,
+            "source": { "column": 1, "end": 282, "file": "bool-flag.tal", "line": 27, "start": 276 },
+            "to": { "kind": "any", "source": "busy == False" }
+          },
+          {
+            "action": "copy",
+            "condition": null,
+            "delta": [],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "busy'",
+                "value": {
+                  "source": "ready",
+                  "span": { "column": 18, "end": 270, "file": "bool-flag.tal", "line": 24, "start": 265 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": true,
+            "qualifier": null,
+            "source": { "column": 1, "end": 240, "file": "bool-flag.tal", "line": 23, "start": 234 },
+            "to": { "kind": "any", "source": null }
+          },
+          {
+            "action": "flip",
+            "condition": null,
+            "delta": [],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "busy'",
+                "value": {
+                  "source": "!busy",
+                  "span": { "column": 18, "end": 228, "file": "bool-flag.tal", "line": 20, "start": 223 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": true,
+            "qualifier": null,
+            "source": { "column": 1, "end": 198, "file": "bool-flag.tal", "line": 19, "start": 192 },
+            "to": { "kind": "any", "source": null }
+          },
+          {
+            "action": "start",
+            "condition": null,
+            "delta": [],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "busy'",
+                "value": {
+                  "source": "True",
+                  "span": { "column": 18, "end": 129, "file": "bool-flag.tal", "line": 11, "start": 125 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": true,
+            "qualifier": null,
+            "source": { "column": 1, "end": 83, "file": "bool-flag.tal", "line": 9, "start": 77 },
+            "to": { "kind": "any", "source": null }
+          },
+          {
+            "action": "stop",
+            "condition": null,
+            "delta": [],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "busy'",
+                "value": {
+                  "source": "False",
+                  "span": { "column": 18, "end": 186, "file": "bool-flag.tal", "line": 16, "start": 181 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": true,
+            "qualifier": null,
+            "source": { "column": 1, "end": 141, "file": "bool-flag.tal", "line": 14, "start": 135 },
+            "to": { "kind": "any", "source": null }
+          }
+        ],
+        "enum": "Bool",
+        "instances": { "generic": false, "keys": [], "total": 0 },
+        "kind": "bool",
+        "map": false,
+        "nodes": [
+          {
+            "initial": false,
+            "kind": "any",
+            "name": "any",
+            "source": { "column": 1, "end": 22, "file": "bool-flag.tal", "line": 2, "start": 17 }
+          },
+          {
+            "initial": false,
+            "kind": "variant",
+            "name": "False",
+            "source": { "column": 1, "end": 22, "file": "bool-flag.tal", "line": 2, "start": 17 }
+          },
+          {
+            "initial": true,
+            "kind": "variant",
+            "name": "True",
+            "source": { "column": 1, "end": 22, "file": "bool-flag.tal", "line": 2, "start": 17 }
+          }
+        ],
+        "scenario_instances": [],
+        "source": { "column": 1, "end": 22, "file": "bool-flag.tal", "line": 2, "start": 17 },
+        "state": "ready",
+        "trivial": true,
+        "unchanged_by": ["copy", "flip", "start", "stop"]
+      }
+    ],
+    "properties": [
+      {
+        "body": {
+          "source": "busy || !busy",
+          "span": { "column": 18, "end": 426, "file": "bool-flag.tal", "line": 41, "start": 413 }
+        },
+        "kind": "invariant",
+        "name": "fine",
+        "reads": ["busy"],
+        "source": { "column": 1, "end": 405, "file": "bool-flag.tal", "line": 41, "start": 396 }
+      }
+    ],
+    "scenario": null,
+    "state": [
+      {
+        "domain": null,
+        "name": "busy",
+        "source": { "column": 1, "end": 5, "file": "bool-flag.tal", "line": 1, "start": 0 },
+        "type": "Bool"
+      },
+      {
+        "domain": null,
+        "name": "ready",
+        "source": { "column": 1, "end": 22, "file": "bool-flag.tal", "line": 2, "start": 17 },
+        "type": "Bool"
+      }
+    ]
+  },
+  "slots": {
+    "actions": [
+      {
+        "card": [
+          {
+            "condition": {
+              "source": "slot[r] == Free",
+              "span": { "column": 11, "end": 207, "file": "slots.tal", "line": 14, "start": 192 }
+            },
+            "kind": "requires"
+          },
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "slot'[r]",
+            "value": {
+              "source": "Held(by: c)",
+              "span": { "column": 21, "end": 239, "file": "slots.tal", "line": 15, "start": 228 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "take",
+        "parameters": [{ "name": "r", "type": "Int" }, { "name": "c", "type": "Int" }],
+        "reads": ["slot"],
+        "source": { "column": 1, "end": 158, "file": "slots.tal", "line": 13, "start": 152 },
+        "writes": ["slot"]
+      },
+      {
+        "card": [
+          {
+            "condition": {
+              "source": "slot[r] != Free",
+              "span": { "column": 11, "end": 293, "file": "slots.tal", "line": 19, "start": 278 }
+            },
+            "kind": "requires"
+          },
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "slot'[r]",
+            "value": {
+              "source": "Free",
+              "span": { "column": 21, "end": 318, "file": "slots.tal", "line": 20, "start": 314 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "leave",
+        "parameters": [{ "name": "r", "type": "Int" }],
+        "reads": ["slot"],
+        "source": { "column": 1, "end": 251, "file": "slots.tal", "line": 18, "start": 245 },
+        "writes": ["slot"]
+      }
+    ],
+    "files": ["slots.tal"],
+    "flow": [{ "message": "Held", "read_by": [], "sent_by": ["take"], "through": "slot" }],
+    "format": "talia-view-v1",
+    "machines": [
+      {
+        "domain": "rooms",
+        "edges": [
+          {
+            "action": "leave",
+            "condition": null,
+            "delta": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "slot'[r]",
+                "value": {
+                  "source": "Free",
+                  "span": { "column": 21, "end": 318, "file": "slots.tal", "line": 20, "start": 314 }
+                },
+                "via": null
+              }
+            ],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "slot'[r]",
+                "value": {
+                  "source": "Free",
+                  "span": { "column": 21, "end": 318, "file": "slots.tal", "line": 20, "start": 314 }
+                },
+                "via": null
+              }
+            ],
+            "from": "Held",
+            "preserves": false,
+            "qualifier": null,
+            "source": { "column": 1, "end": 251, "file": "slots.tal", "line": 18, "start": 245 },
+            "to": { "kind": "state", "name": "Free" }
+          },
+          {
+            "action": "take",
+            "condition": null,
+            "delta": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "slot'[r]",
+                "value": {
+                  "source": "Held(by: c)",
+                  "span": { "column": 21, "end": 239, "file": "slots.tal", "line": 15, "start": 228 }
+                },
+                "via": null
+              }
+            ],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "slot'[r]",
+                "value": {
+                  "source": "Held(by: c)",
+                  "span": { "column": 21, "end": 239, "file": "slots.tal", "line": 15, "start": 228 }
+                },
+                "via": null
+              }
+            ],
+            "from": "Free",
+            "preserves": false,
+            "qualifier": null,
+            "source": { "column": 1, "end": 158, "file": "slots.tal", "line": 13, "start": 152 },
+            "to": { "kind": "state", "name": "Held" }
+          }
+        ],
+        "enum": "Slot",
+        "instances": { "generic": false, "keys": ["1", "2", "3"], "total": 3 },
+        "kind": "tags",
+        "map": true,
+        "nodes": [
+          {
+            "initial": false,
+            "kind": "variant",
+            "name": "Free",
+            "source": { "column": 1, "end": 4, "file": "slots.tal", "line": 1, "start": 0 }
+          },
+          {
+            "initial": false,
+            "kind": "variant",
+            "name": "Held",
+            "source": { "column": 1, "end": 4, "file": "slots.tal", "line": 1, "start": 0 }
+          }
+        ],
+        "scenario_instances": [],
+        "source": { "column": 1, "end": 93, "file": "slots.tal", "line": 9, "start": 88 },
+        "state": "slot",
+        "trivial": false,
+        "unchanged_by": []
+      }
+    ],
+    "properties": [
+      {
+        "body": {
+          "source": "all r in rooms { slot[r] == Free || slot[r] != Free }",
+          "span": { "column": 18, "end": 505, "file": "slots.tal", "line": 32, "start": 452 }
+        },
+        "kind": "invariant",
+        "name": "fine",
+        "reads": ["slot"],
+        "source": { "column": 1, "end": 444, "file": "slots.tal", "line": 32, "start": 435 }
+      }
+    ],
+    "scenario": null,
+    "state": [
+      {
+        "domain": "rooms",
+        "name": "slot",
+        "source": { "column": 1, "end": 93, "file": "slots.tal", "line": 9, "start": 88 },
+        "type": "Slot"
+      }
+    ]
+  },
+  "h03_mapkey": {
+    "actions": [
+      {
+        "card": [
+          {
+            "condition": {
+              "source": "a != b && held[a] == None",
+              "span": { "column": 11, "end": 164, "file": "h03_mapkey.tal", "line": 8, "start": 139 }
+            },
+            "kind": "requires"
+          },
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "held'[b]",
+            "value": {
+              "source": "Some(v)",
+              "span": { "column": 21, "end": 192, "file": "h03_mapkey.tal", "line": 9, "start": 185 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "grab",
+        "parameters": [
+          { "name": "a", "type": "Peer" },
+          { "name": "b", "type": "Peer" },
+          { "name": "v", "type": "Int" }
+        ],
+        "reads": ["held"],
+        "source": { "column": 1, "end": 95, "file": "h03_mapkey.tal", "line": 7, "start": 89 },
+        "writes": ["held"]
+      }
+    ],
+    "files": ["h03_mapkey.tal"],
+    "flow": [],
+    "format": "talia-view-v1",
+    "machines": [
+      {
+        "domain": "Peer",
+        "edges": [
+          {
+            "action": "grab",
+            "condition": null,
+            "delta": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "held'[b]",
+                "value": {
+                  "source": "Some(v)",
+                  "span": { "column": 21, "end": 192, "file": "h03_mapkey.tal", "line": 9, "start": 185 }
+                },
+                "via": null
+              }
+            ],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "held'[b]",
+                "value": {
+                  "source": "Some(v)",
+                  "span": { "column": 21, "end": 192, "file": "h03_mapkey.tal", "line": 9, "start": 185 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": false,
+            "qualifier": null,
+            "source": { "column": 1, "end": 95, "file": "h03_mapkey.tal", "line": 7, "start": 89 },
+            "to": { "kind": "state", "name": "Some" }
+          }
+        ],
+        "enum": "Option(Int)",
+        "instances": { "generic": true, "keys": ["key"], "total": 0 },
+        "kind": "tags",
+        "map": true,
+        "nodes": [
+          {
+            "initial": false,
+            "kind": "any",
+            "name": "any",
+            "source": { "column": 1, "end": 27, "file": "h03_mapkey.tal", "line": 5, "start": 22 }
+          },
+          {
+            "initial": false,
+            "kind": "variant",
+            "name": "Some",
+            "source": { "column": 1, "end": 27, "file": "h03_mapkey.tal", "line": 5, "start": 22 }
+          },
+          {
+            "initial": false,
+            "kind": "variant",
+            "name": "None",
+            "source": { "column": 1, "end": 27, "file": "h03_mapkey.tal", "line": 5, "start": 22 }
+          }
+        ],
+        "scenario_instances": [],
+        "source": { "column": 1, "end": 27, "file": "h03_mapkey.tal", "line": 5, "start": 22 },
+        "state": "held",
+        "trivial": false,
+        "unchanged_by": []
+      }
+    ],
+    "properties": [
+      {
+        "body": {
+          "source": "held[A] == held[A]",
+          "span": { "column": 18, "end": 338, "file": "h03_mapkey.tal", "line": 18, "start": 320 }
+        },
+        "kind": "invariant",
+        "name": "fine",
+        "reads": ["held"],
+        "source": { "column": 1, "end": 312, "file": "h03_mapkey.tal", "line": 18, "start": 303 }
+      }
+    ],
+    "scenario": null,
+    "state": [
+      {
+        "domain": "Peer",
+        "name": "held",
+        "source": { "column": 1, "end": 27, "file": "h03_mapkey.tal", "line": 5, "start": 22 },
+        "type": "Option(Int)"
+      }
+    ]
+  },
+  "type_ok": {
+    "actions": [],
+    "files": ["type-ok.tal"],
+    "flow": [],
+    "format": "talia-view-v1",
+    "machines": [
+      {
+        "domain": null,
+        "edges": [
+          {
+            "action": "step",
+            "condition": null,
+            "delta": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "flag'",
+                "value": {
+                  "source": "!flag",
+                  "span": { "column": 23, "end": 114, "file": "type-ok.tal", "line": 5, "start": 109 }
+                },
+                "via": null
+              }
+            ],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "flag'",
+                "value": {
+                  "source": "!flag",
+                  "span": { "column": 23, "end": 114, "file": "type-ok.tal", "line": 5, "start": 109 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": false,
+            "qualifier": null,
+            "source": { "column": 1, "end": 91, "file": "type-ok.tal", "line": 5, "start": 87 },
+            "to": { "kind": "any", "source": "!flag" }
+          }
+        ],
+        "enum": "Bool",
+        "instances": { "generic": false, "keys": [], "total": 0 },
+        "kind": "bool",
+        "map": false,
+        "nodes": [
+          {
+            "initial": false,
+            "kind": "any",
+            "name": "any",
+            "source": { "column": 1, "end": 32, "file": "type-ok.tal", "line": 2, "start": 27 }
+          },
+          {
+            "initial": true,
+            "kind": "variant",
+            "name": "False",
+            "source": { "column": 1, "end": 32, "file": "type-ok.tal", "line": 2, "start": 27 }
+          },
+          {
+            "initial": false,
+            "kind": "variant",
+            "name": "True",
+            "source": { "column": 1, "end": 32, "file": "type-ok.tal", "line": 2, "start": 27 }
+          }
+        ],
+        "scenario_instances": [],
+        "source": { "column": 1, "end": 32, "file": "type-ok.tal", "line": 2, "start": 27 },
+        "state": "flag",
+        "trivial": true,
+        "unchanged_by": []
+      }
+    ],
+    "properties": [
+      {
+        "body": {
+          "source": "table[1] == 7",
+          "span": { "column": 18, "end": 149, "file": "type-ok.tal", "line": 6, "start": 136 }
+        },
+        "kind": "invariant",
+        "name": "okay",
+        "reads": ["table"],
+        "source": { "column": 1, "end": 128, "file": "type-ok.tal", "line": 6, "start": 119 }
+      }
+    ],
+    "scenario": null,
+    "state": [
+      {
+        "domain": null,
+        "name": "table",
+        "source": { "column": 1, "end": 5, "file": "type-ok.tal", "line": 1, "start": 0 },
+        "type": "Map(Int, Int)"
+      },
+      {
+        "domain": null,
+        "name": "flag",
+        "source": { "column": 1, "end": 32, "file": "type-ok.tal", "line": 2, "start": 27 },
+        "type": "Bool"
+      }
+    ]
+  },
+  "top": {
+    "actions": [
+      {
+        "card": [
+          {
+            "condition": {
+              "source": "top.phase == top.Idle",
+              "span": { "column": 11, "end": 141, "file": "top.tal", "line": 15, "start": 128 }
+            },
+            "kind": "requires"
+          },
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "top.phase'",
+            "value": {
+              "source": "top.Busy",
+              "span": { "column": 19, "end": 164, "file": "top.tal", "line": 16, "start": 160 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "start",
+        "parameters": [],
+        "reads": ["top.phase"],
+        "source": { "column": 1, "end": 109, "file": "top.tal", "line": 14, "start": 103 },
+        "writes": ["top.phase"]
+      },
+      {
+        "card": [
+          {
+            "condition": {
+              "source": "left.phase == cell.Idle",
+              "span": { "column": 11, "end": 217, "file": "top.tal", "line": 20, "start": 194 }
+            },
+            "kind": "requires"
+          },
+          {
+            "condition": null,
+            "kind": "write",
+            "operator": "=",
+            "target": "left.phase'",
+            "value": {
+              "source": "cell.Busy",
+              "span": { "column": 24, "end": 250, "file": "top.tal", "line": 21, "start": 241 }
+            },
+            "via": null
+          }
+        ],
+        "env": false,
+        "name": "poke",
+        "parameters": [],
+        "reads": ["left.phase"],
+        "source": { "column": 1, "end": 176, "file": "top.tal", "line": 19, "start": 170 },
+        "writes": ["left.phase"]
+      }
+    ],
+    "files": ["cell.tal", "top.tal"],
+    "flow": [],
+    "format": "talia-view-v1",
+    "machines": [
+      {
+        "domain": null,
+        "edges": [
+          {
+            "action": "poke",
+            "condition": null,
+            "delta": [],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "left.phase'",
+                "value": {
+                  "source": "cell.Busy",
+                  "span": { "column": 24, "end": 250, "file": "top.tal", "line": 21, "start": 241 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": true,
+            "qualifier": null,
+            "source": { "column": 1, "end": 176, "file": "top.tal", "line": 19, "start": 170 },
+            "to": { "kind": "any", "source": null }
+          },
+          {
+            "action": "start",
+            "condition": null,
+            "delta": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "top.phase'",
+                "value": {
+                  "source": "top.Busy",
+                  "span": { "column": 19, "end": 164, "file": "top.tal", "line": 16, "start": 160 }
+                },
+                "via": null
+              }
+            ],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "top.phase'",
+                "value": {
+                  "source": "top.Busy",
+                  "span": { "column": 19, "end": 164, "file": "top.tal", "line": 16, "start": 160 }
+                },
+                "via": null
+              }
+            ],
+            "from": "top.Idle",
+            "preserves": false,
+            "qualifier": null,
+            "source": { "column": 1, "end": 109, "file": "top.tal", "line": 14, "start": 103 },
+            "to": { "kind": "state", "name": "top.Busy" }
+          }
+        ],
+        "enum": "top.Phase",
+        "instances": { "generic": false, "keys": [], "total": 0 },
+        "kind": "enum",
+        "map": false,
+        "nodes": [
+          {
+            "initial": false,
+            "kind": "any",
+            "name": "any",
+            "source": { "column": 1, "end": 14, "file": "top.tal", "line": 3, "start": 10 }
+          },
+          {
+            "initial": true,
+            "kind": "variant",
+            "name": "top.Idle",
+            "source": { "column": 1, "end": 14, "file": "top.tal", "line": 3, "start": 10 }
+          },
+          {
+            "initial": false,
+            "kind": "variant",
+            "name": "top.Busy",
+            "source": { "column": 1, "end": 14, "file": "top.tal", "line": 3, "start": 10 }
+          }
+        ],
+        "scenario_instances": [],
+        "source": { "column": 1, "end": 45, "file": "top.tal", "line": 8, "start": 40 },
+        "state": "top.phase",
+        "trivial": false,
+        "unchanged_by": ["poke"]
+      },
+      {
+        "domain": null,
+        "edges": [
+          {
+            "action": "poke",
+            "condition": null,
+            "delta": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "left.phase'",
+                "value": {
+                  "source": "cell.Busy",
+                  "span": { "column": 24, "end": 250, "file": "top.tal", "line": 21, "start": 241 }
+                },
+                "via": null
+              }
+            ],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "left.phase'",
+                "value": {
+                  "source": "cell.Busy",
+                  "span": { "column": 24, "end": 250, "file": "top.tal", "line": 21, "start": 241 }
+                },
+                "via": null
+              }
+            ],
+            "from": "cell.Idle",
+            "preserves": false,
+            "qualifier": null,
+            "source": { "column": 1, "end": 176, "file": "top.tal", "line": 19, "start": 170 },
+            "to": { "kind": "state", "name": "cell.Busy" }
+          },
+          {
+            "action": "start",
+            "condition": null,
+            "delta": [],
+            "delta_full": [
+              {
+                "condition": null,
+                "operator": "=",
+                "target": "top.phase'",
+                "value": {
+                  "source": "top.Busy",
+                  "span": { "column": 19, "end": 164, "file": "top.tal", "line": 16, "start": 160 }
+                },
+                "via": null
+              }
+            ],
+            "from": "any",
+            "preserves": true,
+            "qualifier": null,
+            "source": { "column": 1, "end": 109, "file": "top.tal", "line": 14, "start": 103 },
+            "to": { "kind": "any", "source": null }
+          }
+        ],
+        "enum": "cell.Phase",
+        "instances": { "generic": false, "keys": [], "total": 0 },
+        "kind": "enum",
+        "map": false,
+        "nodes": [
+          {
+            "initial": false,
+            "kind": "any",
+            "name": "any",
+            "source": { "column": 1, "end": 4, "file": "cell.tal", "line": 1, "start": 0 }
+          },
+          {
+            "initial": true,
+            "kind": "variant",
+            "name": "cell.Idle",
+            "source": { "column": 1, "end": 4, "file": "cell.tal", "line": 1, "start": 0 }
+          },
+          {
+            "initial": false,
+            "kind": "variant",
+            "name": "cell.Busy",
+            "source": { "column": 1, "end": 4, "file": "cell.tal", "line": 1, "start": 0 }
+          }
+        ],
+        "scenario_instances": [],
+        "source": { "column": 5, "end": 39, "file": "cell.tal[top.tal::left]", "line": 6, "start": 34 },
+        "state": "left.phase",
+        "trivial": false,
+        "unchanged_by": ["start"]
+      }
+    ],
+    "properties": [
+      {
+        "body": {
+          "source": "top.phase == top.phase",
+          "span": { "column": 18, "end": 331, "file": "top.tal", "line": 31, "start": 317 }
+        },
+        "kind": "invariant",
+        "name": "fine",
+        "reads": ["top.phase"],
+        "source": { "column": 1, "end": 309, "file": "top.tal", "line": 31, "start": 300 }
+      }
+    ],
+    "scenario": null,
+    "state": [
+      {
+        "domain": null,
+        "name": "top.phase",
+        "source": { "column": 1, "end": 45, "file": "top.tal", "line": 8, "start": 40 },
+        "type": "top.Phase"
+      },
+      {
+        "domain": null,
+        "name": "left.phase",
+        "source": { "column": 5, "end": 39, "file": "cell.tal[top.tal::left]", "line": 6, "start": 34 },
+        "type": "cell.Phase"
+      }
+    ]
+  }
+}

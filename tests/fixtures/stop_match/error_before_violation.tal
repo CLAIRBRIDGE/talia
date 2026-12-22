@@ -1,0 +1,21 @@
+# x leaves its range 0..1 at the second step. `small` would fail later, at y = 3.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+step {
+  next {
+    x' = x + 1
+    y' = y + 1
+  }
+}
+
+invariant small { y < 3 }
+
+spec main {
+  expect Counterexample for small
+}

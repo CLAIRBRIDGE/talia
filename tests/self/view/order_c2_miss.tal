@@ -1,0 +1,63 @@
+# Part D of the view-safety definition: an unsafe view that the one-step test (C2)
+# misses, and whose verdict depends on the order of the search.
+#
+# This is kept_order.tal with one more step between the merge and the difference. From
+# x = 0, `zeta` reaches (1, 2) and `alpha` reaches (1, 1): one view value. Both have a
+# `move` step to x = 2, so one step below the merge they still agree (C2 passes). `fire`
+# is enabled at (2, 2) only. The default order keeps (1, 2) (`zeta` comes first in
+# `step`), so the search reaches 3: Counterexample. `--deterministic` sorts `alpha`
+# first, keeps (1, 1), and never reaches 3: Holds. Without the view: Counterexample.
+#
+# The expectation is the native result of today without `--deterministic`.
+state x: 0..3
+state y: 0..2
+
+init {
+  x = 0
+  y = 0
+}
+
+action zeta {
+  require x == 0
+  next {
+    x' = 1
+    y' = 2
+  }
+}
+
+action alpha {
+  require x == 0
+  next {
+    x' = 1
+    y' = 1
+  }
+}
+
+action move {
+  require x == 1
+  next { x' = 2 }
+}
+
+action fire {
+  require x == 2 && y == 2
+  next { x' = 3 }
+}
+
+step {
+  choose {
+    zeta
+    alpha
+    move
+    fire
+  }
+}
+
+derived shown = x
+
+invariant never_three { x != 3 }
+
+spec main {
+  view shown
+  allow Deadlock
+  expect Counterexample for never_three
+}

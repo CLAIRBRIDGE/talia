@@ -1,0 +1,41 @@
+# guarded.tal with `strong fair a`: no loop state lets the step take a, so the line
+# is printed for the strong clause too.
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+action a {
+  require x >= 2
+  next { x' = x + 1 }
+}
+
+action guarded {
+  require x < 2
+  a
+}
+
+action idle { next {} }
+
+step {
+  choose {
+    up
+    guarded
+    idle
+  }
+}
+
+temporal live { eventually { x == 3 } }
+
+spec main {
+  strong fair a on (x)
+  fair up
+}

@@ -1,0 +1,62 @@
+# An indexed mapped instance of `abs_two` (a tuple pattern of two names): each
+# index has its own fair clauses. `skip` never moves (2, 3), so the abstract t
+# of a[2] at k = 3 is never taken; a[1] is complete in both scenarios.
+# Expected, `a` holds in each spec; `a.fairness`: `full` holds and `skip`
+# fails, weak and strong. g of each index is its own cg[n], which stays 1.
+use abs_two
+
+param moved: Set((Int, Int))
+
+state w[1..2]: Map(Int, Int)
+state cg[1..2]: Int
+
+inst a[n in 1..2] = abs_two() maps {
+  v = w[n]
+  g = cg[n]
+}
+
+init {
+  w  = {i in 1..2 |-> {k in 1..3 |-> 0}}
+  cg = {i in 1..2 |-> 1}
+}
+
+action move(i: Int, k: Int) {
+  require w[i][k] < 1
+  next { w'[i][k] = 1 }
+}
+
+step {
+  choose (i, k) in moved { move(i, k) }
+}
+
+scenario full { moved = {(1, 1), (1, 2), (1, 3), (2, 1), (2, 2), (2, 3)} }
+
+scenario skip { moved = {(1, 1), (1, 2), (1, 3), (2, 1), (2, 2)} }
+
+spec weak_all {
+  run full
+  allow Deadlock
+  fair move
+  refines a.weak
+}
+
+spec weak_skip {
+  run skip
+  allow Deadlock
+  fair move
+  refines a.weak
+}
+
+spec strong_all {
+  run full
+  allow Deadlock
+  fair move
+  refines a.strong
+}
+
+spec strong_skip {
+  run skip
+  allow Deadlock
+  fair move
+  refines a.strong
+}

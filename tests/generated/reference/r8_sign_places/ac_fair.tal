@@ -1,0 +1,18 @@
+state x: Int
+
+init { x = 0 }
+
+action inc { next { x' = x + 1 } }
+
+step { inc }
+
+temporal two { eventually { x == 2 } }
+
+temporal three { eventually { x == 3 } }
+
+temporal gf { always { eventually { x' > x } } }
+
+spec main {
+  fair inc
+  action constraint x' <= 2
+}

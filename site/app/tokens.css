@@ -1,0 +1,47 @@
+/* TaLiA colour tokens. Hex is canonical (the design tools only store sRGB hex).
+   Colours are chosen and adjusted in OKLCH: change the recipe in the comment, then recompute the hex.
+   Neutrals share hue 85; green (150) means holds and red (27) means violation, nothing else.
+   The --code-* roles colour code only; their hues stay clear of both. */
+:root {
+  --paper:          #FBF9F5; /* oklch(0.982 0.006 85) */
+  --surface:        #FEFDFB; /* oklch(0.995 0.003 85) */
+  --sunk:           #F3F0EA; /* oklch(0.955 0.008 85) */
+  --ink:            #1D1A14; /* oklch(0.22 0.012 85) */
+  --ink-2:          #504D46; /* oklch(0.42 0.012 85) */
+  --muted:          #6C6861; /* oklch(0.52 0.012 85) */
+  --mark:           #F7E59F; /* oklch(0.92 0.09 95) */
+  --mark-ink:       #634800; /* oklch(0.42 0.09 85) */
+  --holds:          #21763C; /* oklch(0.5 0.12 150) */
+  --holds-soft:     #DFF6E2; /* oklch(0.95 0.035 150) */
+  --violation:      #C22826; /* oklch(0.53 0.19 27) */
+  --violation-soft: #FFE7E4; /* oklch(0.95 0.03 27) */
+  --code-keyword:   #714CA6; /* oklch(0.5 0.14 300) */
+  --code-type:      #2063B0; /* oklch(0.5 0.14 255) */
+  --code-literal:   #006C97; /* oklch(0.5 0.106 235) */
+  --code-string:    #067272; /* oklch(0.5 0.084 195) */
+  --code-primed:    #983C75; /* oklch(0.5 0.14 345) */
+  --code-operator:  #046F87; /* oklch(0.5 0.09 220) */
+  --code-call:      #1F6E83; /* oklch(0.5 0.08 220) */
+}
+
+.dark {
+  --paper:          #110F0B; /* oklch(0.17 0.008 85) */
+  --surface:        #191713; /* oklch(0.205 0.008 85) */
+  --sunk:           #0D0B08; /* oklch(0.15 0.008 85) */
+  --ink:            #EAE7E2; /* oklch(0.93 0.008 85) */
+  --ink-2:          #C1BDB7; /* oklch(0.8 0.01 85) */
+  --muted:          #9B9891; /* oklch(0.68 0.01 85) */
+  --mark:           #3E3519; /* oklch(0.33 0.045 92) */
+  --mark-ink:       #DECE92; /* oklch(0.85 0.08 95) */
+  --holds:          #76C788; /* oklch(0.76 0.12 150) */
+  --holds-soft:     #172C1C; /* oklch(0.27 0.04 150) */
+  --violation:      #F47C70; /* oklch(0.72 0.15 27) */
+  --violation-soft: #3B1C19; /* oklch(0.27 0.05 27) */
+  --code-keyword:   #C4A4FC; /* oklch(0.78 0.126 300) */
+  --code-type:      #86BAFE; /* oklch(0.78 0.112 255) */
+  --code-literal:   #6DC2F3; /* oklch(0.78 0.108 235) */
+  --code-string:    #6BCAC9; /* oklch(0.78 0.09 195) */
+  --code-primed:    #F096CA; /* oklch(0.78 0.126 345) */
+  --code-operator:  #5BC7E7; /* oklch(0.78 0.108 220) */
+  --code-call:      #84C2D7; /* oklch(0.78 0.07 220) */
+}

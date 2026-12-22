@@ -1,0 +1,20 @@
+{
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@actions/expressions": "0.3.62",
+    "@biomejs/biome": "2.6.9",
+    "@types/bun": "1.4.3",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "cd .. && biome check --diagnostic-level=warn --error-on-warnings --config-path=scripts/biome.json scripts tests/workflows",
+    "test": "cd .. && bun test ./scripts ./tests/workflows",
+    "check": "bun run typecheck && bun run lint && bun run test"
+  },
+  "dependencies": {
+    "fflate": "0.8.4",
+    "tar": "8.1.12"
+  }
+}

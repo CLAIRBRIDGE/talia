@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/LeastCircularSubstring/MCLeastCircularSubstring.tla",
+  "upstream_config": "specifications/LeastCircularSubstring/MCLeastCircularSubstringMedium.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "correctness",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/LeastCircularSubstring/MCLeastCircularSubstring.tla",
+      "upstream_config": "specifications/LeastCircularSubstring/MCLeastCircularSubstringMedium.cfg",
+      "scenario": "medium",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 1007232,
+        "seconds": 116.7,
+        "workers": 3
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/LeastCircularSubstring/MCLeastCircularSubstring.tla",
+      "upstream_config": "specifications/LeastCircularSubstring/MCLeastCircularSubstringSmall.cfg",
+      "scenario": "small",
+      "manifest_result": "success",
+      "manifest_distinct_states": 8554,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 8554,
+        "seconds": 1.3,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/etest3.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/etest3.cfg",
+  "manifest_result": "deadlock",
+  "manifest_distinct_states": 2,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "Semantic source identical to the reviewed general-suite port. Init explicitly expects deadlock after two states. y' in SUBSET x' and y'={} are both retained.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/etest3.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/etest3.cfg",
+      "scenario": "regression",
+      "manifest_result": "deadlock",
+      "manifest_distinct_states": 2,
+      "expected": {
+        "verdict": "deadlock",
+        "distinct_states": 2,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/ETest3.java; constructor and inherited SuiteTestCase TLC_STATS assertion",
+        "exit_status": "VIOLATION_DEADLOCK"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/ETest3.java",
+      "upstream_args": []
+    }
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/ETest3.java",
+    "model": "etest3",
+    "subdirectory": "suite",
+    "exit_status": "VIOLATION_DEADLOCK",
+    "constructor_exit_status": "VIOLATION_DEADLOCK",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "ExitStatus.VIOLATION_DEADLOCK",
+    "inherited_driver": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/SuiteETestCase.java",
+    "asserted_verdict": "deadlock",
+    "ignored": false,
+    "distinct_states": [
+      2
+    ],
+    "stats": [
+      {
+        "generated": 2,
+        "distinct": 2,
+        "queue": 0,
+        "line": 53
+      }
+    ],
+    "config": null,
+    "arguments": "ExitStatus.VIOLATION_DEADLOCK",
+    "check_deadlock": true
+  },
+  "upstream_dependencies": [],
+  "property_renames": {
+    "Inv": "inv"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "engines": [
+    "symbolic"
+  ],
+  "failure_mode": "solver-unknown",
+  "fixed_in": "1.0.0-beta.1",
+  "form": "model",
+  "id": "fuzz_diff/016-symbolic-tuple-range-key-keeps-forall",
+  "note": "The symbolic engine keeps a for-all over the keys of a map whose key is a tuple with a range of constant bounds, here ((Bool, Mode2), 0..1) with 8 keys: the range condition of the key is not written out over the keys. Z3 answers unknown (incomplete quantifiers) for a failing map equality at depth 2; the job is ToolError and the structural job is NotChecked. With an enum key of the same size the engine gives the counterexample. The known-limits page lists the kept for-all for an Int key only. Repaired by the change that writes the map quantifiers out over a tuple key with such a range.",
+  "replay": {
+    "length": 5,
+    "run": "new symbolic",
+    "timeout": 60
+  },
+  "root": "symbolic-tuple-range-key-keeps-forall",
+  "signature": "no answer: symbolic NotChecked: runtime-error coverage incomplete for: X",
+  "status": "fixed",
+  "test": "fuzz_diff"
+}

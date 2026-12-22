@@ -1,0 +1,43 @@
+# Parameters, lambda binders and choice binders may reuse global names; the
+# innermost binding wins and the global keeps its own value elsewhere.
+const ids   = set.of(0, 1)
+const limit = 5
+
+state count: Int
+state seen: Set(Int)
+
+fn bump(count: Int) -> Int { count + 1 }
+
+fn under(limit: Int, value: Int) -> Bool { value < limit }
+
+init {
+  count = 0
+  seen  = set.empty()
+}
+
+action record(count: Int) {
+  require under(2, count)
+  next {
+    count' = bump(count)
+    seen'  = set.map(ids, fn(ids) { ids + count })
+  }
+}
+
+step {
+  choose {
+    choose limit in ids { record(limit) }
+    next {}
+  }
+}
+
+invariant global_limit_unchanged { limit == 5 && under(limit, 4) }
+
+invariant parameter_wins { count == 0 || count == 1 || count == 2 }
+
+reach shifted_by_parameter { count == 2 && seen == set.of(1, 2) }
+
+reach state_count_read { seen == set.of(2, 3) }
+
+spec main {
+  expect Unreachable for state_count_read
+}

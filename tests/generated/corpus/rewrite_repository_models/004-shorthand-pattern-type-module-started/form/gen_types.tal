@@ -1,0 +1,5 @@
+type Event {
+  Started(id: Int, route: (Int, Bool))
+  Finished(id: Int, route: (Int, Bool))
+}
+

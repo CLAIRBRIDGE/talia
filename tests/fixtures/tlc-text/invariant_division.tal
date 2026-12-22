@@ -1,0 +1,7 @@
+# The divisor of an invariant becomes zero in the third state: a located error on each engine.
+state x: Int
+init { x = 2 }
+step { next { x' = x - 1 } }
+invariant p { 6 // x >= 0 }
+invariant small { x <= 2 }
+spec main {}

@@ -1,0 +1,36 @@
+state v: Int
+state g: Bool
+state h: Bool
+
+init {
+  v = 0
+  g = False
+  h = True
+}
+
+pub action t {
+  require v < 1
+  next { v' = 1 }
+}
+
+pub action gated {
+  require g
+  t
+}
+
+pub action other {
+  require h
+  require v < 1
+  next { v' = 1 }
+}
+
+step {
+  choose {
+    gated
+    other
+  }
+}
+
+spec main {
+  fair t
+}

@@ -1,0 +1,29 @@
+pub type Kind0 {
+  A0
+  B0
+  C0
+}
+
+type Rec0 {
+  Rec0(fld1: Bool, fld2: 0..2)
+}
+
+state v14: Kind0
+
+init {
+  v14 = A0
+  choose b15 in (0..1) {
+  }
+}
+
+action act26 {
+  when ((Rec0(fld1: True, fld2: 0) in {Rec0(fld1: False, fld2: 2)}) in {False}) {
+    next {}
+  } else {
+    next {}
+  }
+}
+
+step { act26 }
+
+spec alt34 {}

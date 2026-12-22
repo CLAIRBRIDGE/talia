@@ -1,0 +1,57 @@
+# A safe view that the rule does not prove safe: the guard of `go` reads hidden y, but
+# `y >= 0 || y < 0` is true in every state. The view keeps a and b, so each state is
+# reached with two values of y and the second one is dropped: 2 * 625 generated states
+# become 625 stored ones. The witness search finds nothing. `corner` fails at the far
+# corner, so the report has a trace that is read back from the stored rows.
+const side = 24
+
+state a: Int
+state b: Int
+state y: Int
+
+init {
+  a = 0
+  b = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = a * 100 + b
+
+action a_up {
+  require a < side && (y >= 0 || y < 0)
+  next { a' = a + 1 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action flip {
+  require a == 0 && b == 0
+  next { y' = 1 - y }
+}
+
+action back {
+  require a > 0 && b > 0
+  next { a' = a - 1 }
+}
+
+step {
+  choose {
+    back
+    a_up
+    b_up
+    flip
+  }
+}
+
+invariant corner { !(a == side && b == side) }
+
+spec main {
+  view v
+  allow Deadlock
+  check corner
+}

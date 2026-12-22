@@ -1,0 +1,42 @@
+alone.tal	<structural>	Holds
+alone.tal	low	Counterexample
+alone.tal	lowc	Counterexample
+alone.tal	zero	Counterexample
+alone.tal	zeroc	Counterexample
+main.tal	<structural>	Holds
+main.tal	a.low	Holds
+main.tal	a.lowc	Holds
+main.tal	a.zero	Counterexample
+main.tal	a.zeroc	Counterexample
+main.tal	b.low	Counterexample
+main.tal	b.lowc	Counterexample
+main.tal	b.zero	Counterexample
+main.tal	b.zeroc	Counterexample
+idx.tal	<structural>	Holds
+idx.tal	cs.low	Counterexample	cs[1].low
+idx.tal	cs.lowc	Counterexample	cs[1].lowc
+idx.tal	cs.zero	Counterexample	cs[0].zero, cs[1].zero
+idx.tal	cs.zeroc	Counterexample	cs[0].zeroc, cs[1].zeroc
+mainu.tal	<structural>	Holds
+mainu.tal	a.up	Holds
+mainu.tal	a.qlow	Holds
+mainu.tal	a.qlowc	Holds
+mainu.tal	b.up	Holds
+mainu.tal	b.qlow	Counterexample
+mainu.tal	b.qlowc	Counterexample
+mainu2.tal	<structural>	Holds
+mainu2.tal	a.up	Holds
+mainu2.tal	a.r1	Holds
+mainu2.tal	a.r1c	Holds
+mainu2.tal	b.up	Holds
+mainu2.tal	b.r1	Counterexample
+mainu2.tal	b.r1c	Counterexample
+maps.tal	<structural>	Holds
+maps.tal	a.low	Holds
+maps.tal	a.lowc	Holds
+maps.tal	a.zero	Counterexample
+maps.tal	a.zeroc	Counterexample
+maps.tal	b.low	Counterexample
+maps.tal	b.lowc	Counterexample
+maps.tal	b.zero	Counterexample
+maps.tal	b.zeroc	Counterexample

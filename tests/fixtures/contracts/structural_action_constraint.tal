@@ -1,0 +1,10 @@
+param start: Int
+state x: Int
+init { x = start }
+step { next {} }
+invariant ok { x >= 0 }
+spec main {
+  action constraint 6 // x' > 0 || x >= 0
+}
+scenario breach { start = 0 }
+scenario clean { start = 1 }

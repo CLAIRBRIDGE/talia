@@ -1,0 +1,21 @@
+# A model for real runs that stops early: the invariant fails at depth 3, so the
+# run stops in the middle of the search.
+param n: Int
+const procs = 0..n - 1
+state c[procs]: Int
+init { c |-> 0 }
+action tick(p) {
+  require c[p] < 3
+  next { c'[p] = c[p] + 1 }
+}
+step {
+  choose p in procs { tick(p) }
+}
+invariant sum_small { c[0] + c[1] + c[2] < 3 }
+spec main {
+  check sum_small
+  expect Counterexample for sum_small
+  allow Deadlock
+  run three
+}
+scenario three { n = 3 }

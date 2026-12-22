@@ -1,0 +1,11 @@
+# A step invariant that reads a missing key after the step is an error.
+state m: Map(Int, Int)
+init { m = { k in 1..1 |-> 0 } }
+step {
+  require m[1] == 0
+  next { m' = { k in 1..1 |-> 1 } }
+}
+invariant grows { m'[2] >= m[1] }
+spec main {
+  allow Deadlock
+}

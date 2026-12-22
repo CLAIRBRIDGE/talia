@@ -1,0 +1,15 @@
+use abstract
+
+state value: Int
+
+init { value = 0 }
+
+step { next { value' = value + 1 } }
+
+fn mapped_value(input: Int) -> Int { input + 0 }
+
+inst target = abstract() maps {
+  value = mapped_value(value)
+}
+
+spec main {}

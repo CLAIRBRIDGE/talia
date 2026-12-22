@@ -1,0 +1,7 @@
+use capcell
+
+inst a = capcell(cap = 1)
+
+step { a.go }
+
+invariant small { a.n <= 1 }

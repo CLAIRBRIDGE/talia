@@ -1,0 +1,3 @@
+=== TLC g2
+Model checking completed. No error has been found.
+2 states generated, 1 distinct states found, 0 states left on queue.

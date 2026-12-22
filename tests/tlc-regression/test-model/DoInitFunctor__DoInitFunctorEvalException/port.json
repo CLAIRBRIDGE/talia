@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/DoInitFunctor/DoInitFunctorEvalException.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/DoInitFunctor/DoInitFunctorEvalException.cfg",
+  "manifest_result": "error",
+  "manifest_distinct_states": null,
+  "comparison_property": "NotNine",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/doinitfunctor/DoInitFunctorEvalExceptionTest.java",
+    "model": "DoInitFunctorEvalException",
+    "subdirectory": "DoInitFunctor",
+    "exit_status": "FAILURE_SPEC_EVAL",
+    "constructor_exit_status": "FAILURE_SPEC_EVAL",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"DoInitFunctorEvalException\", \"DoInitFunctor\", ExitStatus.FAILURE_SPEC_EVAL",
+    "inherited_driver": null,
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": ", \"DoInitFunctor\", ExitStatus.FAILURE_SPEC_EVAL",
+    "check_deadlock": false
+  },
+  "notes": "Original constraint F(x) returns the empty set rather than a Boolean. Talia diagnoses that same invalid constraint statically before either engine. All original constants, initial values, Next and NotNine are retained; Java does not assert a state count.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/DoInitFunctor/DoInitFunctorEvalException.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/DoInitFunctor/DoInitFunctorEvalException.cfg",
+      "scenario": "regression",
+      "manifest_result": "error",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "error",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/doinitfunctor/DoInitFunctorEvalExceptionTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "FAILURE_SPEC_EVAL",
+        "phase": "static",
+        "error_pattern": "constraint|Bool|boolean"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/doinitfunctor/DoInitFunctorEvalExceptionTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "F": "f",
+    "NotNine": "not_nine"
+  }
+}

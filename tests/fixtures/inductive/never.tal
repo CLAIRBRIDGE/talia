@@ -1,0 +1,11 @@
+# --inductive with an invariant that no state holds: Init breaks it (the base case), on
+# both engines (tests/it/apalache/apalache/tool_apalache_inductive_specs.rs).
+state value: Int
+
+init { value = 0 }
+
+step { next {} }
+
+invariant never { value > value }
+
+spec main {}

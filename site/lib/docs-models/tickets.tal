@@ -1,0 +1,62 @@
+type Stage {
+  Browsing
+  Checked
+  Bought
+  Refused
+}
+
+const buyers = 1..2
+
+state stage[buyers]
+state tickets: 0..1
+
+init {
+  stage   |-> Browsing
+  tickets = 1
+}
+
+action check(buyer) {
+  require stage[buyer] == Browsing
+  require tickets == 1
+  next {
+    stage'[buyer] = Checked
+  }
+}
+
+action sold_out(buyer) {
+  require stage[buyer] == Browsing
+  require tickets == 0
+  next {
+    stage'[buyer] = Refused
+  }
+}
+
+action buy(buyer) {
+  require stage[buyer] == Checked
+  next {
+    stage'[buyer] = Bought
+    tickets'      = 0
+  }
+}
+
+step {
+  choose buyer in buyers {
+    choose {
+      check(buyer)
+      sold_out(buyer)
+      buy(buyer)
+    }
+  }
+}
+
+invariant one_sale {
+  all a in buyers {
+    all b in buyers {
+      stage[a] == Bought && stage[b] == Bought => a == b
+    }
+  }
+}
+
+spec main {
+  allow Deadlock
+}

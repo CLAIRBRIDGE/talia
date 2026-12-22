@@ -1,0 +1,62 @@
+# Report graph fixture: records of several constructors, a constructor without
+# fields, nested maps, map keys that come and go, an empty map, and a map key
+# with the same text as a record field.
+
+type Message {
+  Prepare(ballot: 0..1)
+  Promise(ballot: 0..1, accepted: 0..1)
+  Ack
+}
+
+state last: Message
+state notes: Map(String, Map(String, Bool))
+
+init {
+  last  = Ack
+  notes = {:}
+}
+
+action prepare_zero {
+  require last == Ack
+  next {
+    last'  = Prepare(ballot: 0)
+    notes' = {..notes, "ballot": {:}}
+  }
+}
+
+action prepare_one {
+  require last == Ack
+  next {
+    last' = Prepare(ballot: 1)
+  }
+}
+
+action promise {
+  require last != Ack
+  next {
+    last'  = Promise(ballot: 1, accepted: 0)
+    notes' = {..notes, "ack": {"ballot": True}}
+  }
+}
+
+action reset {
+  next {
+    last'  = Ack
+    notes' = {:}
+  }
+}
+
+step {
+  choose {
+    prepare_zero
+    prepare_one
+    promise
+    reset
+  }
+}
+
+invariant known {
+  last == Ack || last != Ack
+}
+
+spec main {}

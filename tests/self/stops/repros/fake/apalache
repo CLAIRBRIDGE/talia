@@ -1,0 +1,14 @@
+#!/bin/sh
+# A fake Apalache for the stop repros. FAKE_APALACHE selects the behavior.
+case "$FAKE_APALACHE" in
+  oom) echo 'java.lang.OutOfMemoryError: Java heap space'; exit 1 ;;
+  exit99) echo 'The outcome is: NoError'; exit 99 ;;
+  nothing) exit 0 ;;
+  # The init run of --inductive passes; the step run never ends.
+  step_wait)
+    case "$*" in
+      *--length=0*) exit 0 ;;
+      *) exec sleep 600 ;;
+    esac ;;
+esac
+exit 3

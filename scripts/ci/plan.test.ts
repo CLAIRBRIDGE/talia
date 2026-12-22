@@ -1,0 +1,271 @@
+import { expect, test } from "bun:test";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { readRules, select } from "../testing/select_tests.ts";
+import { comparison, isolateTests, type Provider } from "./classify.ts";
+import { checks, contracts, plan } from "./plan.ts";
+
+const rules = readRules();
+const selected = (...paths: string[]) => checks(paths, "base", "github", select(paths, rules));
+
+test("contracts retain embedded examples, tables, indented blocks and fence lengths", () => {
+  for (const fragment of [
+    "~~~tal\nmodel\n~~~",
+    "~~~\n~~~",
+    "| model |",
+    "    model",
+    "<Demo />",
+    "> example",
+    "\tblock",
+    "---",
+  ]) {
+    expect(contracts(fragment)).not.toEqual([]);
+  }
+  expect(contracts("Plain prose")).toEqual(contracts("Other prose"));
+  expect(contracts("~~~~tal\n~~~\nstill code\n~~~~\nprose")).toHaveLength(4);
+});
+
+test("page-only changes do not select native checks", () => {
+  expect(selected("site/components/x.tsx", "site/app/example.css")).toMatchObject({
+    pages: true,
+    site: false,
+    records: false,
+  });
+  for (const path of ["site/scripts/example.ts", "site/lib/example.ts", "docs/learn/example.mdx"]) {
+    expect(selected("site/app/example.tsx", path)).toMatchObject({ pages: false, site: true });
+  }
+  for (const path of ["src/explore/new.rs", "src/cli/new.rs", "src/check.rs", "src/symbolic/new.rs"]) {
+    expect(selected(path).records).toBe(true);
+  }
+  expect(selected("tests/tla-rules/example.tal")).toMatchObject({ emitter: true, proofs: true });
+  expect(selected("src/view/new.rs").wasm).toBe(true);
+  expect(selected("src/wasm.rs").lanes).toEqual([]);
+});
+
+test("only a workbench page check needs the browser, including when other lanes split", () => {
+  for (const file of ["serve-ui/e2e/workbench.pw.ts", "serve-ui/playwright.config.ts", "serve-ui/src/grid.test.ts"])
+    expect(selected(file).serve_ui).toBe(true);
+  expect(selected("src/serve/http.rs", "Cargo.toml").serve_ui).toBe(true);
+  expect(selected("src/cli/new.rs").serve_ui).toBe(false);
+  expect(checks(["Cargo.toml"], "base", "blacksmith", ["all", "native:tool_tlc"]).serve_ui).toBe(false);
+  expect(plan({ GITHUB_EVENT_NAME: "workflow_dispatch" }).serve_ui).toBe(false);
+});
+
+test("split broad selections on hosted providers and keep private VM work together", () => {
+  const units = ["all", "native:tool_tlc", "lean_talia", "report_models", "symbolic_seeds"];
+  for (const mode of ["github", "blacksmith", "vm"] satisfies Provider[]) {
+    const result = checks(["src/check.rs"], "base", mode, units);
+    expect(result.proofs).toBe(true);
+    expect(result.lanes).toEqual(mode === "vm" ? [] : ["default", "reports", "seeds", "tools"]);
+  }
+});
+
+test("the CLI compares actual Git trees for PRs, rewinds, renames and deletions", () => {
+  const root = mkdtempSync(join(tmpdir(), "plan-"));
+  const git = (...args: string[]) =>
+    execFileSync(
+      "git",
+      ["-c", "user.name=Test", "-c", "user.email=test@example.org", "-c", "commit.gpgsign=false", ...args],
+      { cwd: root, encoding: "utf8", env: { PATH: process.env.PATH, HOME: root, GIT_CONFIG_NOSYSTEM: "1" } },
+    ).trim();
+  try {
+    git("init", "-q");
+    mkdirSync(join(root, "src"));
+    writeFileSync(join(root, "src", "check.rs"), "a");
+    git("add", ".");
+    git("commit", "-qm", "base");
+    const base = git("rev-parse", "HEAD");
+    git("mv", "src/check.rs", "SECURITY.md");
+    git("commit", "-qm", "rename");
+    const head = git("rev-parse", "HEAD");
+    const manual = { GITHUB_EVENT_NAME: "workflow_dispatch", MANUAL_BASE: base };
+    const cli = (env: Record<string, string>) => {
+      const out = join(root, "out");
+      writeFileSync(out, "");
+      const run = spawnSync(process.execPath, [resolve("scripts/ci/plan.ts")], {
+        cwd: root,
+        encoding: "utf8",
+        env: { PATH: process.env.PATH, GIT_DIR: join(root, ".git"), GIT_WORK_TREE: root, GITHUB_OUTPUT: out, ...env },
+      });
+      expect(run.status, run.stderr).toBe(0);
+      const result = JSON.parse(run.stdout);
+      expect(readFileSync(out, "utf8")).toContain("base=" + result.base + "\n");
+      return result;
+    };
+    expect(cli(manual)).toMatchObject({ class: "engine", records: true, base });
+    expect(cli({ GITHUB_EVENT_NAME: "pull_request", PR_BASE: base })).toMatchObject({ class: "engine", base });
+    for (const MANUAL_BASE of ["HEAD~1", "0".repeat(40), head, base + "\nclass=text"]) {
+      expect(() => comparison({ ...manual, MANUAL_BASE }, "github", root)).toThrow("ancestor");
+    }
+    expect(() => comparison({ ...manual, PARALLEL: "true" }, "github", root)).toThrow("Parallel");
+    expect(() => comparison({ ...manual, MANUAL_BASE: "", PARALLEL: "true" }, "vm", root)).toThrow("Parallel");
+    git("checkout", "-q", "--detach", base);
+    expect(cli({ GITHUB_EVENT_NAME: "push", PUSH_BEFORE: head })).toMatchObject({ class: "engine", base: head });
+    expect(() => comparison({ ...manual, MANUAL_BASE: head }, "github", root)).toThrow("ancestor");
+    expect(plan({ GITHUB_EVENT_NAME: "push", PUSH_BEFORE: "0".repeat(40) })).toMatchObject({
+      class: "engine",
+      base: "",
+      lanes: ["default"],
+      site: true,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("changing a workflow, composite action or CI helper selects its own checks", () => {
+  const rules = readRules();
+  for (const glob of [
+    ".github/workflows/*.yml",
+    ".github/actions/*/action.yml",
+    "scripts/{ci,testing}/**/*.ts",
+    "scripts/{package.json,bun.lock,biome.json,tsconfig.json}",
+    "tests/workflows/*.ts",
+    "scripts/z3/z3_{cmake,r2}.py",
+  ]) {
+    const paths = [...new Bun.Glob(glob).scanSync({ dot: true })];
+    expect(paths.length, glob).toBeGreaterThan(0);
+    for (const path of paths) {
+      const units = select([path], rules);
+      expect(units.includes("ci_scripts") || units.includes("all"), path).toBe(true);
+    }
+  }
+});
+
+test("new tooling modules and tests select the Bun suite outside the CI directory", () => {
+  for (const path of ["scripts/release/archive.ts", "scripts/build/nested/flags.test.ts"]) {
+    expect(select([path], rules)).toContain("ci_scripts");
+  }
+});
+
+test("trusted hosted changes isolate only areas that can select exclusive tests", () => {
+  const pr = {
+    GITHUB_EVENT_NAME: "pull_request",
+    SAME_REPOSITORY: "true",
+    MAINTAINERS: "12,23",
+    PR_AUTHOR_ID: "12",
+    GITHUB_ACTOR_ID: "23",
+    GITHUB_ACTOR: "name",
+    GITHUB_TRIGGERING_ACTOR: "name",
+  };
+  for (const mode of ["github", "blacksmith"] as const) {
+    for (const event of [pr, { GITHUB_EVENT_NAME: "workflow_dispatch" }, { GITHUB_EVENT_NAME: "push" }])
+      expect(isolateTests(event, mode)).toBe(true);
+    for (const patch of [
+      { SAME_REPOSITORY: "false" },
+      { GITHUB_ACTOR_ID: "3" },
+      { GITHUB_TRIGGERING_ACTOR: "other" },
+      { MAINTAINERS: "" },
+      { GITHUB_EVENT_NAME: "pull_request_target" },
+    ])
+      expect(isolateTests({ ...pr, ...patch }, mode)).toBe(false);
+    for (const path of ["src/serve/new.rs", "src/cli/new.rs", "src/explore/new.rs", "Cargo.toml"]) {
+      const units = select([path], rules);
+      expect(checks([path], "base", mode, units, true).lanes).toContain("default");
+      expect(checks([path], "base", mode, units, false).lanes).toEqual([]);
+    }
+    for (const path of ["src/wasm.rs", "src/lsp/new.rs", "scripts/testing/matrix.ts", "site/components/widget.tsx"])
+      expect(checks([path], "base", mode, select([path], rules), true).lanes).toEqual([]);
+  }
+  expect(isolateTests({ GITHUB_EVENT_NAME: "push" }, "vm")).toBe(false);
+  expect(plan({ GITHUB_EVENT_NAME: "workflow_dispatch" }).lanes).toEqual(["default"]);
+  expect(plan({ GITHUB_EVENT_NAME: "workflow_dispatch", PARALLEL: "true" }).lanes).toEqual([]);
+});
+
+test("library READMEs and mirrored skill docs avoid engine records and storage fan-out while preserving real triggers", () => {
+  for (const path of [
+    "libraries/tla/README.md",
+    "libraries/LICENSE.CommunityModules",
+    "libraries/tla/standard/LICENSE",
+    "grammar/README.md",
+    "src/backend/README.md",
+    "src/serve/PROTOCOL.md",
+  ]) {
+    expect(checks([path], "base", "blacksmith", select([path], rules), true)).toMatchObject({
+      records: false,
+      site: false,
+      lanes: [],
+    });
+  }
+
+  for (const path of [
+    "libraries/bags.tal",
+    "libraries/tla/community/BagsExt.tla",
+    "libraries/tla/reference-5a47802/SHA256SUMS",
+    "grammar/talia.pest",
+  ]) {
+    expect(checks([path], "base", "blacksmith", select([path], rules), true).records, path).toBe(true);
+  }
+
+  const mirrorRelease = "skills/talia/references/docs/reference/release-procedure.md";
+  expect(checks([mirrorRelease], "base", "blacksmith", select([mirrorRelease], rules), true)).toMatchObject({
+    pages: false,
+    records: false,
+    site: false,
+    lanes: [],
+  });
+
+  const paired = ["docs/reference/release-procedure.md", mirrorRelease];
+  expect(checks(paired, "base", "blacksmith", select(paired, rules), true)).toMatchObject({
+    pages: false,
+    records: true,
+    site: true,
+    lanes: [],
+  });
+
+  for (const path of ["skills/talia/SKILL.md", "skills/talia/references/patterns.md", "skills/talia-audit/SKILL.md"]) {
+    expect(checks([path], "base", "blacksmith", select([path], rules), true).lanes, path).toEqual([]);
+  }
+});
+
+test("fast provisions JVM and Apalache for fuzz even when lanes are split, without over-installing on unrelated splits", () => {
+  expect(
+    checks(["tools/talia-fuzz/Cargo.lock"], "base", "blacksmith", select(["tools/talia-fuzz/Cargo.lock"], rules), true),
+  ).toMatchObject({
+    lanes: [],
+    tools: true,
+  });
+
+  const splitWithFuzz = ["Cargo.lock", "tools/talia-fuzz/Cargo.lock", "experiments/emitter/Cargo.lock"];
+  for (const mode of ["github", "blacksmith"] satisfies Provider[]) {
+    const plan = checks(splitWithFuzz, "base", mode, select(splitWithFuzz, rules), true);
+    expect(plan.lanes.length).toBeGreaterThan(0);
+    expect(plan.tools).toBe(true);
+  }
+
+  const splitWithoutFuzz = ["Cargo.lock", "tests/fixtures/symbolic/records-tuples-holds.tal"];
+  const offloaded = checks(splitWithoutFuzz, "base", "blacksmith", select(splitWithoutFuzz, rules), true);
+  expect(offloaded.lanes).toEqual(["default", "seeds", "tools"]);
+  expect(offloaded.tools).toBe(false);
+
+  const vmSplit = checks(splitWithoutFuzz, "base", "vm", select(splitWithoutFuzz, rules), false);
+  expect(vmSplit.lanes).toEqual([]);
+  expect(vmSplit.tools).toBe(true);
+
+  expect(
+    checks(["docs/learn/tutorial.md"], "base", "blacksmith", select(["docs/learn/tutorial.md"], rules), true),
+  ).toMatchObject({
+    lanes: [],
+    tools: true,
+  });
+  expect(
+    checks(
+      ["experiments/emitter/Cargo.lock"],
+      "base",
+      "blacksmith",
+      select(["experiments/emitter/Cargo.lock"], rules),
+      true,
+    ),
+  ).toMatchObject({
+    lanes: [],
+    tools: false,
+  });
+  expect(
+    checks(["site/components/x.tsx"], "base", "blacksmith", select(["site/components/x.tsx"], rules), true),
+  ).toMatchObject({
+    pages: true,
+    tools: false,
+  });
+});

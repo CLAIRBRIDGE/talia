@@ -1,0 +1,4 @@
+one.tal	<structural>	Holds
+one.tal	cs.live	Counterexample	cs[2].live
+each.tal	<structural>	Holds
+each.tal	cs.live	Holds

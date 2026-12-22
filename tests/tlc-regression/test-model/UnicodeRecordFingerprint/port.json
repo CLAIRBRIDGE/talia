@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/UnicodeRecordFingerprint.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/UnicodeRecordFingerprint.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 2,
+  "comparison_property": "",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/UnicodeRecordFingerprintTest.java",
+    "model": "UnicodeRecordFingerprint",
+    "subdirectory": null,
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"UnicodeRecordFingerprint\"",
+    "inherited_driver": null,
+    "asserted_verdict": null,
+    "ignored": true,
+    "distinct_states": [
+      2
+    ],
+    "stats": [
+      {
+        "generated": 4,
+        "distinct": 2,
+        "queue": 0,
+        "line": 54
+      }
+    ],
+    "config": null,
+    "arguments": "",
+    "check_deadlock": false
+  },
+  "notes": "Original record/function union values represented as their finite String-key functions. Exact a/\u00e9/\u01e9 keys and two states preserved.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/UnicodeRecordFingerprint.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/UnicodeRecordFingerprint.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 2,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 2,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/UnicodeRecordFingerprintTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/UnicodeRecordFingerprintTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": []
+}

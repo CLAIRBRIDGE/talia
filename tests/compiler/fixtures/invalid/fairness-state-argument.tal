@@ -1,0 +1,7 @@
+state selected: Int
+init { selected = 1 }
+action poke(d: Int) { next { selected' = d } }
+step { choose d in 1..2 { poke(d) } }
+spec main {
+  fair poke(selected)
+}

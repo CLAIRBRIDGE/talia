@@ -1,0 +1,39 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/suite/test40.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+state x: Int
+init {
+  x = 0 }
+step {
+  next {} }
+invariant inv {
+  (2^10 + 2^10 == 2^11) &&
+  (0^20 == 0) &&
+  (2^21 - 2^20 == 2^20) &&
+  (2 - 3 < 0) &&
+  (123 * 345 == 42435) &&
+  (123 < 124) &&
+  (12345 > 12344) &&
+  (123 <= 123) &&
+  (12345 >= 12345) &&
+  (123 <= 124) &&
+  (12344 >= 12333) &&
+  (145939 == 487 * (145939 // 487) + (145939 % 487)) &&
+  (139982 // 1 == 139982) &&
+  (123099 % 1 == 0) &&
+  (0 % 345 == 0) &&
+  (24 % 9 == 6) &&
+  (4566799 == 423 * (4566799 // 423) + (4566799 % 423)) &&
+  (2222222 == 18 * (2222222 // 18) + (2222222 % 18)) &&
+  (3 .. 2 == {}) &&
+  (2..4 == {2, 3, 4}) &&
+  ((0-1) * (0-3) == 3) &&
+  ((0-1) % 3 == 2)
+}
+
+scenario regression {}
+
+spec regression_spec {
+  allow Deadlock
+  run regression
+  expect Holds for inv
+}

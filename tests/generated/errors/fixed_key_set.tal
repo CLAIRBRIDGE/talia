@@ -1,0 +1,5 @@
+# Init leaves out a key of the fixed key set.
+state flags[0..1]
+init { flags = {_ in 0..0 |-> False} }
+step { next {} }
+spec main {}

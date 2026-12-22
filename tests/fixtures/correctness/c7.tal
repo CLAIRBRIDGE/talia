@@ -1,0 +1,5 @@
+action act(n: Int) { next {} }
+state ready: Bool
+init { ready = True }
+step { choose n in {0} { act(n) } }
+spec main { fair act((-9223372036854775807 - 1) % -1) }

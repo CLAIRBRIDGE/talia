@@ -1,0 +1,14 @@
+use abstract
+
+param procs: Set(Int)
+state x: Int
+
+init { x = 0 }
+
+step { next { x' = x } }
+
+inst b = abstract(procs = procs) maps {
+  pc = {k in procs |-> if x == 0 { abstract.B0 } else { abstract.B1 }}
+}
+
+scenario s { procs = {1, 2} }

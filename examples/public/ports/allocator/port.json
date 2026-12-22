@@ -1,0 +1,87 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/allocator/AllocatorImplementation.tla",
+  "upstream_config": "specifications/allocator/AllocatorImplementation.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 17701,
+  "comparison_property": "type_invariant",
+  "not_covered": [
+    "model values c1..c3 and r1..r2 are the integers 1..3 and 1..2, not enum constructors (an enum, or a module type parameter, used by a mapped instance does not compile, see PORT-NOTES.md)",
+    "the THEOREM statements and the commented-out PROPERTIES lines of AllocatorImplementation.cfg are not checked by any .cfg and are not ported"
+  ],
+  "sources": [
+    "model.tal",
+    "scheduling_allocator.tal",
+    "simple_allocator.tal",
+    "mc_scheduling_allocator.tal",
+    "mc_simple_allocator.tal",
+    "allocator_refinement.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/allocator/AllocatorImplementation.tla",
+      "upstream_config": "specifications/allocator/AllocatorImplementation.cfg",
+      "scenario": "allocator_implementation",
+      "entry": "model.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 17701,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 17701,
+        "seconds": 13.4,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/allocator/AllocatorRefinement.tla",
+      "upstream_config": "specifications/allocator/AllocatorRefinement.cfg",
+      "scenario": "allocator_refinement",
+      "entry": "allocator_refinement.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1690,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 1690,
+        "seconds": 1.7,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/allocator/SchedulingAllocator.tla",
+      "upstream_config": "specifications/allocator/SchedulingAllocator.cfg",
+      "scenario": "scheduling_allocator",
+      "entry": "mc_scheduling_allocator.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1690,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 1690,
+        "seconds": 4.0,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/allocator/SimpleAllocator.tla",
+      "upstream_config": "specifications/allocator/SimpleAllocator.cfg",
+      "scenario": "simple_allocator",
+      "entry": "mc_simple_allocator.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 400,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 400,
+        "seconds": 1.7,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

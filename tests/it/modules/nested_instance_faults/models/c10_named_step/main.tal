@@ -1,0 +1,33 @@
+use cell
+
+state y: 0..3
+
+inst cs[i in 1..2] = cell()
+
+init {
+  y = 0
+}
+
+pub action go(k: Int) {
+  assert w0_ok { y + k <= 3 }
+  choose i in 1..2 { cs[i].go(k) }
+}
+
+pub action tick {
+  require y < 3
+  next { y' = y + 1 }
+}
+
+step {
+  choose {
+    choose k in 1..2 { go(k) }
+    tick
+    choose i in 1..2 { cs[i].tick }
+  }
+}
+
+invariant e_read { cs[1].n <= 3 }
+
+spec main {
+  allow Deadlock
+}

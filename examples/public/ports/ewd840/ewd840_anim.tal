@@ -1,0 +1,116 @@
+# Port of tlaplus/Examples specifications/ewd840/EWD840_anim.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# EWD840_anim.cfg: CONSTANTS N = 9; SPECIFICATION AnimSpec; INVARIANT AnimInv;
+# CHECK_DEADLOCK FALSE; ALIAS Alias (SVG rendering, not ported). EWD840_anim EXTENDS EWD840,
+# so the state of EWD840 is the instance ewd (ewd840.tal).
+
+use ewd840
+
+param n: Int
+
+inst ewd = ewd840(n = n, token_at_last = True)
+
+# history: the last message sent (sender, receiver) and the name of the last action.
+state history: (Int, Int, String)
+
+# TLCGet("level"): the number of states on the behavior so far (1 in the initial state).
+# It counts up to 20, which is all AnimInv can observe; see PORT-NOTES.md.
+state level: Int
+
+# AnimInit: the token is initially always at N - 1 (token_at_last in ewd840.tal); the rest of
+# the instance's start is Init.
+init {
+  history = (0, 0, "init")
+  level   = 1
+}
+
+# AnimInitiateProbe == InitiateProbe /\ history' = <<history[1], history[2], "InitiateProbe">>
+action anim_initiate_probe {
+  require ewd.probe_enabled
+  next {
+    ewd.tpos'     = n - 1
+    ewd.tcolor'   = ewd840.White
+    ewd.color'[0] = ewd840.White
+    history'      = (history.0, history.1, "InitiateProbe")
+    level'        = min(level + 1, 20)
+  }
+}
+
+# AnimPassToken(i) == PassToken(i) /\ history' = <<history[1], history[2], "PassToken">>
+action anim_pass_token(i: Int) {
+  require ewd.tpos == i
+  require !ewd.active[i] || ewd.color[i] == ewd840.Black || ewd.tcolor == ewd840.Black
+  next {
+    ewd.tpos'     = i - 1
+    ewd.tcolor'   = if ewd.color[i] == ewd840.Black { ewd840.Black } else { ewd.tcolor }
+    ewd.color'[i] = ewd840.White
+    history'      = (history.0, history.1, "PassToken")
+    level'        = min(level + 1, 20)
+  }
+}
+
+# AnimSystem == AnimInitiateProbe \/ \E i \in Node \ {0} : AnimPassToken(i)
+action anim_system {
+  choose {
+    anim_initiate_probe
+    choose i in ewd.node - {0} { anim_pass_token(i) }
+  }
+}
+
+# AnimSendMsg(i): SendMsg(i) with history' = <<i, j, "SendMsg">>
+action anim_send_msg(i: Int) {
+  require ewd.active[i]
+  choose j in ewd.node - {i} {
+    next {
+      ewd.active'[j] = True
+      ewd.color'[i]  = if j > i { ewd840.Black } else { ewd.color[i] }
+      history'       = (i, j, "SendMsg")
+      level'         = min(level + 1, 20)
+    }
+  }
+}
+
+# AnimDeactivate(i) == Deactivate(i) /\ history' = <<history[1], history[2], "Deactivate">>
+action anim_deactivate(i: Int) {
+  require ewd.active[i]
+  next {
+    ewd.active'[i] = False
+    history'       = (history.0, history.1, "Deactivate")
+    level'         = min(level + 1, 20)
+  }
+}
+
+# AnimEnvironment == \E i \in Node : AnimSendMsg(i) \/ AnimDeactivate(i)
+action anim_environment {
+  choose i in ewd.node {
+    choose {
+      anim_send_msg(i)
+      anim_deactivate(i)
+    }
+  }
+}
+
+# AnimNext == AnimSystem \/ AnimEnvironment
+step {
+  choose {
+    anim_system
+    anim_environment
+  }
+}
+
+# AnimInv == terminationDetected => TLCGet("level") < 20
+invariant anim_inv {
+  ewd.termination_detected => level < 20
+}
+
+scenario ewd840_anim { n = 9 }
+
+# AnimSpec == AnimInit /\ [][AnimNext]_Animvars /\ WF_Animvars(AnimSystem). The manifest runs
+# this model in simulation mode and finds a violation of AnimInv.
+spec anim_spec {
+  fair anim_system
+  allow Deadlock
+  expect Counterexample for anim_inv
+  run ewd840_anim
+}

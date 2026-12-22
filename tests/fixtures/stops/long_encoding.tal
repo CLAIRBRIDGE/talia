@@ -1,0 +1,14 @@
+# A long encoding for the symbolic engine (tests/it/cli/stops/tool_z3.rs). The filter has two
+# binders over 3001 values each: talia builds 9 million items before Z3 sees the query. The set
+# depends on `x`, so no step before the engine folds it.
+state x: Int
+
+init { x = 0 }
+
+step { next {} }
+
+invariant member {
+  (1, 2) in {a in 0..3000, b in 0..3000 | a + b == x + 3}
+}
+
+spec main {}

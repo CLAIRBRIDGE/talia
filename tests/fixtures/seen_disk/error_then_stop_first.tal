@@ -1,0 +1,16 @@
+# Level 2 of 8 sources: the check `err` divides by zero at the successor of lane 2, before the invariant `bad` fails at lane 5.
+state lane: Int
+state phase: Int
+init { phase = 0
+  lane = 0 }
+action spread { require phase == 0
+  choose value in 0..7 { next { lane' = value
+    phase' = 1 } } }
+action grow { require phase >= 1 && phase < 3
+  choose k in 0..3 { next { phase' = phase + 1 } } }
+step { choose { spread
+  grow } }
+invariant bad { phase != 2 || lane != 5 }
+invariant err { phase != 2 || lane != 2 || 1 // (2 - lane) > 0 }
+temporal fin { eventually { phase == 3 } }
+spec main { check bad, err, fin }

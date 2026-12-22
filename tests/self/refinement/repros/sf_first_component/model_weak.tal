@@ -1,0 +1,44 @@
+# Weak fairness of an abstract action, with two end components.
+# The run 0 -> 2 -> spin for ever keeps `a` at 2, so abstract `t` is enabled for
+# ever and never taken: `fair t` fails. Expected: Counterexample.
+# The component of x == 1 has no state where `t` is enabled.
+use abs_weak
+
+state x: Int
+state c: Int
+
+inst a = abs_weak() maps {
+  a = x
+}
+
+init {
+  x = 0
+  c = 0
+}
+
+action left {
+  require x == 0
+  next { x' = 1 }
+}
+
+action right {
+  require x == 0
+  next { x' = 2 }
+}
+
+action spin {
+  require x != 0
+  next { c' = 1 - c }
+}
+
+step {
+  choose {
+    left
+    right
+    spin
+  }
+}
+
+spec main {
+  refines a
+}

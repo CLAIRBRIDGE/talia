@@ -1,0 +1,14 @@
+# The DIAG lines of an older build (TALIA_NATIVE_DIAG). 4002 level lines, of which the first 2 and the last 2 are kept. The parents term and the estimate of the memory lines follow the 8-byte parent link.
+DIAG initial scenario=main states=1 generate_ms=6.245 prepare_ms=0.549
+DIAG memory states=1 limit=67108864 resident=43659264 estimate=38000 state_bytes=2968 state_table=96 key_table=0 parents=32 adjacency=0 edges=0 edge_heap=0 labels=0 visited=3136 frontier=2968 arena=34688
+DIAG initial_checks scenario=main states=1 ms=0.674
+DIAG level=0 frontier=1 states=2 spilled=false ms=2.891 merge_ms=0.053 disk_compares=0 disk_compare_ms=0.000
+DIAG level=1 frontier=1 states=3 spilled=false ms=0.364 merge_ms=0.034 disk_compares=0 disk_compare_ms=0.000
+DIAG spill_write bytes=4617696 ms=5.646 complete=true
+DIAG spill_write bytes=0 ms=0.074 complete=true
+DIAG spill states=1568 bytes=4617696 ms=7.192 complete=true
+DIAG memory states=3268 limit=67108864 resident=50900992 estimate=477129 state_bytes=0 state_table=100352 key_table=0 parents=32768 adjacency=0 edges=0 edge_heap=0 labels=256 visited=306096 frontier=2969 arena=34688
+DIAG level=4000 frontier=1 states=4401 spilled=true ms=56.278 merge_ms=3.204 disk_compares=0 disk_compare_ms=0.000
+DIAG level=4001 frontier=400 states=4401 spilled=true ms=2.786 merge_ms=0.002 disk_compares=0 disk_compare_ms=0.000
+DIAG spill_close late_ms=0.000
+DIAG spill_cleanup ms=3.862 ok=true

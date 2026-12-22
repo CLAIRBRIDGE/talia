@@ -1,0 +1,13 @@
+{
+  "id": "instances/004-use-file-init-is-a-second-init",
+  "test": "use_writings_agree",
+  "seed": 0,
+  "engines": ["native"],
+  "signature": "O1 native: star-plain2 rejected: <loc> second init; first init is at <loc>; one-plain2 has a report",
+  "failure_mode": "rewrite-rejected",
+  "root": "file-loaded-by-a-template-is-also-emitted-for-the-entry",
+  "status": "fixed",
+  "minimized": true,
+  "origin": "generated seed 0",
+  "note": "The same fault as case 003, as a refusal. `mid.tal` is `use base *`, `base.tal` has `init { n = 0 }`, and the entry has its own state and `init`: `main.tal:5:1: second init; first init is at base.tal:3:1`. With a `step` in `base.tal` the entry is refused with `second step; first step is at base.tal`. The same module written in one file (`mid.tal` holds the declarations) is accepted: the `init` and the `step` of the module of an instance are no `init` and no `step` of the entry. Fixed with case 003: `base.tal` is no part of the entry, so its `init` and its `step` are those of the template of the instance only, and the entry with its own `init` compiles."
+}

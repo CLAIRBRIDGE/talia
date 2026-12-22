@@ -1,0 +1,27 @@
+# The Ctrl-C test of the spill write: a chain that does not end in the time of a test.
+# Each state holds a list of 1,000 numbers, so the state table has about 3 KB per state
+# and the write of the spill is long.
+const payload = set.to_list(0..999)
+const count   = 100000000
+
+state step_no: Int
+state data: List(Int)
+
+init {
+  step_no = 0
+  data    = payload
+}
+
+action advance {
+  require step_no < count
+  next { step_no' = step_no + 1 }
+}
+
+step { advance }
+
+invariant bounded { step_no <= count }
+
+spec main {
+  allow Deadlock
+  check bounded
+}

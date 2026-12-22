@@ -1,0 +1,17 @@
+use cell
+
+type Phase {
+  Off
+  On
+}
+
+inst a = cell(phase_t = Phase, on = On)
+
+step {
+  choose {
+    a.inc
+    next {}
+  }
+}
+
+spec main {}

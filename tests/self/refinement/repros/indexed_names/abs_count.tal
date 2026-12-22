@@ -1,0 +1,10 @@
+# A state of this module has the name of the index of its instance in
+# `model_count` (`i`).
+pub state i: Int
+
+init { i = 0 }
+
+pub action up {
+  require i < 2
+  next { i' = i + 1 }
+}

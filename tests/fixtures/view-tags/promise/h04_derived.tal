@@ -1,0 +1,20 @@
+state holder: Option(Int)
+derived free = holder == None
+fn idle(h: Option(Int)) -> Bool { h == None }
+init { holder = None }
+action take(c: Int) {
+  require free
+  next { holder' = Some(c) }
+}
+action give {
+  require !idle(holder)
+  next { holder' = None }
+}
+step {
+  choose {
+    give
+    choose c in {1, 2} { take(c) }
+  }
+}
+invariant fine { holder == holder }
+spec main {}

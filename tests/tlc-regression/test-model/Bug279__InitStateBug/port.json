@@ -1,0 +1,65 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/Bug279/InitStateBug.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/Bug279/InitStateBug.cfg",
+  "manifest_result": "deadlock",
+  "manifest_distinct_states": 3,
+  "comparison_property": "",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/BugzillaBug279Test.java",
+    "model": "InitStateBug",
+    "subdirectory": "Bug279",
+    "exit_status": "VIOLATION_DEADLOCK",
+    "constructor_exit_status": "VIOLATION_DEADLOCK",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"InitStateBug\", \"Bug279\", ExitStatus.VIOLATION_DEADLOCK",
+    "inherited_driver": null,
+    "asserted_verdict": "deadlock",
+    "ignored": false,
+    "distinct_states": [
+      3
+    ],
+    "stats": [
+      {
+        "generated": 3,
+        "distinct": 3,
+        "queue": 0,
+        "line": 100
+      }
+    ],
+    "config": null,
+    "arguments": ", \"Bug279\", ExitStatus.VIOLATION_DEADLOCK",
+    "check_deadlock": true
+  },
+  "notes": "Full 1..20 powerset and recursive 1..8 powerset retained; bounded CHOOSE predicate and recursive Sum unchanged. Explicit successor values replace reads of set'. Upstream variable set is called subsets to avoid namespace ambiguity. Java expects deadlock after three states.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/Bug279/InitStateBug.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/Bug279/InitStateBug.cfg",
+      "scenario": "regression",
+      "manifest_result": "deadlock",
+      "manifest_distinct_states": 3,
+      "expected": {
+        "verdict": "deadlock",
+        "distinct_states": 3,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/BugzillaBug279Test.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_DEADLOCK"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/BugzillaBug279Test.java",
+      "upstream_args": []
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "AllSubs": "all_subs",
+    "Sum": "sum",
+    "Ch": "ch",
+    "S1": "s1",
+    "S2": "s2"
+  }
+}

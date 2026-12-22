@@ -1,0 +1,6 @@
+# TLC folds eventually { False } to False, so it reports a one-state counterexample of always { eventually { False } }.
+state x: 0..2
+init { x = 0 }
+step { next {} }
+temporal t { always { eventually { False } } }
+spec main {}

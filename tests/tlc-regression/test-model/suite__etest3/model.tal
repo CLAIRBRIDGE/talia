@@ -1,0 +1,27 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/suite/etest3.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+state x: Set(Int)
+state y: Set(Int)
+state z: Int
+init {
+  x = {}
+  y = {}
+  z = 1 }
+step {
+  require x == {}
+  choose subset in set.subsets({1}) {
+    require subset == {}
+    next {
+  x' = {1}
+  y' = subset
+  z' = z }
+  }
+}
+invariant inv { True }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  expect Deadlock for inv
+}

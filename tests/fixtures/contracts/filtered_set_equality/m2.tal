@@ -1,0 +1,12 @@
+state s: Set(Int)
+
+init { s = set.insert(set.empty(), 9) }
+
+step { next { s' = s } }
+
+reach same {
+  set.insert(set.filter(s, fn(x) { x > 5 }), 7) == set.insert(set.empty(), 7)
+}
+
+spec main {
+}

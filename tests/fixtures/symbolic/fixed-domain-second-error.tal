@@ -1,0 +1,16 @@
+state first[0..1]: Int
+state second[0..1]: Int
+
+init {
+  first  |-> 1
+  second |-> 2
+}
+
+step {
+  next {
+    first'[0] = second[0]
+    second'   = {0: first[0]}
+  }
+}
+
+spec main {}

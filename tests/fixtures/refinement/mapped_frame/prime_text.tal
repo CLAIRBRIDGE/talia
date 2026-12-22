@@ -1,0 +1,20 @@
+# No warning for the frame prime (mapped_frame.rs).
+use counter
+
+state x: Int
+
+inst a = counter() maps { count = x + 0 }
+
+init { x = 0 }
+
+action inc {
+  require x < 3
+  next { x' = x + 1 }
+}
+
+step { inc }
+
+spec main {
+  allow Deadlock
+  refines a
+}

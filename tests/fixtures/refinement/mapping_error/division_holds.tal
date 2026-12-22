@@ -1,0 +1,7 @@
+# The twin of division.tal: the divisor is positive.
+use counter
+state x: Int
+init { x = 1 }
+inst a = counter() maps { v = (6 // x) * 0 }
+step { next { x' = x } }
+spec main { refines a }

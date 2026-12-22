@@ -1,0 +1,74 @@
+# Parameterized branches with guards, bound choice and inline actions, over a
+# scenario-supplied fixed domain.
+param ids: Set(Int)
+
+state seen[ids]: Bool
+
+init { seen |-> False }
+
+action mark(id: Int) {
+  require !seen[id]
+  next { seen'[id] = True }
+}
+
+action mark_below(limit: Int) {
+  require limit > 0
+  choose id in ids {
+    action {
+      require id < limit
+      mark(id)
+    }
+  }
+}
+
+action either {
+  choose {
+    mark_below(1)
+    mark_below(3)
+    mark_below(0)
+  }
+}
+
+step {
+  choose {
+    either
+    next {}
+  }
+}
+
+reach all_seen { all id in ids { seen[id] } }
+
+reach two_seen { set.size(set.filter(ids, fn(id) { seen[id] })) == 2 }
+
+# mark_below never admits an id of 3 or more.
+reach large_marked { any id in ids { id >= 3 && seen[id] } }
+
+spec tiny_spec {
+  run tiny
+  expect Unreachable for two_seen
+  expect Unreachable for large_marked
+}
+
+spec pair_spec {
+  run pair
+  expect Unreachable for large_marked
+}
+
+spec wide_spec {
+  run wide
+  expect Unreachable for all_seen
+  expect Unreachable for two_seen
+  expect Unreachable for large_marked
+}
+
+scenario tiny {
+  ids = set.of(0)
+}
+
+scenario pair {
+  ids = set.of(0, 2)
+}
+
+scenario wide {
+  ids = set.of(0, 3)
+}

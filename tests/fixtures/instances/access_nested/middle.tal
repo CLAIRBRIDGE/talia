@@ -1,0 +1,7 @@
+use leaf
+
+pub state marker: Bool
+
+inst inner = leaf()
+
+init { marker = True }

@@ -1,0 +1,18 @@
+# `always` and `eventually` in one property, with a deadlock. The `always` clause
+# fails at depth 1, and the deadlock is at depth 2.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step { go }
+
+temporal mixed { always { x < 1 } && eventually { x == 9 } }
+
+spec main {
+  expect Deadlock for mixed
+}

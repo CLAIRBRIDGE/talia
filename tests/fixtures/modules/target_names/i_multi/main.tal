@@ -1,0 +1,19 @@
+use cell *
+
+inst a = cell()
+
+inst cs[i in 0..1] = cell()
+
+step {
+  choose {
+    a.go
+    choose i in 0..1 { cs[i].go }
+    next {}
+  }
+}
+
+invariant tw { twice(a.n) <= 2 && twice(cs[0].n) + twice(cs[1].n) <= 4 }
+
+invariant not_all { !(a.n == 1 && cs[0].n == 1 && cs[1].n == 1) }
+
+spec main {}

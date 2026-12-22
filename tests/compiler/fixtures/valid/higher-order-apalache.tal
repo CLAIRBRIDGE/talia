@@ -1,0 +1,17 @@
+fn apply(op: fn(a) -> b, value: a) -> b { op(value) }
+fn forward(op: fn(a) -> b, value: a) -> b { apply(op, value) }
+
+fn twice(value: Int) -> Int { value * 2 }
+fn negate(value: Bool) -> Bool { !value }
+
+state number: Int
+state flag: Bool
+
+init {
+  number = forward(twice, 3)
+  flag   = apply(fn(value) { !value }, False)
+}
+
+step { next {} }
+invariant results { number == 6 && flag }
+spec main {}

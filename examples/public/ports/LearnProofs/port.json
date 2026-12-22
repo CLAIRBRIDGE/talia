@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/LearnProofs/MCFindHighest.tla",
+  "upstream_config": "specifications/LearnProofs/MCFindHighest.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 742,
+  "comparison_property": "inv",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/LearnProofs/MCFindHighest.tla",
+      "upstream_config": "specifications/LearnProofs/MCFindHighest.cfg",
+      "scenario": "mc_find_highest",
+      "manifest_result": "success",
+      "manifest_distinct_states": 742,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 742,
+        "seconds": 1.9,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

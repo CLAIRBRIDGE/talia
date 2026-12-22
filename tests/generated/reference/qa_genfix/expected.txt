@@ -1,0 +1,5 @@
+main2.tal	<structural>	Holds
+main2.tal	a.fine	Holds
+main2.tal	a.ok	Counterexample
+main2.tal	b.fine	Holds
+main2.tal	b.ok	Holds

@@ -1,0 +1,50 @@
+# Map equality on the Z3 engine with a tuple key that is written out, and with the per-key check
+# of a fixed-domain state (tests/it/symbolic/symbolic/tool_z3/map_equality.rs).
+type Mode {
+  A
+  B
+}
+
+state pairs: Map((Bool, Bool), 0..1)
+state cells[0..1]: Map(Mode, 0..1)
+state t: 0..2
+
+init {
+  pairs = {:}
+  cells |-> {:}
+  t     = 0
+}
+
+action one {
+  require t == 0
+  next {
+    pairs'    = map.insert(pairs, (True, False), 1)
+    cells'[1] = {A: 1}
+    t'        = 1
+  }
+}
+
+# The guard compares a map with a tuple key and a row of a fixed-domain state.
+action two {
+  require t == 1 && pairs == {(True, False): 1} && cells[1] == {A: 1}
+  next { t' = 2 }
+}
+
+step {
+  choose {
+    one
+    two
+  }
+}
+
+invariant pairs_once { t == 0 || pairs == {(True, False): 1} }
+
+invariant never_two { t < 2 }
+
+invariant cells_same { t == 0 || cells == {0: {:}, 1: {A: 1}} }
+
+invariant cells_wrong { t == 0 || cells[1] != {A: 1} }
+
+spec main {
+  allow Deadlock
+}

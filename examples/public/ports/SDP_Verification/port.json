@@ -1,0 +1,72 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SDP_Verification/SDP_Attack_New_Solution_Spec/MC.tla",
+  "upstream_config": "specifications/SDP_Verification/SDP_Attack_New_Solution_Spec/MC.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 2881,
+  "comparison_property": "spa_safe_law",
+  "not_covered": [
+    "the order in which TLC's CHOOSE picks a record, a set of records or a subset is not reproduced by construction, so the 2881 distinct states are unconfirmed (PORT-NOTES.md)"
+  ],
+  "sources": [
+    "model.tal",
+    "sdp_common.tal",
+    "spa_attack_new.tal",
+    "spa_attack.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/SDP_Verification/SDP_Attack_New_Solution_Spec/MC.tla",
+      "upstream_config": "specifications/SDP_Verification/SDP_Attack_New_Solution_Spec/MC.cfg",
+      "scenario": "sdp_attack_new_solution_spec",
+      "manifest_result": "success",
+      "manifest_distinct_states": 2881,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 2881,
+        "seconds": 4.1,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SDP_Verification/SDP_Attack_Spec/MC.tla",
+      "upstream_config": "specifications/SDP_Verification/SDP_Attack_Spec/MC.cfg",
+      "scenario": "sdp_attack_spec",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "invariant",
+        "distinct_states": 526,
+        "seconds": 1.6,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "model.data_access_safe_law"
+      ],
+      "expected_difference": {
+        "native": {
+          "verdict": "invariant",
+          "distinct_states": 7995,
+          "violated_properties": [
+            "model.data_access_safe_law",
+            "svr_hiden_property"
+          ]
+        },
+        "tlc": {
+          "verdict": "invariant",
+          "distinct_states": 7995,
+          "violated_properties": [
+            "model.data_access_safe_law",
+            "svr_hiden_property"
+          ]
+        },
+        "reason": "TLC with MC.cfg stops at the DataAccessSafeLaw violation after 526 states. The port checks each property separately. With one property per run, TLC finds the SvrHidenProperty violation at 7995 states. SPASafeLaw and five other temporal properties hold over all 7995 states. The port expects the same outcomes."
+      }
+    }
+  ]
+}

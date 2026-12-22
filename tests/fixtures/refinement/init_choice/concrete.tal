@@ -1,0 +1,12 @@
+use abstract
+
+state left: Int
+state right: Int
+init {
+  left  = 0
+  right = 0
+}
+
+inst target = abstract() maps {}
+step { next {} }
+spec main { refines target }

@@ -1,0 +1,10 @@
+# rule: type-membership
+# expect: verdict
+param z: Int
+const nodes = 0..2
+state m[nodes]: Int
+init { m = {i in nodes |-> 0} }
+step { next {} }
+invariant ok { all k in nodes { m[k] in {1 // z, 0} } }
+scenario s { z = 0 }
+spec main { run s }

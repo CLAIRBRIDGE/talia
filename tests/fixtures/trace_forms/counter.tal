@@ -1,0 +1,10 @@
+# A counter that moves once. Its parameter is named `node`, the name of the
+# index of `a` in `forms.tal`, so the lifted index of `a` gets a generated name.
+pub state count: Int
+
+init { count = 0 }
+
+pub action bump(node: Int) {
+  require count < 1
+  next { count' = count + node }
+}

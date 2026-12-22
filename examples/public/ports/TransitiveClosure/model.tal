@@ -1,0 +1,123 @@
+# Port of tlaplus/Examples specifications/TransitiveClosure/TransitiveClosure.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+# A relation is a set of pairs. The upstream module has no variables: the whole
+# check is its two ASSUME statements, so this port has no state either.
+
+fn support(r: Set((Int, Int))) -> Set(Int) {
+  {pair.0 for pair in r} union {pair.1 for pair in r}
+}
+
+# TC1: paths of at most Cardinality(S)+1 nodes (BoundedSeq(S, n) is list.bounded).
+fn tc1(r: Set((Int, Int))) -> Set((Int, Int)) {
+  let s = support(r)
+  {(a, b) for a in s, b in s | any p in list.bounded(s, s.size + 1) {
+    if p.size > 1 {
+      p[0] == a && p[p.size - 1] == b && all i in 0..(p.size - 2) { (p[i], p[i + 1]) in r }
+    } else {
+      False
+    }
+  }}
+}
+
+# R ** T
+fn compose(r: Set((Int, Int)), t: Set((Int, Int))) -> Set((Int, Int)) {
+  let sr = support(r)
+  let st = support(t)
+  {(a, b) for a in sr, b in st | any s in sr intersect st { (a, s) in r && (s, b) in t }}
+}
+
+# C[n] of TC2
+fn tc2_step(r: Set((Int, Int)), n: Int) -> Set((Int, Int))
+  requires n >= 0
+{
+  if n == 0 {
+    r
+  } else {
+    let previous = tc2_step(r, n - 1)
+    previous union compose(previous, r)
+  }
+}
+
+fn tc2(r: Set((Int, Int))) -> Set((Int, Int)) {
+  if r == {} { {} } else { tc2_step(r, support(r).size - 1) }
+}
+
+fn square(r: Set((Int, Int))) -> Set((Int, Int)) {
+  {(a, b) for a in support(r), b in support(r)}
+}
+
+# Every step either stops or adds a pair of support(r) x support(r).
+fn tc3(r: Set((Int, Int))) -> Set((Int, Int))
+  decreases set.size(square(r) - r)
+{
+  let rr = compose(r, r)
+  if rr subseteq r { r } else { tc3(r union rr) }
+}
+
+# TCR of TC4, with R and S passed explicitly.
+fn tc4_rec(r: Set((Int, Int)), s: Set(Int), t: Set(Int)) -> Set((Int, Int)) {
+  if t == {} {
+    r
+  } else {
+    let x  = pick t
+    let rr = tc4_rec(r, s, t - {x})
+    rr union {(a, b) for a in s, b in s | (a, x) in rr && (x, b) in rr}
+  }
+}
+
+fn tc4(r: Set((Int, Int))) -> Set((Int, Int)) {
+  tc4_rec(r, support(r), support(r))
+}
+
+# CR[n, v] of TC5
+fn tc5_cr(rel: fn(Int, Int) -> Bool, ss: Set(Int), s: Int, n: Int, v: Int) -> Bool
+  requires n >= 0
+{
+  if n == 0 {
+    rel(s, v)
+  } else {
+    tc5_cr(rel, ss, s, n - 1, v) || any u in ss { tc5_cr(rel, ss, s, n - 1, u) && rel(u, v) }
+  }
+}
+
+fn tc5(rel: fn(Int, Int) -> Bool, ss: Set(Int), s: Int, t: Int) -> Bool {
+  if s in ss && t in ss { tc5_cr(rel, ss, s, ss.size - 1, t) } else { False }
+}
+
+assume tc_definitions_agree {
+  all n in 0..3 {
+    all r in set.subsets({(i, j) for i in 1..n, j in 1..n}) {
+      tc1(r) == tc2(r) && tc2(r) == tc3(r) && tc3(r) == tc4(r)
+    }
+  }
+}
+
+assume tc5_agrees_with_tc1 {
+  all n in 0..3 {
+    all r in set.subsets({(i, j) for i in 1..n, j in 1..n}) {
+      all s, t in support(r) {
+        tc5(fn(a, b) { (a, b) in r }, support(r), s, t) == ((s, t) in tc1(r))
+      }
+    }
+  }
+}
+
+# Talia requires state, init and step; upstream has none (0 distinct states).
+state placeholder: 0..0
+
+init {
+  placeholder = 0
+}
+
+action idle {
+  next {}
+}
+
+step {
+  idle
+}
+
+scenario transitive_closure {}
+
+spec main {}

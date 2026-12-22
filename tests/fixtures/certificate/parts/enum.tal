@@ -1,0 +1,48 @@
+# The certificate check of an enum type (the tutorial bar, part 1): a state holds a case of its own
+# type. `Other` is a second type, so that a case of another type can be written into a trace.
+
+type Light {
+  Red
+  Green
+  Blue
+}
+
+type Other {
+  Pink
+}
+
+state l: Light
+
+init {
+  l = Red
+}
+
+action go {
+  require l == Red
+  next {
+    l' = Green
+  }
+}
+
+action stop {
+  require l == Green
+  next {
+    l' = Blue
+  }
+}
+
+step {
+  choose {
+    go
+    stop
+  }
+}
+
+invariant never_blue {
+  l != Blue
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for never_blue
+}

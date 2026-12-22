@@ -1,0 +1,121 @@
+name: Release qualification
+run-name: >-
+  ${{ format('Release qualification · {0} on {1}{2} ({3})',
+    inputs.qualify && 'Full qualification' || inputs.focus && 'Diagnostic tests' || inputs.filter && 'Filtered tests' || 'Release and hook tests',
+    inputs.platforms == 'all' && 'Linux x64, Linux ARM64 and macOS ARM64' ||
+    inputs.platforms == 'non-local' && 'Linux ARM64 and macOS ARM64' ||
+    inputs.platforms == 'macos-arm64' && 'macOS ARM64' ||
+    inputs.platforms == 'linux-arm64' && 'Linux ARM64' || 'Linux x64',
+    inputs.qualify && ', including Lean and conformance' || ', excluding Lean',
+    inputs.provider == 'blacksmith' && 'Blacksmith requested' ||
+    inputs.provider == 'github' && 'GitHub requested' ||
+    inputs.provider == 'vm' && 'VM requested' || 'default runner') }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: Runner provider
+        type: choice
+        options: [auto, github, vm, blacksmith]
+        default: auto
+      qualify:
+        description: Full ARM qualification on a protected branch in CLAIRBRIDGE/talia. Leave off for diagnostics.
+        type: boolean
+        default: false
+      platforms:
+        description: Platforms to run. non-local is macOS arm64 and Linux arm64; all adds Linux x64.
+        type: choice
+        default: non-local
+        options:
+          - non-local
+          - all
+          - linux-x64
+          - linux-arm64
+          - macos-arm64
+      filter:
+        description: Nextest filter for both profiles. Leave blank for all tests or an exact diagnostic.
+        type: string
+        default: ""
+      focus:
+        description: Exact diagnostic cases as JSON. Leave blank for a full or filtered run.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gate-${{ github.ref }}-${{ inputs.platforms }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan release qualification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.route.outputs.mode }}
+      matrix: ${{ steps.route.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci/runners.ts
+            scripts/testing/gate_failures.ts
+          sparse-checkout-cone-mode: false
+      - name: Bun 1.4.3
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/bun"
+          asset=bun-linux-x64.zip
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 --max-time 300 -o "$dir/$asset" \
+            "https://github.com/oven-sh/bun/releases/download/bun-v1.4.3/$asset"
+          echo "3e730528d89775f03f87f05c06787c4df4099d0a37f3f252e7b829cb23816e18  $dir/$asset" | shasum -a 256 -c -
+          unzip -q "$dir/$asset" -d "$dir"
+          echo "$dir/bun-linux-x64" >> "$GITHUB_PATH"
+      - id: route
+        name: Select build runner and platforms
+        shell: bash
+        env:
+          REQUEST: ${{ inputs.provider }}
+          DEFAULT_MODE: ${{ vars.TALIA_GATE_RUNNER }}
+          PRIVATE: ${{ github.event.repository.private }}
+          PROTECTED: ${{ github.ref_protected }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          VM_REPO: ${{ vars.TALIA_VM_REPO }}
+          QUALIFY: ${{ inputs.qualify }}
+          PLATFORMS: ${{ inputs.platforms }}
+          FILTER: ${{ inputs.filter }}
+          TALIA_GATE_FAILURES: ${{ inputs.focus }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/policy/ci" "$RUNNER_TEMP/policy/testing"
+          cp scripts/ci/runners.ts "$RUNNER_TEMP/policy/ci/"
+          cp scripts/testing/gate_failures.ts "$RUNNER_TEMP/policy/testing/"
+          cd "$RUNNER_TEMP/policy"
+          echo "f9214fdfe4196fdb5202813bb5e7ec99b04cad353f3a42ba495acbb5019e311f  ci/runners.ts" | shasum -a 256 -c -
+          echo "f6d245ebe72fde8ec1d74ff5c4bf11ebce9b7a703b28dc5c412477ee190b8d12  testing/gate_failures.ts" | shasum -a 256 -c -
+          bun --no-env-file ./ci/runners.ts
+
+  gate:
+    needs: plan
+    name: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    uses: ./.github/workflows/gate-platform.yml
+    with:
+      platform: ${{ matrix.platform }}
+      mode: ${{ needs.plan.outputs.mode }}
+      hosted: ${{ matrix.hosted }}
+      burst: ${{ matrix.burst }}
+      single: ${{ matrix.single }}
+      nextest-asset: ${{ matrix.nextest-asset }}
+      nextest-sha256: ${{ matrix.nextest-sha256 }}
+      filter: ${{ inputs.filter }}
+      focus: ${{ inputs.focus }}
+      hooks: ${{ matrix.hooks }}
+      qualify: ${{ inputs.qualify }}

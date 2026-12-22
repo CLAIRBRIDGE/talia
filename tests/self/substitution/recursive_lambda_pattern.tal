@@ -1,0 +1,23 @@
+# A lambda reads the names `a` and `b` that a case pattern binds in a recursive
+# function. walk(1, id) = (a, b = 1, 2) walk(0, y -> y + a + b) = 0 + 1 + 2 = 3.
+# A read of `a` and `b` where the lambda is applied (a, b = 0, 1) gives 1.
+# Expected: `ok` holds, `bad` fails.
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn walk(n: 0..1, g: fn(Int) -> Int) -> Int
+  decreases n
+{
+  case (n, n + 1) {
+    (a, b) -> if n <= 0 { g(0) } else { walk(n - 1, fn(y) { y + a + b }) }
+  }
+}
+
+invariant ok { walk(1, fn(y) { y }) == 3 || s > 5 }
+
+invariant bad { walk(1, fn(y) { y }) == 1 || s > 5 }
+
+spec main {}

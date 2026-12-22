@@ -1,0 +1,33 @@
+use m1
+
+state y: Int
+
+inst cs_a[i in 1..2] = m1()
+
+init {
+  y = 0
+}
+
+pub action go(k: Int) {
+  choose i in 1..2 { cs_a[i].go(k) }
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+step {
+  choose {
+    choose k in 1..2 { go(k) }
+    tick
+    choose i in 1..2 { cs_a[i].tick }
+    next {}
+  }
+}
+
+invariant e_read { cs_a[1].y <= 2 }
+
+spec main {
+  allow Deadlock
+}

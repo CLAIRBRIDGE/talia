@@ -1,0 +1,5 @@
+state x: Int
+init { x = 0 }
+action idle {}
+step { next {} }
+spec main {}

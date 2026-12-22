@@ -1,0 +1,12 @@
+use outer
+
+inst root = outer(width = 2)
+
+step {
+  choose {
+    root.leaf.inc
+    next {}
+  }
+}
+
+spec main {}

@@ -1,0 +1,37 @@
+# A map key (0..1, 0..2): a tuple with a constant range; its map quantifiers are written out
+# (tests/it/symbolic/symbolic/tool_z3/map_refine_members.rs).
+type Mode {
+  A
+  B
+}
+
+state m: Map((0..1, 0..2), Bool)
+state t: 0..1
+
+init {
+  m = {:}
+  t = 0
+}
+
+action go {
+  require t == 0
+  next {
+    m' = {(0, 2): True, (1, 0): False}
+    t' = 1
+  }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant same { t == 0 || m == {(0, 2): True, (1, 0): False} }
+
+invariant changed { t == 0 || m == {(0, 2): True, (1, 0): True} }
+
+spec main {
+  allow Deadlock
+}

@@ -1,0 +1,48 @@
+const ids = 0..1
+state seen_zero: Bool
+state seen_one: Bool
+# Every serve changes state, so repeating one instance is never a stutter.
+state tick: Bool
+
+init {
+  seen_zero = False
+  seen_one  = False
+  tick      = False
+}
+
+action serve(id) {
+  next {
+    seen_zero' = seen_zero || id == 0
+    seen_one'  = seen_one || id == 1
+    tick'      = !tick
+  }
+}
+
+action serve_id(id) {
+  choose { serve(id) }
+}
+
+action serve_some {
+  choose id in ids { serve_id(id) }
+}
+
+step { serve_some }
+
+temporal every_instance_runs {
+  eventually { seen_zero && seen_one }
+}
+
+spec per_instance {
+  fair serve
+  expect Holds for every_instance_runs
+}
+
+spec whole_branch {
+  fair serve_some
+  expect Counterexample for every_instance_runs
+}
+
+spec one_instance {
+  fair serve(0)
+  expect Counterexample for every_instance_runs
+}

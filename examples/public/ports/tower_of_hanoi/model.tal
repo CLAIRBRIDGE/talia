@@ -1,0 +1,103 @@
+# Port of tlaplus/Examples specifications/tower_of_hanoi/Hanoi.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+use talia:bits
+use talia:functions
+
+# D is the number of disks and N the number of towers.
+param d: Int
+param n: Int
+
+fn pow2(k: Int) -> Int
+  requires k >= 0
+  decreases k
+{
+  if k == 0 { 1 } else { 2 * pow2(k - 1) }
+}
+
+fn power_of_two(i: Int) -> Bool
+  requires i >= 1
+{
+  bits.and(i, i - 1) == 0
+}
+
+fn set_of_power_of_two(k: Int) -> Set(Int)
+  requires k >= 0
+{
+  {x in 1..(pow2(k) - 1) | power_of_two(x)}
+}
+
+state towers: Map(Int, Int)
+
+init {
+  towers = {i in 1..n |-> if i == 1 { pow2(d) - 1 } else { 0 }}
+}
+
+fn is_empty_tower(tower: Int) -> Bool { tower == 0 }
+
+fn is_on_tower(tower: Int, disk: Int) -> Bool
+  requires tower >= 0 && disk >= 1
+{
+  bits.and(tower, disk) == disk
+}
+
+fn is_smallest_disk(tower: Int, disk: Int) -> Bool
+  requires tower >= 0 && disk >= 1
+{
+  is_on_tower(tower, disk) && bits.and(tower, disk - 1) == 0
+}
+
+fn can_move_off(tower: Int, disk: Int) -> Bool
+  requires tower >= 0 && disk >= 1
+{
+  is_on_tower(tower, disk) && is_smallest_disk(tower, disk)
+}
+
+fn can_move_to(tower: Int, disk: Int) -> Bool
+  requires tower >= 0 && disk >= 1
+{
+  bits.and(tower, disk - 1) == 0 || is_empty_tower(tower)
+}
+
+action move(src: Int, dst: Int, disk: Int) {
+  require can_move_off(towers[src], disk)
+  require can_move_to(towers[dst], disk)
+  next {
+    towers' = {..towers, src: towers[src] - disk, dst: towers[dst] + disk}
+  }
+}
+
+step {
+  choose disk in set_of_power_of_two(d), src in 1..n, dst in 1..n {
+    require src != dst
+    move(src, dst, disk)
+  }
+}
+
+# The total sum of all towers must amount to the disks in the system.
+# Defined upstream but not named by either .cfg.
+invariant inv { functions.sum(towers) == pow2(d) - 1 }
+
+# Towers are naturals below 2^D. Defined upstream but not named by either .cfg.
+invariant type_ok {
+  all i in towers.keys { towers[i] >= 0 && towers[i] < pow2(d) }
+}
+
+# Invariant that TLC refutes to obtain the solution.
+invariant not_solved { towers[n] != pow2(d) - 1 }
+
+# Hanoi.toolbox/Model_1/MC.cfg: D = 5, N = 3, SPECIFICATION Spec.
+scenario mc_model_1 {
+  d = 5
+  n = 3
+}
+
+# Hanoi_anim.cfg: D = 3, N = 3, INIT Init, NEXT Next, ALIAS AnimAlias.
+scenario hanoi_anim {
+  d = 3
+  n = 3
+}
+
+spec main {
+  expect Counterexample for not_solved
+}

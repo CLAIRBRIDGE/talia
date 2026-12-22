@@ -1,0 +1,20 @@
+# rule: state-subset
+# expect: map lookup key is absent
+use lib/far *
+const nodes = 0..2
+state m[nodes]: Int
+init {
+  m  = {i in nodes |-> 0}
+  st = {}
+}
+action add_near {
+  next { st' = st union {1} }
+}
+step {
+  choose {
+    add_near
+    add_far
+  }
+}
+invariant ok { all k in st { m[k] >= 0 } }
+spec main {}

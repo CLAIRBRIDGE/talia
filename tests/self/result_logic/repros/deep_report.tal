@@ -1,0 +1,44 @@
+# The text report while a deadlock is reachable: one block, and what each job knows.
+type Mode {
+  Run
+  Dead
+}
+
+state n: Int
+state mode: Mode
+
+init {
+  n    = 0
+  mode = Run
+}
+
+action stop {
+  require mode == Run && n == 0
+  next { mode' = Dead }
+}
+
+action more {
+  require mode == Run && n < 5
+  next { n' = n + 1 }
+}
+
+action stay {
+  require mode == Run && n == 5
+  next {}
+}
+
+step {
+  choose {
+    stop
+    more
+    stay
+  }
+}
+
+invariant fails_deep { n != 4 }
+invariant holds_always { n >= 0 }
+reach never_found { n == 9 }
+temporal eventually_done { eventually { n == 9 } }
+temporal eventually_true { eventually { n >= 0 } }
+
+spec main {}

@@ -1,0 +1,24 @@
+use lib *
+use abs
+
+state v5: Kind0
+
+init {
+  choose b7 in ({A0, B0, C0}) {
+    v5 = b7
+  }
+}
+
+pub action act19 {
+  next {}
+}
+
+step { act19 }
+
+inst target = abs() maps {
+  v5 = v5
+}
+
+spec main {
+  refines target
+}

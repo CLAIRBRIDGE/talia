@@ -1,0 +1,4 @@
+state value
+init { value = { id in 0..0 |-> id }[1] }
+step { next {} }
+spec main {}

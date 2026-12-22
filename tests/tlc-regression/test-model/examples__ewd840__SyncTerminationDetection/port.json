@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/examples/ewd840/SyncTerminationDetection.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/examples/ewd840/SyncTerminationDetection.cfg",
+  "manifest_result": "temporal",
+  "manifest_distinct_states": null,
+  "comparison_property": "TypeOK,TDCorrect,Quiescence,Liveness,DetectionLeadsToReactivation",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesSyncTerminationDetectionTest.java",
+    "model": "SyncTerminationDetection",
+    "subdirectory": "examples/ewd840",
+    "exit_status": "VIOLATION_LIVENESS",
+    "constructor_exit_status": "VIOLATION_LIVENESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"SyncTerminationDetection\", \"examples/ewd840\", new String[] { \"-lncheck\", \"final\" }, ExitStatus.VIOLATION_LIVENESS",
+    "inherited_driver": null,
+    "asserted_verdict": "temporal",
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": ", \"examples/ewd840\", new String[] { \"-lncheck\", \"final\" }, ExitStatus.VIOLATION_LIVENESS",
+    "check_deadlock": false
+  },
+  "notes": "Exact N=7, all Boolean initial maps, dependent initial detection choices, all three action families, five configured properties and weak fairness of DetectTermination retained. Primed-map reads in Terminate are expressed through the explicit candidate successor map.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/examples/ewd840/SyncTerminationDetection.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/examples/ewd840/SyncTerminationDetection.cfg",
+      "scenario": "regression",
+      "manifest_result": "temporal",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "temporal",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesSyncTerminationDetectionTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_LIVENESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesSyncTerminationDetectionTest.java",
+      "upstream_args": [
+        "-deadlock",
+        "-lncheck",
+        "final"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "N": "n",
+    "Node": "node",
+    "NAssumption": "n_assumption",
+    "terminationDetected": "termination_detected",
+    "Terminate": "terminate",
+    "Wakeup": "wakeup",
+    "DetectTermination": "detect_termination",
+    "TypeOK": "type_ok",
+    "TDCorrect": "td_correct",
+    "Quiescence": "quiescence",
+    "Liveness": "liveness",
+    "DetectionLeadsToReactivation": "detection_leads_to_reactivation"
+  }
+}

@@ -1,0 +1,55 @@
+# The twin of string_param.tal for the cross-check (as string_by_hand.tal): init holds every
+# typed state of string_param.tal, name in its literals "a" and "c".
+param specials: Set(String)
+
+state name: String
+state hits: 0..1
+state held_no_hits: Bool
+state held_unless_special: Bool
+state stepped: Bool
+
+init {
+  choose n in {"a", "c"}, h in 0..1 {
+    name                = n
+    hits                = h
+    held_no_hits        = h == 0
+    held_unless_special = h == 0 && !set.contains(specials, n)
+    stepped             = False
+  }
+}
+
+action from_special {
+  require !stepped && set.contains(specials, name) && hits == 0
+  next {
+    hits'    = 1
+    stepped' = True
+  }
+}
+
+action outside {
+  require !stepped && name != "a" && !set.contains(specials, name)
+  next {
+    hits'    = 1
+    stepped' = True
+  }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { stepped && held_no_hits => hits == 0 }
+
+invariant no_hits_unless_special {
+  stepped && held_unless_special => hits == 0 && !set.contains(specials, name)
+}
+
+scenario special { specials = {"c"} }
+
+spec main {
+  run special
+  allow Deadlock
+}

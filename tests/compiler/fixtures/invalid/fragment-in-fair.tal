@@ -1,0 +1,8 @@
+state value: Int
+init { value = 0 }
+update preserve() { next {} }
+action advance { next {} }
+step { advance }
+spec main {
+  fair preserve
+}

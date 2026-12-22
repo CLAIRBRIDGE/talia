@@ -1,0 +1,102 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/DiningPhilosophers/APDiningPhilosophersPCal.tla",
+  "upstream_config": "specifications/DiningPhilosophers/APDiningPhilosophersPCal.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "exclusive_access",
+  "not_covered": [
+    "DiningPhilosophers_stats.cfg: TLCSet/TLCGet statistics, CONSTRAINT Stats, POSTCONDITION PrintStats and generate mode",
+    "DiningPhilosophers_anim.cfg: ALIAS AnimAlias (SVG animation)",
+    "DiningPhilosophers.tla Alias (trace display only)",
+    "THEOREM DeadlockFreedom, LivelockFreedom, StarvationFreedom (proof statements)"
+  ],
+  "sources": [
+    "model.tal",
+    "dining_philosophers_pcal.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/DiningPhilosophers/APDiningPhilosophersPCal.tla",
+      "upstream_config": "specifications/DiningPhilosophers/APDiningPhilosophersPCal.cfg",
+      "scenario": "ap_dining_philosophers_pcal",
+      "entry": "dining_philosophers_pcal.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 67,
+        "seconds": 1.0,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/DiningPhilosophers/DiningPhilosophers.tla",
+      "upstream_config": "specifications/DiningPhilosophers/DiningPhilosophers.cfg",
+      "scenario": "dining_philosophers",
+      "manifest_result": "success",
+      "manifest_distinct_states": 58,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 58,
+        "seconds": 1.1,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/DiningPhilosophers/DiningPhilosophersPCal.tla",
+      "upstream_config": "specifications/DiningPhilosophers/DiningPhilosophersPCal.cfg",
+      "scenario": "dining_philosophers_pcal",
+      "entry": "dining_philosophers_pcal.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 67,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 67,
+        "seconds": 1.1,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/DiningPhilosophers/DiningPhilosophers_anim.tla",
+      "upstream_config": "specifications/DiningPhilosophers/DiningPhilosophers_anim.cfg",
+      "properties": ["type_ok", "no_deadlock"],
+      "scenario": "dining_philosophers_anim",
+      "manifest_result": "success",
+      "manifest_distinct_states": 58,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: TLC threw an unexpected exception. The exception was a tlc2.tool.ConfigFileException; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "holds",
+        "distinct_states": 58,
+        "seconds": 0.766,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/DiningPhilosophers/DiningPhilosophers_stats.tla",
+      "upstream_config": "specifications/DiningPhilosophers/DiningPhilosophers_stats.cfg",
+      "scenario": "dining_philosophers_stats",
+      "manifest_result": "unknown",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "error",
+        "distinct_states": null,
+        "seconds": 0.214,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Statistics spec uses TLC -generate and has no model-checking verdict or exact distinct-state count."
+    }
+  ]
+}

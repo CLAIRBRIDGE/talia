@@ -1,0 +1,9 @@
+# A bounded checker control with a deterministic invariant violation.
+state count
+init { count = 0 }
+action increment { next { count' = count + 1 } }
+step { increment }
+invariant below_two { count < 2 }
+spec main {
+  expect Counterexample for below_two
+}

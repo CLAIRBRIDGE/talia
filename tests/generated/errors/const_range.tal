@@ -1,0 +1,6 @@
+# A const outside its declared range.
+const c: 0..1 = 5
+state x: Int
+init { x = c }
+step { next {} }
+spec main {}

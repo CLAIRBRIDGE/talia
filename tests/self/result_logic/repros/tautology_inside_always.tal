@@ -1,0 +1,24 @@
+# A tautology inside a property that is not one. TLC checks the `always` part as an
+# invariant, finds the rest a tautology (message 2253) and stops before it reads a
+# state. TLC gave Holds before 2026-11-12, and ToolError until 2026-11-14. Talia now
+# runs TLC again with a guard, so that TLC checks the `always` part. Native, TLC and
+# Z3: Counterexample. The twin that holds: `tautology_inside_always_holds.tal`.
+state x: Int
+
+init { x = 0 }
+
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step {
+  choose {
+    up
+    next {}
+  }
+}
+
+temporal low { always { x <= 1 } && all id in set.empty() { eventually { x > 3 } } }
+
+spec main {}

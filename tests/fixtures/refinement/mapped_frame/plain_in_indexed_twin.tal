@@ -1,0 +1,23 @@
+# The twin of plain_in_indexed.tal: n[1].jump takes y of n[1] from 1 to 3, so
+# by_one of n[1].inner fails. The shortest trace is n[1].inc, then n[1].jump. Its
+# last step shows count 3 for n[1].inner and count 0 for n[0].inner.
+use jumpmid
+
+inst n[i in 0..1] = jumpmid()
+
+step {
+  choose {
+    choose i in 0..1 {
+      choose {
+        n[i].inc
+        n[i].pass
+      }
+    }
+    n[1].jump
+  }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for n.inner.by_one
+}

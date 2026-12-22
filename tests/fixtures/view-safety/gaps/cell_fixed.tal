@@ -1,0 +1,13 @@
+# A module for the gap tests: its state starts at 0, and its
+# own action poke sets it to 1.
+pub state val: Int
+
+init { val = 0 }
+
+pub action poke {
+  next { val' = 1 }
+}
+
+step { poke }
+
+spec main {}

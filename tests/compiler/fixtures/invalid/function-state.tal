@@ -1,0 +1,5 @@
+fn identity(value: Int) -> Int { value }
+state callback: fn(Int) -> Int
+init { callback = identity }
+step { next {} }
+spec main {}

@@ -1,0 +1,241 @@
+folder,module,cfg,mode
+aba-asyn-byz,aba_asyn_byz.tla,aba_asyn_byz.cfg,exhaustive search
+acp,ACP_NB_TLC.tla,ACP_NB_TLC.cfg,exhaustive search
+acp,ACP_NB_WRONG_TLC.tla,ACP_NB_WRONG_TLC.cfg,exhaustive search
+acp,ACP_SB_TLC.tla,ACP_SB_TLC.cfg,exhaustive search
+acp,APACP_SB.tla,APACP_SB.cfg,symbolic
+allocator,AllocatorImplementation.tla,AllocatorImplementation.cfg,exhaustive search
+allocator,AllocatorRefinement.tla,AllocatorRefinement.cfg,exhaustive search
+allocator,SchedulingAllocator.tla,SchedulingAllocator.cfg,exhaustive search
+allocator,SimpleAllocator.tla,SimpleAllocator.cfg,exhaustive search
+Bakery-Boulangerie,MCBakery.tla,MCBakery.cfg,exhaustive search
+Bakery-Boulangerie,MCBoulanger.tla,MCBoulanger.cfg,exhaustive search
+barriers,APBarrier.tla,APBarrier.cfg,symbolic
+barriers,Barrier.tla,Barrier.cfg,exhaustive search
+barriers,Barriers.tla,Barriers.cfg,exhaustive search
+bcastByz,bcastByz.tla,bcastByz.cfg,exhaustive search
+bcastByz,bcastByz.tla,bcastByzNoBcast.cfg,exhaustive search
+bcastFolklore,APbcastFolklore.tla,APbcastFolklore.cfg,symbolic
+bcastFolklore,bcastFolklore.tla,bcastFolklore.cfg,exhaustive search
+bosco,APbosco.tla,APbosco.cfg,symbolic
+bosco,bosco.tla,bosco.cfg,exhaustive search
+braf,BufferedRandomAccessFile.tla,BufferedRandomAccessFile.cfg,exhaustive search
+btree,MCbtree.tla,MCbtree.cfg,exhaustive search
+btree,kvstore.tla,kvstore.cfg,exhaustive search
+byihive,VoucherCancel.tla,VoucherCancel.cfg,exhaustive search
+byihive,VoucherIssue.tla,VoucherIssue.cfg,exhaustive search
+byihive,VoucherLifeCycle.tla,VoucherLifeCycle.cfg,exhaustive search
+byihive,VoucherRedeem.tla,VoucherRedeem.cfg,exhaustive search
+byihive,VoucherTransfer.tla,VoucherTransfer.cfg,exhaustive search
+byzpaxos,BPConProof.tla,BPConProof.cfg,exhaustive search
+byzpaxos,Consensus.tla,Consensus.cfg,exhaustive search
+byzpaxos,PConProof.tla,PConProof.cfg,exhaustive search
+byzpaxos,VoteProof.tla,VoteProof.cfg,exhaustive search
+c1cs,APc1cs.tla,APc1cs.cfg,symbolic
+c1cs,c1cs.tla,c1cs.cfg,exhaustive search
+CarTalkPuzzle,CarTalkPuzzle.toolbox/Model_1/MC.tla,CarTalkPuzzle.toolbox/Model_1/MC.cfg,exhaustive search
+CarTalkPuzzle,CarTalkPuzzle.toolbox/Model_2/MC.tla,CarTalkPuzzle.toolbox/Model_2/MC.cfg,exhaustive search
+CarTalkPuzzle,CarTalkPuzzle.toolbox/Model_3/MC.tla,CarTalkPuzzle.toolbox/Model_3/MC.cfg,exhaustive search
+cf1s-folklore,cf1s_folklore.tla,cf1s_folklore.cfg,exhaustive search
+Chameneos,Chameneos.tla,Chameneos.cfg,exhaustive search
+chang_roberts,APChangRoberts.tla,APChangRoberts.cfg,symbolic
+chang_roberts,MCChangRoberts.tla,MCChangRoberts.cfg,exhaustive search
+CheckpointCoordination,MCCheckpointCoordination.tla,MCCheckpointCoordination.cfg,exhaustive search
+CheckpointCoordination,MCCheckpointCoordination.tla,MCCheckpointCoordinationFailure.cfg,exhaustive search
+CigaretteSmokers,APCigaretteSmokers.tla,APCigaretteSmokers.cfg,symbolic
+CigaretteSmokers,CigaretteSmokers.tla,CigaretteSmokers.cfg,exhaustive search
+CoffeeCan,APCoffeeCan.tla,APCoffeeCan.cfg,symbolic
+CoffeeCan,CoffeeCan.tla,CoffeeCan1000Beans.cfg,exhaustive search
+CoffeeCan,CoffeeCan.tla,CoffeeCan100Beans.cfg,exhaustive search
+CoffeeCan,CoffeeCan.tla,CoffeeCan3000Beans.cfg,exhaustive search
+dag-consensus,BlockDagTest.tla,BlockDagTest.cfg,exhaustive search
+dag-consensus,TLCSailfish1.tla,TLCSailfish1.cfg,exhaustive search
+dag-consensus,TLCSailfish2.tla,TLCSailfish2.cfg,exhaustive search
+detector_chan96,EnvironmentController.tla,EnvironmentController.cfg,exhaustive search
+DieHard,APDieHarder.tla,APDieHarder.cfg,symbolic
+DieHard,DieHard.tla,DieHard.cfg,exhaustive search
+DieHard,MCDieHarder.tla,MCDieHarder.cfg,exhaustive search
+DieHard,MCDieHardest.tla,MCDieHardest.cfg,exhaustive search
+dijkstra-mutex,DijkstraMutex.toolbox/LSpec-model/MC.tla,DijkstraMutex.toolbox/LSpec-model/MC.cfg,exhaustive search
+dijkstra-mutex,DijkstraMutex.toolbox/Safety-4-processors/MC.tla,DijkstraMutex.toolbox/Safety-4-processors/MC.cfg,exhaustive search
+DiningPhilosophers,APDiningPhilosophersPCal.tla,APDiningPhilosophersPCal.cfg,symbolic
+DiningPhilosophers,DiningPhilosophers.tla,DiningPhilosophers.cfg,exhaustive search
+DiningPhilosophers,DiningPhilosophersPCal.tla,DiningPhilosophersPCal.cfg,exhaustive search
+DiningPhilosophers,DiningPhilosophers_anim.tla,DiningPhilosophers_anim.cfg,exhaustive search
+DiningPhilosophers,DiningPhilosophers_stats.tla,DiningPhilosophers_stats.cfg,generate
+diskpaxos,MC_HDiskSynod.tla,MC_HDiskSynod.cfg,exhaustive search
+Disruptor,APDisruptor_MPMC.tla,APDisruptor_MPMC.cfg,symbolic
+Disruptor,APDisruptor_SPMC.tla,APDisruptor_SPMC.cfg,symbolic
+Disruptor,MCDisruptor_MPMC.tla,MCDisruptor_MPMC.cfg,exhaustive search
+Disruptor,MCDisruptor_MPMC.tla,MCDisruptor_MPMC_liveliness.cfg,exhaustive search
+Disruptor,MCDisruptor_SPMC.tla,MCDisruptor_SPMC.cfg,exhaustive search
+echo,MCEcho.tla,MCEcho.cfg,exhaustive search
+EinsteinRiddle,Einstein.tla,Einstein.cfg,symbolic
+ewd426,APTokenRing.tla,APTokenRing.cfg,symbolic
+ewd426,SimTokenRing.tla,SimTokenRing.cfg,generate
+ewd426,TokenRing.tla,TokenRing.cfg,exhaustive search
+ewd687a,EWD687a_anim.tla,EWD687a_anim.cfg,"{""simulate"": {""traceCount"": 100}}"
+ewd687a,MCEWD687a.tla,MCEWD687a.cfg,exhaustive search
+ewd840,APEWD840.tla,APEWD840.cfg,symbolic
+ewd840,APSyncTerminationDetection.tla,APSyncTerminationDetection.cfg,symbolic
+ewd840,EWD840.tla,EWD840.cfg,exhaustive search
+ewd840,EWD840_anim.tla,EWD840_anim.cfg,"{""simulate"": {""traceCount"": 100}}"
+ewd840,EWD840_json.tla,EWD840_json.cfg,exhaustive search
+ewd840,SyncTerminationDetection.tla,SyncTerminationDetection.cfg,exhaustive search
+ewd998,AsyncTerminationDetection.tla,AsyncTerminationDetection.cfg,exhaustive search
+ewd998,EWD998.tla,EWD998.cfg,exhaustive search
+ewd998,EWD998.tla,EWD998Small.cfg,exhaustive search
+ewd998,EWD998Chan.tla,EWD998Chan.cfg,exhaustive search
+ewd998,EWD998ChanID.tla,EWD998ChanID.cfg,exhaustive search
+ewd998,EWD998ChanID_export.tla,EWD998ChanID_export.cfg,exhaustive search
+ewd998,EWD998ChanID_shiviz.tla,EWD998ChanID_shiviz.cfg,exhaustive search
+ewd998,EWD998ChanTrace.tla,EWD998ChanTrace.cfg,exhaustive search
+ewd998,EWD998PCal.tla,EWD998PCal.cfg,exhaustive search
+ewd998,SmokeEWD998.tla,SmokeEWD998.cfg,"{""simulate"": {""traceCount"": 100}}"
+ewd998,SmokeEWD998_SC.tla,SmokeEWD998_SC.cfg,exhaustive search
+FiniteMonotonic,APCRDT.tla,APCRDT.cfg,symbolic
+FiniteMonotonic,APReplicatedLog.tla,APReplicatedLog.cfg,symbolic
+FiniteMonotonic,MCCRDT.tla,MCCRDT.cfg,exhaustive search
+FiniteMonotonic,MCDistributedReplicatedLog.tla,MCDistributedReplicatedLog.cfg,exhaustive search
+FiniteMonotonic,MCReplicatedLog.tla,MCReplicatedLog.cfg,exhaustive search
+FlashProtocol,APFlashWithMutex.tla,APFlashWithMutex.cfg,symbolic
+FlashProtocol,MCFlashWithMutex.tla,MCFlashWithMutex.cfg,exhaustive search
+FlashProtocol,MCFlashWithMutexLive.tla,MCFlashWithMutexLive.cfg,exhaustive search
+GameOfLife,GameOfLife.tla,GameOfLife.cfg,exhaustive search
+GermanProtocol,APGermanCMPWithMutex.tla,APGermanCMPWithMutex.cfg,symbolic
+GermanProtocol,APGermanControl.tla,APGermanControl.cfg,symbolic
+GermanProtocol,APGermanData.tla,APGermanData.cfg,symbolic
+GermanProtocol,MCGermanCMPWithMutex.tla,MCGermanCMPWithMutex.cfg,exhaustive search
+GermanProtocol,MCGermanControl.tla,MCGermanControl.cfg,exhaustive search
+GermanProtocol,MCGermanData.tla,MCGermanData.cfg,exhaustive search
+glowingRaccoon,APclean.tla,APclean.cfg,symbolic
+glowingRaccoon,APstages.tla,APstages.cfg,symbolic
+glowingRaccoon,clean.tla,clean.cfg,exhaustive search
+glowingRaccoon,product.tla,product.cfg,exhaustive search
+glowingRaccoon,stages.tla,stages.cfg,exhaustive search
+Huang,Huang.tla,Huang.cfg,exhaustive search
+KeyValueStore,MCKVS.tla,MCKVSSafetyLarge.cfg,exhaustive search
+KeyValueStore,MCKVS.tla,MCKVSSafetyMedium.cfg,exhaustive search
+KeyValueStore,MCKVS.tla,MCKVSSafetySmall.cfg,exhaustive search
+KeyValueStore,MCKVsnap.tla,MCKVsnap.cfg,exhaustive search
+KnuthYao,SimKnuthYao.tla,SimKnuthYao.cfg,generate
+lamport_mutex,APLamportMutex.tla,APLamportMutex.cfg,symbolic
+lamport_mutex,MCLamportMutex.tla,MCLamportMutex.cfg,exhaustive search
+LearnProofs,MCFindHighest.tla,MCFindHighest.cfg,exhaustive search
+LeastCircularSubstring,MCLeastCircularSubstring.tla,MCLeastCircularSubstringMedium.cfg,exhaustive search
+LeastCircularSubstring,MCLeastCircularSubstring.tla,MCLeastCircularSubstringSmall.cfg,exhaustive search
+locks_auxiliary_vars,Lock.tla,Lock.cfg,exhaustive search
+locks_auxiliary_vars,LockHS.tla,LockHS.cfg,exhaustive search
+locks_auxiliary_vars,Peterson.tla,Peterson.cfg,exhaustive search
+LoopInvariance,MCBinarySearch.tla,MCBinarySearch.cfg,exhaustive search
+LoopInvariance,MCQuicksort.tla,MCQuicksort.cfg,exhaustive search
+Majority,MCMajority.tla,MCMajority.cfg,exhaustive search
+MisraReachability,APParReach.tla,APParReach.cfg,symbolic
+MisraReachability,MCParReach.tla,MCParReach.cfg,exhaustive search
+MisraReachability,MCReachabilityTest.tla,MCReachabilityTestAllGraphs.cfg,exhaustive search
+MisraReachability,MCReachabilityTest.tla,MCReachabilityTestRandomGraphs.cfg,exhaustive search
+MisraReachability,MCReachable.tla,MCReachable.cfg,exhaustive search
+MissionariesAndCannibals,APMissionariesAndCannibals.tla,APMissionariesAndCannibals.cfg,symbolic
+MissionariesAndCannibals,MissionariesAndCannibals.tla,MissionariesAndCannibals.cfg,exhaustive search
+Moving_Cat_Puzzle,APCat.tla,APCat.cfg,symbolic
+Moving_Cat_Puzzle,Cat.tla,CatEvenBoxes.cfg,exhaustive search
+Moving_Cat_Puzzle,Cat.tla,CatOddBoxes.cfg,exhaustive search
+MultiCarElevator,Elevator.tla,ElevatorLivenessLarge.cfg,exhaustive search
+MultiCarElevator,Elevator.tla,ElevatorLivenessMedium.cfg,exhaustive search
+MultiCarElevator,Elevator.tla,ElevatorSafetyLarge.cfg,exhaustive search
+MultiCarElevator,Elevator.tla,ElevatorSafetyMedium.cfg,exhaustive search
+MultiCarElevator,Elevator.tla,ElevatorSafetySmall.cfg,exhaustive search
+MultiPaxos-SMR,MultiPaxos_MC.tla,MultiPaxos_MC.cfg,exhaustive search
+MultiPaxos-SMR,MultiPaxos_MC.tla,MultiPaxos_MC_small.cfg,exhaustive search
+N-Queens,Queens.toolbox/FourQueens/MC.tla,Queens.toolbox/FourQueens/MC.cfg,exhaustive search
+N-Queens,QueensPluscal.toolbox/FourQueens/MC.tla,QueensPluscal.toolbox/FourQueens/MC.cfg,exhaustive search
+NanoBlockchain,MCNano.tla,MCNanoLarge.cfg,exhaustive search
+NanoBlockchain,MCNano.tla,MCNanoMedium.cfg,exhaustive search
+NanoBlockchain,MCNano.tla,MCNanoSmall.cfg,exhaustive search
+nbacc_ray97,nbacc_ray97.tla,nbacc_ray97.cfg,exhaustive search
+nbacg_guer01,APnbacg_guer01.tla,APnbacg_guer01.cfg,symbolic
+nbacg_guer01,nbacg_guer01.tla,nbacg_guer01.cfg,exhaustive search
+Paxos,MCConsensus.tla,MCConsensus.cfg,exhaustive search
+Paxos,MCPaxos.tla,MCPaxos.cfg,exhaustive search
+Paxos,MCVoting.tla,MCVoting.cfg,exhaustive search
+PaxosHowToWinATuringAward,MCConsensus.tla,MCConsensus.cfg,exhaustive search
+PaxosHowToWinATuringAward,MCPaxos.tla,MCPaxosSmall.cfg,exhaustive search
+PaxosHowToWinATuringAward,MCPaxos.tla,MCPaxosTiny.cfg,exhaustive search
+PaxosHowToWinATuringAward,MCVoting.tla,MCVoting.cfg,exhaustive search
+Prisoners,Prisoners.tla,Prisoners.cfg,exhaustive search
+Prisoners_Single_Switch,Prisoner.tla,Prisoner.cfg,exhaustive search
+Prisoners_Single_Switch,Prisoner.tla,PrisonerLightUnknown.cfg,exhaustive search
+Prisoners_Single_Switch,Prisoner.tla,PrisonerSolo.cfg,exhaustive search
+Prisoners_Single_Switch,Prisoner.tla,PrisonerSoloLightUnknown.cfg,exhaustive search
+ReadersWriters,APReadersWriters.tla,APReadersWriters.cfg,symbolic
+ReadersWriters,MC.tla,MC.cfg,exhaustive search
+SDP_Verification,SDP_Attack_New_Solution_Spec/MC.tla,SDP_Attack_New_Solution_Spec/MC.cfg,exhaustive search
+SDP_Verification,SDP_Attack_Spec/MC.tla,SDP_Attack_Spec/MC.cfg,exhaustive search
+SimplifiedFastPaxos,FastPaxos.tla,FastPaxos.cfg,exhaustive search
+SimplifiedFastPaxos,Paxos.tla,Paxos.cfg,exhaustive search
+SingleLaneBridge,MC.tla,MC.cfg,exhaustive search
+SlidingPuzzles,SlidingPuzzles.tla,SlidingPuzzles.cfg,exhaustive search
+SlidingPuzzles,SlidingPuzzles_anim.tla,SlidingPuzzles_anim.cfg,exhaustive search
+SlushProtocol,Slush.tla,SlushLarge.cfg,exhaustive search
+SlushProtocol,Slush.tla,SlushMedium.cfg,exhaustive search
+SlushProtocol,Slush.tla,SlushSmall.cfg,exhaustive search
+spanning,APspanning.tla,APspanning.cfg,symbolic
+spanning,MC_spanning.tla,MC_spanning.cfg,exhaustive search
+SpanningTree,APSpanTree.tla,APSpanTree.cfg,symbolic
+SpanningTree,SpanTree.tla,SpanTree.cfg,exhaustive search
+SpanningTree,SpanTreeRandom.tla,SpanTreeRandom.cfg,exhaustive search
+SpanningTree,SpanTreeTest.tla,SpanTreeTest4Nodes.cfg,exhaustive search
+SpanningTree,SpanTreeTest.tla,SpanTreeTest5Nodes.cfg,exhaustive search
+SpecifyingSystems,AdvancedExamples/MCInnerSequential.tla,AdvancedExamples/MCInnerSequential.cfg,exhaustive search
+SpecifyingSystems,AdvancedExamples/MCInnerSerial.tla,AdvancedExamples/MCInnerSerial.cfg,exhaustive search
+SpecifyingSystems,AsynchronousInterface/APAsynchInterface.tla,AsynchronousInterface/APAsynchInterface.cfg,symbolic
+SpecifyingSystems,AsynchronousInterface/APChannel.tla,AsynchronousInterface/APChannel.cfg,symbolic
+SpecifyingSystems,AsynchronousInterface/AsynchInterface.tla,AsynchronousInterface/AsynchInterface.cfg,exhaustive search
+SpecifyingSystems,AsynchronousInterface/Channel.tla,AsynchronousInterface/Channel.cfg,exhaustive search
+SpecifyingSystems,AsynchronousInterface/PrintValues.tla,AsynchronousInterface/PrintValues.cfg,exhaustive search
+SpecifyingSystems,CachingMemory/MCInternalMemory.tla,CachingMemory/MCInternalMemory.cfg,exhaustive search
+SpecifyingSystems,CachingMemory/MCWriteThroughCache.tla,CachingMemory/MCWriteThroughCache.cfg,exhaustive search
+SpecifyingSystems,Composing/APChannel.tla,Composing/APChannel.cfg,symbolic
+SpecifyingSystems,Composing/APHourClock.tla,Composing/APHourClock.cfg,symbolic
+SpecifyingSystems,FIFO/APChannel.tla,FIFO/APChannel.cfg,symbolic
+SpecifyingSystems,FIFO/APInnerFIFO.tla,FIFO/APInnerFIFO.cfg,symbolic
+SpecifyingSystems,FIFO/APInnerFIFOInstanced.tla,FIFO/APInnerFIFOInstanced.cfg,symbolic
+SpecifyingSystems,FIFO/APMCInnerFIFO.tla,FIFO/APMCInnerFIFO.cfg,symbolic
+SpecifyingSystems,FIFO/MCInnerFIFO.tla,FIFO/MCInnerFIFO.cfg,exhaustive search
+SpecifyingSystems,HourClock/APHourClock.tla,HourClock/APHourClock.cfg,symbolic
+SpecifyingSystems,HourClock/APHourClock2.tla,HourClock/APHourClock2.cfg,symbolic
+SpecifyingSystems,HourClock/HourClock.tla,HourClock/HourClock.cfg,exhaustive search
+SpecifyingSystems,HourClock/HourClock2.tla,HourClock/HourClock2.cfg,exhaustive search
+SpecifyingSystems,Liveness/APHourClock.tla,Liveness/APHourClock.cfg,symbolic
+SpecifyingSystems,Liveness/APLiveHourClock.tla,Liveness/APLiveHourClock.cfg,symbolic
+SpecifyingSystems,Liveness/LiveHourClock.tla,Liveness/LiveHourClock.cfg,exhaustive search
+SpecifyingSystems,Liveness/MCLiveInternalMemory.tla,Liveness/MCLiveInternalMemory.cfg,exhaustive search
+SpecifyingSystems,Liveness/MCLiveWriteThroughCache.tla,Liveness/MCLiveWriteThroughCache.cfg,exhaustive search
+SpecifyingSystems,RealTime/MCRealTimeHourClock.tla,RealTime/MCRealTimeHourClock.cfg,exhaustive search
+SpecifyingSystems,SimpleMath/SimpleMath.tla,SimpleMath/SimpleMath.cfg,exhaustive search
+SpecifyingSystems,TLC/ABCorrectness.tla,TLC/ABCorrectness.cfg,exhaustive search
+SpecifyingSystems,TLC/MCAlternatingBit.tla,TLC/MCAlternatingBit.cfg,exhaustive search
+StaleViewShrink,StaleShrink.tla,StaleShrink.cfg,exhaustive search
+StaleViewShrink,StaleShrink.tla,StaleShrinkV3Cascade.cfg,exhaustive search
+StaleViewShrink,StaleShrink.tla,StaleShrinkV6TooShort.cfg,exhaustive search
+StaleViewShrink,StaleShrink.tla,StaleShrinkV6Wait2x.cfg,exhaustive search
+Stones,Stones.tla,Stones.cfg,exhaustive search
+sums_even,MC_sums_even.tla,MC_sums_even.cfg,exhaustive search
+tcp,APtcp.tla,APtcp.cfg,symbolic
+tcp,MCtcp.tla,MCtcp.cfg,exhaustive search
+TeachingConcurrency,Simple.tla,Simple.cfg,exhaustive search
+TeachingConcurrency,SimpleRegular.tla,SimpleRegular.cfg,exhaustive search
+TLC,TestGraphs.tla,TestGraphs.cfg,exhaustive search
+TLC,TestMCReachability.tla,TestMCReachability.cfg,exhaustive search
+tower_of_hanoi,Hanoi.toolbox/Model_1/MC.tla,Hanoi.toolbox/Model_1/MC.cfg,exhaustive search
+tower_of_hanoi,Hanoi_anim.tla,Hanoi_anim.cfg,exhaustive search
+transaction_commit,2PCwithBTM.tla,2PCwithBTM.cfg,exhaustive search
+transaction_commit,APTCommit.tla,APTCommit.cfg,symbolic
+transaction_commit,PaxosCommit.tla,PaxosCommit.cfg,exhaustive search
+transaction_commit,TCommit.tla,TCommit.cfg,exhaustive search
+transaction_commit,TwoPhase.tla,TwoPhase.cfg,exhaustive search
+TransitiveClosure,TransitiveClosure.tla,TransitiveClosure.cfg,exhaustive search
+TwoPhase,MCTwoPhase.tla,MCTwoPhase.cfg,exhaustive search
+YoYo,MCYoYoNoPruning.tla,MCYoYoNoPruning.cfg,exhaustive search
+YoYo,MCYoYoPruning.tla,MCYoYoPruning.cfg,exhaustive search
+YoYo,YoYoAllGraphs.tla,YoYoAllGraphs.cfg,exhaustive search

@@ -1,0 +1,18 @@
+# A step atom that stops with an evaluation error on a step that changes state:
+# every step flips y, and x' == 1 // x divides by x == 0. Native reports the
+# cause and its place, as TLC and Z3 do, with or without the edge rows.
+state x: Int
+state y: Bool
+
+init {
+  x = 0
+  y = False
+}
+
+action flip {
+  next { y' = !y }
+}
+
+step { flip }
+
+temporal later { eventually { always { x' == 1 // x } } }

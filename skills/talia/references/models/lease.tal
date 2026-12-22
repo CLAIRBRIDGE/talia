@@ -1,0 +1,96 @@
+# Two clients share a lease on a store. A lease can expire at any time, and a client
+# whose lease expired can still believe that it holds it.
+# 1. A client takes the free lease and gets the next fencing token.
+# 2. The lease expires: it is free again, and the old holder does not know.
+# 3. A client that believes it holds the lease writes with its token.
+# 4. The naive store accepts every write.
+# 5. The fenced store refuses a token older than one it has accepted.
+# Checks: no store accepts a write of an older token after a newer one (4, 5).
+
+const clients = 1..2
+
+state lease_free: Bool
+state last_token: 0..2
+state token[clients]: 0..2
+state believes[clients]: Bool
+state naive_newest: 0..2
+state naive_older_after_newer: Bool
+state fenced_newest: 0..2
+state fenced_older_after_newer: Bool
+
+init {
+  lease_free               = True
+  last_token               = 0
+  token                    |-> 0
+  believes                 |-> False
+  naive_newest             = 0
+  naive_older_after_newer  = False
+  fenced_newest            = 0
+  fenced_older_after_newer = False
+}
+
+# 1
+action acquire(c) {
+  require lease_free && last_token < 2
+  next {
+    lease_free'  = False
+    last_token'  = last_token + 1
+    token'[c]    = last_token + 1
+    believes'[c] = True
+  }
+}
+
+# 2
+env action expire {
+  require !lease_free
+  next {
+    lease_free' = True
+  }
+}
+
+# 3, 4
+action write_naive(c) {
+  require believes[c]
+  next {
+    if token[c] < naive_newest { naive_older_after_newer' = True }
+    if token[c] > naive_newest { naive_newest' = token[c] }
+  }
+}
+
+# 3, 5
+action write_fenced(c) {
+  require believes[c] && token[c] >= fenced_newest
+  next {
+    if token[c] < fenced_newest { fenced_older_after_newer' = True }
+    fenced_newest' = token[c]
+  }
+}
+
+step {
+  choose {
+    choose c in clients {
+      choose {
+        acquire(c)
+        write_naive(c)
+        write_fenced(c)
+      }
+    }
+    expire
+  }
+}
+
+# 4
+invariant naive_store_in_order {
+  !naive_older_after_newer
+}
+
+# 5
+invariant fenced_store_in_order {
+  !fenced_older_after_newer
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for naive_store_in_order
+  expect Holds for fenced_store_in_order
+}

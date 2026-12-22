@@ -1,0 +1,18 @@
+type Kind0{A0
+  B0}
+type Rec0{MkRec0(fld1:0..1,fld2:Kind0)}
+const c3 = True
+const c6 = any b5 in({b4 in({MkRec0(fld1:1,fld2:B0)})|c3}){c3&&True}
+fn pick_if_11(x7:Bool,x8:a,x9:a)->a{if x7{x8}else{x9}}
+state v17:(Kind0,Bool)
+state v18:Set(Kind0)
+state v19:List(Kind0)
+state v20:(Kind0,Bool)
+init{v17=(A0,c6)
+  v18 = Kind0
+  v19 = [B0 for b21 in[]]
+  v20 = (B0,False)}
+action act25{next{if False{}}}
+ action act28(q26:Kind0){next{}}
+step{choose{next{}}}
+spec main{fair act28}

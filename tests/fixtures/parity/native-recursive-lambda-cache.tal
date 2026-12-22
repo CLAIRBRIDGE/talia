@@ -1,0 +1,39 @@
+fn once(rel: fn(Int, Int) -> Bool, n: Int) -> Bool
+  requires n >= 0
+{
+  if n == 0 { rel(1, 1) } else { once(rel, n - 1) }
+}
+
+fn twice(rel: fn(Int, Int) -> Bool, n: Int) -> Bool
+  requires n >= 0
+{
+  if n == 0 { rel(1, 1) } else { twice(rel, n - 1) || twice(rel, n - 1) }
+}
+
+fn plain(rel: fn(Int, Int) -> Bool) -> Bool { rel(1, 1) }
+
+state x: Int
+
+init { x = 0 }
+
+step { next { x' = x } }
+
+invariant with_once {
+  all r in {{(1, 2)}, {(1, 1), (1, 2)}} {
+    once(fn(a, b) { (a, b) in r }, 1) == ((1, 1) in r)
+  }
+}
+
+invariant with_twice {
+  all r in {{(1, 2)}, {(1, 1), (1, 2)}} {
+    twice(fn(a, b) { (a, b) in r }, 1) == ((1, 1) in r)
+  }
+}
+
+invariant with_plain {
+  all r in {{(1, 2)}, {(1, 1), (1, 2)}} {
+    plain(fn(a, b) { (a, b) in r }) == ((1, 1) in r)
+  }
+}
+
+spec main {}

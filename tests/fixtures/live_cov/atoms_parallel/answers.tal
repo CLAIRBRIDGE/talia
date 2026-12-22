@@ -1,0 +1,20 @@
+# Two temporal properties over 20,001 states (five runs of 4096): one holds, one has a counterexample. The answers, the
+# counts and the trace must not depend on the number of workers.
+state n: 0..20000
+
+init { n = 0 }
+
+step {
+  require n < 20000
+  next { n' = n + 1 }
+}
+
+temporal reaches_end { eventually { n == 20000 } }
+
+temporal returns_to_hundred { always { eventually { n == 100 } } }
+
+spec main {
+  allow Deadlock
+  check reaches_end, returns_to_hundred
+  expect Counterexample for reaches_end, returns_to_hundred
+}

@@ -1,0 +1,10 @@
+# A decreases measure that does not decrease; the recursion ends through k (F3).
+fn g(n: Int, k: Int) -> Int
+  decreases n
+{
+  if k == 0 { 0 } else { g(n, k - 1) }
+}
+state result: Int
+init { result = g(3, 2) }
+step { next {} }
+spec main {}

@@ -1,0 +1,45 @@
+# A temporal always that fails at level 14 and a deadlock at the last state: under --stop-at-first only the deadlock stops.
+state x: 0..12
+state y: 0..12
+state z: 0..12
+
+init {
+  x = 0
+  y = 0
+  z = 0
+}
+
+action ix {
+  require x < 12
+  next {
+    x' = x + 1
+  }
+}
+
+action iy {
+  require y < 12
+  next {
+    y' = y + 1
+  }
+}
+
+action iz {
+  require z < 12
+  next {
+    z' = z + 1
+  }
+}
+
+step {
+  choose {
+    ix
+    iy
+    iz
+  }
+}
+
+temporal small {
+  always {
+    x + y + z < 14
+  }
+}

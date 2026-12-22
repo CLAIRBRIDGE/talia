@@ -1,0 +1,28 @@
+# Form 4: an indexed mapped instance with `fair t` and no arguments. Expected
+# (definition): `a.fairness` holds.
+use abs_k
+
+state w[1..2]: Map(Int, Int)
+
+inst a[i in 1..2] = abs_k() maps {
+  v = w[i]
+}
+
+init { w = {i in 1..2 |-> {k in 1..2 |-> 0}} }
+
+action move(i: Int, k: Int) {
+  require w[i][k] < 1
+  next { w'[i][k] = 1 }
+}
+
+step {
+  choose i in 1..2 {
+    choose k in 1..2 { move(i, k) }
+  }
+}
+
+spec main {
+  allow Deadlock
+  fair move
+  refines a
+}

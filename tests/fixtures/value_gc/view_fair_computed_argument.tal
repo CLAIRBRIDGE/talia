@@ -1,0 +1,50 @@
+# The view probe's fair conditions (view_probe.rs, `fair_conditions`, lazy): a spec with a view, a liveness job and a
+# fair action whose argument is COMPUTED, mk(3 + 4) = {7, 8, 9}, equal to no literal of the model. The hidden variable y
+# is read only by a guard that is always true, so the view is not PROVED safe and the probe runs; each x is reached with
+# y = 0 and y = 1 and the view `x` merges them at every level: the probe reads its own fair conditions at each merge,
+# from the first level to the last, across the value collections between levels, and finds no witness.
+fn mk(a: Int) -> Set(Int) { {a, a + 1, a + 2} }
+
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+derived v = x
+
+action tick(p: Set(Int)) {
+  require p == mk(7)
+  require x < 40
+  require y >= 0
+  choose k in 0..1 {
+    next {
+      x' = x + 1
+      y' = k
+    }
+  }
+}
+
+step {
+  choose {
+    choose k in {7} { tick(mk(k)) }
+    next {}
+  }
+}
+
+invariant small { x <= 40 }
+
+temporal done {
+  eventually { x == 40 }
+}
+
+scenario one {}
+
+spec main {
+  view v
+  fair tick(mk(3 + 4))
+  run one
+  expect Holds for small, done
+}

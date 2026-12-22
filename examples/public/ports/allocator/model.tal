@@ -1,0 +1,255 @@
+# Port of tlaplus/Examples specifications/allocator/AllocatorImplementation.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# AllocatorImplementation.cfg: CONSTANTS Clients = {c1,c2,c3}, Resources = {r1,r2};
+# SPECIFICATION Specification; INVARIANTS TypeInvariant, ResourceMutex, Invariant;
+# PROPERTY SchedAllocator. Sched == INSTANCE SchedulingAllocator is the mapped instance
+# sched_alloc (scheduling_allocator.tal) and SchedAllocator == Sched!Allocator is
+# refines sched_alloc. The other three models are the entry files mc_simple_allocator.tal,
+# mc_scheduling_allocator.tal and allocator_refinement.tal.
+
+use scheduling_allocator
+
+# Messages == [type : {"request", "allocate", "return"}, clt : Clients, rsrc : SUBSET Resources]
+type Message {
+  Request(clt: Int, rsrc: Set(Int))
+  Allocate(clt: Int, rsrc: Set(Int))
+  Return(clt: Int, rsrc: Set(Int))
+}
+
+param clients: Set(Int)
+param resources: Set(Int)
+
+# Messages, the constant set that Liveness quantifies over.
+const messages = (
+  {Request(clt: c, rsrc: s) for c in clients, s in set.subsets(resources)}
+  union {Allocate(clt: c, rsrc: s) for c in clients, s in set.subsets(resources)}
+  union {Return(clt: c, rsrc: s) for c in clients, s in set.subsets(resources)}
+)
+
+# variables held by the allocator
+state unsat[clients]: Set(Int)
+state alloc[clients]: Set(Int)
+state sched: List(Int)
+# variables of the clients
+state requests[clients]: Set(Int)
+state holding[clients]: Set(Int)
+# communication network between clients and allocator
+state network: Set(Message)
+
+inst sched_alloc = scheduling_allocator(clients = clients, resources = resources) maps {
+  unsat = unsat
+  alloc = alloc
+  sched = sched
+}
+
+# TypeInvariant
+invariant type_invariant {
+  sched_alloc.is_type_invariant
+  && all c in clients { requests[c] subseteq resources && holding[c] subseteq resources }
+  && all m in network { m.clt in clients && m.rsrc subseteq resources }
+}
+
+# Initially, no resources have been requested or allocated.
+init {
+  unsat    = {c in clients |-> { {} }}
+  alloc    = {c in clients |-> { {} }}
+  sched    = []
+  requests = {c in clients |-> { {} }}
+  holding  = {c in clients |-> { {} }}
+  network  = {}
+}
+
+# Resources are available iff they have not been allocated.
+derived available = resources - {r for c in clients, r in alloc[c]}
+
+# Clients with pending requests that have not yet been scheduled
+derived to_schedule = {c in clients | unsat[c] != {} && c notin list.to_set(sched)}
+
+# A client c may request a set of resources provided that it has neither pending requests
+# nor holds any resources. The request is put into the network for delivery to the allocator.
+action request(c: Int, s: Set(Int)) {
+  require requests[c] == {} && holding[c] == {}
+  require s != {}
+  next {
+    requests'[c] = s
+    network'     = network union {Request(clt: c, rsrc: s)}
+  }
+}
+
+# Reception of a request message from a client by the allocator. The allocator updates its
+# data structures and inserts the client into the pool of clients with pending requests.
+action r_req(m: Message) {
+  require m in network
+  choose Request(clt: k, rsrc: r) in {m} {
+    require alloc[k] == {}
+    next {
+      unsat'[k] = r
+      network'  = network - {m}
+    }
+  }
+}
+
+# Allocation of a set of available resources to a client that has requested them (the entire
+# request does not have to be filled). This is Sched!Allocate(c, S) plus the allocation
+# message; the schedule index i is zero-based.
+action allocate(c: Int, s: Set(Int)) {
+  require s != {} && s subseteq (available intersect unsat[c])
+  choose i in 0..(sched.size - 1) {
+    require sched[i] == c
+    require all j in 0..(i - 1) { (unsat[sched[j]] intersect s) == {} }
+    next {
+      sched'    = if s == unsat[c] { list.remove_at(sched, i) } else { sched }
+      alloc'[c] = alloc[c] union s
+      unsat'[c] = unsat[c] - s
+      network'  = network union {Allocate(clt: c, rsrc: s)}
+    }
+  }
+}
+
+# Reception of an allocation message by a client.
+action r_alloc(m: Message) {
+  require m in network
+  choose Allocate(clt: k, rsrc: r) in {m} {
+    next {
+      holding'[k]  = holding[k] union r
+      requests'[k] = requests[k] - r
+      network'     = network - {m}
+    }
+  }
+}
+
+# Client c returns a set of resources that it holds. It may do so even before its full
+# request has been honored.
+action return(c: Int, s: Set(Int)) {
+  require s != {} && s subseteq holding[c]
+  next {
+    holding'[c] = holding[c] - s
+    network'    = network union {Return(clt: c, rsrc: s)}
+  }
+}
+
+# Reception of a return message by the allocator.
+action r_ret(m: Message) {
+  require m in network
+  choose Return(clt: k, rsrc: r) in {m} {
+    next {
+      alloc'[k] = alloc[k] - r
+      network'  = network - {m}
+    }
+  }
+}
+
+# The allocator extends its schedule by adding the processes from the pool (that have
+# outstanding requests but that have not yet been scheduled, in some unspecified order.
+# This is Sched!Schedule; the network is unchanged.
+action schedule {
+  require to_schedule != {}
+  choose sq in list.permutations(to_schedule) {
+    next { sched' = sched + sq }
+  }
+}
+
+# \E S \in SUBSET Resources : Allocate(c, S), the action the fairness condition names.
+action allocate_some(c: Int) {
+  choose s in set.subsets(resources) { allocate(c, s) }
+}
+
+# requests[c]={} /\ Return(c, holding[c]), the action the fairness condition names.
+action return_held(c: Int) {
+  require requests[c] == {}
+  return(c, holding[c])
+}
+
+# Next == \/ \E c \in Clients, S \in SUBSET Resources : Request(c,S) \/ Allocate(c,S) \/ Return(c,S)
+#         \/ \E m \in network : RReq(m) \/ RAlloc(m) \/ RRet(m)
+#         \/ Schedule
+# allocate_some(c) is Allocate(c, S) for every S, and return_held(c) is a Return(c, S): they
+# add no transition, they name the fair actions.
+step {
+  choose {
+    choose c in clients {
+      choose {
+        choose s in set.subsets(resources) {
+          choose {
+            request(c, s)
+            return(c, s)
+          }
+        }
+        allocate_some(c)
+        return_held(c)
+      }
+    }
+    choose m in messages {
+      choose {
+        r_req(m)
+        r_alloc(m)
+        r_ret(m)
+      }
+    }
+    schedule
+  }
+}
+
+# RequestsInTransit(c): requests sent by c but not yet received
+fn requests_in_transit(c: Int) -> Set(Set(Int)) {
+  {r for Request(clt: k, rsrc: r) in network | k == c}
+}
+
+# AllocsInTransit(c): allocations sent to c but not yet received
+fn allocs_in_transit(c: Int) -> Set(Set(Int)) {
+  {r for Allocate(clt: k, rsrc: r) in network | k == c}
+}
+
+# ReturnsInTransit(c): return messages sent by c but not yet received
+fn returns_in_transit(c: Int) -> Set(Set(Int)) {
+  {r for Return(clt: k, rsrc: r) in network | k == c}
+}
+
+# UNION of a set of sets
+fn union_all(sets: Set(Set(Int))) -> Set(Int) {
+  {r for s in sets, r in s}
+}
+
+# Invariant: a lower-level invariant
+invariant lower_level_invariant {
+  # invariants for the allocator's data structures as before
+  sched_alloc.is_allocator_invariant
+  # interplay between allocator and client variables
+  && all c in clients {
+    requests_in_transit(c).size <= 1
+    && requests[c] == (
+      unsat[c] union union_all(requests_in_transit(c)) union union_all(allocs_in_transit(c))
+    )
+    && alloc[c] == (
+      holding[c] union union_all(allocs_in_transit(c)) union union_all(returns_in_transit(c))
+    )
+  }
+}
+
+# ResourceMutex: correctness properties in terms of clients' variables
+invariant resource_mutex {
+  all c1, c2 in clients { (holding[c1] intersect holding[c2]) != {} => c1 == c2 }
+}
+
+scenario allocator_implementation {
+  clients   = {1, 2, 3}
+  resources = {1, 2}
+}
+
+# Liveness:
+#   /\ \A c \in Clients : WF_vars(requests[c]={} /\ Return(c,holding[c]))
+#   /\ \A c \in Clients : WF_vars(\E S \in SUBSET Resources : Allocate(c, S))
+#   /\ WF_vars(Schedule)
+#   /\ \A m \in Messages : WF_vars(RReq(m)) /\ WF_vars(RAlloc(m)) /\ WF_vars(RRet(m))
+# Specification == Init /\ [][Next]_vars /\ Liveness
+spec main {
+  fair return_held
+  fair allocate_some
+  fair schedule
+  fair r_req
+  fair r_alloc
+  fair r_ret
+  refines sched_alloc
+  run allocator_implementation
+}

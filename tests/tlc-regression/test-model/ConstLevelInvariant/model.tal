@@ -1,0 +1,18 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/ConstLevelInvariant.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/ConstLevelInvariantTest.java.
+param c: Set(Int)
+state b: Bool
+init {
+  b = False }
+step {
+  next {
+  b' = True } }
+invariant const_level_invariant { all value in c { value >= 0 } }
+scenario regression {
+  c = {1, 2, 3} }
+spec regression_spec {
+  run regression
+  expect Holds for const_level_invariant
+  allow Deadlock
+}

@@ -1,0 +1,8 @@
+# Regression: TLC must handle all 5040 permutations without a stack overflow.
+const items = 1..7
+state x: Int
+init { x = 0 }
+action stay { next { x' = x } }
+step { stay }
+invariant all_permutations { list.permutations(items).size == 5040 }
+spec main { check all_permutations }

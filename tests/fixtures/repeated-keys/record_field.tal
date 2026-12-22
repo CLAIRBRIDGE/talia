@@ -1,0 +1,19 @@
+# A map literal in a record field repeats a key when x is 1.
+type Box {
+  Box(table: Map(Int, Int))
+}
+state x: 0..3
+state b: Box
+init {
+  x = 0
+  b = Box(table: {0: 0})
+}
+action bump {
+  require x < 3
+  next {
+    x' = x + 1
+    b' = Box(table: {x: 5, 1: 6})
+  }
+}
+step { bump }
+spec main { allow Deadlock }

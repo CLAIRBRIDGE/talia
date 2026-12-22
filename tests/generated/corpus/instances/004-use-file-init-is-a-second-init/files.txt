@@ -1,0 +1,76 @@
+----- main.tal
+use cell
+
+const size = 5
+
+state n: Int
+
+init { n = 0 }
+
+inst cs[i in 0..1] = cell(k = 2)
+
+step {
+  choose {
+    choose i in 0..1 {
+      cs[i].inc
+    }
+    choose i in 0..1, j in 1..2 {
+      cs[i].add(j)
+    }
+    choose i in 0..1 {
+      cs[i].flip
+    }
+    next {}
+  }
+}
+
+spec main {
+  fair cs[i].flip
+}
+----- cell.tal
+param k: Int
+
+const top = 3
+
+const d = 7
+
+pub state n: Int
+
+pub state m: Int
+
+init {
+  n = 0
+  m = 0
+}
+
+pub action inc {
+  require n < top && size({1, 2}) == 2
+  next { n' = n + 1 }
+}
+
+pub action add(j: Int) {
+  require j in 1..k && n + j <= top
+  next { n' = n + j }
+}
+
+pub action flip {
+  require m < 1 && n >= 1
+  next { m' = m + 1 }
+}
+
+step {
+  choose {
+    inc
+    choose j in 1..2 { add(j) }
+    flip
+    next {}
+  }
+}
+
+reach p0 { n == 1 }
+
+pub invariant p1 { n <= 3 }
+
+pub invariant p2 { n <= 2 }
+
+pub invariant ps { n' >= n }

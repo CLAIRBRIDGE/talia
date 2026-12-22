@@ -1,0 +1,16 @@
+# Port of tlaplus/Examples specifications/Paxos/Paxos.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The model values of the b1 model, shared by model.tal and voting.tal.
+
+type Acceptor {
+  A1
+  A2
+  A3
+}
+
+type Value {
+  V1
+  V2
+  NoValue
+}

@@ -1,0 +1,47 @@
+use abs
+
+state m: Map(Bool, 0..1)
+state t: 0..1
+
+state u: 0..1
+
+inst a = abs() maps {
+  am = m
+  at = t
+}
+
+init {
+  m = {:}
+  t = 0
+  u = 0
+}
+
+action go {
+  require t == 0
+  next {
+    m' = map.insert({:}, False, 1)
+    t' = 1
+    u' = u + 2
+  }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant eq_hold { t == 0 || m == map.insert({:}, False, 1) }
+
+invariant eq_target { t == 0 || m == map.insert({:}, False, 1) }
+
+invariant ne_hold { t == 0 || m != map.insert(map.insert({:}, False, 1), False, 0) }
+
+temporal eq_always { always { t == 0 || m == map.insert({:}, False, 1) } }
+
+spec main {
+  allow Deadlock
+  fair go
+  refines a
+}

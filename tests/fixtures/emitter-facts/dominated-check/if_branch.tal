@@ -1,0 +1,7 @@
+# rule: dominated-check
+# expect: list.first requires a non-empty list
+state xs: List(Int)
+init { xs = [] }
+step { next {} }
+invariant ok { (if list.is_empty(xs) { 0 } else { list.first(xs) }) + list.first(xs) > 0 }
+spec main {}

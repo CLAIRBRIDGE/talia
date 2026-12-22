@@ -1,0 +1,63 @@
+# A wide level whose states meet again. The first step gives 600
+# states at once (a level of more than 512: the worker route leaves the memory phase on 2 workers
+# or more). The next action halves x, so two states of the wide level reach one state of the next
+# level, usually from two workers, and the model ends in a cycle at x = 0. 'talia-ref' decides the
+# five shapes of temporal property on it. The reference budget is 3000 states.
+state phase: 0..1
+state x: 0..599
+state y: 0..2
+
+init {
+  phase = 0
+  x     = 0
+  y     = 0
+}
+
+action fan(i) {
+  require phase == 0
+  next {
+    phase' = 1
+    x'     = i
+  }
+}
+
+action fold {
+  require phase == 1
+  next {
+    x' = x // 2
+    y' = (y + 1) % 3
+  }
+}
+
+step {
+  choose {
+    choose i in 0..599 { fan(i) }
+    fold
+  }
+}
+
+# shape 1
+temporal folds_forever { always { eventually { fold } } }
+# shape 2
+temporal x_stops_moving { eventually { always { x' == x } } }
+# shape 3
+temporal x_stays_in_range { always { x < 600 } }
+temporal x_is_never_zero { always { x != 0 } }
+# shape 4 (the first state counts: x_reaches_zero holds at the start)
+temporal x_reaches_zero { eventually { x == 0 } }
+temporal x_hits_seven { eventually { x == 7 } }
+temporal zero_recurs { always { eventually { x == 0 } } }
+# shape 5
+temporal high_leads_to_zero { always { x > 100 => eventually { x == 0 } } }
+
+spec unfair {
+  expect Counterexample for folds_forever, x_is_never_zero, x_hits_seven, zero_recurs, high_leads_to_zero
+  expect Holds for x_stays_in_range, x_stops_moving, x_reaches_zero
+}
+
+spec fair_all {
+  fair fan
+  fair fold
+  expect Holds for folds_forever, zero_recurs, high_leads_to_zero, x_stays_in_range, x_stops_moving, x_reaches_zero
+  expect Counterexample for x_is_never_zero, x_hits_seven
+}

@@ -1,0 +1,103 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/byihive/VoucherCancel.tla",
+  "upstream_config": "specifications/byihive/VoucherCancel.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 4199,
+  "comparison_property": "vtp_consistent",
+  "not_covered": [
+    "VoucherIssue.cfg and the abstract module use Int vouchers (V = {1, 2, 3}) instead of enum constructors v1..v3, because a mapped instance of a module over an enum-typed voucher fails to compile",
+    "INSTANCE VoucherLifeCycle and THEOREM VTPSpec => VSpec in VoucherCancel, VoucherRedeem and VoucherTransfer are not ported: their .cfg files do not check PROPERTY VSpec (commented out)"
+  ],
+  "sources": [
+    "model.tal",
+    "voucher.tal",
+    "voucher_life_cycle.tal",
+    "mc_voucher_life_cycle.tal",
+    "voucher_issue.tal",
+    "voucher_redeem.tal",
+    "voucher_transfer.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/byihive/VoucherCancel.tla",
+      "upstream_config": "specifications/byihive/VoucherCancel.cfg",
+      "scenario": "voucher_cancel",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4199,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4199,
+        "seconds": 2.1,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/byihive/VoucherIssue.tla",
+      "upstream_config": "specifications/byihive/VoucherIssue.cfg",
+      "scenario": "voucher_issue",
+      "entry": "voucher_issue.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4199,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4199,
+        "seconds": 2.3,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/byihive/VoucherLifeCycle.tla",
+      "upstream_config": "specifications/byihive/VoucherLifeCycle.cfg",
+      "scenario": "voucher_life_cycle",
+      "entry": "mc_voucher_life_cycle.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 64,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 64,
+        "seconds": 1.5,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/byihive/VoucherRedeem.tla",
+      "upstream_config": "specifications/byihive/VoucherRedeem.cfg",
+      "scenario": "voucher_redeem",
+      "entry": "voucher_redeem.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4199,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4199,
+        "seconds": 2.4,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/byihive/VoucherTransfer.tla",
+      "upstream_config": "specifications/byihive/VoucherTransfer.cfg",
+      "scenario": "voucher_transfer",
+      "entry": "voucher_transfer.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4197,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4197,
+        "seconds": 2.2,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

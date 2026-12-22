@@ -1,0 +1,12 @@
+# counter_ref.tal: a counter that only grows.
+state c: Int
+
+init { c = 0 }
+
+action inc {
+  next { c' = c + 1 }
+}
+
+step { inc }
+
+spec main { allow Deadlock }

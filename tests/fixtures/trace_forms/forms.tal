@@ -1,0 +1,52 @@
+# One kind of step for each invariant. Each invariant fails at
+# exactly one step from the start, so each engine reports the same one-step
+# trace, and the text of that step must be the same on each engine.
+use counter
+
+# The index `node` is also the parameter of `bump`: the lifted name is generated.
+inst a[node in Worker] = counter()
+inst r[slot in 1..2] = counter()
+inst p = counter()
+
+type Worker {
+  W1
+  W2
+}
+
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action set(v: Int) { next { x' = v } }
+
+action pick {
+  choose k in 1..2 { next { y' = k } }
+}
+
+step {
+  choose {
+    choose w in Worker { a[w].bump(1) }
+    choose s in 1..2 { r[s].bump(1) }
+    p.bump(2)
+    choose k in 1..2 { set(k) }
+    pick
+  }
+}
+
+invariant enum_index { a[W2].count < 1 }
+invariant range_index { r[2].count < 1 }
+invariant plain_instance { p.count < 2 }
+invariant plain_action { x < 2 }
+invariant inner_choose { y < 2 }
+
+spec main {
+  expect Counterexample for enum_index
+  expect Counterexample for range_index
+  expect Counterexample for plain_instance
+  expect Counterexample for plain_action
+  expect Counterexample for inner_choose
+}

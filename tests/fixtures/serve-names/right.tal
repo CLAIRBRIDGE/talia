@@ -1,0 +1,3 @@
+scenario small {}
+
+spec local_check { run small }

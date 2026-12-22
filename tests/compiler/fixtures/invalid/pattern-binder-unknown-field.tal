@@ -1,0 +1,8 @@
+type Message { Accept(ballot: Int) }
+const messages = {Accept(ballot: 1)}
+const ballots  = {value for Accept(value: value, ..) in messages}
+
+state accepted: Set(Int)
+init { accepted = ballots }
+step { next {} }
+spec main {}

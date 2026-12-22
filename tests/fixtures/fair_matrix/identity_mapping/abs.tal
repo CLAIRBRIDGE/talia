@@ -1,0 +1,47 @@
+pub state marked: Set(Int)
+pub state todo: Set(Int)
+pub state pc: Int
+
+init {
+  marked = {}
+  todo   = {1, 2}
+  pc     = 0
+}
+
+pub action a {
+  require pc == 0
+  when todo != {} {
+    choose v in todo {
+      when v notin marked {
+        next {
+          marked' = marked union {v}
+          todo'   = todo - {v}
+          pc'     = 0
+        }
+      } else {
+        next {
+          todo' = todo - {v}
+          pc'   = 0
+        }
+      }
+    }
+  } else {
+    next { pc' = 1 }
+  }
+}
+
+pub action stop {
+  require pc == 1
+  next {}
+}
+
+step {
+  choose {
+    a
+    stop
+  }
+}
+
+spec main {
+  fair a
+}

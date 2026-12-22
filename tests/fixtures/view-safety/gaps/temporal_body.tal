@@ -1,0 +1,21 @@
+# Gap test: a hidden read inside a temporal body.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+step { next {} }
+
+temporal hidden_eventually_zero { eventually { y == 0 } }
+
+spec main {
+  view v
+  allow Stuttering
+}

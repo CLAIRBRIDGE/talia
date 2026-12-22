@@ -1,0 +1,6 @@
+# Division by zero.
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { 6 // x >= 0 }
+spec main {}

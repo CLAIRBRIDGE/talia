@@ -1,0 +1,13 @@
+state v: Map(Bool, 0..2)
+
+init { v = {False: 0} }
+
+step {
+  choose k in {False, True} {
+    choose value in 0..2 {
+      next { v' = {..v, k: value} }
+    }
+  }
+}
+
+spec main {}

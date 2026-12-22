@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/test22.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/test22.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 64,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "Semantic source identical to the reviewed general-suite port. README correct test; Init says all states are initial. There are 8 x assignments and 8 y assignments. Count derived from the exact finite domains.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/test22.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/test22.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 64,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 64,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test22.java; constructor and inherited SuiteTestCase TLC_STATS assertion",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test22.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test22.java",
+    "model": "test22",
+    "subdirectory": "suite",
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"1344\", \"64\", \"0\", \"64\"",
+    "inherited_driver": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/SuiteTestCase.java",
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [
+      64
+    ],
+    "stats": [
+      {
+        "generated": 1344,
+        "distinct": 64,
+        "queue": 0,
+        "line": 30,
+        "inherited_from": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/SuiteTestCase.java"
+      }
+    ],
+    "config": null,
+    "arguments": "\"1344\", \"64\", \"0\", \"64\"",
+    "check_deadlock": false
+  },
+  "upstream_dependencies": [],
+  "property_renames": {
+    "S": "s",
+    "T": "t",
+    "Inv": "inv"
+  }
+}

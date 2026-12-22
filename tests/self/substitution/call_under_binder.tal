@@ -1,0 +1,20 @@
+# A function whose binder `y` is called inside an authored binder `y`, with an
+# argument that reads the outer `y`. A substitution by name would turn the body
+# into `any y in 0..4 { y == y + 1 }`, which is false.
+# Expected: `ok` and `ok_state` hold, `bad` fails at s = 1, y = 3.
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn has_successor(x: Int) -> Bool { any y in 0..4 { y == x + 1 } }
+
+invariant ok { all y in 0..2 { has_successor(y + s) } }
+
+# A call whose argument is only a state name: the TLA+ emitter copies the body.
+invariant ok_state { all y in 0..2 { has_successor(s) && y >= 0 } }
+
+invariant bad { all y in 0..3 { has_successor(y + s) } }
+
+spec main {}

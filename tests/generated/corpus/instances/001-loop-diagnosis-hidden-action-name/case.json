@@ -1,0 +1,13 @@
+{
+  "id": "instances/001-loop-diagnosis-hidden-action-name",
+  "test": "instance_reports_name_real_things",
+  "seed": 1,
+  "engines": ["native"],
+  "signature": "O7 text indexed: a hidden name in the report",
+  "failure_mode": "report-naming",
+  "root": "loop-diagnosis-action-names",
+  "status": "fixed",
+  "minimized": true,
+  "origin": "generated seed 1",
+  "note": "The diagnosis of a temporal counterexample whose loop takes actions of an instance prints generated names: `diagnosis: the repeating loop takes cs__inc(0), cs__reset(0), step` (text), and `diagnosis.loop_actions: [\"cs__inc(0)\", \"cs__reset(0)\", \"step\"]` (JSON). The trace above it shows `cs[0].inc`. A nested instance prints `os__b__inc(0)`; a plain instance prints `a__add(2)` for an action with a parameter beside `a.inc`. Output maps generated names back to authored ones."
+}

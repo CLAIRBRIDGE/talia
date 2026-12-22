@@ -1,0 +1,301 @@
+# Port of tlaplus/Examples specifications/braf/BufferedRandomAccessFile.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Upstream copyright line: Copyright (c) 2024, Oracle and/or its affiliates.
+#
+# Model: BufferedRandomAccessFile.cfg (scenario small). The behavior refines RandomAccessFile
+# (random_access_file.tal). Arrays are zero-based lists: ArrayGet(a, i) is a[i], ArraySlice(a, s, e)
+# is a[s:e], ArrayConcat is +, ArrayLen is .size. Inv2CanAlwaysBeRestored is its four conjuncts
+# (flush_buffer_possible_when_dirty, flush_buffer_makes_progress, seek_curr_possible_when_not_dirty,
+# seek_curr_restores_inv2).
+
+use braf_types *
+use random_access_file
+
+# CONSTANTS Symbols, MaxOffset, BuffSz (ArbitrarySymbol is the constructor ArbitrarySymbol)
+param symbols: Set(Symbol)
+param max_offset: Int
+param buff_sz: Int
+
+# ASSUMEs of module Common and of this module
+assume arbitrary_symbol_is_distinct { ArbitrarySymbol notin symbols }
+assume symbols_is_non_empty { symbols != {} }
+assume max_offset_is_nat { max_offset >= 0 }
+assume buff_sz_is_positive { buff_sz >= 1 }
+
+# Offset == 0..MaxOffset
+const offsets = 0..max_offset
+
+# SymbolOrArbitrary == Symbols \union {ArbitrarySymbol}
+const symbol_or_arbitrary = symbols union {ArbitrarySymbol}
+
+# \E len \in 1..MaxOffset: \E data \in Array(SymbolOrArbitrary, len)
+const data_arrays = {data in list.bounded(symbol_or_arbitrary, max_offset) | data.size >= 1}
+
+# WriteToFile(file, offset, data_to_write)
+fn write_to_file(file: List(Symbol), start: Int, data: List(Symbol)) -> List(Symbol) {
+  let file_len = file.size
+  let data_len = data.size
+  let length   = max(file_len, start + data_len)
+  [if i < start {
+    if i < file_len { file[i] } else { ArbitrarySymbol }
+  } else {
+    if i < start + data_len { data[i - start] } else { file[i] }
+  } for i in set.to_list(0..(length - 1))]
+}
+
+# TruncateOrExtendFile(file, new_length)
+fn truncate_or_extend_file(file: List(Symbol), new_length: Int) -> List(Symbol) {
+  if new_length > file.size {
+    file + [ArbitrarySymbol for i in set.to_list(0..(new_length - file.size - 1))]
+  } else {
+    file[0:new_length]
+  }
+}
+
+# in-memory variables (BufferedRandomAccessFile class fields)
+state dirty: Bool
+state length: Int
+state curr: Int
+state lo: Int
+state buff: List(Symbol)
+state disk_pos: Int
+
+# the underlying file
+state file_content: List(Symbol)
+state file_pointer: Int
+
+# RelevantBufferContent == ArraySlice(buff, 0, Min(BuffSz, length - lo)); SubSeq with an end
+# before the start is empty, so the end is clamped at 0.
+fn relevant_content(b: List(Symbol), start: Int, len: Int) -> List(Symbol) {
+  b[0:max(0, min(buff_sz, len - start))]
+}
+
+# LogicalFileContent, denoted c(f) in the .java file
+fn logical_content(file: List(Symbol), b: List(Symbol), start: Int, len: Int) -> List(Symbol) {
+  let relevant = relevant_content(b, start, len)
+  if relevant.size > 0 { write_to_file(file, start, relevant) } else { file }
+}
+
+derived relevant_buffer_content = relevant_content(buff, lo, length)
+
+derived logical_file_content = logical_content(file_content, buff, lo, length)
+
+# DiskF(i), denoted disk(f)[i] in the .java file
+fn disk_f(i: Int) -> Symbol {
+  if i >= 0 && i < file_content.size { file_content[i] } else { ArbitrarySymbol }
+}
+
+# BufferedIndexes == lo .. (Min(lo + BuffSz, length) - 1)
+derived buffered_indexes = lo..(min(lo + buff_sz, length) - 1)
+
+derived type_ok = (
+  length in offsets
+  && curr in offsets
+  && lo in offsets
+  && buff.size == buff_sz
+  && all i in 0..(buff.size - 1) { buff[i] in symbol_or_arbitrary }
+  && disk_pos in offsets
+  && all i in 0..(file_content.size - 1) { file_content[i] in symbol_or_arbitrary }
+  && file_content.size <= max_offset
+  && file_pointer in offsets
+)
+
+derived inv1 = length == logical_file_content.size && disk_pos == file_pointer
+
+# Inv2 is a precondition of the methods (see the comment at its definition upstream).
+derived inv2 = lo <= curr && curr < lo + buff_sz
+
+derived inv3 = all i in buffered_indexes { logical_file_content[i] == buff[i - lo] }
+
+derived inv4 = all i in 0..(length - 1) {
+  i notin buffered_indexes => logical_file_content[i] == disk_f(i)
+}
+
+derived inv5 = (any i in buffered_indexes { disk_f(i) != buff[i - lo] }) => dirty
+
+init {
+  dirty        = False
+  length       = 0
+  curr         = 0
+  lo           = 0
+  buff         = [ArbitrarySymbol for i in set.to_list(0..(buff_sz - 1))]
+  disk_pos     = 0
+  file_pointer = 0
+  file_content = []
+}
+
+action flush_buffer {
+  require dirty
+  let len = min(length - lo, buff_sz)
+  when len > 0 {
+    next {
+      file_content' = write_to_file(file_content, lo, buff[0:len])
+      file_pointer' = lo + len
+      disk_pos'     = lo + len
+      dirty'        = False
+    }
+  } else {
+    next { dirty' = False }
+  }
+}
+
+# Seek calls FlushBuffer's precondition (~dirty) and then FillBuffer, which reads lo'.
+action seek(pos: Int) {
+  when pos < lo || pos >= lo + buff_sz {
+    require !dirty
+    let new_lo      = pos - pos % buff_sz
+    let new_pointer = min(new_lo + buff_sz, file_content.size)
+    next {
+      curr'         = pos
+      lo'           = new_lo
+      buff'         = [if new_lo + i < file_content.size { file_content[new_lo + i] } else { ArbitrarySymbol } for i in set.to_list(0..(buff_sz - 1))]
+      file_pointer' = new_pointer
+      disk_pos'     = new_pointer
+    }
+  } else {
+    next { curr' = pos }
+  }
+}
+
+action set_length(new_length: Int) {
+  let pointers = if file_content.size > new_length && file_pointer > new_length { {new_length} } else { offsets }
+  choose pointer in pointers {
+    next {
+      file_content' = truncate_or_extend_file(file_content, new_length)
+      file_pointer' = pointer
+      length'       = new_length
+      disk_pos'     = pointer
+      curr'         = if curr > new_length { new_length } else { curr }
+      # In reality the buffer doesn't change, but some of its bytes might no longer be relevant.
+      buff' = [if lo + i < new_length { buff[i] } else { ArbitrarySymbol } for i in set.to_list(0..(buff_sz - 1))]
+    }
+  }
+}
+
+action read1(byte: Symbol) {
+  # One guard, so the lookup is reached only when Inv2 and curr < length hold.
+  require inv2 && curr < length && byte == buff[curr - lo]
+  next { curr' = curr + 1 }
+}
+
+action write1(byte: Symbol) {
+  require curr + 1 <= max_offset
+  require inv2
+  next {
+    buff'   = buff[0:curr - lo] + [byte] + buff[curr - lo + 1:]
+    curr'   = curr + 1
+    dirty'  = True
+    length' = max(length, curr + 1)
+  }
+}
+
+action read(data: List(Symbol)) {
+  require inv2
+  let readable = min(lo + buff_sz, length) - curr
+  require readable >= 0
+  let to_read  = min(data.size, readable)
+  let buff_off = curr - lo
+  require data == buff[buff_off:buff_off + to_read]
+  next { curr' = curr + to_read }
+}
+
+# The write() method is composed of repeated calls to writeAtMost().
+action write_at_most(data: List(Symbol)) {
+  require inv2
+  let writeable = min(data.size, lo + buff_sz - curr)
+  let buff_off  = curr - lo
+  require curr + writeable <= max_offset
+  next {
+    buff'   = buff[0:buff_off] + data[0:writeable] + buff[buff_off + writeable:]
+    dirty'  = True
+    curr'   = curr + writeable
+    length' = max(length, curr + writeable)
+  }
+}
+
+step {
+  choose {
+    flush_buffer
+    choose offset in offsets {
+      choose {
+        seek(offset)
+        set_length(offset)
+      }
+    }
+    choose symbol in symbol_or_arbitrary {
+      choose {
+        read1(symbol)
+        write1(symbol)
+      }
+    }
+    choose data in data_arrays {
+      choose {
+        write_at_most(data)
+        read(data)
+      }
+    }
+  }
+}
+
+# RAF == INSTANCE RandomAccessFile WITH file_content <- LogicalFileContent, file_pointer <- curr
+inst raf = random_access_file(symbols = symbols, max_offset = max_offset) maps {
+  file_content = logical_file_content
+  file_pointer = curr
+}
+
+# Internal invariants (copied from the comment in BufferedRandomAccessFile.java)
+invariant type_ok_holds { type_ok }
+
+invariant inv1_holds { inv1 }
+
+invariant inv3_holds { inv3 }
+
+invariant inv4_holds { inv4 }
+
+invariant inv5_holds { inv5 }
+
+# Inv2CanAlwaysBeRestored == []FlushBufferPossibleWhenDirty /\ FlushBufferMakesProgress
+#   /\ []SeekCurrPossibleWhenNotDirty /\ SeekCurrRestoresInv2
+invariant flush_buffer_possible_when_dirty { dirty => enabled flush_buffer }
+
+invariant flush_buffer_makes_progress { flush_buffer => !dirty' }
+
+invariant seek_curr_possible_when_not_dirty { !dirty => enabled seek(curr) }
+
+invariant seek_curr_restores_inv2 { seek(curr) => inv2' }
+
+# Each action behaves according to its abstract specification.
+invariant flush_buffer_correct {
+  flush_buffer => (logical_file_content' == logical_file_content && curr' == curr)
+}
+
+invariant seek_correct { all offset in offsets { seek(offset) => raf.seek(offset) } }
+
+invariant set_length_correct { all offset in offsets { set_length(offset) => raf.set_length(offset) } }
+
+invariant seek_establishes_inv2 { all offset in offsets { seek(offset) => inv2' } }
+
+invariant write1_correct { all symbol in symbol_or_arbitrary { write1(symbol) => raf.write([symbol]) } }
+
+invariant read1_correct { all symbol in symbol_or_arbitrary { read1(symbol) => raf.read([symbol]) } }
+
+invariant write_at_most_correct {
+  all data in data_arrays {
+    write_at_most(data) => any written in 1..data.size { raf.write(data[0:written]) }
+  }
+}
+
+invariant read_correct { all data in data_arrays { read(data) => raf.read(data) } }
+
+scenario small {
+  symbols    = {A, B}
+  max_offset = 3
+  buff_sz    = 2
+}
+
+# SPECIFICATION Spec, SYMMETRY Symmetry, PROPERTY Safety (refinement of RAF!Spec)
+spec main {
+  symmetric symbols
+  refines raf
+  run small
+}

@@ -1,0 +1,16 @@
+use cell
+
+inst cells[n in 0..1] = cell(initial = False)
+
+step {
+  choose n in 0..1 {
+    choose {
+      cells[n].flip
+      next {}
+    }
+  }
+}
+
+invariant boolean_values { all n in 0..1 { cells[n].value || !cells[n].value } }
+
+spec main { expect Holds for boolean_values }

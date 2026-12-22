@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/lamport_mutex/APLamportMutex.tla",
+  "upstream_config": "specifications/lamport_mutex/APLamportMutex.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "mutex",
+  "not_covered": [
+    "APLamportMutex.tla Apalache type annotations (tool-specific, no TaLiA counterpart needed)"
+  ],
+  "sources": [
+    "model.tal",
+    "lamport_mutex.tal",
+    "mc_lamport_mutex.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/lamport_mutex/APLamportMutex.tla",
+      "upstream_config": "specifications/lamport_mutex/APLamportMutex.cfg",
+      "scenario": "ap_lamport_mutex",
+      "entry": "model.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 25077345,
+        "seconds": 600.7,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.7 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/lamport_mutex/MCLamportMutex.tla",
+      "upstream_config": "specifications/lamport_mutex/MCLamportMutex.cfg",
+      "scenario": "mc_lamport_mutex",
+      "entry": "mc_lamport_mutex.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 724274,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 724274,
+        "seconds": 17.6,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

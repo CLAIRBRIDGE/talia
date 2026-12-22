@@ -1,0 +1,19 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/AssignmentInitNeg.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/AssignmentInitNegTest.java.
+state s: Int
+init {
+  choose value in {val in 0..1 | val < 1} {
+  s = value } }
+step {
+  next {} }
+invariant inv { s < 1 }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  check inv
+  expect Holds for inv
+  allow Deadlock
+}

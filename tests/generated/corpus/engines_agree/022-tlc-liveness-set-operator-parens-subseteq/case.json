@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/022-tlc-liveness-set-operator-parens-subseteq",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["tlc", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "tlc",
+    "length": 3,
+    "property": "live32",
+    "scenario": "sc34"
+  },
+  "signature": "tlc vs native: liveN tlc ToolError native Holds: <loc> mixed set operators need parentheses; write either (kN subseteq ",
+  "failure_mode": "backend-rejects-valid",
+  "root": "tlc-fairness-set-operator-parens",
+  "count": 1,
+  "seeds": [175],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 175",
+  "first_finding": "0250-seed175-base",
+  "note": "The same false 'mixed set operators need parentheses' on a TLC liveness job (subseteq)."
+}

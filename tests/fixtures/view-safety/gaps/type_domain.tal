@@ -1,0 +1,31 @@
+# Gap test: a hidden fixed-key map. go(1) writes a map with
+# a key missing, which the type check of the state finds; go(0) writes a whole map. The
+# view merges the two targets.
+state x: 0..1
+state h[0..1]: Int
+
+init {
+  x = 0
+  h = {0: 0, 1: 0}
+}
+
+derived v = x
+
+action go(k: Int) {
+  require x == 0
+  next {
+    x' = 1
+    h' = if k == 0 { {0: 0, 1: 0} } else { {0: 0} }
+  }
+}
+
+step {
+  choose {
+    choose k in 0..1 {
+      go(k)
+    }
+    next {}
+  }
+}
+
+spec main { view v }

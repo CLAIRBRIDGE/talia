@@ -1,0 +1,20 @@
+use cellz
+
+inst c = cellz()
+
+step { c.stay }
+
+invariant gt { c.n' > c.n }
+
+invariant lb {
+  let k = c.n'
+  k >= c.n && gt
+}
+
+reach zero { c.n == 0 }
+
+temporal ev { eventually { c.n == 0 } }
+
+spec main {
+  action constraint lb
+}

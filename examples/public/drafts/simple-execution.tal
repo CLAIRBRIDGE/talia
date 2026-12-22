@@ -1,0 +1,21 @@
+# Entry spec and scenarios for simple.tal.
+# The model's init and step blocks supply the initial condition and transition rules.
+# This companion declares the unfair spec and its scenarios.
+
+use simple *
+
+spec main {
+  expect Counterexample for everyone_eventually_finishes
+}
+
+scenario two_workers {
+  worker_count = 2
+}
+
+scenario three_workers {
+  worker_count = 3
+}
+
+scenario five_workers {
+  worker_count = 5
+}

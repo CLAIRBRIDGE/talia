@@ -1,0 +1,262 @@
+# Port of tlaplus/Examples specifications/transaction_commit/2PCwithBTM.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# 2PCwithBTM.cfg: CONSTANTS RM = {rm1, rm2, rm3}, RMMAYFAIL = TRUE, TMMAYFAIL = TRUE;
+# INVARIANTS TypeOK Consistency; SPECIFICATION Spec. The port covers the generated
+# translation (BEGIN TRANSLATION .. END TRANSLATION), including the pc variable.
+# Termination is defined in the module but not listed in the .cfg, so it is not ported
+# as a checked property.
+
+type Rm {
+  Rm1
+  Rm2
+  Rm3
+}
+
+type RmStatus {
+  Working
+  Prepared
+  Committed
+  Aborted
+  Failed
+}
+
+type TmStatus {
+  Init
+  Commit
+  Abort
+  Hidden
+}
+
+# ProcSet == RM \cup {0} \cup {10}: the RMs, the TM (0) and the backup TM (10).
+type Process {
+  RmProcess(rm: Rm)
+  Tm
+  Btm
+}
+
+# The program counter labels of the three process kinds.
+type Label {
+  Rs
+  Ts
+  Tc
+  F1
+  Ta
+  F2
+  Bts
+  Btc
+  Bta
+  Done
+}
+
+# The set of participating resource managers.
+param rms: Set(Rm)
+# Whether an RM may fail, and whether the TM may fail.
+param rm_may_fail: Bool
+param tm_may_fail: Bool
+
+const procs = {RmProcess(rm) for rm in rms} union {Tm, Btm}
+
+state rm_state[rms]: RmStatus
+state tm_state: TmStatus
+state pc[procs]: Label
+
+# Init
+init {
+  rm_state |-> Working
+  tm_state = Init
+  pc       = {process in procs |->
+    case process {
+      RmProcess(..) -> Rs
+      Tm            -> Ts
+      Btm           -> Bts
+    }
+  }
+}
+
+# define statement. Both bodies are as written: a quantifier body extends as far
+# right as possible, so the disjunct in can_commit is inside the \A.
+derived can_commit = all rmc in rms {
+  rm_state[rmc] in {Prepared} || any rm in rms { rm_state[rm] in {Committed} }
+}
+
+derived can_abort = any rm in rms {
+  rm_state[rm] in {Aborted, Failed} && !any rmc in rms { rm_state[rmc] == Committed }
+}
+
+# RS(self), the single label of an RM process.
+action r_manager(rm: Rm) {
+  require pc[RmProcess(rm)] == Rs
+  when rm_state[rm] == Working || rm_state[rm] == Prepared {
+    choose {
+      action {
+        require rm_state[rm] == Working
+        next { rm_state'[rm] = Prepared }
+      }
+      action {
+        require tm_state == Commit
+        next { rm_state'[rm] = Committed }
+      }
+      action {
+        require rm_state[rm] == Working || tm_state == Abort
+        next { rm_state'[rm] = Aborted }
+      }
+      action {
+        when rm_may_fail && !any other in rms { rm_state[other] == Failed } {
+          next { rm_state'[rm] = Failed }
+        } else {
+          next {}
+        }
+      }
+    }
+  } else {
+    next { pc'[RmProcess(rm)] = Done }
+  }
+}
+
+action ts {
+  require pc[Tm] == Ts
+  choose {
+    action {
+      require can_commit
+      next { pc'[Tm] = Tc }
+    }
+    action {
+      require can_abort
+      next { pc'[Tm] = Ta }
+    }
+  }
+}
+
+action tc {
+  require pc[Tm] == Tc
+  next {
+    tm_state' = Commit
+    pc'[Tm]   = F1
+  }
+}
+
+action f1 {
+  require pc[Tm] == F1
+  when tm_may_fail {
+    next {
+      tm_state' = Hidden
+      pc'[Tm]   = Done
+    }
+  } else {
+    next { pc'[Tm] = Done }
+  }
+}
+
+action ta {
+  require pc[Tm] == Ta
+  next {
+    tm_state' = Abort
+    pc'[Tm]   = F2
+  }
+}
+
+action f2 {
+  require pc[Tm] == F2
+  when tm_may_fail {
+    next {
+      tm_state' = Hidden
+      pc'[Tm]   = Done
+    }
+  } else {
+    next { pc'[Tm] = Done }
+  }
+}
+
+# TManager == TS \/ TC \/ F1 \/ TA \/ F2
+action t_manager {
+  choose {
+    ts
+    tc
+    f1
+    ta
+    f2
+  }
+}
+
+action bts {
+  require pc[Btm] == Bts
+  choose {
+    action {
+      require can_commit && tm_state == Hidden
+      next { pc'[Btm] = Btc }
+    }
+    action {
+      require can_abort && tm_state == Hidden
+      next { pc'[Btm] = Bta }
+    }
+  }
+}
+
+action btc {
+  require pc[Btm] == Btc
+  next {
+    tm_state' = Commit
+    pc'[Btm]  = Done
+  }
+}
+
+action bta {
+  require pc[Btm] == Bta
+  next {
+    tm_state' = Abort
+    pc'[Btm]  = Done
+  }
+}
+
+# BTManager == BTS \/ BTC \/ BTA
+action bt_manager {
+  choose {
+    bts
+    btc
+    bta
+  }
+}
+
+# Allow infinite stuttering to prevent deadlock on termination.
+action terminating {
+  require all process in procs { pc[process] == Done }
+  next {}
+}
+
+# Next
+step {
+  choose {
+    t_manager
+    bt_manager
+    choose rm in rms { r_manager(rm) }
+    terminating
+  }
+}
+
+# The type-correctness invariant.
+invariant type_ok {
+  all rm in rms { rm_state[rm] in {Working, Prepared, Committed, Aborted, Failed} } &&
+    tm_state in {Init, Commit, Abort, Hidden}
+}
+
+# No two RMs have arrived at conflicting decisions.
+invariant consistency {
+  all rm1, rm2 in rms { !(rm_state[rm1] == Aborted && rm_state[rm2] == Committed) }
+}
+
+scenario two_pc_with_btm {
+  rms         = {Rm1, Rm2, Rm3}
+  rm_may_fail = True
+  tm_may_fail = True
+}
+
+# Spec also carries WF_vars(RManager(self)) for every RM, WF_vars(TManager) and
+# WF_vars(BTManager); no PROPERTY in the .cfg uses them.
+spec main {
+  fair r_manager
+  fair t_manager
+  fair bt_manager
+  run two_pc_with_btm
+  expect Holds for type_ok, consistency
+}

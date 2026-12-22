@@ -1,0 +1,18 @@
+# plain.tal by hand: the guard of go over the state x, with no instance.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step { go }
+
+invariant ready { (enabled go) == (x < 2) }
+
+spec main {
+  allow Deadlock
+  expect Holds for ready
+}

@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use Talia in research, please cite this software."
+type: software
+title: Talia
+authors:
+  - name: CLAIRBRIDGE LTD
+version: 0.7.0
+repository-code: "https://github.com/CLAIRBRIDGE/talia"
+url: "https://talia.run"
+license:
+  - MIT
+  - Apache-2.0

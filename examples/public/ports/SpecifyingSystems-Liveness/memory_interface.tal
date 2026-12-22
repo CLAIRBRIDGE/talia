@@ -1,0 +1,32 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/Liveness/MemoryInterface.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The constants Proc, Adr and Val of MemoryInterface become the enums below and the
+# params procs, adrs and vals of the modules that load this file. MReq is the set of
+# Rd and Wr values of Datum, and Datum is MReq \cup Val \cup {NoVal}. NoVal is the
+# constructor NoVal (the cfg makes it an uninterpreted constant). The operators Send,
+# Reply and InitMemInt are the MCSend, MCReply and MCInitMemInt of MCLiveInternalMemory.tla
+# and MCLiveWriteThroughCache.tla; they are written inline where they are used.
+
+type Proc {
+  P1
+  P2
+}
+
+type Adr {
+  A1
+  A2
+  A3
+}
+
+type Val {
+  V1
+  V2
+}
+
+type Datum {
+  Rd(adr: Adr)
+  Wr(adr: Adr, val: Val)
+  Value(val: Val)
+  NoVal
+}

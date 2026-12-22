@@ -1,0 +1,13 @@
+--- slabs.tal
++++ slabs.tal
+@@ -467,9 +467,9 @@
+   require slab_state[s] == Open && cursor[s] < 2
+   next {
+     row_slab'[r]       = s
+     row_generation'[r] = generation[s]
+-    row_offset'[r]     = cursor[s]
++    row_offset'[r]     = 0
+     row_content'[r]    = heap_content[w]
+     original_content'[r] = candidate_expected[w]
+     row_key'[r]        = heap_owner[w]
+     row_key_generation'[r] = heap_generation[heap_owner[w]]

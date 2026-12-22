@@ -1,0 +1,10 @@
+use c28_abstract
+state c: 0..2
+init { c = 0 }
+action advance { require c < 2
+next { c' = c + 1 } }
+step { choose { advance
+next {} } }
+inst target = c28_abstract() maps { value = c }
+invariant abstract_step { target.moves_forward }
+spec main {}

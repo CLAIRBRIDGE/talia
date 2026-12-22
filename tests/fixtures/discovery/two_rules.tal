@@ -1,0 +1,46 @@
+# Two actions reach the same state from the same parent, declared in the order z_first, a_second.
+# The first transition generated is z_first. The state numbers follow the order of generation
+# (parent position, transition index), so the step to `x = 1` is `z_first`; the old
+# `--deterministic` sort took the smallest action name, `a_second`. The state `x = 2` is reached
+# by `later` from `x = 1` and by `skip` from `x = 0`: the parent that numbers it is the first
+# one found, position 0 (`skip`), not the state with the smaller key.
+state x: Int
+
+init { x = 0 }
+
+action z_first {
+  require x == 0
+  next { x' = 1 }
+}
+
+action a_second {
+  require x == 0
+  next { x' = 1 }
+}
+
+action skip {
+  require x == 0
+  next { x' = 2 }
+}
+
+action later {
+  require x == 1
+  next { x' = 2 }
+}
+
+step {
+  choose {
+    z_first
+    a_second
+    skip
+    later
+  }
+}
+
+invariant never_one { x != 1 }
+invariant never_two { x != 2 }
+
+spec main {
+  allow Deadlock
+  check never_one, never_two
+}

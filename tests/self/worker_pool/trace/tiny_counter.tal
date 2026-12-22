@@ -1,0 +1,20 @@
+# A small model for real runs of the engine: three process counters. Its BFS has
+# levels of many sizes, so the pool grows, shrinks and parks.
+param n: Int
+const procs = 0..n - 1
+state c[procs]: Int
+init { c |-> 0 }
+action tick(p) {
+  require c[p] < 2
+  next { c'[p] = c[p] + 1 }
+}
+step {
+  choose p in procs { tick(p) }
+}
+invariant small { all p in procs { c[p] <= 2 } }
+spec main {
+  check small
+  allow Deadlock
+  run three
+}
+scenario three { n = 3 }

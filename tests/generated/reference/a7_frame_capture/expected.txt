@@ -1,0 +1,56 @@
+main.tal	<structural>	Holds
+main.tal	a.k1	Counterexample
+main.tal	a.k1c	Counterexample
+main.tal	a.k2	Counterexample
+main.tal	a.k2c	Counterexample
+main.tal	a.k4	Counterexample
+main.tal	a.k4c	Counterexample
+main.tal	a.k3	Holds
+main.tal	a.k3c	Holds
+main.tal	a.mv	Holds
+main.tal	b.k1	Holds
+main.tal	b.k1c	Holds
+main.tal	b.k2	Holds
+main.tal	b.k2c	Holds
+main.tal	b.k4	Holds
+main.tal	b.k4c	Holds
+main.tal	b.mv	Holds
+main.tal	b.k3	Counterexample
+main.tal	b.k3c	Counterexample
+alone.tal	<structural>	Holds
+alone.tal	k1	Holds
+alone.tal	k1c	Holds
+alone.tal	k2	Holds
+alone.tal	k2c	Holds
+alone.tal	mv	Holds
+alone.tal	k3	Counterexample
+alone.tal	k3c	Counterexample
+idx.tal	<structural>	Holds
+idx.tal	cs.k1	Counterexample	cs[0].k1
+idx.tal	cs.k1c	Counterexample	cs[0].k1c
+idx.tal	cs.k2	Counterexample	cs[0].k2
+idx.tal	cs.k2c	Counterexample	cs[0].k2c
+idx.tal	cs.k4	Counterexample	cs[0].k4
+idx.tal	cs.k4c	Counterexample	cs[0].k4c
+idx.tal	cs.k3	Counterexample	cs[1].k3
+idx.tal	cs.k3c	Counterexample	cs[1].k3c
+idx.tal	cs.mv	Holds
+maps.tal	<structural>	Holds
+maps.tal	a.k1	Counterexample
+maps.tal	a.k1c	Counterexample
+maps.tal	a.k2	Counterexample
+maps.tal	a.k2c	Counterexample
+maps.tal	a.k4	Counterexample
+maps.tal	a.k4c	Counterexample
+maps.tal	a.k3	Holds
+maps.tal	a.k3c	Holds
+maps.tal	a.mv	Holds
+maps.tal	b.k1	Holds
+maps.tal	b.k1c	Holds
+maps.tal	b.k2	Holds
+maps.tal	b.k2c	Holds
+maps.tal	b.k4	Holds
+maps.tal	b.k4c	Holds
+maps.tal	b.mv	Holds
+maps.tal	b.k3	Counterexample
+maps.tal	b.k3c	Counterexample

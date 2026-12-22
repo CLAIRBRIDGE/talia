@@ -1,0 +1,8 @@
+# A zero divisor in a lambda that a function folds with is an error.
+use talia:functions { fold_set }
+state x: Int
+init { x = 0 }
+step { next {} }
+fn total(f: fn(Int, Int) -> Int) -> Int { fold_set({1, 2}, f, 0) }
+invariant ok { total(fn(t, v) { t + v // x }) >= 0 || x >= 0 }
+spec main {}

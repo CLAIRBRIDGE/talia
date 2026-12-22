@@ -1,0 +1,10 @@
+# A range on a fixed-domain state bounds every value.
+const workers = set.of(1, 2)
+state level[workers]: 0..1
+init { level |-> 0 }
+step {
+  choose worker in workers {
+    next { level'[worker] = level[worker] + 1 }
+  }
+}
+spec main {}

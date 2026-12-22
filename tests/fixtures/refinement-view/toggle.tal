@@ -1,0 +1,12 @@
+# toggle.tal: one Boolean that flips.
+state on: Bool
+
+init { on = False }
+
+action flip {
+  next { on' = !on }
+}
+
+step { flip }
+
+spec main { allow Deadlock }

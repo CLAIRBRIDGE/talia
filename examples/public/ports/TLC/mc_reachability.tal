@@ -1,0 +1,151 @@
+# Port of tlaplus/Examples specifications/TLC/MCReachability.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# High-level specification of a state-graph explorer that does not enforce BFS
+# ordering. The frontier `s` is a set and the next state to explore is chosen
+# non-deterministically from it. Use this module with `inst`.
+
+# StateGraph is a record [states, initials, actions] upstream. It is passed as
+# three parameters here (see PORT-NOTES.md): `graph_states`, `graph_initials`,
+# and `graph_actions`, the set of successors of each state.
+param graph_states: Set(Int)
+param graph_initials: Set(Int)
+param graph_actions: Map(Int, Set(Int))
+param violation_states: Set(Int)
+
+# IsGraph(G). The record's three components always exist, so only the
+# remaining conjuncts need to be written.
+assume is_graph {
+  map.keys(graph_actions) == graph_states
+  && all st in graph_states { graph_actions[st] subseteq graph_states }
+  && graph_initials subseteq graph_states
+}
+assume violation_states_subset { violation_states subseteq graph_states }
+
+# Successor states of s, excluding self-loops.
+fn successors_of(st: Int, actions: Map(Int, Set(Int))) -> Set(Int) {
+  {t in actions[st] | t != st}
+}
+
+# The predecessor of v in a spanning tree t (a set of <<predecessor,
+# successor>> pairs) is the first element of the unique pair whose second
+# element equals v.
+fn predecessor(t: Set((Int, Int)), v: Int) -> Int {
+  (pick {pair in t | pair.1 == v}).0
+}
+
+# Frontier: set of states yet to explore.
+state s: Set(Int)
+# Set of visited states.
+state c: Set(Int)
+# Set of <<predecessor, successor>> pairs (spanning tree).
+state t: Set((Int, Int))
+# BFS level of each state that has been assigned a level.
+state l: Map(Int, Int)
+# Triples <<lvl, t, s>> still to process for the current Explore step: t is the
+# successor at BFS level lvl, s is the predecessor that generated it.
+state successors: Set((Int, Int, Int))
+# TRUE after violation or deadlock detected.
+state done: Bool
+# Path from initial state to violation/deadlock state.
+state counterexample: List(Int)
+
+init {
+  s              = graph_initials
+  c              = {}
+  successors     = {}
+  done           = False
+  t              = {}
+  counterexample = []
+  l              = {:}
+}
+
+# Check an initial state for a safety violation.
+action init_check {
+  require !done
+  require successors.size == 0
+  choose st in s - c {
+    next {
+      c'    = c union {st}
+      l'    = {..l, st: 0}
+      done' = st in violation_states
+      if st in violation_states {
+        counterexample' = [st]
+      }
+    }
+  }
+}
+
+# Pick any state from the frontier s for exploration. Predecessor pairs for all
+# new successors are added to t here.
+action explore {
+  require !done
+  require successors.size == 0
+  require s subseteq c
+  require s.size != 0
+  choose st in s {
+    let succs = successors_of(st, graph_actions) - c
+    let lvl   = l[st] + 1
+    next {
+      s'          = s - {st}
+      successors' = {(lvl, x, st) for x in succs}
+      t'          = t union {(st, x) for x in succs}
+      done'       = successors_of(st, graph_actions).size == 0
+      if successors_of(st, graph_actions).size == 0 {
+        counterexample' = [st]
+      }
+    }
+  }
+}
+
+# Process one successor: mark visited, add to frontier, check violation.
+action each {
+  require !done
+  require successors.size != 0
+  choose succ in successors {
+    next {
+      successors' = successors - {succ}
+      c'          = c union {succ.1}
+      s'          = s union {succ.1}
+      l'          = {..l, succ.1: succ.0}
+      done'       = succ.1 in violation_states
+      if succ.1 in violation_states {
+        counterexample' = [succ.2, succ.1]
+      }
+    }
+  }
+}
+
+# Trace reconstruction: walk backward through t, prepending predecessors to the
+# counterexample until an initial state is reached.
+action trc {
+  require done
+  require counterexample.size != 0
+  require counterexample[0] notin graph_initials
+  next {
+    counterexample' = [predecessor(t, counterexample[0])] + counterexample
+  }
+}
+
+action terminating {
+  require done
+  next {}
+}
+
+# Next. The upstream name is `Next`, which is a keyword here.
+action next_step {
+  choose {
+    init_check
+    explore
+    each
+    trc
+    terminating
+  }
+}
+
+step { next_step }
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
+spec main {
+  fair next_step
+}

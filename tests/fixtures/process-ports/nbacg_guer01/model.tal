@@ -1,0 +1,179 @@
+# Port of tlaplus/Examples specifications/nbacg_guer01/nbacg_guer01.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+# License: the upstream file says "This file is a subject to the license that is bundled together
+# with this package and can be found in the file LICENSE." tlaplus/Examples bundles no such file with
+# it. What tlaplus/Examples states for its examples is the MIT License (LICENSE.md at the commit
+# above; see examples/public/upstream/LICENSE.md).
+# Also covers specifications/nbacg_guer01/APnbacg_guer01.tla, the Apalache
+# type-annotated INSTANCE wrapper of the same module.
+
+param n: Int
+
+const procs = 1..n
+
+state n_snt_no: Int
+state n_snt_yes: Int
+state n_snt_no_f: Int
+state n_snt_yes_f: Int
+state n_rcvd_yes[procs]: Int
+state n_rcvd_no[procs]: Int
+state some_fail[procs]: Bool
+
+process proc(procs) tracks pc: Status {
+  Yes
+  No
+  Sent
+  Abort
+  Commit
+  Byz
+}
+
+# Init: every process votes Yes or No; the failure detector starts arbitrary.
+init {
+  n_snt_no    = 0
+  n_snt_yes   = 0
+  n_snt_no_f  = 0
+  n_snt_yes_f = 0
+  n_rcvd_yes  = {i in procs |-> 0}
+  n_rcvd_no   = {i in procs |-> 0}
+  choose yes_voters in set.subsets(procs) {
+    pc = {p in procs |-> if p in yes_voters { Yes } else { No }}
+  }
+  choose suspected in set.subsets(procs) {
+    some_fail = {p in procs |-> p in suspected}
+  }
+}
+
+# Some process crashes in the next state. The environment crashes it, so crash
+# is not in the group of proc (decision 17).
+env action crash(i: proc[_ - {Byz} -> Byz]) {
+  next {
+    n_snt_yes_f' = if pc[i] == Yes { n_snt_yes_f + 1 } else { n_snt_yes_f }
+    n_snt_no_f'  = if pc[i] == No { n_snt_no_f + 1 } else { n_snt_no_f }
+  }
+}
+
+action receive(i: Int) {
+  choose {
+    action {
+      require pc[i] == Sent
+      require n_rcvd_yes[i] < n_snt_yes + n_snt_yes_f
+      next { n_rcvd_yes'[i] = n_rcvd_yes[i] + 1 }
+    }
+    action {
+      require pc[i] == Sent
+      require n_rcvd_no[i] < n_snt_no + n_snt_no_f
+      next { n_rcvd_no'[i] = n_rcvd_no[i] + 1 }
+    }
+    action {
+      require pc[i] == Sent
+      require n_rcvd_yes[i] == n_snt_yes + n_snt_yes_f
+      require n_rcvd_no[i] == n_snt_no + n_snt_no_f
+      next {}
+    }
+  }
+}
+
+action send_yes(i: proc[Yes -> Sent]) {
+  require some_fail[i] == False
+  next { n_snt_yes' = n_snt_yes + 1 }
+}
+
+action send_no(i: proc[No -> Sent]) {
+  require some_fail[i] == False
+  next { n_snt_no' = n_snt_no + 1 }
+}
+
+action abort_no_yes(i: proc[_ -> Abort]) {
+  require some_fail[i] == True
+  require pc[i] == Yes || pc[i] == No
+}
+
+action abort_sent(i: proc[Sent -> Abort]) {
+  require n_rcvd_no[i] > 0
+}
+
+action commit(i: proc[Sent -> Commit]) {
+  require n_rcvd_no[i] == 0
+  require n_rcvd_yes[i] >= n
+}
+
+# The disjuncts under WF_vars(\E self \in Proc : ...) in Spec.
+action progress {
+  choose self in procs {
+    choose {
+      receive(self)
+      send_yes(self)
+      send_no(self)
+      abort_no_yes(self)
+      abort_sent(self)
+      commit(self)
+    }
+  }
+}
+
+action crash_some {
+  choose self in procs { crash(self) }
+}
+
+# Next also allows UNCHANGED vars, to avoid deadlocks.
+step {
+  choose {
+    crash_some
+    progress
+    next {}
+  }
+}
+
+invariant type_ok {
+  n_snt_no in 0..n &&
+  n_snt_yes in 0..n &&
+  n_snt_no_f in 0..n &&
+  n_snt_yes_f in 0..n &&
+  all i in procs { n_rcvd_yes[i] in 0..(n_snt_yes + n_snt_yes_f) } &&
+  all i in procs { n_rcvd_no[i] in 0..(n_snt_no + n_snt_no_f) } &&
+  all i in procs { pc[i] in {Yes, No, Sent, Abort, Commit, Byz} }
+}
+
+# No two correct processes decide differently.
+temporal agrr_ltl {
+  always { !(any i, j in procs { pc[i] == Commit && pc[j] == Abort }) }
+}
+
+# If some process votes No, no process commits.
+temporal abort_validity_ltl {
+  (any i in procs { pc[i] == No }) => always { all i in procs { pc[i] != Commit } }
+}
+
+# If every process votes Yes and none is suspected, no process crashes or aborts.
+temporal commit_validity_ltl {
+  (all i in procs { pc[i] == Yes && some_fail[i] == False })
+  => always { all i in procs { pc[i] == Byz || pc[i] != Abort } }
+}
+
+# If no process crashes or is suspected, every process eventually decides.
+temporal termination_ltl {
+  (always { all i in procs { pc[i] != Byz && some_fail[i] == False } })
+  => eventually { all i in procs { pc[i] == Commit || pc[i] == Abort } }
+}
+
+# nbacg_guer01.cfg: CONSTANT N = 3.
+scenario cfg_nbacg_guer01 { n = 3 }
+
+# APnbacg_guer01.cfg: CONSTANT N = 3.
+scenario cfg_ap_nbacg_guer01 { n = 3 }
+
+# nbacg_guer01.cfg: INVARIANT TypeOK; PROPERTIES AgrrLtl AbortValidityLtl
+# CommitValidityLtl TerminationLtl; SPECIFICATION Spec.
+spec nbacg_guer01 {
+  fair progress
+  run cfg_nbacg_guer01
+  expect Holds for type_ok, agrr_ltl, abort_validity_ltl, commit_validity_ltl, termination_ltl
+}
+
+# APnbacg_guer01.cfg: INVARIANT TypeOK only; SPECIFICATION Spec.
+spec ap_nbacg_guer01 {
+  fair progress
+  run cfg_ap_nbacg_guer01
+  expect Holds for type_ok
+}

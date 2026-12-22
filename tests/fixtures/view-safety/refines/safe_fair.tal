@@ -1,0 +1,46 @@
+# A view that the rule proves safe in a spec that refines a module with
+# fairness. The view shows x and flag; it hides seed, which init chooses and no
+# step writes. The mapping reads x only.
+use abs_fair
+
+state x: 0..2
+state flag: Bool
+state seed: Int
+
+init {
+  x    = 0
+  flag = False
+  choose k in 1..3 {
+    seed = k
+  }
+}
+
+inst a = abs_fair() maps {
+  n = x
+}
+
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+action toggle {
+  next { flag' = !flag }
+}
+
+step {
+  choose {
+    up
+    toggle
+  }
+}
+
+derived shown = (x, flag)
+
+invariant small { x <= 2 }
+
+spec main {
+  view shown
+  fair up
+  refines a
+}

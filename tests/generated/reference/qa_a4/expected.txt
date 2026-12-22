@@ -1,0 +1,16 @@
+main.tal	<structural>	Holds
+main.tal	a.k1	Counterexample
+main.tal	a.k2	Counterexample
+main.tal	a.k3	Holds
+main.tal	b.k1	Counterexample
+main.tal	b.k2	Counterexample
+main.tal	b.k3	Holds
+main2.tal	<structural>	Holds
+main2.tal	e1	Holds
+main2.tal	e1i	Holds
+main2.tal	a.k1	Counterexample
+main2.tal	a.k2	Counterexample
+main2.tal	a.k3	Holds
+main2.tal	b.k1	Counterexample
+main2.tal	b.k2	Counterexample
+main2.tal	b.k3	Holds

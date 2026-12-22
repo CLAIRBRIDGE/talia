@@ -1,0 +1,23 @@
+# Induction over a map with an enum key and a value range. `capped` is inductive with the type;
+# `low` is not: a step from a state where some value is 2 reaches 3.
+type Color {
+  Red
+  Green
+  Blue
+}
+
+state m: Map(Color, 0..3)
+
+init { m = {Red: 0, Green: 0, Blue: 0} }
+
+action bump(c: Color) {
+  require c in map.keys(m) && m[c] < 3
+  next { m' = {..m, c: m[c] + 1} }
+}
+
+step { choose c in {Red, Green, Blue} { bump(c) } }
+
+invariant capped { all c in map.keys(m) { m[c] <= 3 } }
+invariant low { all c in map.keys(m) { m[c] <= 2 } }
+
+spec main { allow Deadlock }

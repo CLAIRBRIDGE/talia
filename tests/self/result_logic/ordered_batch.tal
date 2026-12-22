@@ -1,0 +1,314 @@
+# Ordered-route batch expansion, publication, and reporting order for
+# `expansion_batch.rs`, `search_level.rs`, and `ordered_publish.rs`.
+# Models two ordered sources `(s0, s1)` in discovery order under concurrent
+# timeout/budget stops and `--stop-at-first` deadlock-vs-assertion precedence.
+
+type SourceKind {
+  Normal
+  PrefixViolation
+  DeadlockOnly
+  DeadlockAndAssert
+  StepAndAssert
+  Error
+  TimedOut
+}
+
+type LateStop {
+  NoLateStop
+  LateTimeout
+  LateBudget
+  StateLimit
+}
+
+type StoppedOn {
+  NotStopped
+  StopStructural
+  StopPrefix
+  StopAssert
+}
+
+type Outcome {
+  Holds
+  Counterexample
+  Deadlock
+  Timeout
+  ToolError
+  NotChecked
+}
+
+state workers: Int
+state parity: Bool
+state stop_at_first: Bool
+state allow_deadlock: Bool
+state s0: SourceKind
+state s1: SourceKind
+state late: LateStop
+state done: Bool
+
+state error_recorded: Bool
+state deadlock_recorded: Bool
+state prefix_recorded: Bool
+state assert_recorded: Bool
+state has_timeout: Bool
+state has_budget: Bool
+state stopped_on: StoppedOn
+state structural_out: Outcome
+state prefix_out: Outcome
+state assert_out: Outcome
+
+const s0_kinds = {Normal, PrefixViolation, DeadlockOnly, DeadlockAndAssert, StepAndAssert, Error}
+const s1_kinds = {Normal, Error, TimedOut}
+
+fn late_options(first: SourceKind) -> Set(LateStop) {
+  if first == Normal || first == PrefixViolation {
+    {NoLateStop, LateTimeout, LateBudget, StateLimit}
+  } else {
+    {NoLateStop, LateTimeout, LateBudget}
+  }
+}
+
+fn stop_first_options(is_parity: Bool) -> Set(Bool) {
+  if is_parity { {False} } else { {False, True} }
+}
+
+init {
+  choose w in {1, 2},
+    p in {False, True},
+    first_only in stop_first_options(p),
+    allow in {False, True},
+    k0 in s0_kinds,
+    k1 in s1_kinds,
+    l in late_options(k0) {
+    workers        = w
+    parity         = p
+    stop_at_first  = first_only
+    allow_deadlock = allow
+    s0             = k0
+    s1             = k1
+    late           = l
+  }
+  done              = False
+  error_recorded    = False
+  deadlock_recorded = False
+  prefix_recorded   = False
+  assert_recorded   = False
+  has_timeout       = False
+  has_budget        = False
+  stopped_on        = NotStopped
+  structural_out    = Holds
+  prefix_out        = Holds
+  assert_out        = Holds
+}
+
+fn outcome_for(
+  is_parity: Bool,
+  allow: Bool,
+  stopped: StoppedOn,
+  self_stop: StoppedOn,
+  own: Bool,
+  deadlock: Bool,
+  err: Bool,
+  timeout: Bool,
+  budget: Bool,
+) -> Outcome {
+  if stopped != NotStopped && stopped != self_stop {
+    NotChecked
+  } else if is_parity {
+    if budget {
+      if own {
+        Counterexample
+      } else if !allow && deadlock {
+        Deadlock
+      } else {
+        NotChecked
+      }
+    } else if own {
+      Counterexample
+    } else if !allow && deadlock {
+      Deadlock
+    } else if err {
+      ToolError
+    } else if timeout {
+      Timeout
+    } else {
+      Holds
+    }
+  } else if budget && !own && (allow || !deadlock) {
+    NotChecked
+  } else if timeout && !own && (allow || !deadlock) {
+    Timeout
+  } else if err && !own && (allow || !deadlock) {
+    ToolError
+  } else if own {
+    Counterexample
+  } else if !allow && deadlock {
+    Deadlock
+  } else {
+    Holds
+  }
+}
+
+action run_batch {
+  require !done
+  # expansion_batch.rs: 1 worker stops after s0 errors; 2 workers may run s1 concurrently.
+  let s1_runs            = workers == 2 || s0 != Error
+  let expanded_timed_out = s1_runs && s1 == TimedOut
+  let saw_error          = s0 == Error || (s1_runs && s1 == Error)
+  # search_level.rs:candidates keeps the batch when an earlier source already errored.
+  let keep_batch  = !expanded_timed_out || saw_error
+  let exp_timeout = expanded_timed_out && late != LateBudget
+  let exp_budget  = expanded_timed_out && late == LateBudget
+  # ordered_publish.rs: for s0, deadlock is recorded before assertion candidates.
+  let s0_deadlock   = keep_batch && (s0 == DeadlockOnly || s0 == DeadlockAndAssert)
+  let stop_deadlock = s0_deadlock && stop_at_first && !allow_deadlock
+  let s0_prefix     = keep_batch && s0 == PrefixViolation
+  let stop_prefix   = s0_prefix && stop_at_first
+  let s0_assert     = keep_batch && ((s0 == DeadlockAndAssert && !stop_deadlock) || s0 == StepAndAssert)
+  let stop_assert   = s0_assert && stop_at_first
+  let s0_stopped    = if stop_deadlock {
+    StopStructural
+  } else if stop_prefix {
+    StopPrefix
+  } else if stop_assert {
+    StopAssert
+  } else {
+    NotStopped
+  }
+  let s0_error        = keep_batch && s0 == Error
+  let reaches_s1      = keep_batch && s0_stopped == NotStopped && !s0_error
+  let pub_clock_stop  = reaches_s1 && (late == LateTimeout || late == LateBudget)
+  let pub_state_limit = reaches_s1 && late == StateLimit
+  let s1_error        = reaches_s1 && s1_runs && s1 == Error && !pub_state_limit
+  let err_rec         = s0_error || s1_error
+  let timeout_rec     = exp_timeout || (pub_clock_stop && late == LateTimeout)
+  let budget_rec      = exp_budget || (pub_clock_stop && late == LateBudget) || pub_state_limit
+  next {
+    done'              = True
+    error_recorded'    = err_rec
+    deadlock_recorded' = s0_deadlock
+    prefix_recorded'   = s0_prefix
+    assert_recorded'   = s0_assert
+    has_timeout'       = timeout_rec
+    has_budget'        = budget_rec
+    stopped_on'        = s0_stopped
+    structural_out'    = outcome_for(
+      parity,
+      allow_deadlock,
+      s0_stopped,
+      StopStructural,
+      False,
+      s0_deadlock,
+      err_rec,
+      timeout_rec,
+      budget_rec,
+    )
+    prefix_out' = outcome_for(
+      parity,
+      allow_deadlock,
+      s0_stopped,
+      StopPrefix,
+      s0_prefix,
+      s0_deadlock,
+      err_rec,
+      timeout_rec,
+      budget_rec,
+    )
+    assert_out' = outcome_for(
+      parity,
+      allow_deadlock,
+      s0_stopped,
+      StopAssert,
+      s0_assert,
+      s0_deadlock,
+      err_rec,
+      timeout_rec,
+      budget_rec,
+    )
+  }
+}
+
+step { run_batch }
+
+invariant one_worker_error_is_not_masked_by_later_timeout {
+  (done && workers == 1 && s0 == Error && s1 == TimedOut && late == NoLateStop)
+  => (structural_out == ToolError && prefix_out == ToolError && !has_timeout)
+}
+
+invariant parity_keeps_earlier_error_under_concurrent_timeout {
+  (
+    done
+      && parity
+      && (s0 == Error || ((s0 == Normal) && s1 == Error))
+      && (s1 == TimedOut || late == LateTimeout)
+      && late != LateBudget
+      && late != StateLimit
+  ) => (structural_out == ToolError && prefix_out == ToolError && error_recorded)
+}
+
+invariant non_parity_keeps_concurrent_timeout {
+  (done && !parity && !stop_at_first && workers == 2 && s0 == Error && s1 == TimedOut && late == NoLateStop)
+  => (structural_out == Timeout && prefix_out == Timeout && error_recorded && has_timeout)
+}
+
+invariant state_limit_before_error_does_not_record_later_error {
+  (done && late == StateLimit && s1 == Error && (s0 == Normal || s0 == PrefixViolation)) => !error_recorded
+}
+
+invariant prefix_violation_survives_later_error {
+  (done && s0 == PrefixViolation && s1 == Error && late == NoLateStop) => prefix_out == Counterexample
+}
+
+invariant stop_at_first_deadlock_beats_assertion {
+  (done && stop_at_first && !allow_deadlock && s0 == DeadlockAndAssert && s1 != TimedOut && late == NoLateStop)
+  => (structural_out == Deadlock && assert_out == NotChecked)
+}
+
+invariant without_stop_at_first_both_deadlock_and_assertion_show {
+  (done && !stop_at_first && !parity && !allow_deadlock && s0 == DeadlockAndAssert && s1 == Normal && late == NoLateStop)
+  => (structural_out == Deadlock && assert_out == Counterexample)
+}
+
+invariant allow_deadlock_keeps_assertion_under_stop_at_first {
+  (done && stop_at_first && allow_deadlock && s0 == DeadlockAndAssert && s1 != TimedOut && late == NoLateStop)
+  => assert_out == Counterexample
+}
+
+invariant real_step_with_assertion_reports_assertion_under_stop_at_first {
+  (done && stop_at_first && s0 == StepAndAssert && s1 != TimedOut && late == NoLateStop)
+  => (structural_out == NotChecked && assert_out == Counterexample)
+}
+
+reach c_one_worker_error_stops_before_timeout {
+  done && workers == 1 && s0 == Error && s1 == TimedOut && structural_out == ToolError
+}
+
+reach c_parity_keeps_error_over_concurrent_timeout {
+  done && parity && workers == 2 && s0 == Error && s1 == TimedOut && structural_out == ToolError && has_timeout
+}
+
+reach c_non_parity_reports_concurrent_timeout {
+  done && !parity && workers == 2 && s0 == Error && s1 == TimedOut && structural_out == Timeout && error_recorded
+}
+
+reach c_stop_at_first_deadlock_wins {
+  done && stop_at_first && !allow_deadlock && s0 == DeadlockAndAssert && structural_out == Deadlock && assert_out == NotChecked
+}
+
+scenario ordered_batch {}
+spec main {
+  allow Deadlock
+  run ordered_batch
+  check one_worker_error_is_not_masked_by_later_timeout,
+    parity_keeps_earlier_error_under_concurrent_timeout,
+    non_parity_keeps_concurrent_timeout,
+    state_limit_before_error_does_not_record_later_error,
+    prefix_violation_survives_later_error,
+    stop_at_first_deadlock_beats_assertion,
+    without_stop_at_first_both_deadlock_and_assertion_show,
+    allow_deadlock_keeps_assertion_under_stop_at_first,
+    real_step_with_assertion_reports_assertion_under_stop_at_first,
+    c_one_worker_error_stops_before_timeout,
+    c_parity_keeps_error_over_concurrent_timeout,
+    c_non_parity_reports_concurrent_timeout,
+    c_stop_at_first_deadlock_wins
+}

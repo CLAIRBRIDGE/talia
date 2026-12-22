@@ -1,0 +1,19 @@
+# rule: pattern-fields
+# expect: k is outside its declared range
+type Msg {
+  Ask(x: 0..5)
+}
+state y: Int
+state m: Msg
+init {
+  y = 0
+  m = Ask(x: 5)
+}
+fn ranged(k: 0..3) -> Int {
+  k
+}
+action read {
+  next { y' = case m { Ask(x: v) -> ranged(v) } }
+}
+step { read }
+spec main {}

@@ -1,0 +1,20 @@
+# The atoms of a temporal property run on all workers, in runs of 4096 states. The atom fails with a list index error from
+# the state 5999 and with a division by zero from the state 12000 (the ID of a state of this line is its n). The report must
+# carry the error that the first failing state has (the list index), whatever the order of the threads.
+state n: 0..20000
+
+init { n = 0 }
+
+step {
+  require n < 20000
+  next { n' = n + 1 }
+}
+
+temporal reaches {
+  eventually { (if n < 5999 { 2 } else { if n < 12000 { [1, 2, 3][n] } else { 1 // (n - n) } }) == 7 }
+}
+
+spec main {
+  allow Deadlock
+  check reaches
+}

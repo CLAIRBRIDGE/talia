@@ -1,0 +1,53 @@
+# Slice bounds follow Python, and the emitted TLA+ tests only what a bound can be: a literal low
+# bound folds, and a stop of max(0, e) has no negative branch on TLC.
+state i: 0..10
+state primed: List(Int)
+
+init {
+  i      = 0
+  primed = []
+}
+
+fn items() -> List(Int) { [10, 20, 30] }
+
+fn first_k(k: Int) -> List(Int) {
+  if k <= 0 { [] } else { if k == 1 { [10] } else { if k == 2 { [10, 20] } else { [10, 20, 30] } } }
+}
+
+fn after_k(k: Int) -> List(Int) {
+  if k <= 0 { [10, 20, 30] } else { if k == 1 { [20, 30] } else { if k == 2 { [30] } else { [] } } }
+}
+
+action up {
+  require i < 10
+  next {
+    i'      = i + 1
+    primed' = items()[0:max(0, i' - 5)]
+  }
+}
+
+action back {
+  require i == 10
+  next {
+    i'      = 0
+    primed' = []
+  }
+}
+
+step {
+  choose {
+    up
+    back
+  }
+}
+
+invariant clamped_stop { items()[0:max(0, i - 5)] == first_k(i - 5) }
+invariant clamped_stop_swapped { items()[0:max(i - 5, 0)] == first_k(i - 5) }
+invariant clamped_stop_under_prime { primed == first_k(i - 5) }
+invariant any_stop { items()[:i - 5] == if i < 5 { first_k(3 + i - 5) } else { first_k(i - 5) } }
+invariant any_start { items()[i - 5:] == if i < 5 { after_k(3 + i - 5) } else { after_k(i - 5) } }
+invariant literal_start { items()[1:max(0, i - 5)] == after_k(1)[:if i < 6 { 0 } else { i - 6 }] }
+invariant negative_start { items()[-2:max(0, i - 5)] == after_k(1)[:if i < 6 { 0 } else { i - 6 }] }
+invariant literal_stops {
+  items()[0:-1] == [10, 20] && items()[0:99] == [10, 20, 30] && items()[5:99] == [] && items()[-9:1] == [10]
+}

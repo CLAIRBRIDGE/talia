@@ -1,0 +1,27 @@
+# A deadlock at depth 1. A division by zero at depth 2.
+state x: Int
+
+init { x = 0 }
+
+action stop_here {
+  require x == 0
+  next { x' = -1 }
+}
+
+action go {
+  require x >= 0 && x < 5
+  next { x' = x + 2 // (1 - x) }
+}
+
+step {
+  choose {
+    stop_here
+    go
+  }
+}
+
+invariant bounded { x < 100 }
+
+spec main {
+  expect Deadlock for bounded
+}

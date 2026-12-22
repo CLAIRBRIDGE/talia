@@ -1,0 +1,45 @@
+# A grid of two counters, 0 to 100 each (10,201 states, 101 levels). At a memory limit of 40 MB the
+# spill point (30 MB) is below the resident memory of the program, so the seen set moves at the first
+# join at every worker count (`memory_stop_ledger.rs`).
+const side = 100
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action both_up {
+  require a < side && b < side
+  next {
+    a' = a + 1
+    b' = b + 1
+  }
+}
+
+step {
+  choose {
+    a_up
+    b_up
+    both_up
+  }
+}
+
+invariant bounded { a <= side && b <= side }
+
+spec main {
+  allow Deadlock
+  check bounded
+}

@@ -1,0 +1,6 @@
+# A constant empty choice is a spanned error in every TLC search mode, not an
+# action-free model (BFS) or a pass (DFID).
+state value
+init { value = False }
+step { choose id in set.of() { next { value' = id } } }
+spec main {}

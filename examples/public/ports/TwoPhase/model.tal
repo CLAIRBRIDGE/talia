@@ -1,0 +1,55 @@
+# Port of tlaplus/Examples specifications/TwoPhase/MCTwoPhase.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Covers TwoPhase.tla instantiated by MCTwoPhase.tla, where XInit(v) == v = 0
+# and XAct(i, xInit, xNext) == xNext = xInit.
+
+state p: Int
+state c: Int
+state x: Int
+
+fn x_init(v: Int) -> Bool {
+  v == 0
+}
+
+fn x_act(i: Int, x_before: Int, x_after: Int) -> Bool {
+  x_after == x_before
+}
+
+init {
+  p = 0
+  c = 0
+  x = 0
+}
+
+action producer_step {
+  require p == c
+  next {
+    x' = x
+    p' = (p + 1) % 2
+    c' = c
+  }
+}
+
+action consumer_step {
+  require p != c
+  next {
+    x' = x
+    c' = (c + 1) % 2
+    p' = p
+  }
+}
+
+step {
+  choose {
+    producer_step
+    consumer_step
+  }
+}
+
+invariant inv {
+  p in {0, 1} && c in {0, 1}
+}
+
+spec main {
+  expect Holds for inv
+}

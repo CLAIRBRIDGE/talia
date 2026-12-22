@@ -1,0 +1,108 @@
+{
+  "status": 200,
+  "run": 1,
+  "graph_kept": true,
+  "graph_omitted": null,
+  "jobs": [
+    { "property": "<structural>", "scenario": "main", "actual": "Holds", "trace": null },
+    {
+      "property": "spec_lock.main",
+      "scenario": "main",
+      "actual": "Counterexample",
+      "trace": {
+        "end": null,
+        "steps": [
+          {
+            "action": {
+              "arguments": [],
+              "call": "init",
+              "name": "init",
+              "source": {
+                "column": 1,
+                "end": 304,
+                "file": "tests/fixtures/refinement-view/lease_lock_bug.tal",
+                "line": 12,
+                "start": 300
+              }
+            },
+            "changes": [
+              { "after": { "fields": {}, "record": "None" }, "before": null, "path": "holder" },
+              { "after": 0, "before": null, "path": "ttl" }
+            ],
+            "index": 0,
+            "initial": true,
+            "mapped": { "spec_lock": { "owner": { "fields": {}, "record": "None" } } }
+          },
+          {
+            "action": {
+              "arguments": [{ "name": "c", "role": "argument", "value": 1 }],
+              "call": "lease_lock_bug.acquire(1)",
+              "name": "lease_lock_bug.acquire",
+              "source": {
+                "column": 1,
+                "end": 345,
+                "file": "tests/fixtures/refinement-view/lease_lock_bug.tal",
+                "line": 17,
+                "start": 339
+              }
+            },
+            "changes": [
+              {
+                "after": { "fields": { "value": 1 }, "record": "Some" },
+                "before": { "fields": {}, "record": "None" },
+                "path": "holder"
+              },
+              { "after": 2, "before": 0, "path": "ttl" }
+            ],
+            "index": 1,
+            "initial": false,
+            "mapped": { "spec_lock": { "owner": { "fields": { "value": 1 }, "record": "Some" } } }
+          },
+          {
+            "action": {
+              "arguments": [],
+              "call": "tick",
+              "name": "tick",
+              "source": {
+                "column": 1,
+                "end": 565,
+                "file": "tests/fixtures/refinement-view/lease_lock_bug.tal",
+                "line": 30,
+                "start": 559
+              }
+            },
+            "changes": [{ "after": 1, "before": 2, "path": "ttl" }],
+            "index": 2,
+            "initial": false,
+            "mapped": { "spec_lock": { "owner": { "fields": { "value": 1 }, "record": "Some" } } }
+          },
+          {
+            "action": {
+              "arguments": [{ "name": "c", "role": "argument", "value": 2 }],
+              "call": "lease_lock_bug.acquire(2)",
+              "name": "lease_lock_bug.acquire",
+              "source": {
+                "column": 1,
+                "end": 345,
+                "file": "tests/fixtures/refinement-view/lease_lock_bug.tal",
+                "line": 17,
+                "start": 339
+              }
+            },
+            "changes": [
+              {
+                "after": { "fields": { "value": 2 }, "record": "Some" },
+                "before": { "fields": { "value": 1 }, "record": "Some" },
+                "path": "holder"
+              },
+              { "after": 2, "before": 1, "path": "ttl" }
+            ],
+            "index": 3,
+            "initial": false,
+            "mapped": { "spec_lock": { "owner": { "fields": { "value": 2 }, "record": "Some" } } }
+          }
+        ]
+      }
+    }
+  ]
+}

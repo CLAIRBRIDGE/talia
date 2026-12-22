@@ -1,0 +1,18 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Github790.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github790Test.java.
+state a: Int
+init {
+  a = 0 }
+step {
+  next {} }
+temporal always_true { eventually { True } => eventually { always { True } } }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  check always_true
+  expect Holds for always_true
+  allow Deadlock
+}

@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SpecifyingSystems/CachingMemory/MCInternalMemory.tla",
+  "upstream_config": "specifications/SpecifyingSystems/CachingMemory/MCInternalMemory.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 4408,
+  "comparison_property": "type_invariant",
+  "not_covered": [
+    "Memory.tla (the hidden-variable specification with \\EE) and WriteThroughCache.tla (the INSTANCE form that TLC version 1 cannot load): not model-bearing"
+  ],
+  "sources": [
+    "model.tal",
+    "memory_interface.tal",
+    "internal_memory.tal",
+    "mc_write_through_cache.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/SpecifyingSystems/CachingMemory/MCInternalMemory.tla",
+      "upstream_config": "specifications/SpecifyingSystems/CachingMemory/MCInternalMemory.cfg",
+      "scenario": "mc_internal_memory",
+      "entry": "model.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4408,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4408,
+        "seconds": 2.4,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/CachingMemory/MCWriteThroughCache.tla",
+      "upstream_config": "specifications/SpecifyingSystems/CachingMemory/MCWriteThroughCache.cfg",
+      "scenario": "mc_write_through_cache",
+      "entry": "mc_write_through_cache.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 5196,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 5196,
+        "seconds": 3.3,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

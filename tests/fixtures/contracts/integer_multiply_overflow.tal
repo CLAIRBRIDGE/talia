@@ -1,0 +1,4 @@
+state value: Int
+init { value = 50000 * 50000 }
+step { next {} }
+spec main {}

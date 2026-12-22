@@ -1,0 +1,7 @@
+const numbers  = {n for n in {2, 10}}
+const selected = if set.contains(numbers, 2) { {1} } else { {0} }
+state x: Int
+init { choose n in selected { x = n } }
+step { next {} }
+invariant correct { x == 1 }
+spec main {}

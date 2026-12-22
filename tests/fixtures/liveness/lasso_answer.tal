@@ -1,0 +1,31 @@
+# The lasso of a component that answers a leads-to clause (Lean finding 5). q of a clause
+# reads only the state (a step is read only under always/eventually), so the answer is a
+# fact of the source state of an edge: here K = {0, 1}, the edges from 1 (`down` and the
+# stutter at 1) answer, the stutter at 0 and `up` do not, and 0 has the trigger. The loop
+# must reach 1: stuttering at 0 for ever breaks `x == 0 => eventually x == 1`, so that loop
+# shows no violation.
+state x: Int
+
+init { x = 0 }
+
+action up {
+  require x == 0
+  next { x' = 1 }
+}
+action down {
+  require x == 1
+  next { x' = 0 }
+}
+
+step {
+  choose {
+    up
+    down
+  }
+}
+
+temporal answered { (always { x == 0 => eventually { x == 1 } }) => eventually { x == 5 } }
+
+spec main {
+  expect Counterexample for answered
+}

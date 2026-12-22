@@ -1,0 +1,9 @@
+# The same model with a positive divisor holds.
+state x: Int
+init { x = 1 }
+step { next {} }
+derived bounded = 6 // x > 0 || x >= 0
+invariant ok { x >= 0 }
+spec main {
+  constraint bounded
+}

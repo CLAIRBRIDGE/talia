@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/ewd426/APTokenRing.tla",
+  "upstream_config": "specifications/ewd426/APTokenRing.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_ok",
+  "not_covered": [
+    "SimTokenRing CSV statistics collection and Rscript invocation (AtStabilization side effects)",
+    "ALIAS Alias (TokenRing.cfg)",
+    "SimTokenRing.tla ASSUMEs TLCGet(\"config\").mode = \"generate\" and the CSV header write (CSVWrite): TLC tooling with no source form"
+  ],
+  "sources": [
+    "model.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/ewd426/APTokenRing.tla",
+      "upstream_config": "specifications/ewd426/APTokenRing.cfg",
+      "scenario": "ap_token_ring",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 46656,
+        "seconds": 2.1,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/ewd426/SimTokenRing.tla",
+      "upstream_config": "specifications/ewd426/SimTokenRing.cfg",
+      "scenario": "sim_token_ring",
+      "manifest_result": "unknown",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "error",
+        "distinct_states": null,
+        "seconds": 0.214,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Statistics spec uses TLC -generate and has no model-checking verdict or exact distinct-state count."
+    },
+    {
+      "upstream_module": "specifications/ewd426/TokenRing.tla",
+      "upstream_config": "specifications/ewd426/TokenRing.cfg",
+      "scenario": "token_ring",
+      "manifest_result": "success",
+      "manifest_distinct_states": 46656,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: The property ALIAS specified in the configuration file; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "holds",
+        "distinct_states": 46656,
+        "seconds": 2.47,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

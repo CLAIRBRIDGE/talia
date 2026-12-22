@@ -1,0 +1,45 @@
+# Around the 63 flag bits of the edge rows
+# (`prepared.rs` TAKEN_BITS). `fair tick` has one condition for each instance k, so scenario
+# `s62` has 62, `s63` has 63, `s64` has 64 and `s70` has 70 conditions (+ 1 for `restart`).
+# The cells are set in order, so a scenario has n + 1 states in a chain with one back edge.
+param n: Int
+
+state v[1..n]: Int
+
+init { v = {k in 1..n |-> 0} }
+
+action tick(k: Int) {
+  require v[k] == 0 && (k == 1 || v[k - 1] == 1)
+  next { v'[k] = 1 }
+}
+
+action restart {
+  require v[n] == 1
+  next { v' = {k in 1..n |-> 0} }
+}
+
+step {
+  choose {
+    choose k in 1..n { tick(k) }
+    restart
+  }
+}
+
+temporal last_set { eventually { v[n] == 1 } }
+temporal first_returns { always { eventually { v[1] == 0 } } }
+
+scenario s61 { n = 61 }
+scenario s62 { n = 62 }
+scenario s63 { n = 63 }
+scenario s70 { n = 70 }
+
+spec all_fair {
+  fair tick
+  fair restart
+  allow Deadlock
+}
+
+spec no_restart_fair {
+  fair tick
+  allow Deadlock
+}

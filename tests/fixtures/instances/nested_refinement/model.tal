@@ -1,0 +1,15 @@
+use middle
+
+inst ewd = middle()
+
+step {
+  choose {
+    ewd.inc
+    next {}
+  }
+}
+
+spec main {
+  refines ewd.td
+  expect Holds for ewd.td.nonneg
+}

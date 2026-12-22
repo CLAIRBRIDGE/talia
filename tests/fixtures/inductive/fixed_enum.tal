@@ -1,0 +1,43 @@
+# --inductive must start the step from every map with the fixed domain {Busy, Done}
+# (a part of the enum) and Boolean values, and from nothing else
+# (tests/it/apalache/apalache/tool_apalache_inductive_types.rs).
+type Mode {
+  Idle
+  Busy
+  Done
+}
+
+state ready[{Busy, Done}]: Bool
+state hits: 0..1
+
+init {
+  ready |-> False
+  hits  = 0
+}
+
+# Only a start with ready == {Busy: True, Done: False} takes this step.
+action from_special {
+  require ready[Busy] && !ready[Done] && hits == 0
+  next { hits' = 1 }
+}
+
+# No map of the type takes this step; a start with another domain would.
+action outside {
+  require Idle in ready || Done notin ready
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special { hits == 0 && !(ready[Busy] && !ready[Done]) }
+
+spec main {
+  allow Deadlock
+}

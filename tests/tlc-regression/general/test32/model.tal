@@ -1,0 +1,40 @@
+# Port of tlaplus/tlaplus general/tests/test32.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+state x: Int
+state y: Int
+init {
+  x = 1
+  y = 1 }
+step {
+  choose {
+    action {
+      let after_x = x
+      let after_y = y
+      assert test1 { (x != x) || (after_x == x && after_y == y) }
+      assert test2 { !((after_x == 1 && after_y == 1) && (after_x != x || after_y != y)) }
+      next {}
+    }
+    action {
+      let after_x = 1
+      let after_y = 1
+      require after_y != y
+      assert never_reached { False }
+      next {
+  x' = after_x
+  y' = after_y }
+    }
+    action {
+  let after_x = x
+  let after_y = y
+  require False || (after_x == x && after_y == y)
+  next {} }
+  }
+}
+invariant inv { True }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  expect Holds for inv
+}

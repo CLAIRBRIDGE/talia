@@ -1,0 +1,26 @@
+# rule: chosen-subset
+# expect: map lookup key is absent
+const nodes = 0..2
+const wide  = 0..3
+state m[nodes]: Int
+state seen: Bool
+init {
+  m    = {i in nodes |-> 0}
+  seen = True
+}
+update probe(base: Set(Int)) {
+  seen' = all s in set.subsets(base) { s == {} || m[pick s] >= 0 }
+}
+action near {
+  next { probe(nodes) }
+}
+action far {
+  next { probe(wide) }
+}
+step {
+  choose {
+    near
+    far
+  }
+}
+spec main {}

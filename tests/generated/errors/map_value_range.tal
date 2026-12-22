@@ -1,0 +1,5 @@
+# A map value outside the declared range of the map's values.
+state m: Map(Int, 0..1)
+init { m = {0: 0} }
+step { next { m' = {0: m[0] + 2} } }
+spec main {}

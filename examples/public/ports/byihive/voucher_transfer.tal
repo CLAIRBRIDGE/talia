@@ -1,0 +1,273 @@
+# Port of tlaplus/Examples specifications/byihive/VoucherTransfer.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+#
+# Copyright (c) 2018, Backyard Innovations Pte. Ltd., Singapore.
+# Released under the terms of the Apache License 2.0 (text: ../../upstream/LICENSE.byihive-Apache-2.0).
+# This file is a modified port of that work: it is translated from TLA+ to Talia.
+# This file contains Intellectual Property that belongs to Backyard Innovations Pte Ltd., Singapore.
+# Authors of the upstream file: Santhosh Raju, Cherry G. Mathew, Fransisca Andriani.
+#
+# VoucherTransfer.cfg: CONSTANTS V, SH, DH; SPECIFICATION VTPSpec;
+# INVARIANTS VTPTypeOK VTPConsistent; CHECK_DEADLOCK FALSE (the PROPERTY VSpec line is
+# commented out in the .cfg, so the INSTANCE VoucherLifeCycle refinement is not checked).
+# Two-phase commit: the VTP transfers the vouchers once every source and destination holder
+# has prepared. The vouchers themselves do not change state.
+
+use voucher *
+
+type SourceHolder {
+  Src1
+  Src2
+  Src3
+}
+
+type DestHolder {
+  Dst1
+  Dst2
+  Dst3
+}
+
+# An element of SH \cup DH.
+type Party {
+  PartySource(source: SourceHolder)
+  PartyDest(dest: DestHolder)
+}
+
+# Messages == [type : {"Prepared"}, vsh : SH] \cup [type : {"Prepared"}, vdh : DH]
+#             \cup [type : {"Transfer", "Abort"}]
+type Message {
+  PreparedSource(vsh: SourceHolder)
+  PreparedDest(vdh: DestHolder)
+  Transfer
+  Abort
+}
+
+param vouchers: Set(Voucher)
+param source_holders: Set(SourceHolder)
+param dest_holders: Set(DestHolder)
+
+# SH \cup DH
+const parties = {PartySource(sh) for sh in source_holders} union {PartyDest(dh) for dh in dest_holders}
+
+# vState[v] is the state of voucher v.
+state v_state[vouchers]: String
+# vlcState[v] is the state of the voucher life cycle machine.
+state vlc_state[vouchers]: String
+# shState[sh] is the state of source voucher holder sh.
+state sh_state[source_holders]: String
+# dhState[dh] is the state of destination voucher holder dh.
+state dh_state[dest_holders]: String
+# The state of the voucher transaction provider.
+state vtp_state: String
+# The set of SHs and DHs from which the VTP has received "Prepared for Voucher Transfer" messages.
+state vtp_t_prepared: Set(Party)
+# The set of all messages that have been sent.
+state msgs: Set(Message)
+
+# VTPTypeOK
+invariant vtp_type_ok {
+  all v in vouchers { v_state[v] in {"valid"} } &&
+    all v in vouchers { vlc_state[v] in {"working"} } &&
+    all sh in source_holders {
+      sh_state[sh] in {"holding", "prepared", "transferred", "aborted"}
+    } &&
+    all dh in dest_holders { dh_state[dh] in {"waiting", "prepared", "holding", "aborted"} } &&
+    vtp_state in {"init", "done"} &&
+    vtp_t_prepared subseteq parties &&
+    all PreparedSource(vsh: sh) in msgs { sh in source_holders } &&
+    all PreparedDest(vdh: dh) in msgs { dh in dest_holders }
+}
+
+# VTPInit
+init {
+  v_state        = {v in vouchers |-> "valid"}
+  vlc_state      = {v in vouchers |-> "working"}
+  sh_state       = {sh in source_holders |-> "holding"}
+  dh_state       = {dh in dest_holders |-> "waiting"}
+  vtp_state      = "init"
+  vtp_t_prepared = {}
+  msgs           = {}
+}
+
+# vState = [v \in V |-> "valid"]
+derived all_valid = all v in vouchers { v_state[v] == "valid" }
+# vlcState = [v \in V |-> "working"]
+derived all_working = all v in vouchers { vlc_state[v] == "working" }
+
+# [type |-> "Prepared", vsh |-> sh] \in msgs, for sh in SH \cup DH; false for a destination.
+fn source_prepared(party: Party) -> Bool {
+  case party {
+    PartySource(source: sh) -> { PreparedSource(vsh: sh) in msgs }
+    PartyDest(..)           -> { False }
+  }
+}
+
+# [type |-> "Prepared", vdh |-> dh] \in msgs, for dh in SH \cup DH; false for a source.
+fn dest_prepared(party: Party) -> Bool {
+  case party {
+    PartySource(..)     -> { False }
+    PartyDest(dest: dh) -> { PreparedDest(vdh: dh) in msgs }
+  }
+}
+
+# The VTP receives a "Prepared" message from the source holder sh and the destination holder dh.
+action vtp_rcv_prepared(sh: Party, dh: Party) {
+  require all_valid
+  require all_working
+  require vtp_state == "init"
+  require source_prepared(sh)
+  require dest_prepared(dh)
+  next { vtp_t_prepared' = vtp_t_prepared union {sh, dh} }
+}
+
+# The VTP transfers the voucher; enabled iff the VTP is in its initial state and every SH and
+# DH has sent a "Prepared" message. The voucher state is unchanged.
+action vtp_transfer(v: Voucher) {
+  require v_state[v] == "valid"
+  require vlc_state[v] == "working"
+  require vtp_state == "init"
+  require vtp_t_prepared == parties
+  next {
+    vtp_state' = "done"
+    msgs'      = msgs union {Transfer}
+  }
+}
+
+# The VTP spontaneously aborts the transaction.
+action vtp_abort(v: Voucher) {
+  require v_state[v] == "valid"
+  require vlc_state[v] == "working"
+  require vtp_state == "init"
+  next {
+    vtp_state' = "done"
+    msgs'      = msgs union {Abort}
+  }
+}
+
+# Source voucher holder sh prepares.
+action sh_prepare(sh: SourceHolder) {
+  require all_valid
+  require all_working
+  require sh_state[sh] == "holding"
+  next {
+    sh_state'[sh] = "prepared"
+    msgs'         = msgs union {PreparedSource(vsh: sh)}
+  }
+}
+
+# Source voucher holder sh spontaneously decides to abort; no message is sent.
+action sh_choose_to_abort(sh: SourceHolder) {
+  require all_valid
+  require all_working
+  require sh_state[sh] == "holding"
+  next { sh_state'[sh] = "aborted" }
+}
+
+# Source voucher holder sh is told by the VTP to transfer.
+action sh_rcv_transfer_msg(sh: SourceHolder) {
+  require all_valid
+  require all_working
+  require sh_state[sh] == "holding"
+  require Transfer in msgs
+  next { sh_state'[sh] = "transferred" }
+}
+
+# Source voucher holder sh is told by the VTP to abort.
+action sh_rcv_abort_msg(sh: SourceHolder) {
+  require all_valid
+  require all_working
+  require sh_state[sh] == "holding"
+  require Abort in msgs
+  next { sh_state'[sh] = "aborted" }
+}
+
+# Destination voucher holder dh prepares.
+action dh_prepare(dh: DestHolder) {
+  require all_valid
+  require all_working
+  require dh_state[dh] == "waiting"
+  next {
+    dh_state'[dh] = "prepared"
+    msgs'         = msgs union {PreparedDest(vdh: dh)}
+  }
+}
+
+# Destination voucher holder dh spontaneously decides to abort; no message is sent.
+action dh_choose_to_abort(dh: DestHolder) {
+  require all_valid
+  require all_working
+  require dh_state[dh] == "waiting"
+  next { dh_state'[dh] = "aborted" }
+}
+
+# Destination voucher holder dh is told by the VTP to transfer.
+action dh_rcv_transfer_msg(dh: DestHolder) {
+  require all_valid
+  require all_working
+  require dh_state[dh] == "waiting"
+  require Transfer in msgs
+  next { dh_state'[dh] = "holding" }
+}
+
+# Destination voucher holder dh is told by the VTP to abort.
+action dh_rcv_abort_msg(dh: DestHolder) {
+  require all_valid
+  require all_working
+  require dh_state[dh] == "waiting"
+  require Abort in msgs
+  next { dh_state'[dh] = "aborted" }
+}
+
+# VTPNext
+step {
+  choose {
+    choose v in vouchers {
+      choose {
+        vtp_transfer(v)
+        vtp_abort(v)
+      }
+    }
+    choose sh in parties {
+      choose dh in parties { vtp_rcv_prepared(sh, dh) }
+    }
+    choose sh in source_holders {
+      choose {
+        sh_prepare(sh)
+        sh_choose_to_abort(sh)
+        sh_rcv_abort_msg(sh)
+        sh_rcv_transfer_msg(sh)
+      }
+    }
+    choose dh in dest_holders {
+      choose {
+        dh_prepare(dh)
+        dh_choose_to_abort(dh)
+        dh_rcv_abort_msg(dh)
+        dh_rcv_transfer_msg(dh)
+      }
+    }
+  }
+}
+
+# VTPConsistent: a source and a destination holder have not reached conflicting decisions.
+invariant vtp_consistent {
+  all sh in source_holders {
+    all dh in dest_holders {
+      !(sh_state[sh] == "transferred" && dh_state[dh] == "aborted") &&
+        !(sh_state[sh] == "aborted" && dh_state[dh] == "holding")
+    }
+  }
+}
+
+scenario voucher_transfer {
+  vouchers       = {V1, V2, V3}
+  source_holders = {Src1, Src2, Src3}
+  dest_holders   = {Dst1, Dst2, Dst3}
+}
+
+# VTPSpec == VTPInit /\ [][VTPNext]_VTPVars; CHECK_DEADLOCK FALSE
+spec main {
+  allow Deadlock
+  expect Holds for vtp_type_ok, vtp_consistent
+  run voucher_transfer
+}

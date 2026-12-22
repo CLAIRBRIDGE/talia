@@ -1,0 +1,35 @@
+use m1
+
+state y: 0..2
+
+inst cs[i in 0..1] = m1()
+
+init {
+  y = 0
+}
+
+pub action go(k: Int) {
+  assert w0_ok { y < 2 }
+  choose i in 0..1 { cs[i].go(k) }
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+step {
+  choose {
+    choose k in {1, 2} { go(k) }
+    tick
+    choose i in 0..1 { cs[i].tick }
+    choose i in 0..1 { cs[i].bump0 }
+    choose i in 0..1 { cs[i].bump1 }
+  }
+}
+
+
+spec main {
+  allow Deadlock
+  fair tick
+}

@@ -1,0 +1,28 @@
+# An indexed instance whose argument reads the index `n` and the parameter
+# `limit`: a[1] has cap 2 and a[2] has cap 3. The index keeps its meaning,
+# and `limit` is not the parameter of `t`. Expected: `first_at_most_one` and
+# `second_at_most_two` fail, `second_at_most_three` holds. Before the fix,
+# `t` read its own `limit` (1): cap 1 and 2.
+use abs_cap
+
+param limit: Int
+
+inst a[n in 1..2] = abs_cap(cap = limit + n - 1)
+
+step {
+  choose n in 1..2 { a[n].t(1) }
+}
+
+invariant first_at_most_one { a[1].x <= 1 }
+
+invariant second_at_most_two { a[2].x <= 2 }
+
+invariant second_at_most_three { a[2].x <= 3 }
+
+scenario two { limit = 2 }
+
+spec main {
+  run two
+  allow Deadlock
+  expect Counterexample for first_at_most_one, second_at_most_two
+}

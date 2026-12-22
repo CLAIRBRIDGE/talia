@@ -1,0 +1,19 @@
+use mid
+
+state x: Int
+
+init { x = 0 }
+
+action tick {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+inst a = mid() maps { n = x }
+
+step { tick }
+
+spec main {
+  allow Deadlock
+  refines a
+}

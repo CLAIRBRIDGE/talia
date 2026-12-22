@@ -1,0 +1,34 @@
+# The view shows x and hides y. Only `sees_y` reads y.
+state x: 0..2
+state y: 0..2
+
+init {
+  x = 0
+  y = 0
+}
+
+derived shown = x
+
+action a {
+  require x == 0
+  next {
+    x' = 1
+    y' = 1
+  }
+}
+
+step {
+  choose {
+    a
+    next {}
+  }
+}
+
+invariant sees_x { x <= 2 }
+invariant sees_y { y != 2 }
+
+derived hidden_value = y + 1
+
+temporal sees_y_later { always { hidden_value >= 1 } }
+
+spec main { view shown }

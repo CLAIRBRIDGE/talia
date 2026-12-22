@@ -1,0 +1,18 @@
+# `action constraint` stops the state that x' == 2 reaches.
+state x: 0..3
+init { x = 0 }
+action inc {
+  require x < 3
+  next { x' = x + 1 }
+}
+step {
+  choose {
+    inc
+  }
+}
+temporal always_lt2 { always { x < 2 } }
+temporal not_ev2 { !eventually { x >= 2 } }
+spec main {
+  action constraint x' < 2
+  fair inc
+}

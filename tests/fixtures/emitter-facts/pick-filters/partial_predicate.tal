@@ -1,0 +1,10 @@
+# rule: pick-filters
+# expect: verdict
+state s: Set(Int)
+state y: Int
+init {
+  s = {1, 2, 3}
+  y = 0
+}
+step { next { y' = pick {x in s | x == 1 || 6 // (x - 2) > 0} } }
+spec main {}

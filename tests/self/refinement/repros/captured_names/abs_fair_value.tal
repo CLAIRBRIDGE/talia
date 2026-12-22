@@ -1,0 +1,22 @@
+# Refined by `model_fair_value`. With cap = 3 the step takes t(1) or t(2),
+# and `fair t` covers both. The fair values of `t` are the set of
+# `k + cap - 3` over the domain of `k`.
+param cap: Int
+
+state v: Int
+
+init { v = 0 }
+
+pub action t(k: Int) {
+  require v < k
+  next { v' = k }
+}
+
+step {
+  choose k in {1, 2} { t(k + cap - 3) }
+}
+
+spec main {
+  allow Deadlock
+  fair t
+}

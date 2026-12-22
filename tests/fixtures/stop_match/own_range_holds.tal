@@ -1,0 +1,14 @@
+# The twin of own_range.tal: `small` is expected to hold, and fails at x = 3.
+state x: 0..3
+
+init { x = 0 }
+
+step { next { x' = x + 1 } }
+
+invariant small { x < 3 }
+
+invariant nonneg { x >= 0 }
+
+spec main {
+  expect Holds for small
+}

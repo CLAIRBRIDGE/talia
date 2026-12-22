@@ -1,0 +1,12 @@
+# rule: rows
+# expect: verdict
+const nodes = 0..1
+const cols  = 0..2
+state t[nodes]: Map(Int, Int)
+init { t = {a in nodes |-> {k in cols |-> 0}} }
+action extend {
+  next { t'[0] = {..t[0], 5: 1} }
+}
+step { extend }
+invariant ok { all k in cols { t[0][k] in {0, 1} } }
+spec main {}

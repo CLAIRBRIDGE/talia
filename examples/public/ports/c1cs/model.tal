@@ -1,0 +1,257 @@
+# Port of tlaplus/Examples specifications/c1cs/c1cs.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+# License: the upstream file says "This file is a subject to the license that is bundled together
+# with this package and can be found in the file LICENSE." tlaplus/Examples bundles no such file with
+# it. What tlaplus/Examples states for its examples is the MIT License (LICENSE.md at the commit
+# above; see ../../upstream/LICENSE.md).
+# Also covers specifications/c1cs/APc1cs.tla, the Apalache type-annotated
+# INSTANCE wrapper of the same module (spec ap_c1cs, scenario cfg_ap_c1cs).
+
+type Val {
+  V1
+  V2
+  Bottom
+}
+
+type Location {
+  Propose
+  Decide
+  Call
+  Crash
+  Done
+}
+
+type Kind {
+  Proposed
+  Decision
+}
+
+# PMsg \cup DMsg: the "type" field is `kind`.
+type Msg {
+  Msg(kind: Kind, value: Val, sndr: Int)
+}
+
+param n: Int
+param t: Int
+param f: Int
+
+assume n_t_f { 3 * t < n && 0 <= f && f <= t && 0 < n }
+
+# Values = {v1, v2}; Bottom is the remaining model value.
+const values = {V1, V2}
+const procs  = 1..n
+
+state pc[1..n]: Location
+state v[1..n]: Val
+state d_value[1..n]: Val
+state bcast_msg: Set(Msg)
+state rcvd_msg[1..n]: Set(Msg)
+
+# v \in [Proc -> Values] with values = {V1, V2}: the processes proposing V1.
+init {
+  choose ones in set.subsets(procs) {
+    v = {p in procs |-> if p in ones { V1 } else { V2 }}
+  }
+  pc        = {i in procs |-> Propose}
+  d_value   = {i in procs |-> Bottom}
+  bcast_msg = {}
+  rcvd_msg  = {i in procs |-> { {} }}
+}
+
+fn proposed_count(i: Int, value: Val) -> Int {
+  set.size({m in rcvd_msg[i] | m.kind == Proposed && m.value == value})
+}
+
+# If there are less than F faulty process, process i crashes.
+action crash(i: Int) {
+  require set.size({p in procs | pc[p] != Crash}) < f
+  require pc[i] != Crash
+  next { pc'[i] = Crash }
+}
+
+# Receives a new message.
+action receive(i: Int) {
+  require pc[i] != Crash
+  choose msg in bcast_msg - rcvd_msg[i] {
+    next { rcvd_msg'[i] = rcvd_msg[i] union {msg} }
+  }
+}
+
+# Broadcasts PROPOSED(v_i).
+action propose(i: Int) {
+  require pc[i] == Propose
+  next {
+    pc'[i]     = Decide
+    bcast_msg' = bcast_msg union {Msg(kind: Proposed, value: v[i], sndr: i)}
+  }
+}
+
+action core_t1(i: Int) {
+  require pc[i] == Decide
+  require set.size({m in rcvd_msg[i] | m.kind == Proposed}) >= n - t
+  when any tv in values {
+    all m in rcvd_msg[i] { m.kind == Proposed => m.value == tv }
+  } {
+    let decided = pick {tv in values | proposed_count(i, tv) >= n - t}
+    next {
+      d_value'[i] = decided
+      bcast_msg'  = bcast_msg union {Msg(kind: Decision, value: decided, sndr: i)}
+      pc'[i]      = Done
+    }
+  } else {
+    when any tv in values { proposed_count(i, tv) >= n - 2 * t } {
+      let preferred = pick {tv in values | proposed_count(i, tv) >= n - 2 * t}
+      next {
+        v'[i]  = preferred
+        pc'[i] = Call
+      }
+    } else {
+      next { pc'[i] = Call }
+    }
+  }
+}
+
+# If process i received a DECISION message, it decides.
+action t2(i: Int) {
+  require pc[i] != Done
+  require pc[i] != Crash
+  choose msg in {m in rcvd_msg[i] | m.kind == Decision} {
+    next {
+      d_value'[i] = msg.value
+      bcast_msg'  = bcast_msg union {Msg(kind: Decision, value: msg.value, sndr: i)}
+      pc'[i]      = Done
+    }
+  }
+}
+
+# Just to avoid deadlock checking.
+action do_nothing(i: Int) {
+  require pc[i] == Call || pc[i] == Done
+  next {}
+}
+
+# The disjuncts covered by WF_vars in Spec.
+action progress {
+  choose i in procs {
+    choose {
+      receive(i)
+      propose(i)
+      core_t1(i)
+      t2(i)
+    }
+  }
+}
+
+step {
+  choose {
+    progress
+    choose i in procs {
+      choose {
+        crash(i)
+        do_nothing(i)
+      }
+    }
+  }
+}
+
+invariant type_ok {
+  all i in procs { v[i] in values } &&
+    all msg in bcast_msg { msg.value in values && msg.sndr in procs } &&
+    all i in procs {
+      all msg in rcvd_msg[i] { msg.value in values && msg.sndr in procs }
+    } &&
+    all i in procs { d_value[i] in (values union {Bottom}) }
+}
+
+# If a process decides v, then v was proposed by some process.
+invariant validity {
+  all i in procs {
+    d_value[i] != Bottom => any j in procs { d_value[i] == v[j] }
+  }
+}
+
+invariant agreement {
+  all i, j in procs {
+    (d_value[i] != Bottom && d_value[j] != Bottom) => d_value[i] == d_value[j]
+  } &&
+    all i in procs {
+      pc[i] == Call => all j in procs { pc[j] == Done => v[i] == d_value[j] }
+    }
+}
+
+invariant weak_agreement {
+  all i, j in procs {
+    (d_value[i] != Bottom && d_value[j] != Bottom) => d_value[i] == d_value[j]
+  }
+}
+
+# Every correct process eventually decides on some values.
+temporal termination {
+  eventually { all i in procs { pc[i] == Crash || pc[i] == Done || pc[i] == Call } }
+}
+
+invariant ind_strengthens {
+  type_ok &&
+    all msg in bcast_msg {
+      (msg.kind == Proposed && (pc[msg.sndr] == Propose || pc[msg.sndr] == Decide)) =>
+        msg.value == v[msg.sndr]
+    } &&
+    all msg1, msg2 in bcast_msg {
+      (msg1.sndr == msg2.sndr && msg1.kind == msg2.kind) => msg1.value == msg2.value
+    } &&
+    all msg1, msg2 in bcast_msg {
+      (msg1.kind == Decision && msg2.kind == Decision) => msg1.value == msg2.value
+    } &&
+    all msg1 in bcast_msg {
+      msg1.kind == Decision =>
+        set.size({msg2 in bcast_msg | msg2.kind == Proposed && msg1.value == msg2.value}) >= n - t
+    } &&
+    all i in procs {
+      pc[i] == Propose => all msg in bcast_msg { msg.sndr != i }
+    } &&
+    all i in procs {
+      d_value[i] == Bottom =>
+        all msg in bcast_msg { msg.kind == Decision => msg.sndr != i }
+    } &&
+    all i in procs { pc[i] == Done => d_value[i] != Bottom } &&
+    all i in procs {
+      d_value[i] != Bottom =>
+        any msg in bcast_msg {
+          msg.sndr == i && msg.kind == Decision && msg.value == d_value[i]
+        }
+    } &&
+    all i in procs {
+      d_value[i] != Bottom => (pc[i] != Propose && pc[i] != Decide)
+    } &&
+    all i in procs {
+      (pc[i] == Propose || pc[i] == Decide) =>
+        all msg in bcast_msg { d_value[i] == Bottom }
+    } &&
+    all i in procs { rcvd_msg[i] subseteq bcast_msg }
+}
+
+scenario cfg_c1cs {
+  n = 4
+  t = 1
+  f = 1
+}
+
+scenario cfg_ap_c1cs {
+  n = 4
+  t = 1
+  f = 1
+}
+
+spec c1cs {
+  check type_ok, validity, agreement, weak_agreement, ind_strengthens, termination
+  fair progress
+  run cfg_c1cs
+  expect Holds for type_ok, validity, agreement, weak_agreement, ind_strengthens, termination
+}
+
+spec ap_c1cs {
+  check type_ok, validity, agreement, weak_agreement
+  fair progress
+  run cfg_ap_c1cs
+  expect Holds for type_ok, validity, agreement, weak_agreement
+}

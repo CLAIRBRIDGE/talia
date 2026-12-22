@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/symmetry/April20bMC.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/symmetry/April20bMC.cfg",
+  "manifest_result": "temporal",
+  "manifest_distinct_states": 3,
+  "comparison_property": "prop_146115906602341000,neg_prop_146115906602341000,YReturnsToZero,Tautology",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/April20bTest.java",
+    "model": "April20bMC",
+    "subdirectory": "symmetry",
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"April20bMC\", \"symmetry\"",
+    "inherited_driver": null,
+    "asserted_verdict": "temporal",
+    "ignored": true,
+    "distinct_states": [
+      3
+    ],
+    "stats": [
+      {
+        "generated": 5,
+        "distinct": 3,
+        "queue": 0,
+        "line": 49
+      }
+    ],
+    "config": null,
+    "arguments": ", \"symmetry\"",
+    "check_deadlock": false
+  },
+  "notes": "Exact two model values, cfg constants, symmetry domain, selected property aliases and fairness retained. Java @Ignore status and the actual violation assertions are preserved in java_expectation; constructor SUCCESS is not treated as a contradictory passing golden. No symmetry or property is removed to obtain agreement.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/symmetry/April20bMC.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/symmetry/April20bMC.cfg",
+      "scenario": "regression",
+      "manifest_result": "temporal",
+      "manifest_distinct_states": 3,
+      "expected": {
+        "verdict": "temporal",
+        "distinct_states": 3,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/April20bTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/April20bTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [
+    "tlatools/org.lamport.tlatools/test-model/symmetry/April20b.tla"
+  ],
+  "property_renames": {
+    "S": "s",
+    "YReturnsToZero": "y_returns_to_zero",
+    "Tautology": "tautology"
+  }
+}

@@ -1,0 +1,75 @@
+# Three counters, 0 to n each, so the levels get wide (the arrival order of states differs
+# between runs at 2, 4 and 8 workers). n = 6 gives 343 states in 19 levels, up to 37 states in a level.
+# `x_full` and `y_full` are liveness properties. `unfair` has a lasso for both (the stutter);
+# `fair_part` has a lasso for `x_full` and holds `y_full` (inc_x is not fair, the others are);
+# `fair_all` holds both.
+const n = 6
+
+state x: Int
+state y: Int
+state z: Int
+
+init {
+  x = 0
+  y = 0
+  z = 0
+}
+
+action inc_x {
+  require x < n
+  next { x' = x + 1 }
+}
+
+action inc_y {
+  require y < n
+  next { y' = y + 1 }
+}
+
+action inc_z {
+  require z < n
+  next { z' = z + 1 }
+}
+
+action reset {
+  require x == n && y == n && z == n
+  next {
+    x' = 0
+    y' = 0
+    z' = 0
+  }
+}
+
+step {
+  choose {
+    inc_x
+    inc_y
+    inc_z
+    reset
+  }
+}
+
+temporal x_full { always { eventually { x == n } } }
+
+temporal y_full { always { eventually { y == n } } }
+
+spec unfair {
+  allow Deadlock
+  check x_full, y_full
+}
+
+spec fair_part {
+  fair inc_y
+  fair inc_z
+  fair reset
+  allow Deadlock
+  check x_full, y_full
+}
+
+spec fair_all {
+  fair inc_x
+  fair inc_y
+  fair inc_z
+  fair reset
+  allow Deadlock
+  check x_full, y_full
+}

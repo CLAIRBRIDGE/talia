@@ -1,0 +1,5 @@
+# IR/Lean/SANY boundary test. TLC does not evaluate this huge integer here.
+state count
+init { count = 0003 }
+step { next { count' = 92233720368547758081234567890 } }
+spec main {}

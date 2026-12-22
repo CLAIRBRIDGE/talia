@@ -1,0 +1,34 @@
+# A grid of 40 x 40 states with two increments, so that a level (a diagonal) has up to 40 states that several sources reach; the invariant
+# fails at the state (25, 12) and `not_far` at (39, 39). The cut at the first failing record and at a state limit must give the counts of one thread.
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action inc_x {
+  require x < 39
+  next { x' = x + 1 }
+}
+
+action inc_y {
+  require y < 39
+  next { y' = y + 1 }
+}
+
+step {
+  choose {
+    inc_x
+    inc_y
+  }
+}
+
+invariant not_here { !(x == 25 && y == 12) }
+invariant not_far { !(x == 39 && y == 39) }
+
+spec s {
+  allow Deadlock
+  check not_here, not_far
+}

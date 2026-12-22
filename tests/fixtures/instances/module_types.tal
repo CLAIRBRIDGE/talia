@@ -1,0 +1,31 @@
+use typed_light
+
+inst left = typed_light()
+inst right = typed_light()
+
+action copy {
+  next {
+    left.phase'    = right.phase
+    left.snapshot' = right.snapshot
+    left.signal'   = right.signal
+  }
+}
+
+step {
+  choose {
+    left.change(left.On, right.signal)
+    right.change(right.On, left.signal)
+    left.choose_phase
+    right.choose_phase
+    copy
+    next {}
+  }
+}
+
+invariant shared_identity {
+  left.phase == right.phase ||
+  left.phase != right.phase ||
+  left.Off == right.Off
+}
+
+spec main { expect Holds for shared_identity }

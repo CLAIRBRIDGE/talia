@@ -1,0 +1,3 @@
+---- MODULE D ----
+Value == TRUE
+====

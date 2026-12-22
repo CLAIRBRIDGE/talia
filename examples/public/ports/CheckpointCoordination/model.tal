@@ -1,0 +1,372 @@
+# Port of tlaplus/Examples specifications/CheckpointCoordination/MCCheckpointCoordination.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also ports specifications/CheckpointCoordination/CheckpointCoordination.tla (EXTENDed by the MC module).
+
+type Node {
+  N1
+  N2
+  N3
+}
+
+# CheckpointLease: the node holding the lease and the log index it was issued at.
+type Lease {
+  Lease(node: Node, counter: Int)
+}
+
+# LogCheckpoint: the saved log entries and the highest log index, exclusive.
+type Checkpoint {
+  Checkpoint(log: Map(Int, Node?), counter: Int)
+}
+
+param nodes: Set(Node)
+param majority: Int
+param max_log: Int
+param max_nat: Int
+# Selects IncorrectlyOptimizedShouldReplaceLease (cfg: ShouldReplaceLease <- ...).
+param incorrectly_optimized: Bool
+
+const min_log_index = 1
+
+state is_node_up[nodes]: Bool
+state network_path[(Node, Node)]: Bool
+state leader: Node?
+state replicated_log[nodes]: Map(Int, Node?)
+state execution_counter[nodes]: Int
+state last_vote_payload[nodes]: Int
+state current_lease[nodes]: Lease?
+state can_take_checkpoint[nodes]: Bool
+state is_taking_checkpoint[nodes]: Bool
+state timeout_counter: Int
+state latest_checkpoint: Checkpoint
+
+# BlankLog
+fn blank_log() -> Map(Int, Node?) {
+  {i in 1..max_log |-> None}
+}
+
+# ReadLog
+fn read_log(node: Node, index: Int) -> Node? {
+  if index in map.keys(replicated_log[node]) {
+    replicated_log[node][index]
+  } else {
+    None
+  }
+}
+
+# WriteLog
+fn write_log(node: Node, index: Int, value: Node?) -> Map(Int, Node?) {
+  {i in 1..max_log |-> if i == index { value } else { read_log(node, i) }}
+}
+
+# MergeLogs
+fn merge_logs(source: Node, destination: Node) -> Map(Int, Node?) {
+  {i in 1..max_log |-> if read_log(destination, i) != None {
+    read_log(destination, i)
+  } else {
+    read_log(source, i)
+  }}
+}
+
+# OpenIndices
+fn open_indices() -> Set(Int) {
+  {i in 1..max_log | all n in nodes { read_log(n, i) == None }}
+}
+
+# FirstOpenIndex
+fn first_open_index() -> Int {
+  min(open_indices())
+}
+
+# Log == Seq(Node \cup {NoNode}): the keys are exactly 1..Len.
+fn is_log(log: Map(Int, Node?)) -> Bool {
+  map.keys(log) == 1..log.size
+}
+
+fn is_log_index(index: Int) -> Bool {
+  index >= 1 && index <= max_log
+}
+
+invariant type_invariant {
+  all n in nodes { is_log(replicated_log[n]) } &&
+    all n in nodes { is_log_index(execution_counter[n]) } &&
+    all n in nodes { is_log_index(last_vote_payload[n]) } &&
+    all n in nodes {
+      current_lease[n] == None || is_log_index(current_lease[n].value.counter)
+    } &&
+    is_log_index(timeout_counter) &&
+    is_log(latest_checkpoint.log) &&
+    is_log_index(latest_checkpoint.counter)
+}
+
+invariant safety_invariant {
+  (leader != None => (
+      !can_take_checkpoint[leader.value] &&
+        !is_taking_checkpoint[leader.value] &&
+        (current_lease[leader.value] == None => all n in nodes {
+          !can_take_checkpoint[n] && !is_taking_checkpoint[n]
+        }) &&
+        (current_lease[leader.value] != None => all n in nodes {
+          (can_take_checkpoint[n] || is_taking_checkpoint[n]) =>
+            current_lease[leader.value].value.node == n
+        })
+    )) &&
+    all n1, n2 in nodes {
+      ((can_take_checkpoint[n1] && can_take_checkpoint[n2]) => n1 == n2) &&
+        ((is_taking_checkpoint[n1] && is_taking_checkpoint[n2]) => n1 == n2)
+    } &&
+    all n in nodes {
+      (is_taking_checkpoint[n] => can_take_checkpoint[n]) &&
+        (can_take_checkpoint[n] => current_lease[n] != None) &&
+        (can_take_checkpoint[n] => (current_lease[n] != None && current_lease[n].value.node == n)) &&
+        (can_take_checkpoint[n] =>
+          (current_lease[n] != None && current_lease[n].value.counter >= timeout_counter))
+    } &&
+    all i in 1..max_log {
+      all n1, n2 in nodes {
+        read_log(n1, i) == None || read_log(n2, i) == None || read_log(n1, i) == read_log(n2, i)
+      }
+    }
+}
+
+# ConnectedOneWay
+fn connected_one_way(source: Node, destination: Node) -> Bool {
+  is_node_up[source] && is_node_up[destination] && network_path[(source, destination)]
+}
+
+# Connected
+fn connected(source: Node, destination: Node) -> Bool {
+  connected_one_way(source, destination) && connected_one_way(destination, source)
+}
+
+# HaveQuorumFrom
+fn have_quorum_from(prospect: Node) -> Bool {
+  let available = {n in nodes | connected(prospect, n)}
+  is_node_up[prospect] && available.size >= majority
+}
+
+# HaveQuorum
+fn have_quorum() -> Bool {
+  leader != None && have_quorum_from(leader.value)
+}
+
+# ShouldReplaceLease, or IncorrectlyOptimizedShouldReplaceLease when the scenario selects it.
+fn should_replace_lease(lease: Lease) -> Bool {
+  lease.counter < timeout_counter ||
+    (leader != None && connected(leader.value, lease.node) && lease.counter < last_vote_payload[lease.node]) ||
+    (incorrectly_optimized && leader == Some(lease.node))
+}
+
+action node_failure(n: Node) {
+  next {
+    is_node_up'[n]           = False
+    leader'                  = if leader == Some(n) { None } else { leader }
+    execution_counter'[n]    = min_log_index
+    last_vote_payload'[n]    = min_log_index
+    current_lease'[n]        = None
+    can_take_checkpoint'[n]  = False
+    is_taking_checkpoint'[n] = False
+  }
+}
+
+action node_recovery(n: Node) {
+  require !is_node_up[n]
+  let checkpoint = latest_checkpoint
+  next {
+    is_node_up'[n]     = True
+    replicated_log'[n] = {i in 1..replicated_log[n].size |->
+      if i < checkpoint.counter { checkpoint.log[i] } else { replicated_log[n][i] }
+    }
+    execution_counter'[n]    = checkpoint.counter
+    last_vote_payload'[n]    = min_log_index
+    current_lease'[n]        = None
+    can_take_checkpoint'[n]  = False
+    is_taking_checkpoint'[n] = False
+  }
+}
+
+action network_failure(source: Node, destination: Node) {
+  require source != destination
+  next { network_path'[(source, destination)] = False }
+}
+
+action network_recovery(source: Node, destination: Node) {
+  next { network_path'[(source, destination)] = True }
+}
+
+action elect_leader(n: Node) {
+  require leader == None
+  require is_node_up[n]
+  require !is_taking_checkpoint[n]
+  require have_quorum_from(n)
+  require execution_counter[n] == first_open_index()
+  next {
+    leader'                 = Some(n)
+    can_take_checkpoint'[n] = False
+  }
+}
+
+action send_replicated_request(prospect: Node) {
+  require leader != None
+  require have_quorum()
+  let current_leader = leader.value
+  let current        = current_lease[current_leader]
+  let index          = first_open_index()
+  require current_leader != prospect
+  require connected(current_leader, prospect)
+  require current != None => should_replace_lease(current.value)
+  next {
+    replicated_log' = {n in nodes |->
+      if connected_one_way(current_leader, n) {
+        write_log(n, index, Some(prospect))
+      } else {
+        replicated_log[n]
+      }
+    }
+    current_lease'[current_leader] = Some(Lease(node: prospect, counter: index))
+  }
+}
+
+action propagate_replicated_request(source: Node, destination: Node) {
+  require connected_one_way(source, destination)
+  next { replicated_log'[destination] = merge_logs(source, destination) }
+}
+
+action process_replicated_request(n: Node) {
+  let request      = read_log(n, execution_counter[n])
+  let is_timed_out = execution_counter[n] < timeout_counter
+  require is_node_up[n]
+  require !is_taking_checkpoint[n]
+  require request != None
+  next {
+    can_take_checkpoint'[n] = leader != Some(n) && request == Some(n) && !is_timed_out
+    if leader != Some(n) {
+      current_lease'[n] = if is_timed_out {
+        None
+      } else {
+        Some(Lease(node: request.value, counter: execution_counter[n]))
+      }
+    }
+    execution_counter'[n] = execution_counter[n] + 1
+  }
+}
+
+action start_checkpoint(n: Node) {
+  require can_take_checkpoint[n]
+  next { is_taking_checkpoint'[n] = True }
+}
+
+action finish_checkpoint(n: Node) {
+  require is_taking_checkpoint[n]
+  next {
+    last_vote_payload'[n]    = execution_counter[n]
+    current_lease'[n]        = None
+    can_take_checkpoint'[n]  = False
+    is_taking_checkpoint'[n] = False
+    latest_checkpoint'       = Checkpoint(
+      log: {i in 1..(execution_counter[n] - 1) |-> replicated_log[n][i]},
+      counter: execution_counter[n],
+    )
+  }
+}
+
+action trigger_timeout {
+  require any n in nodes { read_log(n, timeout_counter) != None }
+  next {
+    timeout_counter'     = timeout_counter + 1
+    can_take_checkpoint' = {n in nodes |->
+      can_take_checkpoint[n] &&
+        current_lease[n] != None &&
+        current_lease[n].value.counter > timeout_counter
+    }
+    is_taking_checkpoint' = {n in nodes |->
+      is_taking_checkpoint[n] &&
+        current_lease[n] != None &&
+        current_lease[n].value.counter > timeout_counter
+    }
+  }
+}
+
+init {
+  is_node_up           |-> True
+  network_path         |-> True
+  leader               = None
+  replicated_log       |-> blank_log()
+  execution_counter    |-> min_log_index
+  last_vote_payload    |-> min_log_index
+  current_lease        |-> None
+  can_take_checkpoint  |-> False
+  is_taking_checkpoint |-> False
+  timeout_counter      = min_log_index
+  latest_checkpoint    = Checkpoint(log: blank_log(), counter: min_log_index)
+}
+
+# StateConstraint == OpenIndices /= {} (MCCheckpointCoordination.tla line 10), the
+# CONSTRAINT of both cfgs.
+derived state_constraint = open_indices().size > 0
+
+step {
+  choose {
+    choose n in nodes { node_failure(n) }
+    choose n in nodes { node_recovery(n) }
+    choose source, destination in nodes { network_failure(source, destination) }
+    choose source, destination in nodes { network_recovery(source, destination) }
+    choose n in nodes { elect_leader(n) }
+    choose n in nodes { send_replicated_request(n) }
+    choose source, destination in nodes { propagate_replicated_request(source, destination) }
+    choose n in nodes { process_replicated_request(n) }
+    choose n in nodes { start_checkpoint(n) }
+    choose n in nodes { finish_checkpoint(n) }
+    trigger_timeout
+  }
+}
+
+# MCCheckpointCoordination.cfg
+scenario main {
+  nodes                 = {N1, N2, N3}
+  majority              = 2
+  max_log               = 3
+  max_nat               = 5
+  incorrectly_optimized = False
+}
+
+# MCCheckpointCoordinationFailure.cfg
+scenario failure {
+  nodes                 = {N1, N2, N3}
+  majority              = 2
+  max_log               = 3
+  max_nat               = 5
+  incorrectly_optimized = True
+}
+
+spec checkpoint_coordination {
+  constraint state_constraint
+  check type_invariant, safety_invariant
+  symmetric nodes
+  fair node_recovery
+  fair network_recovery
+  strong fair elect_leader
+  strong fair send_replicated_request
+  strong fair propagate_replicated_request
+  strong fair process_replicated_request
+  strong fair start_checkpoint
+  strong fair finish_checkpoint
+  run main
+  expect Holds for type_invariant, safety_invariant
+}
+
+spec checkpoint_coordination_failure {
+  constraint state_constraint
+  check type_invariant, safety_invariant
+  symmetric nodes
+  fair node_recovery
+  fair network_recovery
+  strong fair elect_leader
+  strong fair send_replicated_request
+  strong fair propagate_replicated_request
+  strong fair process_replicated_request
+  strong fair start_checkpoint
+  strong fair finish_checkpoint
+  run failure
+  expect Holds for type_invariant
+  expect Counterexample for safety_invariant
+}

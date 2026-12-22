@@ -1,0 +1,14 @@
+use cell
+
+inst a = cell()
+
+action go {
+  require a.n < 5
+  a.inc
+}
+
+step { go }
+
+spec main {
+  allow Deadlock
+}

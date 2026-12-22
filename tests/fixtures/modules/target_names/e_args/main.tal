@@ -1,0 +1,25 @@
+use cell
+
+const top = 2
+
+fn max(a: Int, b: Int) -> Int { a + b }
+
+inst a = cell(limit = top, cap = max(1, 1))
+
+inst cs[i in 0..1] = cell(limit = top, cap = max(1, 1))
+
+step {
+  choose {
+    a.go
+    choose i in 0..1 { cs[i].go }
+    next {}
+  }
+}
+
+invariant le2 { a.n <= 2 && cs[0].n <= 2 && cs[1].n <= 2 && max(1, 1) == 2 }
+
+invariant never_two { a.n != 2 }
+
+invariant cs_never_two { cs[1].n != 2 }
+
+spec main {}

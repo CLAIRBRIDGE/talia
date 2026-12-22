@@ -1,0 +1,125 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/ewd840/APEWD840.tla",
+  "upstream_config": "specifications/ewd840/APEWD840.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "termination_detection",
+  "not_covered": [
+    "EWD840_anim.tla Alias (SVG animation, tooling only)",
+    "EWD840_json.tla Export disjunct of JsonInv (JsonSerialize and TLCSet side effects, only evaluated when Inv is false)",
+    "TLCGet(\"level\") in AnimInv is modelled by an extra saturating state variable level"
+  ],
+  "sources": [
+    "model.tal",
+    "ewd840.tal",
+    "sync_termination_detection.tal",
+    "mc_ewd840.tal",
+    "mc_sync_termination_detection.tal",
+    "ap_sync_termination_detection.tal",
+    "ewd840_anim.tal",
+    "ewd840_json.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/ewd840/APEWD840.tla",
+      "upstream_config": "specifications/ewd840/APEWD840.cfg",
+      "scenario": "ap_ewd840",
+      "entry": "model.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 302,
+        "seconds": 3.4,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/ewd840/APSyncTerminationDetection.tla",
+      "upstream_config": "specifications/ewd840/APSyncTerminationDetection.cfg",
+      "scenario": "ap_sync_termination_detection",
+      "entry": "ap_sync_termination_detection.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 129,
+        "seconds": 3.4,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/ewd840/EWD840.tla",
+      "upstream_config": "specifications/ewd840/EWD840.cfg",
+      "scenario": "ewd840",
+      "entry": "mc_ewd840.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 302,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 302,
+        "seconds": 3.4,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/ewd840/EWD840_anim.tla",
+      "upstream_config": "specifications/ewd840/EWD840_anim.cfg",
+      "scenario": "ewd840_anim",
+      "entry": "ewd840_anim.tal",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: TLC threw an unexpected exception. The exception was a tlc2.tool.ConfigFileException; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "invariant",
+        "distinct_states": null,
+        "seconds": 1.217,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Simulation checks sampled traces and supplies no exact distinct-state count."
+    },
+    {
+      "upstream_module": "specifications/ewd840/EWD840_json.tla",
+      "upstream_config": "specifications/ewd840/EWD840_json.cfg",
+      "scenario": "ewd840_json",
+      "entry": "ewd840_json.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1566,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 1566,
+        "seconds": 1.2,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/ewd840/SyncTerminationDetection.tla",
+      "upstream_config": "specifications/ewd840/SyncTerminationDetection.cfg",
+      "scenario": "sync_termination_detection",
+      "entry": "mc_sync_termination_detection.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 129,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 129,
+        "seconds": 1.1,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

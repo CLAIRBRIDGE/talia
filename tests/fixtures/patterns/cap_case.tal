@@ -1,0 +1,30 @@
+# A `case` arm with a bare constructor name is a constructor match, as before.
+type Mode {
+  Idle
+  Busy
+}
+
+state m: Mode
+
+init { m = Busy }
+
+step { next {} }
+
+invariant is_busy {
+  case m {
+    Idle -> False
+    Busy -> True
+  }
+}
+
+invariant twin_is_idle {
+  case m {
+    Idle -> True
+    Busy -> False
+  }
+}
+
+spec main {
+  expect Holds for is_busy
+  expect Counterexample for twin_is_idle
+}

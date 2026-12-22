@@ -1,0 +1,16 @@
+state items: List(Int)
+state seen: Set(Int)
+
+init {
+  items = [1, 2]
+  seen  = {}
+}
+
+step { next { seen' = seen union {list.length(items)} } }
+
+invariant image_under_binder {
+  all s in seen { {x + s for x in list.to_set(items)}.size <= 2 }
+}
+invariant image_at_top { {x + 1 for x in list.to_set(items)}.size <= 2 }
+
+spec main {}

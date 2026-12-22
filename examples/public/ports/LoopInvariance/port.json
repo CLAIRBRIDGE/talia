@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/LoopInvariance/MCBinarySearch.tla",
+  "upstream_config": "specifications/LoopInvariance/MCBinarySearch.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 27953,
+  "comparison_property": "inv",
+  "sources": [
+    "model.tal",
+    "quicksort.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/LoopInvariance/MCBinarySearch.tla",
+      "upstream_config": "specifications/LoopInvariance/MCBinarySearch.cfg",
+      "scenario": "mc_binary_search",
+      "manifest_result": "success",
+      "manifest_distinct_states": 27953,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 27953,
+        "seconds": 3.5,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/LoopInvariance/MCQuicksort.tla",
+      "upstream_config": "specifications/LoopInvariance/MCQuicksort.cfg",
+      "scenario": "mc_quicksort",
+      "entry": "quicksort.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4548,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4548,
+        "seconds": 9.0,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

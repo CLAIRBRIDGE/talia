@@ -1,0 +1,103 @@
+# Port of ../reference/Simple.tla.
+# Adapted from tlaplus/Examples/TeachingConcurrency under ../upstream/LICENSE.md.
+# Each worker publishes a flag, then observes its predecessor's flag.
+# If all workers finish, at least one must have observed a published flag.
+
+type Phase {
+  Publish
+  Observe
+  Done
+}
+
+# Supplied by the checking configuration; use 2, 3, or 5 for the baseline cases.
+param worker_count
+
+assume positive_worker_count {
+  worker_count > 0
+}
+
+const workers = 0..worker_count - 1
+
+# True and False represent the original model's 1 and 0.
+state published[workers]
+state observed[workers]
+# The phase records the step each worker will take next.
+state phase[workers]
+
+init {
+  published |-> False
+  observed  |-> False
+  phase     |-> Publish
+}
+
+fn everyone_finished(phases) {
+  all id in workers { phases[id] == Done }
+}
+
+action publish_flag(id) {
+  require phase[id] == Publish
+
+  next {
+    published'[id] = True
+    phase'[id]     = Observe
+  }
+}
+
+action observe_neighbor(id) {
+  require phase[id] == Observe
+  let neighbor = (id + worker_count - 1) % worker_count
+
+  next {
+    observed'[id] = published[neighbor]
+    phase'[id]    = Done
+  }
+}
+
+action finished {
+  require everyone_finished(phase)
+  next {}
+}
+
+action worker_progress {
+  choose id in workers {
+    choose {
+      publish_flag(id)
+      observe_neighbor(id)
+    }
+  }
+}
+
+# Publishing and observing are separate steps: other workers can run between them.
+step {
+  choose {
+    worker_progress
+    finished
+  }
+}
+
+# The original PCorrect: a claim about completed executions, not a promise to finish.
+invariant completion_has_a_witness {
+  everyone_finished(phase)
+    => any id in workers { observed[id] }
+}
+
+# The original Inv, with TypeOK enforced by the state declarations.
+# Advancing beyond Publish means the worker has published.
+invariant consistent_progress {
+  let phase_matches_flag = all(workers, fn(id) {
+    case phase[id] {
+      Publish -> True
+      Observe -> published[id]
+      Done    -> published[id]
+    }
+  })
+
+  phase_matches_flag && completion_has_a_witness
+}
+
+# An execution may remain unchanged forever; no fairness assumption excludes it.
+temporal everyone_eventually_finishes {
+  eventually {
+    everyone_finished(phase)
+  }
+}

@@ -1,0 +1,70 @@
+[
+  {
+    "name": "a value that is not used is not evaluated",
+    "definitions": "E(x) == 10 \\div x",
+    "left": "IF v # 0 THEN E(v) + E(v) ELSE 0",
+    "right": "LET e == E(v) IN IF v # 0 THEN e + e ELSE 0",
+    "values": [
+      "0",
+      "1",
+      "2"
+    ]
+  },
+  {
+    "name": "a failure stays",
+    "definitions": "E(x) == 10 \\div x",
+    "left": "E(v) + E(v)",
+    "right": "LET e == E(v) IN e + e",
+    "values": [
+      "1"
+    ],
+    "failing": [
+      {
+        "value": "0",
+        "expect": "The second argument"
+      }
+    ]
+  },
+  {
+    "name": "a value above a binder does not run on an empty domain",
+    "definitions": "E(x) == 10 \\div x",
+    "left": "\\A i \\in v.s: E(v.d) + i > 0",
+    "right": "LET e == E(v.d) IN \\A i \\in v.s: e + i > 0",
+    "values": [
+      "[s |-> {}, d |-> 0]",
+      "[s |-> {1, 2}, d |-> 1]",
+      "[s |-> {1}, d |-> 2]"
+    ],
+    "failing": [
+      {
+        "value": "[s |-> {1}, d |-> 0]",
+        "expect": "The second argument"
+      }
+    ]
+  },
+  {
+    "name": "a value above a filter and a map",
+    "definitions": "E(x) == 10 \\div x",
+    "left": "[i \\in v.s |-> E(v.d) + i]",
+    "right": "LET e == E(v.d) IN [i \\in v.s |-> e + i]",
+    "values": [
+      "[s |-> {}, d |-> 0]",
+      "[s |-> {1, 2}, d |-> 1]"
+    ]
+  },
+  {
+    "name": "a value that reads the binder must not move: the moved form does not parse or reads another value",
+    "left": "\\A i \\in v: i + 1 > 0",
+    "right": "LET e == 0 + 1 IN \\A i \\in v: e > 0",
+    "values": [
+      "{}",
+      "{0}",
+      "{1}"
+    ],
+    "refused": [
+      {
+        "value": "{-5}"
+      }
+    ]
+  }
+]

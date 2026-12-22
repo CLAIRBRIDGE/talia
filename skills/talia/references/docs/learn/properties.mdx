@@ -1,0 +1,585 @@
+# Properties
+
+Once you've described the steps a model can take, use properties to say what you want to check.
+Each property asks a named question, and `talia check` compares the answer with the result you
+expect.
+
+Choose the form of the property by how much of a run you need to see. For example, you can tell
+whether a car park is full by looking at one state. To tell whether an open gate eventually
+closes, you need to follow the run. If you're new to states, actions or `step`, try the
+[tutorial](tutorial.md) first.
+
+| You want to ask | Write | Result when the answer is yes |
+| --- | --- | --- |
+| Is this true in every reachable state? | `invariant` | `Holds` |
+| Is this true across every step? | `invariant` that reads `x'` | `Holds` |
+| Is this true each time this action runs? | `assert` inside an action | `Holds` |
+| Can the model get to a state like this? | `reach` | `Witness` |
+| Does something always happen later? | `temporal` | `Holds` |
+
+<PropertyKindsFigure />
+
+## The running example
+
+We'll keep the same two-space car park throughout so you can compare what each property tells
+you. The entry gate opens only when a space is free and closes behind each car. Drivers can
+leave at any time without using the gate.
+
+Save the model as `parking.tal`. Its first property checks whether the gate can stand open when
+the car park is full.
+
+```talia
+const capacity = 2
+
+type Gate {
+  Closed
+  Open
+}
+
+state parked: Int
+state gate: Gate
+
+init {
+  parked = 0
+  gate   = Closed
+}
+
+action open_gate {
+  require gate == Closed && parked < capacity
+  next { gate' = Open }
+}
+
+action enter {
+  require gate == Open
+  next {
+    parked' = parked + 1
+    gate'   = Closed
+  }
+}
+
+env action leave {
+  require parked > 0
+  next { parked' = parked - 1 }
+}
+
+step {
+  choose {
+    open_gate
+    enter
+    leave
+  }
+}
+
+invariant gate_opens_only_with_room {
+  gate == Open => parked < capacity
+}
+```
+
+Drivers decide when to leave, so the model treats `leave` as an `env` action.
+
+## Jobs and the types-and-ranges check
+
+Each property gets a separate **job** in the report. The car park declares no spec or scenario,
+so Talia uses the default spec `main` and checks each property once.
+
+A spec sets the checking conditions, such as fairness, and a scenario supplies parameter
+values. Talia creates a job for each property under each combination of spec and scenario. With
+2 properties and 3 scenarios in one spec, that gives 2 × 3 = 6 property jobs.
+
+Each scenario also gets a job that checks every state value against its declared type and
+range. Look for `types and ranges` in the text report or `<structural>` in JSON.
+
+```sh
+talia check parking.tal
+```
+
+```report
+unbounded (parked: Int)
+parking.tal, spec main: 5 states, 7 transitions (native)
+✓ types and ranges hold               parking.tal:11
+✓ gate_opens_only_with_room holds     parking.tal:42
+```
+
+Compare the first two lines of the report. The type `Int` puts no bound on `parked`, so the
+static bound reads `unbounded`. The actions still limit the search to five reachable states.
+[Read a counterexample](read-a-counterexample.md#read-the-report-line-by-line) explains the
+rest of the report.
+
+The outputs on this page were recorded with `--deterministic`, so the traces
+are the same on every run. Without it, the checker can print a different trace
+of the same shortest length. We've omitted the final fingerprint note from the sample
+reports.
+
+## Invariants
+
+The first rule in `parking.tal` is a state `invariant`. Its Boolean expression must hold in
+every **reachable state**, meaning every state some run can reach from `init`. Here the rule
+says that whenever the gate is open, at least one space must be free.
+
+```talia fragment
+invariant gate_opens_only_with_room {
+  gate == Open => parked < capacity
+}
+```
+
+When an invariant is false in some reachable state, the result is a
+**counterexample**: a trace from `init` to a state that breaks the rule. The
+checker reports the shortest such trace.
+
+To see one, put an off-by-one error into `open_gate`:
+
+```talia fragment
+action open_gate {
+  require gate == Closed && parked <= capacity # was: parked < capacity
+  next { gate' = Open }
+}
+```
+
+Run `talia check parking.tal` again and follow the value of `parked` each time the gate opens.
+
+```report
+unbounded (parked: Int)
+parking.tal, spec main: 7 states, 11 transitions (native)
+✓ types and ranges hold                                             parking.tal:11
+✗ gate_opens_only_with_room: expected Holds, got Counterexample     parking.tal:42
+  0 init (parking.tal:11)
+     parked: 0
+     gate: Closed
+  1 open_gate (parking.tal:16)
+     gate: Closed → Open
+  2 enter (parking.tal:21)
+     parked: 0 → 1
+     gate: Open → Closed
+  3 open_gate (parking.tal:16)
+     gate: Closed → Open
+  4 enter (parking.tal:21)
+     parked: 1 → 2
+     gate: Open → Closed
+  5 open_gate (parking.tal:16)
+     gate: Closed → Open
+  trace replayed: state 0 is an initial state, the 5 steps are steps of the model, and the last state breaks gate_opens_only_with_room
+```
+
+The second car fills the last space at step 4. The new guard lets the gate open at step 5, so
+the invariant fails before a third car even enters. [Read a
+counterexample](read-a-counterexample.md) explains how to follow a longer trace.
+
+Restore `parked < capacity` before you continue.
+
+### Step invariants
+
+To limit how many cars can enter in one step, compare the count before and after the
+transition. Reading a primed value such as `x'` makes the rule a **step invariant**. The prime
+denotes the value after the step, while an unprimed name reads the value before it. Talia
+checks the rule whenever a transition changes at least one state value.
+
+<StepInvariantFigure />
+
+Add this below the first invariant:
+
+```talia fragment
+invariant one_car_at_a_time {
+  parked' <= parked + 1 # parked' = after the step, parked = before
+}
+```
+
+This holds because a step can add at most one car. Removing the `+ 1` would forbid even a
+single arrival, so `enter` would break the following rule. Leave this version out of the model.
+
+```talia fragment
+invariant cars_never_arrive {
+  parked' <= parked
+}
+```
+
+A step invariant can also name an action, to test whether the step is that
+action. This one holds, because only an `enter` step adds a car.
+
+```talia fragment
+invariant only_enter_adds_a_car {
+  parked' > parked => enter
+}
+```
+
+See [step invariants](../reference/language.md#step-invariants).
+
+## Assertions in actions
+
+If the rule concerns only `enter`, you can check it inside the action. A failed `require`
+silently disables the action, which would hide an attempt to enter a full car park. An `assert`
+lets the action run and reports a counterexample ending at that step if the condition fails.
+
+Add the space check as an assertion inside `enter`.
+
+```talia fragment
+action enter {
+  require gate == Open
+  assert room_for_one_more { parked < capacity }
+  next {
+    parked' = parked + 1
+    gate'   = Closed
+  }
+}
+```
+
+Talia names the new job `room_for_one_more` after the assertion and expects `Holds`. It passes
+in the original model. If you try the off-by-one guard again, the assertion trace goes one step
+further than the invariant trace, ending when `enter` admits a car to the full lot. Restore the
+original guard for the next check.
+
+## Reach properties
+
+A `reach` property asks whether any reachable state satisfies a condition. If so, Talia
+returns a **witness**, the shortest trace from `init` to such a state.
+
+Add two reach properties at the end of the file:
+
+```talia fragment
+reach lot_is_full {
+  parked == capacity
+}
+
+reach full_with_gate_open {
+  parked == capacity && gate == Open
+}
+```
+
+A reach property reads one state, so it cannot contain primes.
+
+Check again:
+
+```report
+unbounded (parked: Int)
+parking.tal, spec main: 5 states, 7 transitions (native)
+✓ types and ranges hold                                      parking.tal:11
+✓ gate_opens_only_with_room holds                            parking.tal:43
+✓ one_car_at_a_time holds                                    parking.tal:47
+✓ lot_is_full is reachable                                   parking.tal:51
+  0 init (parking.tal:11)
+     parked: 0
+     gate: Closed
+  1 open_gate (parking.tal:16)
+     gate: Closed → Open
+  2 enter (parking.tal:21)
+     parked: 0 → 1
+     gate: Open → Closed
+  3 open_gate (parking.tal:16)
+     gate: Closed → Open
+  4 enter (parking.tal:21)
+     parked: 1 → 2
+     gate: Open → Closed
+  trace replayed: state 0 is an initial state, the 4 steps are steps of the model, and the last state reaches lot_is_full
+✗ full_with_gate_open: expected Witness, got Unreachable     parking.tal:55
+✓ room_for_one_more holds                                    parking.tal:23
+```
+
+The first four steps show two cars driving in. That's a witness for `lot_is_full`. No reachable
+state has both a full car park and an open gate, so `full_with_gate_open` returns
+`Unreachable`.
+
+That's exactly what we want. The cross appears because Talia expected a witness.
+
+## Expected results
+
+By default, Talia expects `Holds` for invariants, assertions and temporal properties, and
+`Witness` for reach properties. You can change the **expected outcome** in a spec. Since
+`expect` belongs to the spec, two specs can expect different results for the same property.
+
+To accept `Unreachable` for the second reach property, add this spec at the end of the file.
+
+```talia fragment
+spec main {
+  expect Unreachable for full_with_gate_open
+}
+```
+
+The report now shows the expected result.
+
+```report
+✓ full_with_gate_open is unreachable     parking.tal:55
+```
+
+The form is `expect Outcome for name, name, ...`. A spec can expect these
+outcomes:
+
+| Property | Allowed in `expect` | Default |
+| --- | --- | --- |
+| `invariant` | `Holds`, `Counterexample`, `Deadlock` | `Holds` |
+| `temporal` | `Holds`, `Counterexample`, `Deadlock` | `Holds` |
+| `assert` | `Holds`, `Counterexample`, `Deadlock` | `Holds` |
+| `reach` | `Witness`, `Unreachable` | `Witness` |
+
+The [language reference](../reference/language.md#assertions) shows an
+assertion with `expect Counterexample`.
+
+A job **matches** when its actual outcome is its expected outcome.
+
+- `✓`: the job matches. The line says its result once: `holds`,
+  `has a counterexample`, `is reachable`, `is unreachable` or
+  `reaches a deadlock`.
+- `✗`: the job does not match. The line shows both outcomes:
+  `expected Witness, got Unreachable`.
+
+A `✓ ... has a counterexample` line is a success, because it means that the model
+breaks the property, as you said it would. For example, keep a spec without fairness and
+tell Talia to expect a counterexample for a property that needs fairness.
+
+A reachable deadlock has [its own lines](states-and-actions.mdx#deadlock).
+
+`talia check` exits with status 0 only when every selected job matches. In the
+JSON report each job has an `expected` outcome, an `actual` outcome and a
+`matched` Boolean.
+
+## Deadlocks
+
+Talia also checks every job for a **deadlock** (a reachable state where no
+action can run), unless the spec says `allow Deadlock`. The car park above never
+gets stuck because at least one action is always enabled (`enter` when the gate
+is open, `open_gate` when a space is free, or `leave` when it is full). By
+contrast, a lift that loses power with no recovery action stops in a deadlock.
+
+- When Talia finds a deadlock, most jobs report `Deadlock`.
+- On the native engine, an invariant that fails still reports `Counterexample`,
+  and a `reach` with a witness still reports `Witness`.
+
+If stopping is normal for your model (for example, a batch job that finishes or
+a car park that closes for the night), add `allow Deadlock` to the `spec`. If
+you want to test that a deadlock is reachable, use `expect Deadlock`:
+
+```talia fragment
+spec closing_time {
+  allow Deadlock # a stop is not reported
+}
+
+spec stops_somewhere {
+  # Wrong for this car park: it never stops, so this job reports Holds and the check fails.
+  expect Deadlock for gate_opens_only_with_room
+}
+```
+
+The car park on this page never stops, so under `stops_somewhere` the job
+reports `Holds` and the check fails.
+
+[States and actions](states-and-actions.mdx#deadlock) walks through a full
+deadlock trace, how TLC differs, and the two ways to fix an unintended stop.
+
+## Temporal properties
+
+The car park always has an enabled action, but that alone can't tell us whether the gate will
+close. A `temporal` property describes an entire infinite run. Use `always { P }` to require
+`P` now and at every later point, or `eventually { P }` to require it now or at some later
+point.
+
+The order in which you nest the operators changes the promise.
+
+- `always { A => eventually { B } }` expresses **leads-to**. Whenever `A` holds, `B` must hold then or later.
+- `eventually { always { P } }` expresses **stability**. From some point on, `P` stays true. For example, `eventually { always { gate == Closed } }` says the gate eventually stays shut for good.
+
+<TemporalPatternsFigure />
+
+Add a property saying that whenever the gate opens, it eventually closes again.
+Place it below the `reach` properties, above `spec main`:
+
+```talia fragment
+temporal open_gate_closes {
+  always { gate == Open => eventually { gate == Closed } }
+}
+```
+
+When you run `talia check parking.tal` again, the new job fails:
+
+```report
+✗ open_gate_closes: expected Holds, got Counterexample     parking.tal:59
+  0 init (parking.tal:11)
+     parked: 0
+     gate: Closed
+  1 open_gate (parking.tal:16)
+     gate: Closed → Open
+  2 stutter
+     (no state changes)
+  ↺ stutters forever from step 2
+  lasso replayed: state 0 is an initial state, the 2 steps are steps of the model, the loop closes at step 2, each fairness condition holds on the loop, and the run breaks open_gate_closes
+  diagnosis: spec main has no fairness; add `spec main { fair X }`
+```
+
+Opening the gate enables `enter`, but nothing forces a car to enter. The run can stutter
+forever with the gate open and the state unchanged.
+
+Keep that counterexample as the expected result in `main`. To see what changes under a
+**fairness** assumption, add a second spec that makes `enter` fair. The [fairness
+guide](fairness.mdx) explains which runs this rules out.
+
+```talia fragment
+spec main {
+  expect Unreachable for full_with_gate_open
+  expect Counterexample for open_gate_closes
+}
+
+spec gate_works {
+  fair enter
+  expect Unreachable for full_with_gate_open
+}
+```
+
+Under `spec gate_works`, the gate eventually closes. The report identifies `fair enter`
+as the assumption that makes this hold.
+
+```report
+✓ open_gate_closes holds                    parking.tal:59
+  holds only because of fair enter (fair to the action as a whole), parking.tal:69
+```
+
+A temporal property can also read steps, in the forms
+`always { eventually { S } }` and `eventually { always { S } }`. Here `S` is a
+condition on one step, which reads values before and after it: `parked' > parked`
+is true on a step that adds a car. For example, this property says that cars
+keep arriving forever:
+
+```talia fragment
+temporal cars_keep_arriving {
+  always { eventually { parked' > parked } }
+}
+```
+
+It fails on this model, because nothing forces a car to arrive. See
+[steps in temporal properties](../reference/language.md#steps-in-temporal-properties).
+
+## Checking some of the properties
+
+To check only some properties for one run, name them on the command line:
+
+```sh
+talia check --property open_gate_closes parking.tal
+```
+
+Talia reports the other jobs as `NotChecked`, and they do not change the exit status.
+A spec can also limit itself to some properties with a `check` clause. See
+[`talia check`](../reference/cli.md#check) and
+[properties and specs](../reference/language.md#properties-and-specs).
+
+## Parameter assumptions
+
+So far every check has used two spaces. To try different sizes, replace the `capacity` constant
+with `param capacity: Int` and give each scenario its own capacity. Use `assume` to rule out invalid
+inputs. An assumption can refer to parameters and constants and must hold in every scenario.
+
+```talia fragment
+param capacity: Int # in place of const capacity = 2
+
+assume capacity_is_positive {
+  capacity > 0
+}
+
+scenario two_spaces {
+  capacity = 2
+}
+```
+
+Talia checks the condition against each scenario's value before building any states. A
+false condition gives every job in that scenario a `ToolError` with the message
+`assumption is false`.
+
+## Outcomes
+
+| Outcome | Meaning |
+| --- | --- |
+| `Holds` | No reachable state, step or run breaks the property. |
+| `Counterexample` | A trace breaks the property. |
+| `Witness` | A trace reaches a state where the reach body is true. |
+| `Unreachable` | No reachable state makes the reach body true. |
+| `Deadlock` | The check reached a deadlock. |
+| `Timeout` | The check did not decide the job before `--timeout`. |
+| `ToolError` | The check could not finish, for example because of a runtime error in the model or a false `assume`. |
+| `NotChecked` | The job was not decided: it was not selected, a budget stopped the search, or the engine does not check this kind of property. |
+| `NotRun` | A budget stop came before this job started. |
+| `NotViolatedInSimulation` | `--simulate` found no violation. This is not `Holds`. |
+| `BoundedHolds`, `BoundedUnreachable` | A bounded symbolic search found nothing up to its length. |
+| `InductiveHolds`, `NotInductive` | With `--inductive`, `InductiveHolds` matches an expected `Holds`. A `NotInductive` result can start from an unreachable state, so the failed proof alone doesn't establish a reachable bug. |
+
+A spec can expect only the first five. See
+[Properties and specs](../reference/language.md#properties-and-specs) for each
+rule. [Read a counterexample](read-a-counterexample.md)
+explains the text report, and [JSON formats](../reference/report-format.md#talia-check-v1-json)
+describes the JSON fields.
+
+## The whole model
+
+Here is the two-space version with the original guard and both specs. It leaves out the
+deliberately failing examples and the optional change to `param capacity: Int`.
+
+```talia
+const capacity = 2
+
+type Gate {
+  Closed
+  Open
+}
+
+state parked: Int
+state gate: Gate
+
+init {
+  parked = 0
+  gate   = Closed
+}
+
+action open_gate {
+  require gate == Closed && parked < capacity
+  next { gate' = Open }
+}
+
+action enter {
+  require gate == Open
+  assert room_for_one_more { parked < capacity }
+  next {
+    parked' = parked + 1
+    gate'   = Closed
+  }
+}
+
+env action leave {
+  require parked > 0
+  next { parked' = parked - 1 }
+}
+
+step {
+  choose {
+    open_gate
+    enter
+    leave
+  }
+}
+
+invariant gate_opens_only_with_room {
+  gate == Open => parked < capacity
+}
+
+invariant one_car_at_a_time {
+  parked' <= parked + 1
+}
+
+reach lot_is_full {
+  parked == capacity
+}
+
+reach full_with_gate_open {
+  parked == capacity && gate == Open
+}
+
+temporal open_gate_closes {
+  always { gate == Open => eventually { gate == Closed } }
+}
+
+spec main {
+  expect Unreachable for full_with_gate_open
+  expect Counterexample for open_gate_closes
+}
+
+spec gate_works {
+  fair enter
+  expect Unreachable for full_with_gate_open
+}
+```
+
+Both specs check every property. All 14 jobs match, so `talia check` exits
+with status 0.

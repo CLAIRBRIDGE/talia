@@ -1,0 +1,13 @@
+# A fn of this module has a parameter with the name of the index of its
+# instance in `model_fn` (`i`). `flipped` reads no state.
+state v: Int
+
+init { v = 0 }
+
+fn flipped(i: Int) -> Int { 1 - i }
+
+pub action bump { next { v' = flipped(v) } }
+
+step { bump }
+
+spec main {}

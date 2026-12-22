@@ -1,0 +1,11 @@
+state flags[{0}]: Bool
+init { flags |-> False }
+
+action add_key {
+  let replacement = {..flags, 1: True}
+  next { flags' = replacement }
+}
+
+step { add_key }
+
+spec main {}

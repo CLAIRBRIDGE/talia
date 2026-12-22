@@ -1,0 +1,50 @@
+# Port of tlaplus/Examples specifications/MisraReachability/MCReachable.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+use succ_sets *
+use reachable
+
+param nodes: Set(Int)
+param root: Int
+
+# Succ <- ConnectedToSomeButNotAll
+const succ = connected_to_some_but_not_all(nodes)
+
+inst misra = reachable(nodes = nodes, succ = succ, root = root)
+
+step {
+  choose {
+    misra.a
+    misra.terminating
+  }
+}
+
+invariant type_ok { misra.type_ok }
+
+invariant inv1 { misra.inv1 }
+
+invariant inv2 { misra.inv2 }
+
+invariant inv3 { misra.inv3 }
+
+invariant partial_correctness { misra.partial_correctness }
+
+temporal termination { eventually { misra.pc == "Done" } }
+
+scenario mc_reachable {
+  nodes = {1, 2, 3, 4}
+  root  = 1
+}
+
+spec main {
+  fair misra.a
+  expect Holds for type_ok, inv1, inv2, inv3, partial_correctness, termination
+  run mc_reachable
+}
+
+# The module is used with `inst`, which does not check its assumes, so the ASSUME of the
+# root module that TLC checks is stated here.
+# ASSUME SuccAssump (Reachability.tla) and ASSUME RootAssump (Reachable.tla), which
+# MCReachable.tla EXTENDS.
+assume succ_assump { map.keys(succ) == nodes && all n in nodes { succ[n] subseteq nodes } }
+assume root_assump { root in nodes }

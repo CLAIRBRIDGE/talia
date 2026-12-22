@@ -1,0 +1,53 @@
+type Log {
+  T1
+  T2
+  Ws
+}
+
+const teams        = set.of(T1, T2)
+const logs         = set.union(teams, set.of(Ws))
+const team_numbers = set.map(teams, fn(log) {
+  case log {
+    T1 -> 1
+    T2 -> 2
+    Ws -> 3
+  }
+})
+state cursor[logs]: Int
+state chosen: Set(Log)
+
+init {
+  cursor |-> 0
+  chosen = set.empty()
+}
+
+action choose_subset {
+  choose hinted in set.subsets(logs) {
+    next { chosen' = hinted }
+  }
+}
+
+step {
+  choose {
+    choose_subset
+    action { next {} }
+  }
+}
+
+invariant union_works { logs == set.of(T1, T2, Ws) }
+invariant intersection_works { set.intersect(logs, teams) == teams }
+invariant difference_works { set.difference(logs, teams) == set.of(Ws) }
+invariant remove_works { set.remove(logs, Ws) == teams }
+invariant subset_works { set.is_subset(teams, logs) }
+invariant filter_works { set.filter(logs, fn(log) { log != Ws }) == teams }
+invariant map_works { team_numbers == set.of(1, 2) }
+invariant size_works { set.size(logs) == 3 }
+invariant empty_works {
+  set.union(set.empty(), teams) == teams &&
+  set.intersect(set.empty(), teams) == set.empty() &&
+  set.difference(set.empty(), teams) == set.empty() &&
+  set.subsets(set.empty()) == set.of(set.empty())
+}
+reach chooses_everything { chosen == logs }
+
+spec main {}

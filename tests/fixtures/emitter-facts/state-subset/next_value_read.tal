@@ -1,0 +1,26 @@
+# rule: state-subset
+# expect: v is outside its declared range
+const nodes = 0..2
+state m[nodes]: Int
+state st: Set(Int)
+init {
+  m  = {i in nodes |-> 0}
+  st = {}
+}
+action grow(k: Int) {
+  next { st' = st union {k} }
+}
+step {
+  choose {
+    grow(1)
+    grow(2)
+  }
+}
+fn small(v: 0..1) -> Bool {
+  True
+}
+fn every(lo: Int) -> Bool {
+  all k in st { small(k + lo) }
+}
+invariant ok { every(0)' }
+spec main {}

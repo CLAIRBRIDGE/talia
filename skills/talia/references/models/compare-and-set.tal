@@ -1,0 +1,107 @@
+# Two workers each add 1 to a shared counter.
+# 1. A plain worker reads the counter, and writes back what it read plus 1, in two steps.
+# 2. A careful worker reads the counter, and writes only if the counter still has the
+#    value it read (compare and set); otherwise it reads again.
+# Checks: when both workers are done, the plain counter is 2 (1); the careful one is (2).
+
+type Phase {
+  Start
+  Read
+  Done
+}
+
+const workers = 1..2
+
+state plain: 0..2
+state plain_phase[workers]: Phase
+state plain_seen[workers]: 0..2
+state retried: Bool
+state careful: 0..2
+state careful_phase[workers]: Phase
+state careful_seen[workers]: 0..2
+
+init {
+  plain         = 0
+  plain_phase   |-> Start
+  plain_seen    |-> 0
+  retried       = False
+  careful       = 0
+  careful_phase |-> Start
+  careful_seen  |-> 0
+}
+
+# 1
+action plain_read(w) {
+  require plain_phase[w] == Start
+  next {
+    plain_seen'[w]  = plain
+    plain_phase'[w] = Read
+  }
+}
+
+# 1
+action plain_write(w) {
+  require plain_phase[w] == Read
+  next {
+    plain'          = plain_seen[w] + 1
+    plain_phase'[w] = Done
+  }
+}
+
+# 2
+action careful_read(w) {
+  require careful_phase[w] == Start
+  next {
+    careful_seen'[w]  = careful
+    careful_phase'[w] = Read
+  }
+}
+
+# 2
+action careful_set(w) {
+  require careful_phase[w] == Read
+  next {
+    if careful == careful_seen[w] {
+      careful'          = careful_seen[w] + 1
+      careful_phase'[w] = Done
+    } else {
+      retried' = True
+      careful_phase'[w] = Start
+    }
+  }
+}
+
+step {
+  choose w in workers {
+    choose {
+      plain_read(w)
+      plain_write(w)
+      careful_read(w)
+      careful_set(w)
+    }
+  }
+}
+
+# 1
+invariant plain_counts_both {
+  all w in workers { plain_phase[w] == Done } => plain == 2
+}
+
+# 2
+invariant careful_counts_both {
+  all w in workers { careful_phase[w] == Done } => careful == 2
+}
+
+# 2
+reach both_finish { all w in workers { careful_phase[w] == Done } }
+
+# 2
+reach retry_then_finish {
+  retried && all w in workers { careful_phase[w] == Done }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for plain_counts_both
+  expect Holds for careful_counts_both
+}

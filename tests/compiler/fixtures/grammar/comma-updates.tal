@@ -1,0 +1,9 @@
+state x
+state y
+init {
+  x = 0, y = 0
+}
+step { next {} }
+
+# Companion spec used by generated conformance models.
+spec main {}

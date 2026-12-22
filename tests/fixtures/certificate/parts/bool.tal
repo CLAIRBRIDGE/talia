@@ -1,0 +1,34 @@
+# The certificate check of Boolean states (the tutorial bar, part 4): `on` is declared Bool, `was`
+# has no type and takes the type of its init value.
+
+state on: Bool
+state n: 0..3
+state was
+
+init {
+  on  = False
+  n   = 0
+  was = False
+}
+
+action flip {
+  require n < 3
+  next {
+    on'  = !on
+    n'   = n + 1
+    was' = on
+  }
+}
+
+step {
+  flip
+}
+
+invariant off_at_three {
+  n < 3 || !on
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for off_at_three
+}

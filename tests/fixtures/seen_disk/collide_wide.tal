@@ -1,0 +1,59 @@
+# collide.tal with 6,000 keys from one parent: about 23 keys a partition, so with R swept
+# after each batch a partition gets 8 runs of one tier and their merge meets two keys of one
+# fingerprint. Two keys of one fingerprint from one parent. A chain of
+# 151 states, then its last state reaches 6,000 states (p = 1, x = v, z = spread(v)) in one
+#
+# expansion; each of them then reaches the next one. With TALIA_TEST_SEEN_FP_BITS=16 (exact
+# mode) the seen set keeps 16 bits of each fingerprint, so some keys of that one parent share
+# a fingerprint: they stay two states and two destinations, as in RAM. The fingerprint is
+# linear in the key bytes: keys that differ in 16 bits or fewer (x alone) can map one to one
+# onto 16 bits, so z spreads each key over more bits.
+const width = 6000
+
+state p: Int
+state x: Int
+state y: Int
+state z: Int
+
+init {
+  p = 0
+  x = 0
+  y = 0
+  z = 0
+}
+
+action grow {
+  require p == 0 && y < 150
+  next { y' = y + 1 }
+}
+
+action fan(v: Int) {
+  require p == 0 && y == 150
+  next {
+    p' = 1
+    x' = v
+    z' = (v * 7919) % 65521
+  }
+}
+
+action turn {
+  require p == 1
+  next {
+    x' = (x + 1) % width
+    z' = (((x + 1) % width) * 7919) % 65521
+  }
+}
+
+step {
+  choose {
+    grow
+    turn
+    choose v in 0..5999 { fan(v) }
+  }
+}
+
+invariant small { x < width }
+
+spec main {
+  check small
+}

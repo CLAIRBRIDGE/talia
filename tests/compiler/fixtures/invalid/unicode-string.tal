@@ -1,0 +1,5 @@
+# The pinned target parser cannot represent this modeled string value yet.
+state value
+init { value = "ไทย" }
+step { next {} }
+spec main {}

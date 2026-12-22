@@ -1,0 +1,23 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action go { next { n' = 1 - n } }
+
+step { go }
+
+invariant ng { !go }
+
+invariant isgo { go }
+
+temporal k2 { always { eventually { !go } } }
+
+temporal k2i { always { eventually { !(n' == 1 - n) } } }
+
+temporal k2n { always { eventually { ng } } }
+
+temporal k3 { eventually { always { go } } }
+
+temporal k3i { eventually { always { n' == 1 - n } } }
+
+temporal k3n { eventually { always { isgo } } }

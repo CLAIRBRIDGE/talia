@@ -1,0 +1,50 @@
+# The twin of mapped_pass.tal: leap adds two to p, so a.up_one and q fail at leap.
+use absn
+
+state p: Int
+state turn: Bool
+
+inst a = absn() maps {
+  n = p
+}
+
+init {
+  p    = 0
+  turn = False
+}
+
+action inc {
+  require p < 3 && !turn
+  next {
+    p'    = p + 1
+    turn' = True
+  }
+}
+
+action pass {
+  require turn
+  next { turn' = False }
+}
+
+action leap {
+  require turn && p == 1
+  next {
+    p'    = 3
+    turn' = False
+  }
+}
+
+step {
+  choose {
+    inc
+    pass
+    leap
+  }
+}
+
+invariant q { a.up_one }
+
+spec main {
+  allow Deadlock
+  expect Counterexample for a.up_one, q
+}

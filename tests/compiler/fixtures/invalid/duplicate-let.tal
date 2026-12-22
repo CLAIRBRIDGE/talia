@@ -1,0 +1,8 @@
+state count: Int
+init { count = 0 }
+action bump(count: Int) {
+  let count = count + 1
+  next { count' = count }
+}
+step { bump(count) }
+spec main {}

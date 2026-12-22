@@ -1,0 +1,65 @@
+# `pick` takes the element TLC's CHOOSE takes, so the native engine and TLC
+# reach the same states. Enums, records, tuples and strings each order their own way:
+# strings by their first appearance, so "z" (written before "a") comes first.
+type Color {
+  Red
+  Green
+  Blue
+}
+
+type Point {
+  Point(x: Int, y: Int)
+}
+
+type Vote {
+  Vote(value: Int, ballot: Int)
+}
+
+const numbers = {5, 3, 9, -2, 7}
+const colors  = {Blue, Red, Green}
+const points  = {Point(x: 2, y: 1), Point(x: 1, y: 9), Point(x: 1, y: 3)}
+const votes   = {Vote(value: 1, ballot: 9), Vote(value: 2, ballot: 0), Vote(value: 1, ballot: 3)}
+const pairs   = {(3, "b"), (1, "z"), (1, "a")}
+const words   = {"pear", "apple", "fig"}
+
+state tick: 0..2
+state smallest: Int
+state shade: Color
+state spot: Point
+state vote: Vote
+state pair: (Int, String)
+state word: String
+state above: Int
+
+init {
+  tick     = 0
+  smallest = pick numbers
+  shade    = pick colors
+  spot     = pick points
+  vote     = pick votes
+  pair     = pick pairs
+  word     = pick words
+  above    = pick {n in numbers | n > 4}
+}
+
+step {
+  when tick < 2 {
+    next {
+      tick'  = tick + 1
+      above' = pick {n in numbers | n > tick + 4}
+    }
+  } else {
+    next {}
+  }
+}
+
+invariant ints { smallest == -2 }
+invariant enums { shade == Red }
+invariant records { spot == Point(x: 1, y: 3) }
+invariant fields { vote == Vote(value: 1, ballot: 3) }
+invariant tuples { pair == (1, "z") }
+invariant strings { word == "pear" }
+invariant filtered { above >= 5 }
+reach moved_on { above == 7 }
+
+spec main {}

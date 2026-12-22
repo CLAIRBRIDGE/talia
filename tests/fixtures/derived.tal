@@ -1,0 +1,29 @@
+state count: Int
+state observed: Int
+
+derived doubled     = count * 2
+derived can_advance = count < 2
+derived consistent  = observed == doubled
+
+init {
+  count    = 0
+  observed = 0
+}
+
+action advance {
+  require can_advance
+  next {
+    count'    = count + 1
+    observed' = doubled'
+  }
+}
+
+step {
+  choose {
+    advance
+    next {}
+  }
+}
+
+invariant derived_values_agree { consistent }
+spec main { expect Holds for derived_values_agree }

@@ -1,0 +1,33 @@
+# `t` alone is enabled while v == 0. The step reaches `t` only through `gated`,
+# under g. So `t /\ Step` is enabled only while g holds.
+state v: Int
+state g: Bool
+
+init {
+  v = 0
+  g = False
+}
+
+pub action t {
+  require v == 0
+  next { v' = 1 }
+}
+
+pub action gated {
+  require g
+  t
+}
+
+pub action stay { next { g' = g } }
+
+step {
+  choose {
+    gated
+    stay
+  }
+}
+
+spec main {
+  allow Deadlock
+  fair t
+}

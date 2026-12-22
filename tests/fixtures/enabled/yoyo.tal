@@ -1,0 +1,19 @@
+state active: Bool
+
+init { active = True }
+
+action finish {
+  require active
+  next { active' = False }
+}
+
+step { finish }
+
+fn terminated() -> Bool { !active }
+
+invariant finish_iff_done { !enabled step <=> terminated() }
+
+spec main {
+  allow Deadlock
+  expect Holds for finish_iff_done
+}

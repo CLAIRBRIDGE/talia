@@ -1,0 +1,21 @@
+state x: 0..3
+init { x = 0 }
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+action back {
+  require x == 2
+  next { x' = 1 }
+}
+step {
+  choose {
+    up
+    back
+  }
+}
+temporal gets_three { eventually { x == 3 } }
+spec main {
+  fair up
+  fair back
+}

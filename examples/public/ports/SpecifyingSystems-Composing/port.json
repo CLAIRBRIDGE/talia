@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SpecifyingSystems/Composing/APChannel.tla",
+  "upstream_config": "specifications/SpecifyingSystems/Composing/APChannel.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_invariant",
+  "sources": ["model.tal", "ap_hour_clock.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/SpecifyingSystems/Composing/APChannel.tla",
+      "upstream_config": "specifications/SpecifyingSystems/Composing/APChannel.cfg",
+      "scenario": "ap_channel",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 8,
+        "seconds": 1.7,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/Composing/APHourClock.tla",
+      "upstream_config": "specifications/SpecifyingSystems/Composing/APHourClock.cfg",
+      "scenario": "ap_hour_clock",
+      "entry": "ap_hour_clock.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 12,
+        "seconds": 1.3,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

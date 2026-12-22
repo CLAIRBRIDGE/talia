@@ -1,0 +1,45 @@
+const numbers = {1, 2, 3}
+
+fn accepts(enabled: Bool) -> Bool {
+      let floor=1
+# explain the quantifier
+all number in numbers {
+ let current=number
+      any other in numbers {
+# keep this with the nested expression
+let total=current+other
+ total > floor
+    }
+} && if enabled {
+let answer=True
+  answer
+    } else {
+      False
+}
+}
+
+const mapped = {number in numbers |-> {
+let doubled=number*2
+    doubled
+}}
+
+const filtered = {number in numbers | {
+      let minimum=1
+number > minimum
+}}
+
+const imaged = {number * 10 for number in numbers | {
+ let maximum=3
+   number <= maximum
+}}
+
+const selected = case accepts(True) {
+  True -> {
+let result=1
+  result
+  }
+  False -> {
+    let result=0
+result
+  }
+}

@@ -1,0 +1,21 @@
+# Gap test: the instance's own action writes c.val (R2).
+use cell_fixed
+
+state x: 0..1
+
+init { x = 0 }
+
+inst c = cell_fixed()
+
+derived v = x
+
+step {
+  choose {
+    c.poke
+    next {}
+  }
+}
+
+invariant cell_zero { c.val == 0 }
+
+spec main { view v }

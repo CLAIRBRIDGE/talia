@@ -1,0 +1,9 @@
+# rule: chosen-subset
+# expect: map lookup key is absent
+const nodes  = 0..2
+const family = {{1}, {3}}
+state m[nodes]: Int
+init { m = {i in nodes |-> 0} }
+step { next {} }
+invariant ok { all s in {t in family | t != {}} { m[pick s] >= 0 } }
+spec main {}

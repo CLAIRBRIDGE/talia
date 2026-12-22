@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "general/tests/test19.tla",
+  "upstream_config": "general/tests/test19.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 400000,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "Exact Cartesian initial domain 100 * 200 * 20; Next is UNCHANGED. Count derived from disjoint initial assignments, not an upstream assertion.",
+  "models": [
+    {
+      "upstream_module": "general/tests/test19.tla",
+      "upstream_config": "general/tests/test19.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 400000,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 400000,
+        "source": "general/tests/README and paired .cfg; Exact Cartesian initial domain 100 * 200 * 20; Next is UNCHANGED. Count derived from disjoint initial assignments, not an upstream assertion.; identical suite model: tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test19.java"
+      }
+    }
+  ],
+  "property_renames": {
+    "Inv": "inv"
+  }
+}

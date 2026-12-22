@@ -1,0 +1,23 @@
+use talia:functions
+
+type Key {
+  A
+  B
+}
+
+state correct: Bool
+
+init {
+  correct =
+    functions.range({A: 2, B: 3}) == {2, 3} &&
+    functions.is_injective({A: 2, B: 3}) &&
+    !functions.is_injective({A: 2, B: 2}) &&
+    functions.inverse({A: 2, B: 3}) == {2: A, 3: B} &&
+    functions.sum({A: 2, B: 3}) == 5 &&
+    functions.sum_on({A: 2, B: 3}, {B}) == 3 &&
+    functions.to_list({0: 7, 1: 8}, 2) == [7, 8]
+}
+
+step { next {} }
+invariant library_results { correct }
+spec main {}

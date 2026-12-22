@@ -1,0 +1,7 @@
+use intcell
+
+inst a = intcell(cap = True)
+
+step { a.go }
+
+invariant small { a.n <= 1 }

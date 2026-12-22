@@ -1,0 +1,206 @@
+# Port of tlaplus/Examples specifications/SimplifiedFastPaxos/FastPaxos.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+use paxos *
+
+# Upstream has one spec per module (PaxosSpec in Paxos.tla, FastSpec in
+# FastPaxos.tla) and Talia has one init and one step, so `fast` selects which
+# next-state relation a scenario runs. See PORT-NOTES.md.
+param fast: Bool
+param fast_ballots: Set(Int)
+
+# FastQuorums is the same set as Quorums in FastPaxos.cfg. In Paxos.cfg it is
+# not defined; the fast actions never run there (`fast` is False).
+const fast_quorums = quorums
+
+state c_value: Value
+
+derived classic_ballots = ballots - fast_ballots
+
+# ASSUME PaxosAssume /\ FastAssume (PaxosAssume is in paxos.tal).
+# (3 * Cardinality(Replicas)) \div 4 <= Cardinality(q) is written as
+# 3 * Cardinality(Replicas) < 4 * (Cardinality(q) + 1), which is equivalent.
+assume fast_assume {
+  all quorum in fast_quorums { quorum subseteq replicas } &&
+    all left, right in fast_quorums { (left intersect right) != {} } &&
+    all quorum in fast_quorums { 3 * replicas.size < 4 * (quorum.size + 1) } &&
+    all quorum in quorums, left, right in fast_quorums {
+      (quorum intersect left intersect right) != {}
+    }
+}
+
+init {
+  messages    = {}
+  decision    = NoValue
+  max_ballot  |-> 0
+  max_vballot |-> 0
+  max_value   |-> NoValue
+  c_value     = NoValue
+}
+
+action fast_any {
+  choose ballot in fast_ballots {
+    next {
+      send_message(P2a(ballot: ballot, value: AnyValue))
+    }
+  }
+}
+
+action fast_propose {
+  choose acceptor in replicas,
+  P2a(ballot: ballot, value: offered) in messages,
+  value in values {
+    require offered == AnyValue
+    require max_ballot[acceptor] <= ballot
+    require max_value[acceptor] == NoValue || max_value[acceptor] == value
+    require !any P2b(ballot: voted, acceptor: sender, ..) in messages {
+      voted == ballot && sender == acceptor
+    }
+    next {
+      max_ballot'[acceptor]  = ballot
+      max_vballot'[acceptor] = ballot
+      max_value'[acceptor]   = value
+      send_message(P2b(ballot: ballot, acceptor: acceptor, value: value))
+    }
+  }
+}
+
+action fast_decide {
+  choose ballot in fast_ballots, quorum in fast_quorums {
+    let votes = {P2b(ballot: voted, acceptor: sender, ..) in messages |
+        voted == ballot && sender in quorum}
+    let proposed = {candidate in values |
+        any P2b(value: voted_value, ..) in votes { candidate == voted_value }}
+    require all acceptor in quorum {
+      any P2b(acceptor: sender, ..) in votes { sender == acceptor }
+    }
+    require proposed.size == 1
+    choose P2b(value: chosen, ..) in votes {
+      next {
+        decision' = chosen
+      }
+    }
+  }
+}
+
+action classic_accept {
+  choose ballot in classic_ballots,
+  fast_ballot in fast_ballots,
+  quorum in fast_quorums,
+  value in values {
+    # There was a fast round before this classic round.
+    require fast_ballot < ballot
+    require c_value == NoValue || c_value == value
+    require !any P2a(ballot: proposed, ..) in messages { proposed == ballot }
+    let votes = {P2b(ballot: voted, acceptor: sender, ..) in messages |
+        voted == fast_ballot && sender in quorum}
+    let proposed_values = {candidate in values |
+        any P2b(value: voted_value, ..) in votes { candidate == voted_value }}
+    require all acceptor in quorum {
+      any P2b(acceptor: sender, ..) in votes { sender == acceptor }
+    }
+    # Collision occurred.
+    require 1 < proposed_values.size
+    # IsMajorityValue(M, w) == Cardinality(M) \div 2 < Cardinality({m \in M : m.value = w}),
+    # written as Cardinality(M) < 2 * Cardinality({...}), which is equivalent for integers.
+    let majority_values = {candidate in proposed_values |
+        votes.size <
+          2 * set.size({P2b(value: voted_value, ..) in votes | voted_value == candidate})}
+    require if majority_values != {} {
+      value in majority_values
+    } else {
+      value in proposed_values
+    }
+    next {
+      c_value' = value
+      send_message(P2a(ballot: ballot, value: value))
+    }
+  }
+}
+
+action classic_accepted {
+  paxos_accepted
+}
+
+action classic_decide {
+  choose ballot in classic_ballots, quorum in quorums {
+    let accepts = {P2b(ballot: accepted, acceptor: sender, ..) in messages |
+        accepted == ballot && sender in quorum}
+    require all acceptor in quorum {
+      any P2b(acceptor: sender, ..) in accepts { sender == acceptor }
+    }
+    choose P2b(value: chosen, ..) in accepts {
+      next {
+        decision' = chosen
+      }
+    }
+  }
+}
+
+step {
+  when fast {
+    choose {
+      fast_any
+      fast_propose
+      fast_decide
+      classic_accept
+      classic_accepted
+      classic_decide
+    }
+  } else {
+    choose {
+      paxos_prepare
+      paxos_promise
+      paxos_accept
+      paxos_accepted
+      paxos_decide
+    }
+  }
+}
+
+invariant fast_type_ok {
+  paxos_type_ok_holds() && c_value in values_or_none
+}
+
+# Both nontriviality properties are shared by every scenario, so each holds
+# vacuously in the scenario of the other module.
+invariant paxos_nontriviality {
+  fast || paxos_nontriviality_holds()
+}
+
+invariant fast_nontriviality {
+  !fast ||
+    (decision == NoValue ||
+      any P2b(ballot: voted, value: voted_value, ..) in messages {
+        voted_value == decision && voted in fast_ballots
+      })
+}
+
+scenario fast_paxos_cfg {
+  fast         = True
+  ballots      = {0, 1, 2, 3, 4}
+  fast_ballots = {1, 3}
+}
+
+scenario paxos_cfg {
+  fast         = False
+  ballots      = {0, 1, 2}
+  fast_ballots = {}
+}
+
+# FastSpec: SF on FastDecide and ClassicDecide; SYMMETRY PaxosSymmetry.
+spec fast_spec {
+  symmetric replicas, values
+  strong fair fast_decide
+  strong fair classic_decide
+  run fast_paxos_cfg
+  expect Holds for fast_type_ok, fast_nontriviality, paxos_consistency
+}
+
+# PaxosSpec: SF on PaxosDecide; SYMMETRY PaxosSymmetry.
+spec paxos_spec {
+  symmetric replicas, values
+  strong fair paxos_decide
+  run paxos_cfg
+  expect Holds for paxos_type_ok, paxos_nontriviality, paxos_consistency
+}

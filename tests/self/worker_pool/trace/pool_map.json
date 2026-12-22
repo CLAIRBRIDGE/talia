@@ -1,0 +1,63 @@
+{
+  "model": "tests/self/worker_pool/pool.tal",
+  "derive": "pool",
+  "notes": "E is the log entry. pre is checked before the step, post after it (a primed name). A field that a marker does not record stays free.",
+  "constants": {
+    "const plans\\s+= .*": "const plans = {{0: {sizes}}}"
+  },
+  "scenario": {
+    "worker_count": "{workers}",
+    "plan": "0",
+    "may_panic": "{may_panic}",
+    "early_stop": "{early_stop}",
+    "spawn_can_fail": "False",
+    "spurious": "{spurious}",
+    "early_joins": "0"
+  },
+  "check": ["no_expand_during_collection", "run_returns_after_all_finished", "runs_once_per_generation",
+            "unwanted_worker_does_not_run", "level_free_when_running_is_zero", "running_does_not_underflow",
+            "no_stale_front_entry", "expand_sees_newest_epoch", "closing_only_between_levels",
+            "no_collection_after_panic", "done_means_all_joined", "started_level_has_work", "into_inner_is_some"],
+  "actions": {
+    "worker_lock_and_check": {"pre": ["(E.closing == 1) == closing", "E.generation == generation", "E.seen == seen[w]", "E.wanted == wanted"]},
+    "worker_claim_release": {"pre": ["E.seen == seen[w]"]},
+    "worker_expand_read_epoch": {"optional": true, "post": ["read_epoch'[w] + log_epoch_base == E.epoch"]},
+    "worker_expand_front": {"optional": true, "pre": ["E.stale == -1 || (E.stale == 1) == (front_epoch[w] != read_epoch[w])"]},
+    "worker_drop_level": {"pre": ["(E.unwinding == 1) == unwinding[w]"]},
+    "finish_lock_and_update": {"post": ["running' == E.running", "panicked' == (E.panicked == 1)"]},
+    "finish_notify": {},
+    "finish_release": {},
+    "worker_exit_release": {},
+    "level_loop_top": {"post": ["(main_pc' == DropLock) == (E.exit == 1)"]},
+    "collect_choice": {"post": ["(main_pc' == Mark) == (E.collect == 1)", "E.collect == 0 || epoch' + log_epoch_base == E.epoch"]},
+    "collect_mark": {},
+    "collect_sweep": {},
+    "pick_path": {"post": ["count' == E.count", "(main_pc' == RunLock) == (E.pool == 1)"]},
+    "inline_level": {},
+    "run_lock_and_publish": {"post": ["generation' == E.generation", "wanted' == E.wanted", "running' == E.running", "arc_refs' == E.arc_refs"]},
+    "run_release": {},
+    "run_spawn": {"pre": ["spawned == E.spawned"]},
+    "run_notify": {"pre": ["(E.exit == 1) == (cursor >= count)"]},
+    "run_wait_lock_and_check": {"pre": ["running == E.running", "E.panicked == -1 || panicked == (E.panicked == 1)"]},
+    "run_return_release": {},
+    "run_assert_panic": {"pre": ["main_saw_panic == (E.panicked == 1)"]},
+    "run_into_inner": {"pre": ["arc_refs == E.arc_refs"]},
+    "drop_lock_and_close": {},
+    "drop_release": {},
+    "drop_notify": {"pre": ["(E.exit == 1) == (cursor >= worker_count)"]},
+    "drop_join": {"pre": ["(E.exit == 1) == (cursor >= spawned)"]},
+    "scope_end": {}
+  },
+  "hidden": {
+    "worker_expand_yield": "This trace sets early_joins to zero, so early_left cannot be positive.",
+    "early_move": "Only a worker yield sets partial. Without yields run_into_inner goes directly to Top.",
+    "worker_expand_write": "A hit in the front returns with no store (front.rs:74), and the slot content is not observable. The step stays free.",
+    "worker_panic": "An unwind through Finish is recorded by worker_drop_level. Only a worker with that marker is in may_panic.",
+    "worker_catch": "A caught failure returns through Finish normally. The log has no marker for the saved failure. The panic_two scenario and the CLI test exercise this path separately.",
+    "run_spawn_fails": "The trace assumes successful spawns (spawn_can_fail is False). A failed spawn requests a stop and adjusts the live worker count. This map cannot identify it from a dedicated marker.",
+    "finished_run": "An explicit stutter of the model after the scope ends. It has no Rust step.",
+    "spurious_wake_worker": "The OS does not report a spurious wake. The recheck that follows has a marker.",
+    "spurious_wake_main": "The OS does not report a spurious wake. The recheck that follows has a marker.",
+    "stop_request": "A stop flag has several writers in other files. level_loop_top records the effect. The plan comes from the log, so the validator allows this action only when the log leaves the loop after a collection step."
+  }
+}

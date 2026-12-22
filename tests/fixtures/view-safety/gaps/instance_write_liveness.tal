@@ -1,0 +1,24 @@
+# Gap test: a write through an instance member path in a
+# spec with a temporal step property. c.val starts at 0 or 1 (not constant), so only R7
+# can refuse the write. Without the view every behavior ends in stuttering steps. With
+# the view the kept state has an edge to itself that carries the change of c.val, a step
+# with x' == x.
+use cell
+
+state x: 0..1
+
+init { x = 0 }
+
+inst c = cell()
+
+derived v = x
+
+action set_val {
+  next { c.val' = 1 }
+}
+
+step { set_val }
+
+temporal x_settles_moving { eventually { always { x' != x } } }
+
+spec main { view v }

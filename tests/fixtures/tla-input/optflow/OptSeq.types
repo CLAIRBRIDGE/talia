@@ -1,0 +1,3 @@
+slot: Map(Int, Option(Int))
+seen: Map(Int, List(Option(Int)))
+none NULL

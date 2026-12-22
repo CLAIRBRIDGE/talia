@@ -1,0 +1,17 @@
+state count: Int
+state capacity_witness: List(Int)
+
+init {
+  count            = 1
+  capacity_witness = [1, 2, 3]
+}
+
+step { next {} }
+
+temporal each_member {
+  all k in list.to_set([1]) {
+    always { k == count || unreachable("not a member") }
+  }
+}
+
+spec main {}

@@ -1,0 +1,20 @@
+# refines n.inner goes through the indexed plain instance n. Each index of n has
+# its own inner, but the TLA+ refinement takes the mapping of inner at one index,
+# which is not built yet: the model is a compile error, not a wrong result.
+use middle
+
+inst n[i in 0..1] = middle()
+
+step {
+  choose i in 0..1 {
+    choose {
+      n[i].inc
+      n[i].pass
+    }
+  }
+}
+
+spec main {
+  allow Deadlock
+  refines n.inner
+}

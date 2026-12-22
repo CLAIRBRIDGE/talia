@@ -1,0 +1,52 @@
+use cell
+
+state y: 0..2
+state c_n: 0..2
+state c_f: Bool
+
+inst c = cell() maps {
+  n = c_n
+  f = c_f
+}
+
+init {
+  y   = 0
+  c_n = 0
+  c_f = False
+}
+
+pub action go(k: Int) {
+  require c_n < 2 && k in 1..2
+  next {
+    c_n' = c_n + 1
+  }
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+pub action bump0 {
+  require c_n < 2
+  next { c_n' = c_n + 1 }
+}
+
+pub action bump1 {
+  next { c_f' = !c_f }
+}
+
+step {
+  choose {
+    choose k in 1..2 { go(k) }
+    tick
+    bump0
+    bump1
+  }
+}
+
+invariant w2_bounded { y <= 2 }
+
+spec behavior {
+  allow Deadlock
+}

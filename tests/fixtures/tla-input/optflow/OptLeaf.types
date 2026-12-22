@@ -1,0 +1,7 @@
+vi: Option(Int)
+vs: Option(String)
+vq: Option(List(Int))
+vf: Option(Map(Int, Int))
+vr: Option([a: Int])
+vt: Option((Int, Int))
+none NoVal

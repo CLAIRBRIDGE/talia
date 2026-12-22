@@ -1,0 +1,20 @@
+# Gap test: a hidden read through a function call in a property.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+fn hidden_is(k: Int) -> Bool { y == k }
+
+step { next {} }
+
+invariant hidden_zero { hidden_is(0) }
+
+spec main { view v }

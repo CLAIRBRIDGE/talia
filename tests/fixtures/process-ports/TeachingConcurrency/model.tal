@@ -1,0 +1,69 @@
+# Port of tlaplus/Examples specifications/TeachingConcurrency/Simple.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The upstream module is the TLA+ translation of a PlusCal algorithm; this
+# port follows the translation. The "Done" program-counter value of the
+# translation is the constructor Done. The Terminating disjunct of Next is
+# the stuttering action terminating.
+
+param n: Int
+
+assume n_assump { n > 0 }
+
+const proc_set = 0..n - 1
+
+state x[proc_set]: Int
+state y[proc_set]: Int
+
+process proc(proc_set) tracks pc: Pc start A {
+  A
+  B
+  Done
+}
+
+init {
+  x = {i in proc_set |-> 0}
+  y = {i in proc_set |-> 0}
+}
+
+action a(self: proc[A -> B]) {
+  next { x'[self] = 1 }
+}
+
+action b(self: proc[B -> Done]) {
+  next { y'[self] = x[(self - 1) % n] }
+}
+
+action terminating {
+  require all self in proc_set { pc[self] == Done }
+  next {}
+}
+
+step {
+  choose {
+    proc
+    terminating
+  }
+}
+
+invariant p_correct {
+  (all i in proc_set { pc[i] == Done }) => (any i in proc_set { y[i] == 1 })
+}
+
+invariant type_ok {
+  all i in proc_set { x[i] in {0, 1} && y[i] in {0, 1} && pc[i] in {A, B, Done} }
+}
+
+invariant inv {
+  type_ok
+  && (all i in proc_set { (pc[i] in {B, Done}) => (x[i] == 1) })
+  && ((any i in proc_set { pc[i] != Done }) || (any i in proc_set { y[i] == 1 }))
+}
+
+scenario simple {
+  n = 5
+}
+
+spec main {
+  expect Holds for p_correct, type_ok, inv
+}

@@ -1,0 +1,796 @@
+{
+ "hashes": {
+  "lock.tal": "88f5b7895d37d5a16757b8287390b3269024a5638b8bf251b0d97ed8a54c9f08",
+  "lease_lock.tal": "5dc5938ea07df985c26849f38a5e333afe18eba11bef6d7d4d11112d04250f89"
+ },
+ "lock": {
+  "format": "talia-check-v1",
+  "bound": {
+   "format": "talia-bound-v1",
+   "scenario": "two",
+   "at_most": null,
+   "unbounded_by": [
+    {
+     "state": "owner",
+     "type": "Option(Int)",
+     "source": {
+      "line": 3,
+      "column": 1
+     }
+    }
+   ]
+  },
+  "graph": {
+   "variables": [
+    "owner"
+   ],
+   "paths": [
+    {
+     "variable": 0,
+     "steps": []
+    },
+    {
+     "variable": 0,
+     "steps": [
+      {
+       "record": "Some",
+       "field": "value"
+      }
+     ]
+    }
+   ],
+   "values": [
+    [
+     {
+      "record": "None",
+      "fields": {}
+     }
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "states": [
+    [
+     0,
+     null
+    ],
+    [
+     null,
+     0
+    ],
+    [
+     null,
+     1
+    ]
+   ],
+   "initial": [
+    0
+   ],
+   "actions": [
+    {
+     "action": "acquire",
+     "line": 7
+    },
+    {
+     "action": "release",
+     "line": 12
+    }
+   ],
+   "edges": [
+    0,
+    1,
+    0,
+    0,
+    2,
+    0,
+    1,
+    0,
+    1,
+    2,
+    0,
+    1
+   ]
+  },
+  "selection": {
+   "scenario": [
+    "two"
+   ],
+   "property": [],
+   "selected": 1,
+   "total": 1
+  },
+  "jobs": [
+   {
+    "property": "<structural>",
+    "scenario": "two",
+    "spec": "main",
+    "source": {
+     "file": "lock_run.tal",
+     "line": 2,
+     "column": 1,
+     "start": 11,
+     "end": 19
+    },
+    "expected": "Holds",
+    "actual": "Holds",
+    "matched": true,
+    "trace": null,
+    "error": null,
+    "reason": null,
+    "engine": "native",
+    "bound": null,
+    "states": 3,
+    "transitions": 4,
+    "transitions_by_site": [
+     {
+      "location": {
+       "file": "lock.tal",
+       "line": 19,
+       "column": 5,
+       "start": 331,
+       "end": 337
+      },
+      "kind": "choose",
+      "name": "alternatives",
+      "count": 4,
+      "percent": 100
+     }
+    ],
+    "diagnosis": null,
+    "depends_on": []
+   }
+  ],
+  "warnings": [],
+  "sources": [
+   {
+    "file": "lock.tal",
+    "text": "# lock.tal: simple contract — one owner at a time, no stealing\nparam clients: Set(Int)\nstate owner: Option(Int)\n\ninit { owner = None }\n\naction acquire(c: Int) {\n  require owner == None\n  next { owner' = Some(c) }\n}\n\naction release(c: Int) {\n  require owner == Some(c)\n  next { owner' = None }\n}\n\nstep {\n  choose c in clients {\n    choose {\n      acquire(c)\n      release(c)\n    }\n  }\n}\n\nspec main { allow Deadlock }\n"
+   },
+   {
+    "file": "lock_run.tal",
+    "text": "use lock *\nscenario two { clients = {1, 2} }\n"
+   }
+  ]
+ },
+ "lease_lock": {
+  "format": "talia-check-v1",
+  "bound": {
+   "format": "talia-bound-v1",
+   "scenario": null,
+   "at_most": null,
+   "unbounded_by": [
+    {
+     "state": "holder",
+     "type": "Option(Int)",
+     "source": {
+      "line": 5,
+      "column": 1
+     }
+    }
+   ]
+  },
+  "graph": {
+   "variables": [
+    "holder",
+    "ttl"
+   ],
+   "paths": [
+    {
+     "variable": 0,
+     "steps": []
+    },
+    {
+     "variable": 0,
+     "steps": [
+      {
+       "record": "Some",
+       "field": "value"
+      }
+     ]
+    },
+    {
+     "variable": 1,
+     "steps": []
+    }
+   ],
+   "values": [
+    [
+     {
+      "record": "None",
+      "fields": {}
+     }
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     0,
+     2,
+     1
+    ]
+   ],
+   "states": [
+    [
+     0,
+     null,
+     0
+    ],
+    [
+     null,
+     0,
+     1
+    ],
+    [
+     null,
+     1,
+     1
+    ],
+    [
+     null,
+     0,
+     2
+    ],
+    [
+     null,
+     0,
+     0
+    ],
+    [
+     null,
+     1,
+     2
+    ],
+    [
+     null,
+     1,
+     0
+    ]
+   ],
+   "initial": [
+    0
+   ],
+   "actions": [
+    {
+     "action": "lease_lock.acquire",
+     "line": 17
+    },
+    {
+     "action": "tick",
+     "line": 30
+    },
+    {
+     "action": "renew",
+     "line": 25
+    },
+    {
+     "action": "lease_lock.release",
+     "line": 35
+    }
+   ],
+   "edges": [
+    0,
+    1,
+    0,
+    0,
+    2,
+    0,
+    1,
+    3,
+    1,
+    1,
+    1,
+    2,
+    1,
+    4,
+    3,
+    2,
+    5,
+    1,
+    2,
+    2,
+    2,
+    2,
+    6,
+    3,
+    3,
+    4,
+    1,
+    3,
+    1,
+    2,
+    3,
+    4,
+    3,
+    4,
+    1,
+    0,
+    4,
+    2,
+    0,
+    5,
+    6,
+    1,
+    5,
+    2,
+    2,
+    5,
+    6,
+    3,
+    6,
+    1,
+    0,
+    6,
+    2,
+    0
+   ]
+  },
+  "selection": {
+   "scenario": [],
+   "property": [],
+   "selected": 2,
+   "total": 2
+  },
+  "jobs": [
+   {
+    "property": "<structural>",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+     "file": "lease_lock.tal",
+     "line": 53,
+     "column": 1,
+     "start": 902,
+     "end": 906
+    },
+    "expected": "Holds",
+    "actual": "Holds",
+    "matched": true,
+    "trace": null,
+    "error": null,
+    "reason": null,
+    "engine": "native",
+    "bound": null,
+    "states": 7,
+    "transitions": 16,
+    "transitions_by_site": [
+     {
+      "location": {
+       "file": "lease_lock.tal",
+       "line": 44,
+       "column": 7,
+       "start": 817,
+       "end": 823
+      },
+      "kind": "choose",
+      "name": "alternatives",
+      "count": 14,
+      "percent": 77.78
+     },
+     {
+      "location": {
+       "file": "lease_lock.tal",
+       "line": 41,
+       "column": 3,
+       "start": 767,
+       "end": 773
+      },
+      "kind": "choose",
+      "name": "alternatives",
+      "count": 4,
+      "percent": 22.22
+     }
+    ],
+    "diagnosis": null,
+    "depends_on": []
+   },
+   {
+    "property": "spec_lock.main",
+    "scenario": "main",
+    "spec": "main",
+    "step": true,
+    "source": {
+     "file": "lease_lock.tal",
+     "line": 55,
+     "column": 3,
+     "start": 933,
+     "end": 955
+    },
+    "expected": "Holds",
+    "actual": "Holds",
+    "matched": true,
+    "trace": null,
+    "error": null,
+    "reason": null,
+    "engine": "native",
+    "bound": null,
+    "states": 7,
+    "transitions": 16,
+    "transitions_by_site": [
+     {
+      "location": {
+       "file": "lease_lock.tal",
+       "line": 44,
+       "column": 7,
+       "start": 817,
+       "end": 823
+      },
+      "kind": "choose",
+      "name": "alternatives",
+      "count": 14,
+      "percent": 77.78
+     },
+     {
+      "location": {
+       "file": "lease_lock.tal",
+       "line": 41,
+       "column": 3,
+       "start": 767,
+       "end": 773
+      },
+      "kind": "choose",
+      "name": "alternatives",
+      "count": 4,
+      "percent": 22.22
+     }
+    ],
+    "diagnosis": null,
+    "depends_on": []
+   }
+  ],
+  "warnings": [],
+  "sources": [
+   {
+    "file": "lock.tal",
+    "text": "# lock.tal: simple contract — one owner at a time, no stealing\nparam clients: Set(Int)\nstate owner: Option(Int)\n\ninit { owner = None }\n\naction acquire(c: Int) {\n  require owner == None\n  next { owner' = Some(c) }\n}\n\naction release(c: Int) {\n  require owner == Some(c)\n  next { owner' = None }\n}\n\nstep {\n  choose c in clients {\n    choose {\n      acquire(c)\n      release(c)\n    }\n  }\n}\n\nspec main { allow Deadlock }\n"
+   },
+   {
+    "file": "lease_lock.tal",
+    "text": "# lease_lock.tal: distributed lock with TTL leases and heartbeats\nuse lock\n\nconst clients = {1, 2}\nstate holder: Option(Int)\nstate ttl: 0..2\n\ninst spec_lock = lock(clients = clients) maps {\n  owner = if ttl > 0 { holder } else { None } # expired leases have no owner\n}\n\ninit {\n  holder = None\n  ttl    = 0\n}\n\naction acquire(c: Int) {\n  require ttl == 0\n  next {\n    holder' = Some(c)\n    ttl'    = 2\n  }\n}\n\naction renew(c: Int) {\n  require ttl > 0 && holder == Some(c)\n  next { ttl' = 2 } # internal step: owner stays Some(c)\n}\n\naction tick {\n  require ttl > 0\n  next { ttl' = ttl - 1 } # ttl 2 -> 1 is internal; ttl 1 -> 0 matches lock.release\n}\n\naction release(c: Int) {\n  require ttl > 0 && holder == Some(c)\n  next { ttl' = 0 } # matches lock.release\n}\n\nstep {\n  choose {\n    tick\n    choose c in clients {\n      choose {\n        acquire(c)\n        renew(c)\n        release(c)\n      }\n    }\n  }\n}\n\nspec main {\n  allow Deadlock\n  refines spec_lock.main\n}\n"
+   }
+  ]
+ },
+ "lease_lock_bug": {
+  "format": "talia-check-v1",
+  "bound": {
+   "format": "talia-bound-v1",
+   "scenario": null,
+   "at_most": null,
+   "unbounded_by": [
+    {
+     "state": "holder",
+     "type": "Option(Int)",
+     "source": {
+      "line": 5,
+      "column": 1
+     }
+    }
+   ]
+  },
+  "graph_omitted": "not_requested",
+  "selection": {
+   "scenario": [],
+   "property": [],
+   "selected": 2,
+   "total": 2
+  },
+  "jobs": [
+   {
+    "property": "<structural>",
+    "scenario": "main",
+    "spec": "main",
+    "source": {
+     "file": "lease_lock.tal",
+     "line": 53,
+     "column": 1,
+     "start": 902,
+     "end": 906
+    },
+    "expected": "Holds",
+    "actual": "Holds",
+    "matched": true,
+    "trace": null,
+    "error": null,
+    "reason": null,
+    "engine": "native",
+    "bound": null,
+    "states": 7,
+    "transitions": 18,
+    "transitions_by_site": [
+     {
+      "location": {
+       "file": "lease_lock.tal",
+       "line": 44,
+       "column": 7,
+       "start": 817,
+       "end": 823
+      },
+      "kind": "choose",
+      "name": "alternatives",
+      "count": 18,
+      "percent": 81.82
+     },
+     {
+      "location": {
+       "file": "lease_lock.tal",
+       "line": 41,
+       "column": 3,
+       "start": 767,
+       "end": 773
+      },
+      "kind": "choose",
+      "name": "alternatives",
+      "count": 4,
+      "percent": 18.18
+     }
+    ],
+    "diagnosis": null,
+    "depends_on": []
+   },
+   {
+    "property": "spec_lock.main",
+    "scenario": "main",
+    "spec": "main",
+    "step": true,
+    "source": {
+     "file": "lease_lock.tal",
+     "line": 55,
+     "column": 3,
+     "start": 933,
+     "end": 955
+    },
+    "expected": "Holds",
+    "actual": "Counterexample",
+    "matched": false,
+    "trace": {
+     "steps": [
+      {
+       "index": 0,
+       "initial": true,
+       "action": {
+        "name": "init",
+        "arguments": [],
+        "source": {
+         "file": "lease_lock.tal",
+         "line": 12,
+         "column": 1,
+         "start": 270,
+         "end": 274
+        },
+        "call": "init"
+       },
+       "changes": [
+        {
+         "path": "holder",
+         "before": null,
+         "after": {
+          "record": "None",
+          "fields": {}
+         }
+        },
+        {
+         "path": "ttl",
+         "before": null,
+         "after": 0
+        }
+       ],
+       "mapped": {
+        "spec_lock": {
+         "owner": {
+          "record": "None",
+          "fields": {}
+         }
+        }
+       }
+      },
+      {
+       "index": 1,
+       "initial": false,
+       "action": {
+        "name": "lease_lock.acquire",
+        "arguments": [
+         {
+          "name": "c",
+          "value": 1,
+          "role": "argument"
+         }
+        ],
+        "source": {
+         "file": "lease_lock.tal",
+         "line": 17,
+         "column": 1,
+         "start": 309,
+         "end": 315
+        },
+        "call": "lease_lock.acquire(1)"
+       },
+       "changes": [
+        {
+         "path": "holder",
+         "before": {
+          "record": "None",
+          "fields": {}
+         },
+         "after": {
+          "record": "Some",
+          "fields": {
+           "value": 1
+          }
+         }
+        },
+        {
+         "path": "ttl",
+         "before": 0,
+         "after": 2
+        }
+       ],
+       "mapped": {
+        "spec_lock": {
+         "owner": {
+          "record": "Some",
+          "fields": {
+           "value": 1
+          }
+         }
+        }
+       }
+      },
+      {
+       "index": 2,
+       "initial": false,
+       "action": {
+        "name": "tick",
+        "arguments": [],
+        "source": {
+         "file": "lease_lock.tal",
+         "line": 30,
+         "column": 1,
+         "start": 529,
+         "end": 535
+        },
+        "call": "tick"
+       },
+       "changes": [
+        {
+         "path": "ttl",
+         "before": 2,
+         "after": 1
+        }
+       ],
+       "mapped": {
+        "spec_lock": {
+         "owner": {
+          "record": "Some",
+          "fields": {
+           "value": 1
+          }
+         }
+        }
+       }
+      },
+      {
+       "index": 3,
+       "initial": false,
+       "action": {
+        "name": "lease_lock.acquire",
+        "arguments": [
+         {
+          "name": "c",
+          "value": 2,
+          "role": "argument"
+         }
+        ],
+        "source": {
+         "file": "lease_lock.tal",
+         "line": 17,
+         "column": 1,
+         "start": 309,
+         "end": 315
+        },
+        "call": "lease_lock.acquire(2)"
+       },
+       "changes": [
+        {
+         "path": "holder",
+         "before": {
+          "record": "Some",
+          "fields": {
+           "value": 1
+          }
+         },
+         "after": {
+          "record": "Some",
+          "fields": {
+           "value": 2
+          }
+         }
+        },
+        {
+         "path": "ttl",
+         "before": 1,
+         "after": 2
+        }
+       ],
+       "mapped": {
+        "spec_lock": {
+         "owner": {
+          "record": "Some",
+          "fields": {
+           "value": 2
+          }
+         }
+        }
+       }
+      }
+     ],
+     "end": null
+    },
+    "error": null,
+    "reason": null,
+    "engine": "native",
+    "bound": null,
+    "states": 7,
+    "transitions": 18,
+    "transitions_by_site": [
+     {
+      "location": {
+       "file": "lease_lock.tal",
+       "line": 44,
+       "column": 7,
+       "start": 817,
+       "end": 823
+      },
+      "kind": "choose",
+      "name": "alternatives",
+      "count": 18,
+      "percent": 81.82
+     },
+     {
+      "location": {
+       "file": "lease_lock.tal",
+       "line": 41,
+       "column": 3,
+       "start": 767,
+       "end": 773
+      },
+      "kind": "choose",
+      "name": "alternatives",
+      "count": 4,
+      "percent": 18.18
+     }
+    ],
+    "diagnosis": null,
+    "depends_on": [],
+    "replay": {
+     "checked": true,
+     "steps": 3,
+     "path": true,
+     "property": true,
+     "fairness": false
+    }
+   }
+  ],
+  "warnings": [],
+  "sources": [
+   {
+    "file": "lock.tal",
+    "text": "# lock.tal: simple contract — one owner at a time, no stealing\nparam clients: Set(Int)\nstate owner: Option(Int)\n\ninit { owner = None }\n\naction acquire(c: Int) {\n  require owner == None\n  next { owner' = Some(c) }\n}\n\naction release(c: Int) {\n  require owner == Some(c)\n  next { owner' = None }\n}\n\nstep {\n  choose c in clients {\n    choose {\n      acquire(c)\n      release(c)\n    }\n  }\n}\n\nspec main { allow Deadlock }\n"
+   },
+   {
+    "file": "lease_lock.tal",
+    "text": "# lease_lock.tal: distributed lock with TTL leases and heartbeats\nuse lock\n\nconst clients = {1, 2}\nstate holder: Option(Int)\nstate ttl: 0..2\n\ninst spec_lock = lock(clients = clients) maps {\n  owner = if ttl > 0 { holder } else { None } # expired leases have no owner\n}\n\ninit {\n  holder = None\n  ttl    = 0\n}\n\naction acquire(c: Int) {\n  require ttl <= 1\n  next {\n    holder' = Some(c)\n    ttl'    = 2\n  }\n}\n\naction renew(c: Int) {\n  require ttl > 0 && holder == Some(c)\n  next { ttl' = 2 } # internal step: owner stays Some(c)\n}\n\naction tick {\n  require ttl > 0\n  next { ttl' = ttl - 1 } # ttl 2 -> 1 is internal; ttl 1 -> 0 matches lock.release\n}\n\naction release(c: Int) {\n  require ttl > 0 && holder == Some(c)\n  next { ttl' = 0 } # matches lock.release\n}\n\nstep {\n  choose {\n    tick\n    choose c in clients {\n      choose {\n        acquire(c)\n        renew(c)\n        release(c)\n      }\n    }\n  }\n}\n\nspec main {\n  allow Deadlock\n  refines spec_lock.main\n}\n"
+   }
+  ]
+ },
+ "refinement_owners": {
+  "None|0": "None",
+  "Some(1)|0": "None",
+  "Some(1)|1": "Some(1)",
+  "Some(1)|2": "Some(1)",
+  "Some(2)|0": "None",
+  "Some(2)|1": "Some(2)",
+  "Some(2)|2": "Some(2)"
+ }
+}

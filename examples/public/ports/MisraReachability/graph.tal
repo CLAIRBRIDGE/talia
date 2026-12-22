@@ -1,0 +1,22 @@
+# Port of tlaplus/Examples specifications/MisraReachability/Reachability.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Directed graphs by a set of nodes and a successor function, and ReachableFrom.
+# Nodes are integers standing for the model values n1, n2, ... (see PORT-NOTES.md).
+# Seq(Nodes) is overridden by LimitedSeq in every .cfg, so a path is a list of at
+# most Cardinality(Nodes) nodes (list.bounded). Talia lists are zero-based.
+
+# IsPathFromTo(p, m, n)
+fn is_path_from_to(succ: Map(Int, Set(Int)), p: List(Int), m: Int, n: Int) -> Bool {
+  p.size > 0 && p[0] == m && p[p.size - 1] == n && all i in 0..(p.size - 2) { p[i + 1] in succ[p[i]] }
+}
+
+# ExistsPath(m, n)
+fn exists_path(nodes: Set(Int), succ: Map(Int, Set(Int)), m: Int, n: Int) -> Bool {
+  any p in list.bounded(nodes, nodes.size) { is_path_from_to(succ, p, m, n) }
+}
+
+# ReachableFrom(S)
+fn reachable_from(nodes: Set(Int), succ: Map(Int, Set(Int)), s: Set(Int)) -> Set(Int) {
+  {n in nodes | any m in s { exists_path(nodes, succ, m, n) }}
+}

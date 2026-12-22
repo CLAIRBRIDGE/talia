@@ -1,0 +1,35 @@
+# The producer writes True; the consumer acknowledges it by writing False.
+state p: Int
+state c: Int
+state x: Bool
+init {
+  p = 0
+  c = 0
+  x = False
+}
+action produce {
+  require p == c
+  next {
+    p' = (p + 1) % 2
+    x' = True
+  }
+}
+action consume {
+  require p != c
+  next {
+    c' = (c + 1) % 2
+    x' = False
+  }
+}
+step {
+  choose {
+    produce
+    consume
+  }
+}
+invariant payload_matches_phase { x == (p != c) }
+# Without fairness an execution may stutter forever in its initial state.
+temporal eventually_consumer { eventually { c == 1 } }
+spec main {
+  expect Counterexample for eventually_consumer
+}

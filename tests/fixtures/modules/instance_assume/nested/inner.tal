@@ -1,0 +1,12 @@
+param depth: Int
+
+assume depth_positive { depth > 0 }
+
+pub state count: 0..3
+
+init { count = 0 }
+
+pub action inc {
+  require count < 2
+  next { count' = count + 1 }
+}

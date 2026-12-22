@@ -1,0 +1,47 @@
+# The mapping reads x only. The step pass changes turn and leaves x as it is, so
+# it is a stutter of the instance a, and a.by_one is not checked there: TLA+
+# INSTANCE gives [][count' = count + 1]_x. The step invariant reads_by_one of this
+# model reads a.by_one, which is the framed formula in every place: x unchanged,
+# or x' = x + 1. So it is true at pass and holds.
+use counter
+
+state x: Int
+state turn: Bool
+
+inst a = counter() maps {
+  count = x
+}
+
+init {
+  x    = 0
+  turn = False
+}
+
+action inc {
+  require x < 3 && !turn
+  next {
+    x'    = x + 1
+    turn' = True
+  }
+}
+
+action pass {
+  require turn
+  next { turn' = False }
+}
+
+step {
+  choose {
+    inc
+    pass
+  }
+}
+
+invariant reads_by_one { a.by_one }
+
+spec main {
+  allow Deadlock
+  refines a
+  expect Holds for a.by_one
+  expect Holds for reads_by_one
+}

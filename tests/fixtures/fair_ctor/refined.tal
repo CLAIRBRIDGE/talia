@@ -1,0 +1,24 @@
+# refines a, where the abstract spec has fair t under a constructor pattern: a
+# compile error on every engine, at the fair clause of abs_ctor.tal. Before: a tool
+# error on native and Z3 ("the abstract step does not show each instance").
+use abs_ctor
+
+state x: Int
+
+inst a = abs_ctor() maps {
+  count = x
+}
+
+init { x = 0 }
+
+action inc {
+  require x < 1
+  next { x' = x + 1 }
+}
+
+step { inc }
+
+spec main {
+  allow Deadlock
+  refines a
+}

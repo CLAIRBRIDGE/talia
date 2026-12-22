@@ -1,0 +1,39 @@
+type Kind0 {
+  A0
+  B0
+  C0
+}
+
+type Kind1 {
+  A1
+  B1
+  C1
+}
+
+pub const c2 = False
+
+param k1: Int
+
+state v16: List(Bool)
+state v18: 0..2
+
+init {
+  v16 = [c2]
+  v18 = k1 % 3
+}
+
+action act31 {
+  require any b28 in ({C1, B1} union {A1}) { [False, True] == v16 }
+  next {}
+}
+
+step { act31 }
+
+scenario sc40 {
+  k1 = 1
+}
+
+spec main {
+  allow Deadlock
+  run sc40
+}

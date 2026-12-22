@@ -1,0 +1,16 @@
+# A level of 5001 sources; the guard of the source of lane 2500 divides by zero; `early` fails at lane 2, before that place, and `late` at lane 4998, after it.
+state lane: Int
+state phase: Int
+init { phase = 0
+  lane = 0 }
+action spread { require phase == 0
+  choose value in 0..5000 { next { lane' = value
+    phase' = 1 } } }
+action grow { require phase >= 1 && phase < 3
+  require lane != 2500 || 1 // (2500 - lane) > 0
+  next { phase' = phase + 1 } }
+step { choose { spread
+  grow } }
+invariant early { phase != 2 || lane != 2 }
+invariant late { phase != 2 || lane != 4998 }
+spec main { check early, late }

@@ -1,0 +1,26 @@
+type Phase {
+  Zebra
+  Alpha
+  Middle
+}
+
+type Declared {
+  Declared(z: Int, a: Int)
+}
+
+const record_0 = Declared(z: 0, a: 9)
+const tuple_0  = (record_0, (False, Middle))
+const tuple_1  = (record_0, (True, Zebra))
+
+state ready: Bool
+
+init { ready = True }
+step { next {} }
+
+invariant nested_tuples_are_lexicographic {
+  set.to_list({tuple_1, tuple_0}) == [tuple_0, tuple_1] &&
+    set.min({tuple_1, tuple_0}) == tuple_0 &&
+    list.max([tuple_0, tuple_1]) == tuple_1
+}
+
+spec main {}

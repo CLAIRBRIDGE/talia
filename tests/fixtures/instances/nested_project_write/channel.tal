@@ -1,0 +1,3 @@
+pub state val: 0..1
+
+init { val = 0 }

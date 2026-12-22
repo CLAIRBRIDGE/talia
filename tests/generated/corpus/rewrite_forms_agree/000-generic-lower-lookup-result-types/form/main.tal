@@ -1,0 +1,33 @@
+pub type Kind0 {
+  A0
+  B0
+}
+
+pub type Kind1 {
+  A1
+  B1
+}
+
+fn head_or_7(x3: List(a), x4: a) -> a {
+  x3[0]
+}
+
+param k1: Set(Kind1)
+
+state v10: Set(0..2)
+
+init {
+  v10 = {0 for b11 in k1}
+}
+
+action act35 {
+  next {}
+}
+
+step { act35 }
+
+scenario sc40 {
+  k1 = {A1, B1}
+}
+
+spec main {}

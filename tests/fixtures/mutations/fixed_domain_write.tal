@@ -1,0 +1,24 @@
+state flags[0..0]
+state attempted: Bool
+
+init {
+  flags     |-> False
+  attempted = False
+}
+
+step {
+  next {
+    flags'[1]  = True
+    attempted' = True
+  }
+}
+
+reach unchecked_write_extends_fixed_domain {
+  if attempted && map.keys(flags) == set.of(0, 1) {
+    !flags[0] && flags[1]
+  } else {
+    False
+  }
+}
+
+spec main {}

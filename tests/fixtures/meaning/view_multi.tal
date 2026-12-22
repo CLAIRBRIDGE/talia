@@ -1,0 +1,38 @@
+# Many hidden values merge in one view. The guard of `c` reads the hidden value, so the
+# result depends on the state that the search keeps.
+state x: 0..2
+state y: 0..200
+
+init {
+  x = 0
+  y = 0
+}
+
+derived v = x
+
+action a(k: Int) {
+  require x == 0
+  next {
+    x' = 1
+    y' = k
+  }
+}
+
+action c {
+  require x == 1 && y == 200
+  next { x' = 2 }
+}
+
+step {
+  choose {
+    choose k in 1..200 {
+      a(k)
+    }
+    c
+    next {}
+  }
+}
+
+invariant x_not_2 { x != 2 }
+
+spec main { view v }

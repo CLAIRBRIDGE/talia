@@ -1,0 +1,4 @@
+---- MODULE Mid ----
+LOCAL INSTANCE X
+INSTANCE L
+====

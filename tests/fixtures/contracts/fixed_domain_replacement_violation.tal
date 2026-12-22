@@ -1,0 +1,11 @@
+const ids = 0..1
+state d[ids]: Bool
+init { d |-> False }
+step {
+  choose {
+    action { next { d' = { k in 0..2 |-> True } } }
+    action { next {} }
+  }
+}
+invariant keys_ok { True }
+spec main {}

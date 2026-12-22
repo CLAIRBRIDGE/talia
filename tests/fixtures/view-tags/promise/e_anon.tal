@@ -1,0 +1,11 @@
+type St {
+  Idle
+  Busy
+}
+state st: St
+init { st = Idle }
+step {
+  next { st' = if st == Idle { Busy } else { Idle } }
+}
+invariant fine { st == st }
+spec main {}

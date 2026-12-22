@@ -1,0 +1,14 @@
+state ready: Bool
+
+init { ready = True }
+
+step { next {} }
+
+invariant selected { ready }
+invariant also_selected { ready == True }
+invariant omitted { !ready }
+
+spec main {
+  check selected, also_selected
+  expect Holds for selected
+}

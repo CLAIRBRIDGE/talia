@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/GameOfLife/GameOfLife.tla",
+  "upstream_config": "specifications/GameOfLife/GameOfLife.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 65536,
+  "comparison_property": "type_ok",
+  "sources": [
+    "model.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/GameOfLife/GameOfLife.tla",
+      "upstream_config": "specifications/GameOfLife/GameOfLife.cfg",
+      "scenario": "four",
+      "manifest_result": "success",
+      "manifest_distinct_states": 65536,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 65536,
+        "seconds": 12.8,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

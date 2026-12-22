@@ -1,0 +1,11 @@
+use mod
+
+state y: Int
+init { y = 0 }
+step { next {} }
+
+inst m = mod() maps {
+  x = y
+}
+
+spec main { refines m }

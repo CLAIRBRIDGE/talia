@@ -1,0 +1,22 @@
+# A control: a tuple pattern of names matches each element of its domain, so fair t
+# takes its instances from the whole domain and compiles. Each instance can run
+# once, so x reaches 2.
+state x: Int
+
+init { x = 0 }
+
+action t(i: Int) {
+  require x < i
+  next { x' = x + 1 }
+}
+
+step {
+  choose (k, g) in {(1, 0), (2, 0)} { t(k + g) }
+}
+
+temporal reaches { eventually { x >= 2 } }
+
+spec main {
+  allow Deadlock
+  fair t
+}

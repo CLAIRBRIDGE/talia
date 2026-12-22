@@ -1,0 +1,54 @@
+# Case 6 (a real wide level): 1,024 initial states, so level 0 is wider than the 512 positions
+# at which a liveness run leaves the levels in memory for the file protocol (worker_discovery.rs
+# RAM_WIDE). Each state then counts up to 3 and a back edge returns it, so there are cycles.
+state v: Int
+state k: Int
+
+init {
+  choose n in 0..1023 {
+    v = n
+    k = 0
+  }
+}
+
+action up {
+  require k < 3
+  next { k' = k + 1 }
+}
+
+action back {
+  require k == 3 && v % 2 == 0
+  next { k' = 0 }
+}
+
+step {
+  choose {
+    up
+    back
+  }
+}
+
+invariant k_small { k <= 3 }
+
+temporal gets_three { eventually { k == 3 } }
+
+temporal returns_to_zero { always { eventually { k == 0 } } }
+
+spec unfair {
+  allow Deadlock
+  check gets_three, returns_to_zero
+}
+
+spec fair_steps {
+  fair up
+  fair back
+  allow Deadlock
+  check gets_three, returns_to_zero
+}
+
+# No liveness job: with `--graph` this is an edge-data run in FINGERPRINT mode (a run with a liveness
+# job always keeps full states, even with --fingerprint).
+spec safety {
+  allow Deadlock
+  check k_small
+}

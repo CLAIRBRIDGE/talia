@@ -1,0 +1,24 @@
+# An indexed instance (no `maps`) of `abs_count` whose index is named like its
+# state `i`. Each a[k].up counts a[k].i up to 2.
+# Expected: `at_most_two` holds, `both_two` is reached, `still_zero` fails.
+# A read of the index in place of the state would never enable a[2].up.
+use abs_count
+
+inst a[i in 1..2] = abs_count()
+
+step {
+  choose k in 1..2 { a[k].up }
+}
+
+invariant at_most_two { all k in 1..2 { a[k].i <= 2 } }
+
+invariant still_zero { all k in 1..2 { a[k].i == 0 } }
+
+reach both_two { all k in 1..2 { a[k].i == 2 } }
+
+spec main {
+  allow Deadlock
+  expect Holds for at_most_two
+  expect Counterexample for still_zero
+  expect Witness for both_two
+}

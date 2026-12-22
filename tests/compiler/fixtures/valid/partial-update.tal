@@ -1,0 +1,11 @@
+state published
+state observed
+init {
+  published = False
+  observed  = False
+}
+step {
+  next { published' = True }
+}
+
+spec main {}

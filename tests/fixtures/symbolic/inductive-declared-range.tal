@@ -1,0 +1,12 @@
+state marks: Set(0..3)
+
+init { marks = {0} }
+
+step {
+  next { marks' = {m + 1 for m in marks | m < 3} }
+}
+
+invariant within_type { all m in marks { m <= 3 } }
+invariant below_two { all m in marks { m < 2 } }
+
+spec main {}

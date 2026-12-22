@@ -1,0 +1,44 @@
+# Port of tlaplus/Examples specifications/lamport_mutex/MCLamportMutex.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# MCLamportMutex.cfg: N = 3, MaxNat = 7, maxClock = 6, Nat <- NatOverride (0 .. MaxNat),
+# INVARIANTS TypeOK BoundedNetwork Mutex, SPECIFICATION Spec, CONSTRAINT ClockConstraint.
+
+use lamport_mutex *
+
+param max_nat: Int
+
+assume max_nat_type { max_nat >= 0 }
+assume bounded_inputs { n <= max_nat && max_clock <= max_nat }
+
+const nat_values   = 0..max_nat
+const clock_values = 1..max_nat
+const messages     = {Message(kind: "ack", clock: 0), Message(kind: "rel", clock: 0)}
+  union {Message(kind: "req", clock: c) for c in clock_values}
+
+# With Nat overridden by 0 .. MaxNat, Clock = Nat \ {0} = 1 .. MaxNat.
+invariant type_ok {
+  all p in procs { clock[p] in clock_values } &&
+  all p in procs { req[p].keys == procs && network[p].keys == procs } &&
+  all p, q in procs { req[p][q] in nat_values } &&
+  all p in procs { ack[p] subseteq procs } &&
+  all p, q in procs { all i in 0..(network[p][q].size - 1) {
+    network[p][q][i] in messages
+  } } &&
+  crit subseteq procs
+}
+
+invariant bounded_network { all p, q in procs { network[p][q].size <= 3 } }
+
+scenario mc_lamport_mutex {
+  n         = 3
+  max_nat   = 7
+  max_clock = 6
+}
+
+spec main {
+  constraint clock_constraint
+  check type_ok, bounded_network, mutex
+  run mc_lamport_mutex
+  expect Holds for type_ok, bounded_network, mutex
+}

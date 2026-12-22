@@ -1,0 +1,449 @@
+# Port of tlaplus/Examples specifications/btree/MCbtree.tla (which EXTENDS btree.tla) at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+use talia:relation
+
+# The states of the algorithm (READY ... UPDATE_LEAF in btree.tla).
+type Phase {
+  Ready
+  GetValue
+  FindLeafToAdd
+  WhichToSplit
+  AddToLeaf
+  SplitLeaf
+  SplitInner
+  SplitRootLeaf
+  SplitRootInner
+  UpdateLeaf
+}
+
+# The model values x, y, z of Vals.
+type Val {
+  X
+  Y
+  Z
+}
+
+# op \in {"get", "insert", "update", NIL}
+type Op {
+  NilOp
+  Get
+  Insert
+  Update
+}
+
+# args \in {NIL, <<key>>, <<key, val>>}
+type Args {
+  NilArgs
+  KeyArgs(key: Int)
+  KeyValArgs(key: Int, val: Val)
+}
+
+# ret \in Vals \union {"ok", "error", MISSING, NIL}
+type Ret {
+  NilRet
+  Missing
+  Ok
+  Error
+  Value(val: Val)
+}
+
+param max_key: Int
+param max_node: Int
+param max_occupancy: Int
+param vals: Set(Val)
+
+# MCKeys == 1..MaxKey and MCNodes == 1..MaxNode
+const keys  = 1..max_key
+const nodes = 1..max_node
+
+assume key_domain_is_non_empty { max_key >= 1 }
+assume node_bound_is_nat { max_node >= 0 }
+assume max_occupancy_permits_splitting { max_occupancy >= 2 }
+assume node_pool_is_non_empty { nodes.size > 0 }
+assume keys_are_ordered {
+  relation.is_strict_total_order({(left, right) for left in keys,
+                                                    right in keys | left < right}, keys)
+}
+
+# NIL for a node is None.
+state root: Int
+state is_leaf[nodes]: Bool
+state keys_of[nodes]: Set(Int)
+state child_of[(nodes, keys)]: Option(Int)
+state last_of[nodes]: Option(Int)
+state val_of[(nodes, keys)]: Option(Val)
+state focus: Option(Int)
+state to_split: List(Int)
+state op: Op
+state args: Args
+state ret: Ret
+state phase: Phase
+
+fn args_key(a: Args) -> Int {
+  case a {
+    KeyArgs(key: k)        -> k
+    KeyValArgs(key: k, ..) -> k
+    NilArgs                -> 0
+  }
+}
+
+fn args_val(a: Args) -> Val {
+  case a {
+    KeyValArgs(val: v, ..) -> v
+    KeyArgs(..)            -> X
+    NilArgs                -> X
+  }
+}
+
+fn as_ret(v: Option(Val)) -> Ret {
+  case v {
+    Some(x) -> Value(x)
+    None    -> NilRet
+  }
+}
+
+fn is_free(node: Int) -> Bool { is_leaf[node] && keys_of[node].size == 0 }
+
+fn choose_free_node() -> Int { pick {n in nodes | is_free(n)} }
+
+fn at_max_occupancy(node: Int) -> Bool { keys_of[node].size == max_occupancy }
+
+# Find the appropriate child node associated with the key
+fn child_node_for(node: Int, key: Int) -> Option(Int) {
+  if keys_of[node].size == 0 {
+    last_of[node]
+  } else if key >= set.max(keys_of[node]) {
+    last_of[node]
+  } else {
+    # smallest k that's bigger than key
+    child_of[(node, set.min({k in keys_of[node] | k > key}))]
+  }
+}
+
+# FindLeafNode is recursive in btree.tla; the tree is acyclic, so its depth is
+# at most max_node and the fuel argument is the termination measure.
+fn find_leaf_node(node: Int, key: Int, fuel: Int) -> Int
+  decreases fuel
+{
+  if is_leaf[node] { node } else { find_leaf_node(child_node_for(node, key) ?? 0, key, fuel - 1) }
+}
+
+fn parent_of(n: Int) -> Int {
+  pick {p in nodes | any k in keys { child_of[(p, k)] == Some(n) } || last_of[p] == Some(n)}
+}
+
+fn parent_key_of(node: Int) -> Int {
+  pick {k in keys_of[parent_of(node)] | child_of[(parent_of(node), k)] == Some(node)}
+}
+
+fn is_last_of_parent(node: Int) -> Bool { last_of[parent_of(node)] == Some(node) }
+
+# Return the pivot (midpoint) of a set of keys. If there are an even number of
+# keys, bias towards the smaller one
+fn pivot_of(ks: Set(Int)) -> Int {
+  pick {k in ks | {
+    let smaller = set.size({x in ks | x < k})
+    let larger  = set.size({x in ks | x > k})
+    smaller == larger || smaller == larger + 1
+  }}
+}
+
+init {
+  is_leaf  |-> True
+  keys_of  |-> set.empty()
+  child_of |-> None
+  last_of  |-> None
+  val_of   |-> None
+  root     = pick nodes  # every node is free in the initial state: ChooseFreeNode
+  focus    = None
+  to_split = []
+  op       = NilOp
+  args     = NilArgs
+  ret      = NilRet
+  phase    = Ready
+}
+
+action get_req {
+  choose key in keys {
+    require phase == Ready
+    next {
+      op'    = Get
+      args'  = KeyArgs(key)
+      ret'   = NilRet
+      phase' = GetValue
+    }
+  }
+}
+
+action get_value {
+  require phase == GetValue
+  let key  = args_key(args)
+  let node = find_leaf_node(root, key, max_node)
+  next {
+    phase' = Ready
+    ret'   = if key in keys_of[node] { as_ret(val_of[(node, key)]) } else { Missing }
+  }
+}
+
+action insert_req {
+  choose key in keys, val in vals {
+    require phase == Ready
+    next {
+      op'    = Insert
+      args'  = KeyValArgs(key, val)
+      ret'   = NilRet
+      phase' = FindLeafToAdd
+    }
+  }
+}
+
+action update_req {
+  choose key in keys, val in vals {
+    require phase == Ready
+    let leaf = find_leaf_node(root, key, max_node)
+    next {
+      op'    = Update
+      args'  = KeyValArgs(key, val)
+      ret'   = NilRet
+      focus' = Some(leaf)
+      phase' = UpdateLeaf
+    }
+  }
+}
+
+action update_leaf {
+  require phase == UpdateLeaf
+  let key  = args_key(args)
+  let val  = args_val(args)
+  let node = focus ?? 0
+  next {
+    if key in keys_of[node] {
+      val_of'[(node, key)] = Some(val)
+    }
+    ret'   = if key in keys_of[node] { Ok } else { Error }
+    phase' = Ready
+    focus' = None
+  }
+}
+
+action find_leaf_to_add {
+  require phase == FindLeafToAdd
+  let key  = args_key(args)
+  let leaf = find_leaf_node(root, key, max_node)
+  next {
+    focus'    = Some(leaf)
+    to_split' = if at_max_occupancy(leaf) { [leaf] } else { [] }
+    phase'    = if at_max_occupancy(leaf) { WhichToSplit } else { AddToLeaf }
+  }
+}
+
+action which_to_split {
+  require phase == WhichToSplit
+  let node = list.first(to_split)
+  when node == root {
+    next {
+      phase' = if is_leaf[node] { SplitRootLeaf } else { SplitRootInner }
+    }
+  } else {
+    let parent = parent_of(node)
+    when at_max_occupancy(parent) {
+      # the parent needs splitting too: consider it first, stay in this state
+      next {
+        to_split' = [parent] + to_split
+      }
+    } else {
+      next {
+        phase' = if is_leaf[node] { SplitLeaf } else { SplitInner }
+      }
+    }
+  }
+}
+
+# Adding the <<key, val>> pair in args to the node indicated by focus.
+# If the key is already present, this is an error
+action add_to_leaf {
+  require phase == AddToLeaf
+  let key  = args_key(args)
+  let val  = args_val(args)
+  let node = focus ?? 0
+  next {
+    ret' = if key notin keys_of[node] { Ok } else { Error }
+    if key notin keys_of[node] {
+      keys_of'[node]        = keys_of[node] union {key}
+      val_of'[(node, key)]  = Some(val)
+    }
+    phase' = Ready
+  }
+}
+
+action split_root_leaf {
+  require phase == SplitRootLeaf
+  let n1            = list.first(to_split)
+  let n2            = choose_free_node()
+  let new_root      = pick {n in nodes | is_free(n) && n != n2}
+  let ks            = keys_of[n1]
+  let pivot         = pivot_of(ks)
+  let n1_keys       = {x in ks | x < pivot}
+  let n2_keys       = {x in ks | x >= pivot}
+  let key_to_insert = args_key(args)
+  next {
+    root'     = new_root
+    is_leaf'  = {..is_leaf, new_root: False, n2: True}
+    keys_of'  = {..keys_of, new_root: {pivot}, n1: n1_keys, n2: n2_keys}
+    child_of' = {..child_of, (new_root, pivot): Some(n1)}
+    last_of'  = {..last_of, new_root: Some(n2)}
+    val_of'   = {n in nodes, k in keys |-> {
+      if n == n1 && k in n2_keys {
+        None
+      } else if n == n2 && k in n2_keys {
+        val_of[(n1, k)]
+      } else {
+        val_of[(n, k)]
+      }
+    }}
+    # No more splits necessary, add the focus to the leaf
+    # Note that the focus may have changed due to the split
+    phase' = AddToLeaf
+    focus' = Some(if key_to_insert < pivot { n1 } else { n2 })
+  }
+}
+
+action split_root_inner {
+  require phase == SplitRootInner
+  let n1       = list.first(to_split)
+  let n2       = choose_free_node()
+  let new_root = pick {n in nodes | is_free(n) && n != n2}
+  let ks       = keys_of[n1]
+  let pivot    = pivot_of(ks)
+  # when splitting an inner node, pivot does not appear in either node, only in parent
+  let n1_keys = {x in ks | x < pivot}
+  let n2_keys = {x in ks | x > pivot}
+  next {
+    root'     = new_root
+    is_leaf'  = {..is_leaf, new_root: False, n2: False}
+    keys_of'  = {..keys_of, new_root: {pivot}, n1: n1_keys, n2: n2_keys}
+    child_of' = {n in nodes, k in keys |-> {
+      if n == new_root && k == pivot {
+        Some(n1)
+      } else if n == n1 && k in n2_keys {
+        None
+      } else if n == n1 && k in n1_keys {
+        child_of[(n1, k)]
+      } else if n == n2 && k in n2_keys {
+        child_of[(n1, k)]
+      } else {
+        child_of[(n, k)]
+      }
+    }}
+    last_of'  = {..last_of, new_root: Some(n2), n1: child_of[(n1, pivot)], n2: last_of[n1]}
+    to_split' = []
+    phase'    = AddToLeaf
+  }
+}
+
+action split_leaf {
+  require phase == SplitLeaf
+  let n1            = list.first(to_split)
+  let n2            = choose_free_node()
+  let ks            = keys_of[n1]
+  let pivot         = pivot_of(ks)
+  let parent        = parent_of(n1)
+  let n1_keys       = {x in ks | x < pivot}
+  let n2_keys       = {x in ks | x >= pivot}
+  let key_to_insert = args_key(args)
+  next {
+    is_leaf' = {..is_leaf, n2: True}
+    keys_of' = {..keys_of, parent: keys_of[parent] union {pivot}, n1: n1_keys, n2: n2_keys}
+    # In the parent, point the pivot key to n1, and point the parent key to n2.
+    # TODO (upstream): handle the edge case where n1 was the last element
+    child_of' = if is_last_of_parent(n1) {
+      {..child_of, (parent, pivot): Some(n1)}
+    } else {
+      {..child_of, (parent, pivot): Some(n1), (parent, parent_key_of(n1)): Some(n2)}
+    }
+    last_of' = if is_last_of_parent(n1) { {..last_of, parent: Some(n2)} } else { last_of }
+    val_of'  = {n in nodes, k in keys |-> {
+      if n == n1 && k in n2_keys {
+        None
+      } else if n == n2 && k in n2_keys {
+        val_of[(n1, k)]
+      } else {
+        val_of[(n, k)]
+      }
+    }}
+    phase' = AddToLeaf
+    focus' = Some(if key_to_insert < pivot { n1 } else { n2 })
+  }
+}
+
+step {
+  choose {
+    insert_req
+    update_req
+    get_req
+    get_value
+    find_leaf_to_add
+    which_to_split
+    add_to_leaf
+    split_leaf
+    split_root_leaf
+    split_root_inner
+    update_leaf
+  }
+}
+
+derived leaves = {n in nodes | is_leaf[n]}
+derived inners = {n in nodes | !is_leaf[n]}
+
+fn node_or_nil(o: Option(Int)) -> Bool {
+  case o {
+    Some(n) -> n in nodes
+    None    -> True
+  }
+}
+
+invariant type_ok {
+  root in nodes &&
+    all n in nodes {
+      keys_of[n] subseteq keys && node_or_nil(last_of[n])
+    } &&
+    all n in nodes, k in keys { node_or_nil(child_of[(n, k)]) } &&
+    node_or_nil(focus) &&
+    list.to_set(to_split) subseteq nodes
+}
+
+invariant inners_must_have_last { all n in inners { last_of[n] != None } }
+
+invariant key_order_preserved {
+  all n in inners {
+    all k in keys_of[n] {
+      all kc in keys_of[child_of[(n, k)] ?? 0] { kc < k }
+    }
+  }
+}
+
+invariant leaves_cant_have_last { all n in leaves { last_of[n] == None } }
+
+invariant keys_in_leaves_are_unique {
+  all n1, n2 in leaves {
+    !set.is_empty(keys_of[n1] intersect keys_of[n2]) => n1 == n2
+  }
+}
+
+# The tree allocates a node whenever a split needs one, so running out means
+# max_node was too small for the keys this model inserts.
+invariant free_nodes_remain { any n in nodes { is_free(n) } }
+
+scenario mc_btree {
+  max_key       = 4
+  max_node      = 8
+  max_occupancy = 2
+  vals          = {X, Y, Z}
+}
+
+spec main {
+  fair get_req on (op)
+  run mc_btree
+  expect Holds for type_ok, inners_must_have_last, leaves_cant_have_last, key_order_preserved, keys_in_leaves_are_unique, free_nodes_remain
+}

@@ -1,0 +1,42 @@
+type R {
+  R(v: 0..3)
+}
+type M {
+  M1(v: 0..3)
+  M2
+}
+state s: Set(0..3)
+state l: List(0..3)
+state m: Map(Int, 0..3)
+state r: R
+state o: Option(0..3)
+state t: (0..3, Bool)
+state g: M
+state f[{1, 2}]: 0..3
+state pc: 0..8
+init {
+  s  = {}
+  l  = []
+  m  = {:}
+  r  = R(v: 0)
+  o  = None
+  t  = (0, False)
+  g  = M2
+  f  = {1: 0, 2: 0}
+  pc = 0
+}
+action w0 {
+  require pc == 0
+  next {
+    pc' = 1
+    o'  = Some(pc + 5)
+  }
+}
+step {
+  choose {
+    w0
+    next {}
+  }
+}
+invariant safe { pc < 5 }
+reach done { pc == 1 }

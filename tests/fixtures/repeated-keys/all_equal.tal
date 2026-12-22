@@ -1,0 +1,16 @@
+# Three keys that are all equal when x is 1: the error is at the second key.
+state x: 0..3
+state m: Map(Int, Int)
+init {
+  x = 0
+  m = {:}
+}
+action bump {
+  require x < 3
+  next {
+    x' = x + 1
+    m' = {x: 1, 2 - x: 2, 1: 3}
+  }
+}
+step { bump }
+spec main { allow Deadlock }

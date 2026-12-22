@@ -1,0 +1,26 @@
+# The abstract side of the weak-fairness control for sf_refinement.
+state a: Int
+
+init { a = 0 }
+
+pub action take {
+  require a == 0
+  next { a' = 2 }
+}
+
+pub action leave {
+  require a == 0
+  next { a' = 1 }
+}
+
+step {
+  choose {
+    take
+    leave
+  }
+}
+
+spec main {
+  fair take
+  allow Deadlock
+}

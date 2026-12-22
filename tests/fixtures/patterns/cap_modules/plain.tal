@@ -1,0 +1,19 @@
+use mode_cell
+
+inst a = mode_cell(start = mode_cell.Idle)
+
+step {
+  choose {
+    a.pick
+    a.pick_busy
+    next {}
+  }
+}
+
+invariant idle_filters { a.y != 2 }
+
+invariant twin_idle_fires { a.y != 1 }
+
+invariant twin_busy_fires { a.z != 2 }
+
+spec main {}

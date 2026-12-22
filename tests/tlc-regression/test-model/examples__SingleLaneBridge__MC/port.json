@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/examples/SingleLaneBridge/MC.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/examples/SingleLaneBridge/MC.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "Invariants,CarsInBridgeExitBridge,CarsEnterBridge,CarsInfOftenOnBridge",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesSingleLaneBridgeTest.java",
+    "model": "MC",
+    "subdirectory": "examples/SingleLaneBridge",
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"MC\", \"examples/SingleLaneBridge\", new String[] { \"-lncheck\", \"final\" }, ExitStatus.SUCCESS",
+    "inherited_driver": null,
+    "asserted_verdict": "holds",
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": ", \"examples/SingleLaneBridge\", new String[] { \"-lncheck\", \"final\" }, ExitStatus.SUCCESS",
+    "check_deadlock": false
+  },
+  "notes": "Exact four String car identities, bridge {4,5}, eight positions, location map and FIFO waiting list retained. CarsBeforeBridge keeps the original geometry-only predicates. Each car's two fairness obligations is explicit; repeated identical WF(EnterBridge) clauses are one equivalent clause. No state bound or abstraction added.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/examples/SingleLaneBridge/MC.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/examples/SingleLaneBridge/MC.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesSingleLaneBridgeTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesSingleLaneBridgeTest.java",
+      "upstream_args": [
+        "-deadlock",
+        "-lncheck",
+        "final"
+      ]
+    }
+  ],
+  "upstream_dependencies": [
+    "tlatools/org.lamport.tlatools/test-model/examples/SingleLaneBridge/SingleLaneBridge.tla"
+  ],
+  "property_renames": {
+    "CarsRight": "cars_right",
+    "CarsLeft": "cars_left",
+    "Bridge": "bridge",
+    "Positions": "positions",
+    "StartPos": "start_pos",
+    "EndPos": "end_pos",
+    "StartBridge": "start_bridge",
+    "EndBridge": "end_bridge",
+    "Cars": "cars",
+    "CarsBeforeBridge": "cars_before_bridge",
+    "SeqFromSet": "seq_from_set",
+    "Location": "location",
+    "WaitingBeforeBridge": "waiting_before_bridge",
+    "CarsInBridge": "cars_in_bridge",
+    "RMove": "r_move",
+    "LMove": "l_move",
+    "NextLocation": "next_location",
+    "HaveSameDirection": "have_same_direction",
+    "ChangeLocation": "change_location",
+    "MoveOutsideBridge": "move_outside_bridge",
+    "MoveInsideBridge": "move_inside_bridge",
+    "EnterEmptyBridge": "enter_empty_bridge",
+    "EnterSameDirection": "enter_same_direction",
+    "EnterBridge": "enter_bridge",
+    "Invariants": "invariants",
+    "CarsInBridgeExitBridge": "cars_in_bridge_exit_bridge",
+    "CarsEnterBridge": "cars_enter_bridge",
+    "CarsInfOftenOnBridge": "cars_inf_often_on_bridge"
+  }
+}

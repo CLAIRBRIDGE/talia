@@ -1,0 +1,11 @@
+fn remove(values: Set(Int), item: Int) -> Set(Int)
+  decreases set.size(values)
+{
+  if item in values { remove(values - {item}, item) } else { values }
+}
+
+state remaining: Set(Int)
+init { remaining = remove({1}, 1) }
+step { next {} }
+invariant empty { set.is_empty(remaining) }
+spec main {}

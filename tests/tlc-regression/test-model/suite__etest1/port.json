@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/etest1.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/etest1.cfg",
+  "manifest_result": "error",
+  "manifest_distinct_states": null,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "Semantic source identical to the reviewed general-suite port. Foo receives two arguments instead of one; expected static diagnostic.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/etest1.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/etest1.cfg",
+      "scenario": "regression",
+      "manifest_result": "error",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "error",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/ETest1.java; constructor and inherited SuiteTestCase TLC_STATS assertion",
+        "error_pattern": "argument|arity|parameter",
+        "phase": "static",
+        "exit_status": "ERROR_SPEC_PARSE"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/ETest1.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/ETest1.java",
+    "model": "etest1",
+    "subdirectory": "suite",
+    "exit_status": "ERROR_SPEC_PARSE",
+    "constructor_exit_status": "ERROR_SPEC_PARSE",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "ExitStatus.ERROR_SPEC_PARSE",
+    "inherited_driver": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/SuiteETestCase.java",
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": "ExitStatus.ERROR_SPEC_PARSE",
+    "check_deadlock": false
+  },
+  "upstream_dependencies": [],
+  "property_renames": {
+    "Foo": "foo",
+    "Inv": "inv"
+  }
+}

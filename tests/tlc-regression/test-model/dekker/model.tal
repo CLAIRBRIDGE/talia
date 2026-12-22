@@ -1,0 +1,103 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/dekker.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/Github597Test.java.
+type Thread {
+  T1
+  T2
+  T3
+}
+param threads: Set(Thread)
+state flag: Map(Thread, Bool)
+state next_thread: Thread
+state pc: Map(Thread, String)
+init {
+  flag = {t in threads |-> False}
+  pc   = {t in threads |-> "P1"}
+  choose t in threads {
+  next_thread = t }
+}
+action p1(self: Thread) {
+  require pc[self] == "P1"
+  next {
+  flag'[self] = True
+  pc'[self]   = "P2" }
+}
+action p2(self: Thread) {
+  require pc[self] == "P2"
+  next {
+  pc'[self] = if any t in threads - {self} { flag[t] } { "P2_1" } else { "CS" } }
+}
+action p2_1(self: Thread) {
+  require pc[self] == "P2_1"
+  next {
+  pc'[self] = if next_thread != self { "P2_1_1" } else { "P2" } }
+}
+action p2_1_1(self: Thread) {
+  require pc[self] == "P2_1_1"
+  next {
+  flag'[self] = False
+  pc'[self]   = "P2_1_2" }
+}
+action p2_1_2(self: Thread) {
+  require pc[self] == "P2_1_2" && next_thread == self
+  next {
+  pc'[self] = "P2_1_3" }
+}
+action p2_1_3(self: Thread) {
+  require pc[self] == "P2_1_3"
+  next {
+  flag'[self] = True
+  pc'[self]   = "P2" }
+}
+action cs(self: Thread) {
+  require pc[self] == "CS"
+  next {
+  pc'[self] = "P3" } }
+action p3(self: Thread) {
+  require pc[self] == "P3"
+  choose t in threads - {self} {
+  next {
+  next_thread' = t
+  pc'[self]    = "P4" } }
+}
+action p4(self: Thread) {
+  require pc[self] == "P4"
+  next {
+  pc'[self] = "P1" } }
+action thread(self: Thread) {
+  choose { p1(self)
+    p2(self)
+    p2_1(self)
+    p2_1_1(self)
+    p2_1_2(self)
+    p2_1_3(self)
+    cs(self)
+    p3(self)
+    p4(self)
+  }
+}
+action terminating {
+  require all self in threads { pc[self] == "Done" }
+  next {} }
+step {
+  choose { action {
+  choose self in threads { thread(self) } }
+  terminating } }
+temporal termination { eventually { all self in threads { pc[self] == "Done" } } }
+temporal tautology {
+  always { (
+             flag,
+             next_thread,
+             pc
+           ) == (flag, next_thread, pc) => eventually { (flag, next_thread, pc) == (flag, next_thread, pc) } }
+}
+scenario regression {
+  threads = {T1, T2, T3} }
+spec regression_spec {
+  run regression
+  check termination, tautology
+  expect Counterexample for termination
+  expect Holds for tautology
+  fair thread
+  allow Deadlock
+}

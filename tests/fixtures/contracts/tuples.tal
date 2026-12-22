@@ -1,0 +1,64 @@
+type Node {
+  N1
+  N2
+  N3
+}
+
+type Packet {
+  Packet(edge: (Node, Node), window: (0..3, Bool))
+}
+
+param seed: (Node, Bool)
+const nodes          = {N1, N2, N3}
+const edges          = {(N1, N2), (N2, N3)}
+const distinct_pairs = {from in nodes, to in nodes | from != to}
+const flags          = {from, to in nodes |-> (False, 0)}
+const edge_flags     = {(from, to) in edges |-> False}
+const reversed       = {(to, from) for (from, to) in edges}
+const nested         = {((N1, N2), True)}
+
+fn reverse(edge: (Node, Node)) -> (Node, Node) {
+  (edge.1, edge.0)
+}
+
+state current: (Node, Node)
+state packet: Packet
+state selected: Bool
+
+init {
+  current  = (seed.0, N2)
+  packet   = Packet(edge: (N1, N2), window: (0, seed.1))
+  selected = False
+}
+
+action select {
+  choose (from, to) in edges {
+    next {
+      current'  = (from, to)
+      selected' = flags[(from, to)].0
+    }
+  }
+}
+
+step {
+  choose {
+    select
+    next {}
+  }
+}
+
+invariant tuple_semantics {
+  reverse(reverse(current)) == current &&
+    current.0 in nodes &&
+    current.1 in nodes &&
+    packet.edge in edges &&
+    packet.window.0 in 0..3 &&
+    !edge_flags[(N1, N2)] &&
+    (N2, N1) in reversed &&
+    all (from, to) in distinct_pairs { from != to } &&
+    any ((from, to), _) in nested { from == N1 && to == N2 } &&
+    case current { (from, to) -> from in nodes && to in nodes }
+}
+
+spec main {}
+scenario first { seed = (N1, True) }

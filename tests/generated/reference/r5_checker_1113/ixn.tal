@@ -1,0 +1,9 @@
+use mid
+
+inst o = mid()
+
+step { o.go }
+
+invariant q { o.bs.n <= 1 }
+
+invariant ok { o.m <= 1 }

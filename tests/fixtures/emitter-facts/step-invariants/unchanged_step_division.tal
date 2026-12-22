@@ -1,0 +1,16 @@
+# rule: step-invariants
+# expect: holds
+state x: 0..2
+init { x = 0 }
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+step {
+  choose {
+    up
+    next {}
+  }
+}
+invariant grows { 1 // (x' - x) == 1 }
+spec main {}

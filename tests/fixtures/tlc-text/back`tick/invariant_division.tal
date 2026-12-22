@@ -1,0 +1,7 @@
+# A backtick in the path of the model: the located error holds it on each engine.
+state x: Int
+init { x = 2 }
+step { next { x' = x - 1 } }
+invariant p { 6 // x >= 0 }
+invariant small { x <= 2 }
+spec main {}

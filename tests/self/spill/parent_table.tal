@@ -1,0 +1,253 @@
+# The parent table on disk (src/explore/columns.rs: ParentTable and FixedColumn). See PARENT_TABLE.md.
+#
+# The Disk form must show the same table as the Memory form: len, get, rows. A column keeps `file` rows written
+# and `buf` rows in the buffer; a row is read from the file or the buffer by its ID. `truncate(n)` (a terminal
+# rollback) hides the rows from n on from readers: cut = min(n, len), so a cut never grows; the file keeps its
+# suffix. After a cut `push` refuses (an error, nothing is appended). `rows()` reads runs of `run` rows through
+# `get_rows`; its end is len() when it starts, and a short read is an error, never a wrong row. A caller holds the
+# table by a shared borrow while it iterates, so no push, flush or truncate happens inside one iteration.
+#
+# Not modeled: the 8-byte row format, direct I/O blocks (the open block is "the buffer" here), the metadata
+# charge, `get_rows` errors from the file system.
+#
+# mutant: 0 none. 1: `truncate` sets cut = n with no min against the length (a later larger cut shows hidden rows
+# again). 2: `len` ignores the cut. 3: `push` is not refused after a cut (the row is appended and stays hidden:
+# the caller sees Ok). 4: `get` ignores the cut. 5: `get_rows` counts rows from the physical length, not len().
+# 6: `get_rows` takes the file part as min(count, written), forgetting `first` (a run that starts in the file and
+# ends in the buffer, or starts in the buffer, reads the wrong rows).
+param mutant: Int
+
+const run     = 2
+const maxrows = 5
+
+fn visible_len() -> Int {
+  let rows = list.length(file) + list.length(buf)
+  if cut >= 0 && mutant != 2 { min(rows, cut) } else { rows }
+}
+fn physical() -> List(Int) { file + buf }
+
+# The Memory form: the reference.
+state mem: List(Int)
+state file: List(Int)
+state buf: List(Int)
+# -1: no cut.
+state cut: Int
+state next_value: Int
+# The result of the last push: 0 none, 1 Ok, 2 refused (an Err).
+state last_push: Int
+state push_visible: Bool
+# One iteration of `rows()`: active, the end, the next ID, the rows given, an error, a snapshot of the table.
+state it_active: Bool
+state it_end: Int
+state it_next: Int
+state it_out: List(Int)
+state it_err: Bool
+state it_snap: List(Int)
+state it_done: Bool
+state range_ok: Bool
+
+init {
+  mem          = []
+  file         = []
+  buf          = []
+  cut          = -1
+  next_value   = 10
+  last_push    = 0
+  push_visible = True
+  it_active    = False
+  it_end       = 0
+  it_next      = 0
+  it_out       = []
+  it_err       = False
+  it_snap      = []
+  it_done      = False
+  range_ok     = True
+}
+
+action push {
+  require !it_active && next_value < 10 + maxrows
+  when cut >= 0 && mutant != 3 {
+    # refused: the caller gets an Err and appends nothing, in both forms.
+    next { last_push' = 2 }
+  } else {
+    next { mem' = list.append(mem, next_value)
+      buf'          = list.append(buf, next_value)
+      next_value'   = next_value + 1
+      last_push'    = 1
+      push_visible' = (if cut >= 0 && mutant != 2 { min(list.length(physical()) + 1, cut) } else { list.length(physical()) + 1 }) == visible_len() + 1 }
+  }
+}
+
+action flush {
+  require !it_active && buf != []
+  next { file' = file + buf
+    buf' = [] }
+}
+
+action truncate(n) {
+  require !it_active
+  let now = visible_len()
+  let new = if mutant == 1 { n } else { min(n, now) }
+  next { cut' = new
+    mem' = [mem[j] for j in set.to_list(0..min(n, list.length(mem)) - 1)] }
+}
+
+# `rows()`: the end is len() now.
+action it_start {
+  require !it_active && !it_done
+  next { it_active' = True
+    it_end'  = visible_len()
+    it_next' = 0
+    it_out'  = []
+    it_snap' = mem }
+}
+
+fn sget(xs: List(Int), i: Int) -> Int { if i >= 0 && i < list.length(xs) { xs[i] } else { -2 } }
+# `get_rows(first, count)`: the rows from the file, then the rows from the buffer; fewer past len().
+fn get_rows(first: Int, count: Int) -> List(Int) {
+  let limit     = if mutant == 5 { list.length(physical()) } else { visible_len() }
+  let got       = min(count, max(limit - first, 0))
+  let w         = list.length(file)
+  let from_file = if mutant == 6 { min(got, w) } else { min(got, max(w - first, 0)) }
+  let from_buf  = got - from_file
+  [sget(file, first + j) for j in set.to_list(0..from_file - 1)]
+  + [sget(buf, first + from_file - w + j) for j in set.to_list(0..from_buf - 1)]
+}
+
+# One run of `rows()`: get_rows(next, min(run, end - next)); a short read is an error.
+action it_step {
+  require it_active && !it_err && it_next < it_end
+  let count = min(run, it_end - it_next)
+  let rows  = get_rows(it_next, count)
+  when list.length(rows) == count {
+    next { it_out' = it_out + rows
+      it_next' = it_next + count }
+  } else {
+    next { it_err' = True }
+  }
+}
+
+# A direct call of `get_rows` (the trace readers): the rows that the table has in the range, no more.
+action range(first, count) {
+  require !it_active
+  let expected = [mem[first + j] for j in set.to_list(0..min(count, max(list.length(mem) - first, 0)) - 1)]
+  next { range_ok' = get_rows(first, count) == expected }
+}
+
+action it_end_ok {
+  require it_active && it_next >= it_end
+  next { it_active' = False
+    it_done' = True }
+}
+
+action it_abandon {
+  require it_active && it_err
+  next { it_active' = False
+    it_done' = True }
+}
+
+action reset_iterator {
+  require it_done
+  next { it_done' = False
+    it_out' = [] }
+}
+
+step {
+  choose {
+    push
+    flush
+    choose n in 0..maxrows { truncate(n) }
+    it_start
+    it_step
+    it_end_ok
+    it_abandon
+    reset_iterator
+    choose first in 0..maxrows { choose count in 1..3 { range(first, count) } }
+  }
+}
+
+# The Disk form shows the table of the Memory form: its length, each get, and the rows in order.
+fn disk_get(id: Int) -> Int {
+  let rows = list.length(file) + list.length(buf)
+  let p    = physical()
+  let ok   = id >= 0 && id < (if mutant == 4 { rows } else { visible_len() })
+  if ok { p[id] } else { -1 }
+}
+invariant same_length { visible_len() == list.length(mem) }
+invariant same_get {
+  all id in 0..maxrows { disk_get(id) == (if id < list.length(mem) { mem[id] } else { -1 }) }
+}
+invariant same_rows { [physical()[j] for j in set.to_list(0..visible_len() - 1)] == mem }
+# A cut never grows: once cut, the length stays at or below the cut.
+invariant cut_never_grows { cut >= 0 => visible_len() <= cut && visible_len() <= list.length(physical()) }
+# A push that gave Ok is visible at the end of the table (no row is hidden under an Ok).
+invariant push_visible_ok { last_push == 1 => push_visible }
+invariant refused_after_cut { last_push == 2 => cut >= 0 }
+# The iterator gives a prefix of the table that it started with, and the whole table when it ends without an error.
+invariant iterator_is_a_prefix {
+  it_out == [it_snap[j] for j in set.to_list(0..list.length(it_out) - 1)]
+}
+invariant range_matches_table { range_ok }
+invariant iterator_whole_or_error { it_done && !it_err => it_out == it_snap }
+
+reach a_cut_then_refused { last_push == 2 }
+reach a_run_across_file_and_buffer { it_active && it_next == 0 && file != [] && buf != [] && it_end > list.length(file) }
+reach iterator_after_cut { it_active && cut >= 0 && it_end > 0 }
+reach a_second_cut { cut >= 0 && cut < list.length(physical()) && list.length(mem) == cut }
+reach finished_iteration { it_done && !it_err && it_out != [] }
+
+spec safety {
+  allow Deadlock
+  check same_length, same_get, same_rows, cut_never_grows, refused_after_cut, push_visible_ok, iterator_is_a_prefix, iterator_whole_or_error, range_matches_table
+  run good
+}
+spec witnesses {
+  allow Deadlock
+  check a_cut_then_refused, a_run_across_file_and_buffer, iterator_after_cut, a_second_cut, finished_iteration
+  run good
+}
+spec m1_cut_grows {
+  allow Deadlock
+  check same_length
+  expect Counterexample for same_length
+  run m1
+}
+spec m2_len_ignores_cut {
+  allow Deadlock
+  check same_length
+  expect Counterexample for same_length
+  run m2
+}
+spec m3_push_after_cut {
+  allow Deadlock
+  check push_visible_ok
+  expect Counterexample for push_visible_ok
+  run m3
+}
+spec m4_get_ignores_cut {
+  allow Deadlock
+  check same_get
+  expect Counterexample for same_get
+  run m4
+}
+spec m5_rows_ignore_cut {
+  allow Deadlock
+  check range_matches_table
+  expect Counterexample for range_matches_table
+  run m5
+}
+spec m6_run_from_wrong_start {
+  allow Deadlock
+  check range_matches_table, iterator_is_a_prefix
+  expect Counterexample for range_matches_table
+  expect Counterexample for iterator_is_a_prefix
+  run m6
+}
+
+scenario good { mutant = 0 }
+scenario m1 { mutant = 1 }
+scenario m2 { mutant = 2 }
+scenario m3 { mutant = 3 }
+scenario m4 { mutant = 4 }
+scenario m5 { mutant = 5 }
+scenario m6 { mutant = 6 }

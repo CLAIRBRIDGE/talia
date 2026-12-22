@@ -1,0 +1,59 @@
+type Mode {
+  Idle
+  Busy
+}
+
+state count: 0..3
+state mode: Mode
+state flags: Set(Bool)
+state table: Map(Bool, Bool)
+state fixed[{False, True}]: Bool
+
+init {
+  count = 0
+  mode  = Idle
+  flags = {}
+  table = {:}
+  fixed |-> False
+}
+
+action reachable_step {
+  require count == 0
+  next { count' = 1 }
+}
+
+action unreachable_step {
+  require count == 2
+  next { count' = 3 }
+}
+
+# This branch exposes a spurious CTI unless the pre-state is constrained by
+# count's declared range.
+action outside_type_step {
+  require count == -1
+  next { count' = 3 }
+}
+
+step {
+  choose {
+    reachable_step
+    unreachable_step
+    outside_type_step
+  }
+}
+
+invariant strengthened {
+  count <= 1 &&
+  (mode == Idle || mode == Busy) &&
+  flags.size <= 2 &&
+  table.size <= 2 &&
+  fixed.size == 2
+}
+
+# True on the reachable states 0 and 1, but not preserved from the
+# unreachable typed state count == 2.
+invariant true_but_not_inductive { count != 3 }
+
+invariant false_at_init { count != 0 }
+
+spec main {}

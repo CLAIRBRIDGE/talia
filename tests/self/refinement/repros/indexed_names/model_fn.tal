@@ -1,0 +1,45 @@
+# An indexed mapped instance of `abs_fn` whose index is named like the
+# parameter `i` of `flipped`. Each flip(k) is the bump of a[k]. `jump`
+# (scenario `jumping`) writes 2, which no abstract step gives.
+# Expected: `a` holds in `main` and fails in `bad`.
+use abs_fn
+
+param jumps: Bool
+
+state w[1..2]: Int
+
+inst a[i in 1..2] = abs_fn() maps {
+  v = w[i]
+}
+
+init { w = {k in 1..2 |-> 0} }
+
+action flip(k: Int) { next { w'[k] = 1 - w[k] } }
+
+action jump(k: Int) {
+  require jumps
+  next { w'[k] = 2 }
+}
+
+step {
+  choose k in 1..2 {
+    choose {
+      flip(k)
+      jump(k)
+    }
+  }
+}
+
+scenario steady { jumps = False }
+
+scenario jumping { jumps = True }
+
+spec main {
+  run steady
+  refines a
+}
+
+spec bad {
+  run jumping
+  refines a
+}

@@ -1,0 +1,16 @@
+use constraint
+
+fn ascending(left: Int, right: Int) -> Bool { left < right }
+
+inst subject = constraint(constraint = ascending)
+
+step {
+  choose {
+    subject.evaluate
+    next {}
+  }
+}
+
+reach callback_accepted { subject.accepted }
+
+spec main { expect Witness for callback_accepted }

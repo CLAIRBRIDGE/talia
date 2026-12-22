@@ -1,0 +1,7 @@
+use middle
+
+pub state marker: Bool
+
+inst mid = middle()
+
+init { marker = True }

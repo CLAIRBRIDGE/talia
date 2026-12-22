@@ -1,0 +1,25 @@
+use abstract { Phase, Off, On }
+
+state phase: Phase
+state history: List(Phase)
+init {
+  phase   = Off
+  history = []
+}
+step {
+  choose {
+    action {
+      require history.size < 1
+      next {
+        phase'   = On
+        history' = history + [On]
+      }
+    }
+    next {}
+  }
+}
+inst target = abstract() maps {
+  phase   = phase
+  history = history
+}
+spec main { refines target }

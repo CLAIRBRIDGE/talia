@@ -1,0 +1,29 @@
+type Slot(a) {
+  Empty
+  Full(item: a)
+}
+
+state slot: Slot(Int)
+
+init { slot = Empty }
+
+action fill(v: Int) {
+  require slot == Empty
+  next { slot' = Full(item: v) }
+}
+
+action drain {
+  require slot != Empty
+  next { slot' = Empty }
+}
+
+step {
+  choose {
+    drain
+    choose v in {1, 2} { fill(v) }
+  }
+}
+
+invariant fine { slot == slot }
+
+spec main {}

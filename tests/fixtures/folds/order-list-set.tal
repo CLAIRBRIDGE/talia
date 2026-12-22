@@ -1,0 +1,31 @@
+use talia:functions
+
+state input: List(Int)
+state scores: Map(Int, Int)
+state marks: Set(0..3)
+
+init {
+  input  = [3, 1, 2]
+  scores = {3: 0, 1: 0, 2: 0}
+  marks  = {3, 1, 2}
+}
+
+step { next { input' = input } }
+
+invariant list_order {
+  functions.fold_set(list.to_set(input), fn(acc, x) { acc * 10 + x }, 0) == 123
+}
+invariant list_order_reverse {
+  functions.fold_set(list.to_set(input), fn(acc, x) { acc * 10 + x }, 0) == 312
+}
+invariant keys_order {
+  functions.fold_set(map.keys(scores), fn(acc, x) { acc * 10 + x }, 0) == 123
+}
+invariant refined_order {
+  functions.fold_set(marks, fn(acc, x) { acc * 10 + x }, 0) == 123
+}
+invariant literal_order {
+  functions.fold_set({3, 1, 2}, fn(acc, x) { acc * 10 + x }, 0) == 123
+}
+
+spec main {}

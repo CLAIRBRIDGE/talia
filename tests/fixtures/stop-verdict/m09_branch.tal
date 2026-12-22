@@ -1,0 +1,15 @@
+# branching; bad state deep in one branch only
+state a: 0..3
+state b: 0..3
+init { a = 0
+  b = 0 }
+action ia { require a < 3
+  next { a' = a + 1 } }
+action ib { require b < 3
+  next { b' = b + 1 } }
+step { choose { ia
+  ib } }
+invariant inv { a + b < 5 }
+temporal alw { always { a + b < 5 } }
+temporal alw2 { always { a < 3 } }
+spec main { allow Deadlock }

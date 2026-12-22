@@ -1,0 +1,262 @@
+# Port of tlaplus/Examples specifications/YoYo/MCYoYoNoPruning.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The Yo-Yo leader election algorithm without pruning (YoYoNoPruning.tla), instantiated
+# with the graph of MCYoYoNoPruning.tla. Model: MCYoYoNoPruning.cfg (scenario
+# mc_yoyo_no_pruning). The pruning variants are in yo_yo_pruning.tal and
+# yo_yo_all_graphs.tal.
+
+use talia:graphs
+
+# Nodes == 1 .. 5, Edges == {{1,2}, {1,5}, {3,4}, {3,5}, {4,5}}
+const nodes = 1..5
+const edges = {{1, 2}, {1, 5}, {3, 4}, {3, 5}, {4, 5}}
+
+assume graph_is_valid {
+  nodes.size > 0 && graphs.is_undirected_graph(nodes, edges) && graphs.is_connected(nodes, edges)
+}
+
+type Phase {
+  PhaseDown
+  PhaseUp
+}
+
+type Reply {
+  Yes
+  No
+}
+
+type Kind {
+  Source
+  Sink
+  Internal
+}
+
+# Messages: downMsg(s, v) and upMsg(s, r).
+type Msg {
+  DownMsg(sndr: Int, val: Int)
+  UpMsg(sndr: Int, reply: Reply)
+}
+
+# The phase (down or up) each node is currently executing.
+state phase[nodes]: Phase
+# Incoming and outgoing neighbors of each node.
+state incoming[nodes]: Set(Int)
+state outgoing[nodes]: Set(Int)
+# Mailbox of each node.
+state mailbox[nodes]: Set(Msg)
+
+fn neighbors(n: Int) -> Set(Int) {
+  {m in nodes | ({m, n} in edges)}
+}
+
+# kind(n)
+fn kind(n: Int) -> Kind {
+  if incoming[n] == {} {
+    Source
+  } else if outgoing[n] == {} {
+    Sink
+  } else {
+    Internal
+  }
+}
+
+fn is_down(msg: Msg) -> Bool {
+  case msg {
+    DownMsg(..) -> True
+    UpMsg(..)   -> False
+  }
+}
+
+fn is_up(msg: Msg) -> Bool {
+  case msg {
+    DownMsg(..) -> False
+    UpMsg(..)   -> True
+  }
+}
+
+# The conjunct of Messages: every sender and value is a node.
+fn msg_in_nodes(msg: Msg) -> Bool {
+  case msg {
+    DownMsg(sndr: s, val: v) -> s in nodes && v in nodes
+    UpMsg(sndr: s, ..)       -> s in nodes
+  }
+}
+
+init {
+  phase    = {n in nodes |-> PhaseDown}
+  incoming = {n in nodes |-> { {m in neighbors(n) | m < n} }}
+  outgoing = {n in nodes |-> { {m in neighbors(n) | m > n} }}
+  mailbox  = {n in nodes |-> set.empty()}
+}
+
+action down_source(n: Int) {
+  require kind(n) == Source
+  require phase[n] == PhaseDown
+  next {
+    mailbox' = {
+      m in nodes |-> if m in outgoing[n] {
+        mailbox[m] union {DownMsg(sndr: n, val: n)}
+      } else {
+        mailbox[m]
+      }
+    }
+    phase'[n] = PhaseUp
+  }
+}
+
+action down_other(n: Int) {
+  require kind(n) in {Internal, Sink}
+  require phase[n] == PhaseDown
+  let down_msgs = {msg in mailbox[n] | is_down(msg)}
+  require {msg.sndr for msg in down_msgs} == incoming[n]
+  let min_val = set.min({v for DownMsg(val: v, ..) in down_msgs})
+  next {
+    mailbox' = {
+      m in nodes |-> if m in outgoing[n] {
+        mailbox[m] union {DownMsg(sndr: n, val: min_val)}
+      } else {
+        mailbox[m]
+      }
+    }
+    phase'[n] = PhaseUp
+  }
+}
+
+action up_source(n: Int) {
+  require kind(n) == Source
+  require phase[n] == PhaseUp
+  let up_msgs  = {msg in mailbox[n] | is_up(msg)}
+  let no_sndrs = {s for UpMsg(sndr: s, reply: r) in up_msgs | r == No}
+  require {msg.sndr for msg in up_msgs} == outgoing[n]
+  next {
+    mailbox'[n]  = mailbox[n] - up_msgs
+    incoming'[n] = no_sndrs
+    outgoing'[n] = outgoing[n] - no_sndrs
+    phase'[n]    = PhaseDown
+  }
+}
+
+action up_other(n: Int) {
+  require kind(n) in {Internal, Sink}
+  require phase[n] == PhaseUp
+  let up_msgs   = {msg in mailbox[n] | is_up(msg)}
+  let no_sndrs  = {s for UpMsg(sndr: s, reply: r) in up_msgs | r == No}
+  let down_msgs = {msg in mailbox[n] | is_down(msg) && msg.sndr in incoming[n]}
+  require {msg.sndr for msg in up_msgs} == outgoing[n]
+  when no_sndrs == {} {
+    let min_val   = set.min({v for DownMsg(val: v, ..) in down_msgs})
+    let min_sndrs = {s for DownMsg(sndr: s, val: v) in down_msgs | v == min_val}
+    next {
+      mailbox' = {
+        m in nodes |-> if m in incoming[n] {
+          mailbox[m] union {
+            UpMsg(sndr: n, reply: if m in min_sndrs { Yes } else { No })
+          }
+        } else if m == n {
+          mailbox[m] - (up_msgs union down_msgs)
+        } else {
+          mailbox[m]
+        }
+      }
+      incoming'[n] = min_sndrs
+      outgoing'[n] = outgoing[n] union (incoming[n] - min_sndrs)
+      phase'[n]    = PhaseDown
+    }
+  } else {
+    next {
+      mailbox' = {
+        m in nodes |-> if m in incoming[n] {
+          mailbox[m] union {UpMsg(sndr: n, reply: No)}
+        } else if m == n {
+          mailbox[m] - (up_msgs union down_msgs)
+        } else {
+          mailbox[m]
+        }
+      }
+      incoming'[n] = no_sndrs
+      outgoing'[n] = (outgoing[n] - no_sndrs) union incoming[n]
+      phase'[n]    = PhaseDown
+    }
+  }
+}
+
+# Next == \E n \in Nodes : Down(n) \/ Up(n)
+action yoyo_next {
+  choose n in nodes {
+    choose {
+      down_source(n)
+      down_other(n)
+      up_source(n)
+      up_other(n)
+    }
+  }
+}
+
+step {
+  yoyo_next
+}
+
+invariant type_ok {
+  all n in nodes {
+    incoming[n] subseteq neighbors(n)
+    && outgoing[n] subseteq neighbors(n)
+    && all msg in mailbox[n] {
+      msg_in_nodes(msg)
+      && case msg {
+        DownMsg(sndr: s, ..) -> n in outgoing[s]
+          && all mm in mailbox[n] {
+            (is_down(mm) && mm.sndr == s) => mm == msg
+          }
+        UpMsg(sndr: s, ..) -> s in outgoing[n]
+          && all mm in mailbox[n] {
+            (is_up(mm) && mm.sndr == s) => mm == msg
+          }
+      }
+    }
+  }
+}
+
+# m is an outgoing neighbor of n iff n is an incoming neighbor of m, except if the edge
+# is being reversed, in which case there is a "no" message in one of the mailboxes.
+invariant neighbor_inv {
+  all m, n in nodes {
+    (m in outgoing[n]) <=> (
+      n in incoming[m]
+      || (n in outgoing[m]
+        && (UpMsg(sndr: n, reply: No) in mailbox[m] || UpMsg(sndr: m, reply: No) in mailbox[n]))
+    )
+  }
+}
+
+# NoNewSource == [][\A n \in Nodes : kind(n)' = "source" => kind(n) = "source"]_vars
+invariant no_new_source {
+  all n in nodes { kind(n)' == Source => kind(n) == Source }
+}
+
+# Stabilization: there is only one source node, all "down" messages carry the identity of
+# that node, all "up" messages say "yes".
+derived stabilization = kind(set.min(nodes)) == Source
+  && all n in nodes { kind(n) == Source => n == set.min(nodes) }
+  && all n in nodes {
+    all msg in mailbox[n] {
+      case msg {
+        DownMsg(val: v, ..) -> v == set.min(nodes)
+        UpMsg(reply: r, ..) -> r == Yes
+      }
+    }
+  }
+
+# Liveness == <>[]Stabilization
+temporal liveness {
+  eventually { always { stabilization } }
+}
+
+scenario mc_yoyo_no_pruning {}
+
+# SPECIFICATION Spec (WF_vars(Next)); deadlock checking stays on, as in the cfg.
+spec mc_yoyo_no_pruning_check {
+  fair yoyo_next
+  expect Holds for type_ok, neighbor_inv, no_new_source, liveness
+  run mc_yoyo_no_pruning
+}

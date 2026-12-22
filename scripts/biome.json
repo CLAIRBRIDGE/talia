@@ -1,0 +1,12 @@
+{
+  "root": false,
+  "files": { "includes": ["**/*.ts", "!**/node_modules"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 120 },
+  "javascript": { "globals": ["Bun"] },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "correctness": { "noUndeclaredVariables": "error" }
+    }
+  }
+}

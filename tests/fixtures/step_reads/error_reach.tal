@@ -1,0 +1,21 @@
+# reach reads the step invariant p by name: a compile error. With s in place of p it compiles.
+state x: Int
+
+init { x = 0 }
+
+action a {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step { a }
+
+invariant p { x' == x + 1 }
+
+invariant s { x >= 0 }
+
+reach r { p }
+
+spec main {
+  allow Deadlock
+}

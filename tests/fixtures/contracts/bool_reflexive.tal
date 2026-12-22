@@ -1,0 +1,6 @@
+# Boolean equivalence is reflexive for both False and True.
+state ready
+init { ready = False }
+step { next { ready' = True } }
+invariant reflexive { ready <=> ready }
+spec main {}

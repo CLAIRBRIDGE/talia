@@ -1,0 +1,36 @@
+# --inductive must start the step from every pair of 0..2 and Bool, and from nothing
+# else (tests/it/apalache/apalache/tool_apalache_inductive_types.rs).
+state pair: (0..2, Bool)
+state hits: 0..1
+
+init {
+  pair = (0, False)
+  hits = 0
+}
+
+# Only a start with pair == (2, True) takes this step.
+action from_special {
+  require pair == (2, True) && hits == 0
+  next { hits' = 1 }
+}
+
+# No pair of the type takes this step; a start outside the range would.
+action outside {
+  require pair.0 > 2 || pair.0 < 0
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special { hits == 0 && pair != (2, True) }
+
+spec main {
+  allow Deadlock
+}

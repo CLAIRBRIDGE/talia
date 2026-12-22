@@ -1,0 +1,12 @@
+# Operator precedence: checks observe meaning through TLC, not parser tree shape.
+state ready
+init { ready = True }
+step { next {} }
+invariant multiplication_first { 1 + 2 * 3 == 7 }
+invariant parentheses_first { (1 + 2) * 3 == 9 }
+invariant subtraction_left_associative { 8 - 3 - 2 == 3 }
+invariant conjunction_before_disjunction { True || (False && False) }
+invariant implication_last { False => True && False }
+
+# Companion spec used by generated conformance models.
+spec main {}

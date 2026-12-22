@@ -1,0 +1,8 @@
+# "Spec" is a string of the model; `talia compile --module Spec` writes `MODULE Spec` before
+# the order of names, so there it is in error. With the default module name it is no error.
+const words = {"aa", "Spec"}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks { pick words == "aa" }
+spec main {}

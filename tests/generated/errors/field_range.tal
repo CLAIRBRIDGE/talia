@@ -1,0 +1,6 @@
+# A record built with a field outside its declared range.
+type Slot { Slot(id: 0..1) }
+state x: Int
+init { x = 0 }
+step { next { x' = Slot(id: x + 5).id } }
+spec main {}

@@ -1,0 +1,9 @@
+# nothing is violated; a stopped run must not say Holds
+state x: 0..6
+init { x = 0 }
+action up { require x < 6
+  next { x' = x + 1 } }
+step { up }
+invariant inv { x <= 6 }
+temporal alw { always { x <= 6 } }
+spec main { allow Deadlock }

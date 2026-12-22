@@ -1,0 +1,14 @@
+# The start value 0 - k falls as k grows: the largest k (-2) gives f(2), k = -7 gives f(7).
+param k: Int
+fn f(n: Int) -> Int
+  decreases n
+{
+  if n <= 0 { 0 } else { 1 + f(n - 1) }
+}
+state result: Int
+init { result = f(0 - k) }
+step { next {} }
+invariant p { result == 0 - k }
+scenario low { k = -7 }
+scenario high { k = -2 }
+spec main { run low, high }

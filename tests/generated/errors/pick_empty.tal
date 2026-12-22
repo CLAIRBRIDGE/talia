@@ -1,0 +1,6 @@
+# pick on an empty set.
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { pick {i in 0..1 | i > x + 5} >= 0 }
+spec main {}

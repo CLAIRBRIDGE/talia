@@ -1,0 +1,22 @@
+#!/bin/sh
+# A fake Java for the TLC stop repros. FAKE_TLC selects the output.
+if [ "$1" = "-version" ]; then
+  echo 'openjdk version "17.0.1"' >&2
+  exit 0
+fi
+done_messages() {
+  printf '%s\n' '@!@!@STARTMSG 2193:0 @!@!@' 'Model checking completed. No error has been found.' '@!@!@ENDMSG 2193 @!@!@'
+  printf '%s\n' '@!@!@STARTMSG 2186:0 @!@!@' 'Finished in 00s' '@!@!@ENDMSG 2186 @!@!@'
+}
+case "$FAKE_TLC" in
+  complete) done_messages; exit 0 ;;
+  oom) echo 'java.lang.OutOfMemoryError: Java heap space'; exit 1 ;;
+  killed) done_messages; kill -9 $$ ;;
+  no_finish) printf '%s\n' '@!@!@STARTMSG 2193:0 @!@!@' 'Model checking completed. No error has been found.' '@!@!@ENDMSG 2193 @!@!@'; exit 0 ;;
+  half) printf '%s\n' '@!@!@STARTMSG 2193:0 @!@!@' 'Model checking comp'; exit 0 ;;
+  exit99) done_messages; exit 99 ;;
+  unknown_message) printf '%s\n' '@!@!@STARTMSG 9999:1 @!@!@' 'An unknown message' '@!@!@ENDMSG 9999 @!@!@'; done_messages; exit 0 ;;
+  nothing) exit 0 ;;
+  killed_2115) printf '%s\n' '@!@!@STARTMSG 2115:1 @!@!@' 'Deadlock-like message 2115' '@!@!@ENDMSG 2115 @!@!@'; kill -9 $$ ;;
+esac
+exit 3

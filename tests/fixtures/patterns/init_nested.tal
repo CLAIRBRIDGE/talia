@@ -1,0 +1,29 @@
+# A constructor inside a tuple pattern of an `init` choose. The twin `y` uses the
+# pattern at the top level.
+type Slot {
+  Used(k: Int)
+  Spare(k: Int)
+}
+
+state x: Int
+state y: Int
+
+init {
+  choose (Used(k), j) in {(Used(k: 1), 7), (Spare(k: 2), 9)} { x = j + k }
+  choose Used(k) in {Used(k: 8), Spare(k: 11)} { y = k }
+}
+
+step { next {} }
+
+invariant never11 { x != 11 }
+
+invariant never8 { x != 8 }
+
+invariant top_never11 { y != 11 }
+
+invariant top_never8 { y != 8 }
+
+spec main {
+  expect Holds for never11, top_never11
+  expect Counterexample for never8, top_never8
+}

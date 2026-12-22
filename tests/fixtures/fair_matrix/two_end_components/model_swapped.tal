@@ -1,0 +1,44 @@
+# Strong fairness of an abstract action, with two end components.
+# The run 0 -> 2 -> spin for ever keeps `a` at 2, so abstract `t` is enabled for
+# ever and never taken: `strong fair t` fails. Expected: Counterexample.
+# The same model with `right` before `left` in the step.
+use abs
+
+state x: Int
+state c: Int
+
+inst a = abs() maps {
+  a = x
+}
+
+init {
+  x = 0
+  c = 0
+}
+
+action left {
+  require x == 0
+  next { x' = 1 }
+}
+
+action right {
+  require x == 0
+  next { x' = 2 }
+}
+
+action spin {
+  require x != 0
+  next { c' = 1 - c }
+}
+
+step {
+  choose {
+    right
+    left
+    spin
+  }
+}
+
+spec main {
+  refines a
+}

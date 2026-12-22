@@ -1,0 +1,32 @@
+# Sets of sets, lists and messages order by size or length first.
+type Message {
+  Prepare(ballot: Int)
+  Promise(ballot: Int, accepted: Int)
+  Ack
+}
+
+const groups    = {{3}, {1, 2}, {0, 5, 6}}
+const sequences = {list.of(3, 0), list.of(1, 2, 0), list.of(2, 9)}
+const messages  = {Promise(ballot: 2, accepted: 0), Prepare(ballot: 1), Ack, Prepare(ballot: 0)}
+const rows      = {{1: 2, 2: 1}, {1: 1, 2: 5}}
+
+state group: Set(Int)
+state sequence: List(Int)
+state message: Message
+state row: Map(Int, Int)
+
+init {
+  group    = pick groups
+  sequence = pick sequences
+  message  = pick messages
+  row      = pick rows
+}
+
+step { next {} }
+
+invariant sets { group == {3} }
+invariant lists { sequence == list.of(2, 9) }
+invariant messages_first { message == Ack }
+invariant maps { row[1] == 1 }
+
+spec main {}

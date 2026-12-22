@@ -1,0 +1,12 @@
+# An empty choice under a guard that reads the outer binder is an error.
+state x: Int
+init { x = 1 }
+step {
+  choose i in 1..2 {
+    require x == i
+    choose v in set.empty() {
+      next { x' = v }
+    }
+  }
+}
+spec main {}

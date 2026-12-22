@@ -1,0 +1,3 @@
+main.tal	a.up	Counterexample	a build before its fix [new, native]
+main.tal	a.idle	Holds	a build before its fix [new, native]
+main.tal	a.mine2	Holds	a build before its fix [b07, native]

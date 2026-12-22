@@ -1,0 +1,75 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/dekker.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/dekker.tla",
+  "manifest_result": "temporal",
+  "manifest_distinct_states": 1500,
+  "comparison_property": "Termination,Tautology",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github597Test.java",
+    "model": "dekker",
+    "subdirectory": null,
+    "exit_status": "VIOLATION_LIVENESS",
+    "constructor_exit_status": "VIOLATION_LIVENESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"dekker\", new String[] { \"-config\", \"dekker.tla\" }, EC.ExitStatus.VIOLATION_LIVENESS",
+    "inherited_driver": null,
+    "asserted_verdict": "temporal",
+    "ignored": false,
+    "distinct_states": [
+      1500
+    ],
+    "stats": [
+      {
+        "generated": 4356,
+        "distinct": 1500,
+        "queue": 0,
+        "line": 60
+      }
+    ],
+    "config": "dekker.tla",
+    "arguments": ", new String[] { \"-config\", \"dekker.tla\" }, EC.ExitStatus.VIOLATION_LIVENESS",
+    "check_deadlock": false
+  },
+  "notes": "Original three thread model values, all nine translated PlusCal control labels/actions, three possible initial next_thread values, both configured properties and weak fairness for each thread retained. Java asserts 1500 distinct states. The monolithic .tla CONFIG is used for the original.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/dekker.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/dekker.tla",
+      "scenario": "regression",
+      "manifest_result": "temporal",
+      "manifest_distinct_states": 1500,
+      "expected": {
+        "verdict": "temporal",
+        "distinct_states": 1500,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github597Test.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_LIVENESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github597Test.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "Threads": "threads",
+    "P1": "p1",
+    "P2": "p2",
+    "P2_1": "p2_1",
+    "P2_1_1": "p2_1_1",
+    "P2_1_2": "p2_1_2",
+    "P2_1_3": "p2_1_3",
+    "CS": "cs",
+    "P3": "p3",
+    "P4": "p4",
+    "Terminating": "terminating",
+    "Termination": "termination",
+    "Tautology": "tautology"
+  }
+}

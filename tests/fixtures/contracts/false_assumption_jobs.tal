@@ -1,0 +1,24 @@
+# A root `assume` that is false in one scenario, and several jobs. On TLC each `ASSUME` is
+# `Assert(value, text)`, so each job of `bad` is the error of native, at the place of the
+# value. The jobs of `good` hold, with the state counts of native.
+param count: Int
+
+assume positive { count > 0 }
+
+state value: Int
+
+init { value = 0 }
+
+step { next { value' = 1 - value } }
+
+invariant small { value <= 1 }
+
+invariant nonnegative { value >= 0 }
+
+reach one { value == 1 }
+
+spec main { run good, bad }
+
+scenario good { count = 1 }
+
+scenario bad { count = 0 }

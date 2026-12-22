@@ -1,0 +1,13 @@
+{
+  "id": "instances/000-two-plain-instances-assert-duplicate-name",
+  "test": "instance_twins_agree",
+  "seed": 10,
+  "engines": ["native"],
+  "signature": "O1 native: hand rejected: <loc> duplicate property name aN_ok; indexed has a report",
+  "failure_mode": "rewrite-rejected",
+  "root": "assert-job-name-has-no-instance",
+  "status": "fixed",
+  "minimized": true,
+  "origin": "generated seed 10",
+  "note": "Two plain instances of a module whose action holds an `assert` are refused: `cell.tal[main.tal::b]:7:10: duplicate property name ok`. One plain instance and the indexed instance `cs[i in 0..1]` of the same module compile; their assert job has the bare name `ok`, with no instance path. An assert in an action of a module is a job under a plain instance. An earlier build refuses the model too."
+}

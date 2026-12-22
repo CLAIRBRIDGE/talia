@@ -1,0 +1,85 @@
+type Process {
+  P1
+  P2
+  P3
+}
+
+const processes = Process
+
+state served[processes]: Bool
+state pulse: Bool
+
+init {
+  served |-> False
+  pulse  = False
+}
+
+action serve(process: Process) {
+  next {
+    served'[process] = True
+    pulse'           = !pulse
+  }
+}
+
+step {
+  choose process in processes {
+    serve(process)
+  }
+}
+
+temporal everyone_served {
+  eventually { all process in processes { served[process] } }
+}
+
+temporal each_is_eventually_served {
+  all process in processes {
+    eventually { served[process] }
+  }
+}
+
+temporal some_is_eventually_served {
+  any process in processes {
+    eventually { served[process] }
+  }
+}
+
+temporal impossible {
+  eventually {
+    all process in processes { served[process] } &&
+      any process in processes { !served[process] }
+  }
+}
+
+spec plain_weak {
+  fair serve
+  expect Holds for everyone_served
+  expect Holds for each_is_eventually_served
+  expect Holds for some_is_eventually_served
+  expect Counterexample for impossible
+}
+
+spec quotient_weak {
+  fair serve
+  symmetric processes
+  expect Holds for everyone_served
+  expect Holds for each_is_eventually_served
+  expect Holds for some_is_eventually_served
+  expect Counterexample for impossible
+}
+
+spec plain_strong {
+  strong fair serve
+  expect Holds for everyone_served
+  expect Holds for each_is_eventually_served
+  expect Holds for some_is_eventually_served
+  expect Counterexample for impossible
+}
+
+spec quotient_strong {
+  strong fair serve
+  symmetric processes
+  expect Holds for everyone_served
+  expect Holds for each_is_eventually_served
+  expect Holds for some_is_eventually_served
+  expect Counterexample for impossible
+}

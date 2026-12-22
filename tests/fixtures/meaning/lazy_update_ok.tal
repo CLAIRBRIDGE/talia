@@ -1,0 +1,21 @@
+# The twin that holds: each argument can be evaluated and is in its range; the body does
+# not read it.
+state n: Int
+state m: Map(Int, Int)
+init {
+  n = 0
+  m = {0: 1, 1: 1}
+}
+update tick(v: Int) { n' = n + 1 }
+update tock(v: 0..3) { n' = n + 1 }
+step {
+  require n < 2
+  choose {
+    next { tick(m[n]) }
+    next { tock(n + 1) }
+  }
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

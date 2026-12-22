@@ -1,0 +1,54 @@
+# A lasso whose states hold a set, a fixed-domain map and a tuple with a set
+# (tests/it/symbolic/symbolic_liveness/tool_z3.rs). Under fairness the turn never
+# settles; the loop starts once `seen` and `marks` are full.
+type Mode {
+  Idle
+  Busy
+}
+
+state turn: Mode
+state seen: Set(Mode)
+state marks[{Idle, Busy}]: Bool
+state last: (Set(Mode), Bool)
+
+init {
+  turn  = Idle
+  seen  = {}
+  marks |-> False
+  last  = ({Idle}, False)
+}
+
+action go_busy {
+  require turn == Idle
+  next {
+    turn'        = Busy
+    seen'        = seen union {Idle}
+    marks'[Idle] = True
+    last'        = (seen, True)
+  }
+}
+
+action go_idle {
+  require turn == Busy
+  next {
+    turn'        = Idle
+    seen'        = seen union {Busy}
+    marks'[Busy] = True
+    last'        = (seen, False)
+  }
+}
+
+step {
+  choose {
+    go_busy
+    go_idle
+  }
+}
+
+temporal settles { eventually { always { turn == Idle } } }
+
+spec fair_turns {
+  fair go_busy
+  fair go_idle
+  expect Counterexample for settles
+}

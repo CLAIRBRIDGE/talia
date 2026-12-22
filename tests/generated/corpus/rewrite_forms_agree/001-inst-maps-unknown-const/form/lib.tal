@@ -1,0 +1,7 @@
+type Kind0 {
+  A0
+  B0
+  C0
+}
+
+const c5 = 3

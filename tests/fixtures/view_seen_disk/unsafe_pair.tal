@@ -1,0 +1,47 @@
+# A grid of two counters, 0 to 30 each (961 states), under a view that is not safe: the
+# view keeps `a` and `b`, but reads b = 29 as 28, so those two share a view value. Level order stores
+# b = 28 first and drops b = 29, and `not_29` differs between them: the witness search
+# finds it from the stored row of the kept state. The grid has
+# over 100 states before level 28, so a forced seen move happens before the witness.
+const side = 30
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+derived v = a * 100 + (if b == 29 { 28 } else { b })
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action back {
+  require a > 0 && b > 0
+  next { a' = a - 1 }
+}
+
+step {
+  choose {
+    back
+    a_up
+    b_up
+  }
+}
+
+invariant not_29 { b != 29 }
+
+spec main {
+  view v
+  allow Deadlock
+  check not_29
+}

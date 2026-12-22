@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/CheckpointCoordination/MCCheckpointCoordination.tla",
+  "upstream_config": "specifications/CheckpointCoordination/MCCheckpointCoordination.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "safety_invariant",
+  "not_covered": [
+    "TemporalInvariant (CheckpointCoordination.tla lines 207-224; neither cfg lists it under PROPERTY)",
+    "MaxNat / Nat <- MCNat: bound as an unused param; Nat only occurs in LogIndex, which the cfg overrides"
+  ],
+  "sources": [
+    "model.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/CheckpointCoordination/MCCheckpointCoordination.tla",
+      "upstream_config": "specifications/CheckpointCoordination/MCCheckpointCoordination.cfg",
+      "scenario": "main",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 901692,
+        "seconds": 240.8,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/CheckpointCoordination/MCCheckpointCoordination.tla",
+      "upstream_config": "specifications/CheckpointCoordination/MCCheckpointCoordinationFailure.cfg",
+      "scenario": "failure",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "invariant",
+        "distinct_states": 88152,
+        "seconds": 17.9,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "safety_invariant"
+      ],
+      "stops_at_failure": true
+    }
+  ]
+}

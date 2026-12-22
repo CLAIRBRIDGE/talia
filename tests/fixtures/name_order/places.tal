@@ -1,0 +1,14 @@
+# A pick in init, in a function that an action calls, and in an invariant.
+const both = {"aq", "spec_main"}
+fn first(items: Set(String)) -> String { pick items }
+state s: String
+state t: String
+init {
+  s = pick both
+  t = "aq"
+}
+step { next { t' = first(both) } }
+invariant s_aq { s == "aq" }
+invariant t_aq { t == "aq" }
+invariant function_aq { first(both) == "aq" }
+spec main {}

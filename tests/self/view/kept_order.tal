@@ -1,0 +1,57 @@
+# Q5 of NOTES.md: the order of the search decides which state is kept.
+#
+# The view shows x and hides y. From x = 0, `zeta` reaches (1, 2) and `alpha` reaches
+# (1, 1): one view value. `fire` is enabled only at (1, 2). The search keeps one of the
+# two. `step` lists `zeta` first; `--deterministic` sorts the steps of one state by
+# action name, so `alpha` comes first there. The guard of `fire` reads y, so the
+# view warning fires. Without the view both verdicts are Counterexample.
+#
+# The expectations are the native result of today without `--deterministic`.
+state x: 0..2
+state y: 0..2
+
+init {
+  x = 0
+  y = 0
+}
+
+action zeta {
+  require x == 0
+  next {
+    x' = 1
+    y' = 2
+  }
+}
+
+action alpha {
+  require x == 0
+  next {
+    x' = 1
+    y' = 1
+  }
+}
+
+action fire {
+  require x == 1 && y == 2
+  next { x' = 2 }
+}
+
+step {
+  choose {
+    zeta
+    alpha
+    fire
+  }
+}
+
+derived shown = x
+
+invariant never_two { x != 2 }
+
+temporal stays_low { always { x != 2 } }
+
+spec main {
+  view shown
+  allow Deadlock
+  expect Counterexample for never_two, stays_low
+}

@@ -1,0 +1,8 @@
+# A modulo by zero in the body of p, in the first state; q and r read no failing value.
+state x: Int
+init { x = 0 }
+step { next {} }
+temporal p { always { 6 % x >= 0 || x >= 0 } }
+invariant q { x >= 0 }
+temporal r { always { x >= 0 } }
+spec main {}

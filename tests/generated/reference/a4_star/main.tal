@@ -1,0 +1,9 @@
+use mid
+
+inst a = mid()
+
+inst b = mid()
+
+step { b.go }
+
+spec main { fair b.go }

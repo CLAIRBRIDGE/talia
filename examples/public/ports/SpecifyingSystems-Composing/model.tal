@@ -1,0 +1,54 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/Composing/APChannel.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers Channel.tla (APChannel INSTANCEs it) from the same directory.
+
+type Datum {
+  D1
+  D2
+}
+
+param data: Set(Datum)
+
+state chan_val: Datum
+state chan_rdy: 0..1
+state chan_ack: 0..1
+
+invariant type_invariant {
+  chan_val in data && chan_rdy in {0, 1} && chan_ack in {0, 1}
+}
+
+init {
+  choose d in data {
+    choose r in {0, 1} {
+      chan_val = d
+      chan_rdy = r
+      chan_ack = r
+    }
+  }
+}
+
+action send(d: Datum) {
+  require chan_rdy == chan_ack
+  next {
+    chan_val' = d
+    chan_rdy' = 1 - chan_rdy
+  }
+}
+
+action rcv {
+  require chan_rdy != chan_ack
+  next { chan_ack' = 1 - chan_ack }
+}
+
+step {
+  choose {
+    choose d in data { send(d) }
+    rcv
+  }
+}
+
+scenario ap_channel { data = {D1, D2} }
+
+spec main {
+  expect Holds for type_invariant
+}

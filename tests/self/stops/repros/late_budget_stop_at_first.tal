@@ -1,0 +1,37 @@
+# Run with --exact --deterministic --stop-at-first. The first graph has one
+# state. A final call-budget report uses the sum, not the second graph's count.
+param width: Int
+state lane: Int
+state stage: Int
+state values: List(Int)
+
+init {
+  choose i in 0..width - 1 {
+    lane   = i
+    stage  = 0
+    values = [i, i + 1, i + 2]
+  }
+}
+action go {
+  require width > 1 && stage == 0
+  next { stage' = 1 }
+}
+step { go }
+invariant early { stage == 0 }
+invariant other_a { lane >= 0 }
+invariant other_b { list.length(values) == 3 }
+
+scenario tiny { width = 1 }
+scenario large { width = 20000 }
+
+spec first {
+  allow Deadlock
+  run tiny
+  check other_a
+}
+spec second {
+  allow Deadlock
+  run large
+  check early, other_a, other_b
+  expect Counterexample for early
+}

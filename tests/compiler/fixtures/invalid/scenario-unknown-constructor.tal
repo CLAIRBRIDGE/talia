@@ -1,0 +1,7 @@
+type Mode { PerQuery }
+param mode: Mode
+state ready: Bool
+init { ready = True }
+step { next {} }
+spec main {}
+scenario invalid { mode = PerQueri }

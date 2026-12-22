@@ -1,0 +1,18 @@
+pub state count: 0..3
+
+init { count = 0 }
+
+pub derived bounded = count <= 2
+
+pub derived some_view = count
+
+pub action inc {
+  require count < 3
+  next { count' = count + 1 }
+}
+
+step { inc }
+
+pub invariant nonneg { count >= 0 }
+
+spec main {}

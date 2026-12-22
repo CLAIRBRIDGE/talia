@@ -1,0 +1,41 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action go { next { n' = 1 - n } }
+
+invariant up { n' > n }
+
+temporal l1 {
+  always {
+    eventually {
+      let d = n' - n
+      up || d == 0
+    }
+  }
+}
+
+temporal l1i { always { eventually { up || n' - n == 0 } } }
+
+temporal l2 {
+  eventually {
+    always {
+      let d = n' - n
+      d > 0 && up
+    }
+  }
+}
+
+temporal l2i { eventually { always { n' - n > 0 && up } } }
+
+temporal l4 { always { eventually { any k in {n' - n} { up || k == 0 } } } }
+
+temporal l5 { always { eventually { any k in {n' - n} { k == 0 } } } }
+
+temporal l5i { always { eventually { n' - n == 0 } } }
+
+temporal l6 { always { eventually { if n' == n { True } else { False } } } }
+
+temporal l7 { eventually { always { all k in {n' - n} { k > 0 } } } }
+
+temporal l7i { eventually { always { n' - n > 0 } } }

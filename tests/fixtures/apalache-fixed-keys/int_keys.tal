@@ -1,0 +1,8 @@
+const keys = 0..2
+state m[keys]: Int
+init { m = {k in keys |-> 0} }
+action bump(k: Int) { next { m'[k] = m[k] + 1 } }
+step { choose k in keys { bump(k) } }
+invariant nonnegative { all k in keys { m[k] >= 0 } }
+reach two { m[1] == 2 }
+spec main {}

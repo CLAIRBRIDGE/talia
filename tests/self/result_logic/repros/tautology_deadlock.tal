@@ -1,0 +1,17 @@
+# A tautology with a reachable deadlock.
+state ready: Bool
+
+init { ready = False }
+
+action finish {
+  require !ready
+  next { ready' = True }
+}
+
+step { finish }
+
+temporal vacuous { all id in set.empty() { eventually { ready } } }
+
+spec main {
+  expect Deadlock for vacuous
+}

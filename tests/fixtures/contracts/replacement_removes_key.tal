@@ -1,0 +1,5 @@
+state flags[0..0]
+init { flags |-> False }
+step { next { flags' = { _ in 1..0 |-> False } } }
+
+spec main {}

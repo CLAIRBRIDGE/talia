@@ -1,0 +1,30 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/FIFO/APChannel.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers Channel.tla (APChannel INSTANCEs it) from the same directory.
+
+use channel
+
+type Datum {
+  D1
+  D2
+}
+
+param data_val: Set(Datum)
+
+inst c = channel(data = Datum, values = data_val)
+
+step {
+  choose {
+    choose d in data_val { c.send(d) }
+    c.rcv
+  }
+}
+
+# INVARIANT TypeInvariant (APChannel.cfg)
+invariant type_invariant { c.type_invariant }
+
+scenario ap_channel { data_val = {D1, D2} }
+
+spec main {
+  expect Holds for type_invariant
+}

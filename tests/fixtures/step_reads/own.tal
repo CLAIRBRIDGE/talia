@@ -1,0 +1,37 @@
+# Step invariants that read a step invariant of the same module by name: q reads
+# p, r reads q through a let. Each one is a step invariant. Each step adds one, so
+# they hold. own_twin.tal has a step that adds two.
+state x: Int
+
+init { x = 0 }
+
+action a {
+  require x == 0
+  next { x' = 1 }
+}
+
+action b {
+  require x == 1
+  next { x' = 2 }
+}
+
+step {
+  choose {
+    a
+    b
+  }
+}
+
+invariant p { x' == x + 1 }
+
+invariant q { p }
+
+invariant r {
+  let ok = q
+  ok && x' > x
+}
+
+spec main {
+  allow Deadlock
+  expect Holds for p, q, r
+}

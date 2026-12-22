@@ -1,0 +1,20 @@
+type Declared {
+  Declared(z: Int, a: Int)
+}
+
+const record_0 = Declared(z: 0, a: 9)
+const record_1 = Declared(z: 1, a: 0)
+
+state ready: Bool
+
+init { ready = True }
+step { next {} }
+
+invariant records_use_field_declaration_order {
+  set.to_list({record_1, record_0}) == [record_0, record_1] &&
+    set.min({record_1, record_0}) == record_0 &&
+    set.max({record_1, record_0}) == record_1 &&
+    list.min([record_1, record_0]) == record_0 &&
+    list.max([record_0, record_1]) == record_1
+}
+spec main {}

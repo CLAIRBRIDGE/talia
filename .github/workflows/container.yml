@@ -1,0 +1,92 @@
+name: Publish container image
+run-name: Publish Linux images for ${{ github.event.release.tag_name }}
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: Verify release archive and smoke ${{ matrix.platform }}
+    if: >-
+      github.repository == 'CLAIRBRIDGE/talia' && github.event.repository.private == false &&
+      github.event.release.draft == false && github.event.release.prerelease == false &&
+      startsWith(github.ref, 'refs/tags/v')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-amd64
+            runner: ubuntu-24.04
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Verify the published tag and fetch native assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/ci/oci.ts download
+      - name: Install archive readers from the lockfile
+        working-directory: scripts
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: Check archive metadata and checksums, build and smoke the image
+        run: >-
+          bun scripts/release/container.ts build --platform "$PLATFORM"
+          --tag "$GITHUB_REF_NAME" --sha "$GITHUB_SHA"
+          --assets "$RUNNER_TEMP/assets" --out "$RUNNER_TEMP/image"
+      - name: Save the tested image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.platform }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/image/${{ matrix.platform }}.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish one version for Linux AMD64 and ARM64
+    needs: images
+    if: needs.images.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Retrieve tested AMD64 image
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image-linux-amd64-${{ github.run_attempt }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}/image
+      - name: Retrieve tested ARM64 image
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image-linux-arm64-${{ github.run_attempt }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}/image
+      - name: Verify both architectures and publish the OCI index to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/ci/oci.ts publish

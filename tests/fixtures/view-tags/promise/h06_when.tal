@@ -1,0 +1,12 @@
+state holder: Option(Int)
+init { holder = None }
+action flip(c: Int) {
+  when holder == None {
+    next { holder' = Some(c) }
+  } else {
+    next { holder' = None }
+  }
+}
+step { choose c in {1, 2} { flip(c) } }
+invariant fine { holder == holder }
+spec main {}

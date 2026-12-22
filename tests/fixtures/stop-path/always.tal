@@ -1,0 +1,12 @@
+# holds.tal with an outer `always` that fails in the last level (phase 2): the search records the
+# violation as a safety fact, and the stop of the liveness facts keeps it with a stop note.
+state lane: Int
+state phase: Int
+init { choose value in 0..63 { lane = value
+  phase = 0 } }
+action move { next { phase' = (phase + 1) % 3 } }
+step { move }
+temporal below_two { always { phase <= 1 } }
+temporal reaches_two { eventually { phase == 2 } }
+spec main { check below_two, reaches_two
+  fair move }

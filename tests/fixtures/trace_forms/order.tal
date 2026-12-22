@@ -1,0 +1,76 @@
+# Apalache numbers the steps of `Next` in its own order, not in the order of
+# the declarations. The step block lists the actions in another
+# order than the file declares them, with each form of a step: a nested
+# choose, a choose with a binder, an action that another action invokes, an
+# action with a choose in its body, and an indexed instance. Each step changes
+# one state, and that state names the step. bravo needs alpha first and delta
+# needs bravo first, so the trace of e_small has three steps, in one order.
+use counter
+
+inst c[k in 1..2] = counter()
+
+state a: Int
+state b: Int
+state d: Int
+state e: Int
+state f: Int
+
+init {
+  a = 0
+  b = 0
+  d = 0
+  e = 0
+  f = 0
+}
+
+action alpha { next { a' = 1 } }
+
+action bravo {
+  require a == 1
+  next { b' = 1 }
+}
+
+action charlie(v: Int) { next { d' = v } }
+
+action delta {
+  require b == 1
+  next { e' = 1 }
+}
+
+action echo { delta }
+
+action foxtrot {
+  choose {
+    next { f' = 1 }
+    next { f' = 2 }
+  }
+}
+
+step {
+  choose {
+    choose {
+      foxtrot
+      echo
+    }
+    choose v in 1..2 { charlie(v) }
+    choose k in 1..2 { c[k].bump(1) }
+    bravo
+    alpha
+  }
+}
+
+invariant a_small { a < 1 }
+invariant b_small { b < 1 }
+invariant d_small { d < 2 }
+invariant e_small { e < 1 }
+invariant f_small { f < 2 }
+invariant c_small { c[2].count < 1 }
+
+spec main {
+  expect Counterexample for a_small
+  expect Counterexample for b_small
+  expect Counterexample for d_small
+  expect Counterexample for e_small
+  expect Counterexample for f_small
+  expect Counterexample for c_small
+}

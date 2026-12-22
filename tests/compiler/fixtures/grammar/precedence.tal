@@ -1,0 +1,13 @@
+const arithmetic      = 1 + 2 * 3
+const subtraction     = 8 - 3 - 2
+const implication     = (False => True) => False
+const domain          = 0..2 + 3
+const conjunction     = True || (False && False)
+const numbers         = { id in domain |-> id }
+const negative_lookup = -numbers[0]
+state count
+init { count = 0 }
+step { next {} }
+
+# Companion spec used by generated conformance models.
+spec main {}

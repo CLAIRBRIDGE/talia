@@ -1,0 +1,16 @@
+use ids *
+use store
+
+inst saved = store(item = Token, initial = One)
+
+state mirror: Token
+init { mirror = One }
+step {
+  choose {
+    saved.install(mirror)
+    next {}
+  }
+}
+
+invariant shared_type { saved.current == mirror && saved.imported_type_works }
+spec main { expect Holds for shared_type }

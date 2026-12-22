@@ -1,0 +1,3 @@
+# WriteThroughCacheInstanced.types
+buf: Map(Proc, Buf)
+memQ: List((Proc, Buf))

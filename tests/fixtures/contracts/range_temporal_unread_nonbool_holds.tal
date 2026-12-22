@@ -1,0 +1,8 @@
+fn g(a: Bool, b: 0..3) -> Int { 1 }
+state x: 0..3
+init { x = 2 }
+action up { require x < 3
+  next { x' = x + 1 } }
+step { up }
+temporal small { always { g(eventually { x >= 0 }, x) == 1 } }
+spec main { allow Deadlock }

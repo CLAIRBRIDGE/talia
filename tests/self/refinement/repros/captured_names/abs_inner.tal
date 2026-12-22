@@ -1,0 +1,12 @@
+# The parameter `limit` of `t` has the name of the parameter that
+# `model_nested` passes to `abs_middle`, which passes it on as `p`.
+param p: Int
+
+pub state x: Int
+
+init { x = 0 }
+
+pub action t(limit: Int) {
+  require x < p
+  next { x' = x + limit }
+}

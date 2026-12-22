@@ -1,0 +1,78 @@
+# The nested searches of the liveness cycle search (`liveness/cycle_search.rs`).
+# x goes round 0 -> 1 -> 2 -> 0 by `go`; `back` returns from 2 to 1; `leave` returns
+# from 1 or 2 to 0. `poke` (at 0) and `nudge` (at 1) leave the ring for the sinks 3
+# and 4, so a cycle of the ring never takes them. In a sink, `fin` sets `done`.
+state x: Int
+state done: Bool
+
+init {
+  x    = 0
+  done = False
+}
+
+action go {
+  require x < 3
+  next { x' = (x + 1) % 3 }
+}
+action back {
+  require x == 2
+  next { x' = 1 }
+}
+action leave {
+  require x == 1 || x == 2
+  next { x' = 0 }
+}
+action poke {
+  require x == 0
+  next { x' = 3 }
+}
+action nudge {
+  require x == 1
+  next { x' = 4 }
+}
+action fin {
+  require x >= 3 && !done
+  next { done' = True }
+}
+
+step {
+  choose {
+    go
+    back
+    leave
+    poke
+    nudge
+    fin
+  }
+}
+
+temporal finishes { eventually { done } }
+
+# The ring {0, 1, 2} enables poke at 0 and never takes it: the search removes 0 and
+# accepts the cycle 1 <-> 2 inside the refinement.
+spec strong_nested_accept {
+  strong fair poke
+  fair fin
+  allow Deadlock
+  expect Counterexample for finishes
+}
+
+# The same refinement; then `leave` is enabled at 1 and 2 and never taken inside
+# 1 <-> 2: that cycle is rejected inside the refinement. `fin` rejects the sinks.
+spec strong_nested_reject {
+  strong fair poke
+  fair leave
+  fair fin
+  allow Deadlock
+  expect Holds for finishes
+}
+
+# Two refinements: poke removes 0, then nudge removes 1 from 1 <-> 2; the vertex 2
+# with its stutter is accepted two levels down.
+spec two_strong {
+  strong fair poke
+  strong fair nudge
+  fair fin
+  allow Deadlock
+  expect Counterexample for finishes
+}

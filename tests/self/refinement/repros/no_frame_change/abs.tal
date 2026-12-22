@@ -1,0 +1,23 @@
+# `t` changes x, or changes only y. The fair frame is x.
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+pub action t {
+  require x == 0
+  choose {
+    next { x' = 1 }
+    next { y' = 1 - y }
+  }
+}
+
+step { t }
+
+spec main {
+  allow Deadlock
+  fair t on (x)
+}

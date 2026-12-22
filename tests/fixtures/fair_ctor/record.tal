@@ -1,0 +1,25 @@
+# A control: Box has one constructor, so the pattern Box(k) matches each element of
+# its domain, and fair t takes its instances from the whole domain. It compiles.
+type Box {
+  Box(k: Int)
+}
+
+state x: Int
+
+init { x = 0 }
+
+action t(i: Int) {
+  require x < i
+  next { x' = x + 1 }
+}
+
+step {
+  choose Box(k) in {Box(k: 1), Box(k: 2)} { t(k) }
+}
+
+temporal reaches { eventually { x >= 2 } }
+
+spec main {
+  allow Deadlock
+  fair t
+}

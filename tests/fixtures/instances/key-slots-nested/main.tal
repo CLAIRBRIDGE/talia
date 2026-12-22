@@ -1,0 +1,16 @@
+use outer
+
+inst os[i in 0..1] = outer()
+
+step {
+  choose {
+    choose i in 0..1 { os[i].go }
+    next {}
+  }
+}
+
+invariant rg { all i in 0..1 { all j in 0..1 { os[i].bs[j].grows } } }
+
+invariant rok { all i in 0..1 { all j in 0..1 { os[i].bs[j].ok } } }
+
+spec main {}

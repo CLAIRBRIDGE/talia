@@ -1,0 +1,5 @@
+# Invalid arithmetic is an error, not a disabled transition or expected violation.
+state value
+init { value = 1 % 0 }
+step { next {} }
+spec main {}

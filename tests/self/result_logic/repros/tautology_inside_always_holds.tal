@@ -1,0 +1,23 @@
+# The twin of `tautology_inside_always.tal` whose `always` part holds. TLC ends with
+# message 2253 before it reads a state; Talia runs TLC again with a guard, so that TLC
+# checks the `always` part. Native, TLC and Z3: Holds (TLC gave ToolError on
+# 2026-11-12 and 2026-11-13).
+state x: Int
+
+init { x = 0 }
+
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step {
+  choose {
+    up
+    next {}
+  }
+}
+
+temporal low { always { x <= 5 } && all id in set.empty() { eventually { x > 3 } } }
+
+spec main {}

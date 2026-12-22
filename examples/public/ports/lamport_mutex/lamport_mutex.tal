@@ -1,0 +1,125 @@
+# Port of tlaplus/Examples specifications/lamport_mutex/LamportMutex.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Lamport's distributed mutual-exclusion algorithm. Shared by the two entry
+# files: model.tal (APLamportMutex.cfg) and mc_lamport_mutex.tal (MCLamportMutex.cfg).
+
+type Message {
+  Message(kind: String, clock: Int)
+}
+
+param n: Int
+param max_clock: Int
+
+assume n_type { n >= 0 }
+assume max_clock_type { max_clock >= 0 }
+
+const procs = 1..n
+
+state clock[procs]: Int
+state req[procs]: Map(Int, Int)
+state ack[procs]: Set(Int)
+state network[procs]: Map(Int, List(Message))
+state crit: Set(Int)
+
+init {
+  clock   = {p in procs |-> 1}
+  req     = {p in procs |-> {q in procs |-> 0}}
+  ack     = {p in procs |-> { {} }}
+  network = {p in procs |-> {q in procs |-> []}}
+  crit    = {}
+}
+
+fn beats(p: Int, q: Int) -> Bool {
+  let row   = req[p]
+  let own   = row[p]
+  let other = row[q]
+  other == 0 || own < other || (own == other && p < q)
+}
+
+# Broadcast(s, m) is written inline in request and exit: a function with a Message
+# parameter does not type-check across a `use` (see PORT-NOTES.md).
+
+action request(p: Int) {
+  require req[p][p] == 0
+  next {
+    req'[p][p]  = clock[p]
+    network'[p] = {r in procs |-> if p == r { network[p][r] } else { list.append(network[p][r], Message(kind: "req", clock: clock[p])) }}
+    ack'[p]     = {p}
+  }
+}
+
+# As upstream, test the queue before reading its head.
+action receive_request(p: Int, q: Int) {
+  require network[q][p] != []
+  let m = network[q][p][0]
+  require m.kind == "req"
+  let c         = m.clock
+  let new_clock = if c > clock[p] { c + 1 } else { clock[p] + 1 }
+  next {
+    req'[p][q]     = c
+    clock'[p]      = new_clock
+    network'[q][p] = list.rest(network[q][p])
+    network'[p][q] = list.append(network[p][q], Message(kind: "ack", clock: 0))
+  }
+}
+
+action receive_ack(p: Int, q: Int) {
+  require network[q][p] != []
+  require network[q][p][0].kind == "ack"
+  next {
+    ack'[p]        = ack[p] union {q}
+    network'[q][p] = list.rest(network[q][p])
+  }
+}
+
+action enter(p: Int) {
+  require ack[p] == procs
+  require all q in procs - {p} { beats(p, q) }
+  next { crit' = crit union {p} }
+}
+
+action exit(p: Int) {
+  require p in crit
+  next {
+    crit'       = crit - {p}
+    network'[p] = {r in procs |-> if p == r { network[p][r] } else { list.append(network[p][r], Message(kind: "rel", clock: 0)) }}
+    req'[p][p]  = 0
+    ack'[p]     = {}
+  }
+}
+
+action receive_release(p: Int, q: Int) {
+  require network[q][p] != []
+  require network[q][p][0].kind == "rel"
+  next {
+    req'[p][q]     = 0
+    network'[q][p] = list.rest(network[q][p])
+  }
+}
+
+step {
+  choose {
+    choose p in procs {
+      choose {
+        request(p)
+        enter(p)
+        exit(p)
+      }
+    }
+    choose p in procs {
+      choose q in procs - {p} {
+        choose {
+          receive_request(p, q)
+          receive_ack(p, q)
+          receive_release(p, q)
+        }
+      }
+    }
+  }
+}
+
+invariant mutex { all p, q in crit { p == q } }
+
+# ClockConstraint == \A p \in Proc : clock[p] <= maxClock (the CONSTRAINT of MCLamportMutex.cfg)
+pub derived clock_constraint = all p in procs { clock[p] <= max_clock }

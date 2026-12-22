@@ -1,0 +1,44 @@
+# A mapped instance inside a mapped instance: outer maps middle, whose inner maps
+# counter. outer.inner.by_one has the frame of inner, y, which outer maps to x
+# (TLA+ Outer!Inner!P). pass changes t only: outer sees turn change, inner sees
+# nothing, so by_one is not checked there.
+use middle
+
+state x: Int
+state t: Bool
+
+inst outer = middle() maps {
+  y    = x
+  turn = t
+}
+
+init {
+  x = 0
+  t = False
+}
+
+action inc {
+  require x < 3 && !t
+  next {
+    x' = x + 1
+    t' = True
+  }
+}
+
+action pass {
+  require t
+  next { t' = False }
+}
+
+step {
+  choose {
+    inc
+    pass
+  }
+}
+
+spec main {
+  allow Deadlock
+  refines outer
+  expect Holds for outer.inner.by_one
+}

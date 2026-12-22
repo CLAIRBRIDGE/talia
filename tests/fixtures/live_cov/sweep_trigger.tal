@@ -1,0 +1,35 @@
+# A grid of 600 x 360 = 216,000 states with an invariant that holds. Run with --exact and a
+# --memory-limit between the point where the seen set must move and the point where the sweep of R fits. The test
+# settings of the unit scan the limit: with the old trigger a limit in a window stops with "seen sweep temporary
+# reservation ... over the limit" while a smaller one finishes.
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action right {
+  require x < 599
+  next { x' = x + 1 }
+}
+
+action up {
+  require y < 359
+  next { y' = y + 1 }
+}
+
+step {
+  choose {
+    right
+    up
+  }
+}
+
+invariant inside { x >= 0 && x <= 599 && y >= 0 && y <= 359 }
+
+spec main {
+  allow Deadlock
+  check inside
+}

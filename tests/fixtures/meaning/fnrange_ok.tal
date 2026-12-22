@@ -1,0 +1,13 @@
+# Control: each argument and each result is in its range.
+state x: 0..3
+init { x = 0 }
+fn arg(v: 0..3) -> 0..4 { v + 1 }
+action a {
+  next { x' = x }
+}
+step {
+  choose {
+    a
+  }
+}
+invariant p { arg(x) > 0 }

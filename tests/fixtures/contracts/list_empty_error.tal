@@ -1,0 +1,6 @@
+state value: Int
+
+init { value = list.first(list.empty()) }
+step { next {} }
+
+spec main {}

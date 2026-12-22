@@ -1,0 +1,29 @@
+state items: List(Int)
+
+init { items = [1, 2] }
+
+fn doubled(xs: List(Int)) -> List(Int) { [x * 2 for x in xs] }
+
+action grow {
+  require list.length(items) < 3
+  next { items' = list.append(items, 3) }
+}
+
+action idle {
+  require list.length(items) >= 3
+  next { items' = items }
+}
+
+step {
+  choose {
+    grow
+    idle
+  }
+}
+
+invariant helper_even { all x in list.to_set(doubled(items)) { x % 2 == 0 } }
+invariant nested_odd { all x in list.to_set([y + 1 for y in [z * 2 for z in items]]) { x % 2 == 1 } }
+invariant helper_fails { all x in list.to_set(doubled(items)) { x < 6 } }
+invariant nested_size { set.size(list.to_set([y + 1 for y in [z * 2 for z in items]])) == list.length(items) }
+
+spec main {}

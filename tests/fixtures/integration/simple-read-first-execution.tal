@@ -1,0 +1,16 @@
+# Scenarios for the read-before-publish mutation. Its spec remains in the model
+# because its safety expectations differ from the normal Simple model.
+
+use simple-read-first as simple_read_first *
+
+scenario two_workers {
+  worker_count = 2
+}
+
+scenario three_workers {
+  worker_count = 3
+}
+
+scenario five_workers {
+  worker_count = 5
+}

@@ -1,0 +1,18 @@
+# The right side of `||` and `=>` in a requires is not read when the left side decides:
+# f(2) and g(2) divide by zero only there. Native, TLC, Z3 and Apalache hold. Before,
+# Apalache gave the division error (2026-11-14).
+fn f(x: Int) -> Int
+  requires x < 5 || 10 // (2 - x) > 0
+{
+  x
+}
+fn g(x: Int) -> Int
+  requires x > 5 => 10 // (2 - x) > 0
+{
+  x
+}
+state s: Int
+init { s = 0 }
+step { next { s' = f(2) + g(2) } }
+invariant p { s >= 0 }
+spec main {}

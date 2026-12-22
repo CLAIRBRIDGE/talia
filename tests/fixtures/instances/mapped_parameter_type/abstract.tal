@@ -1,0 +1,8 @@
+param phase_t: Type
+param off: phase_t
+param on: phase_t
+
+pub state phase: phase_t
+init { phase = off }
+step { next { phase' = on } }
+spec main {}

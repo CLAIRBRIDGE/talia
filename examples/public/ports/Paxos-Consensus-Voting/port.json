@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/Paxos/MCConsensus.tla",
+  "upstream_config": "specifications/Paxos/MCConsensus.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 4,
+  "comparison_property": "consensus_inv",
+  "not_covered": [
+    "SYMMETRY and CONSTANT Quorum as scenario literals: Quorum is the majority-quorum constant (PORT-NOTES.md)"
+  ],
+  "sources": [
+    "model.tal",
+    "types.tal",
+    "consensus.tal",
+    "voting.tal",
+    "voting_defs.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/Paxos/MCConsensus.tla",
+      "upstream_config": "specifications/Paxos/MCConsensus.cfg",
+      "scenario": "mc_consensus",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4,
+        "seconds": 1.4,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/Paxos/MCPaxos.tla",
+      "upstream_config": "specifications/Paxos/MCPaxos.cfg",
+      "scenario": "mc_paxos",
+      "manifest_result": "success",
+      "manifest_distinct_states": 25,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 25,
+        "seconds": 1.4,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/Paxos/MCVoting.tla",
+      "upstream_config": "specifications/Paxos/MCVoting.cfg",
+      "scenario": "mc_voting",
+      "manifest_result": "success",
+      "manifest_distinct_states": 77,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 77,
+        "seconds": 2.0,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

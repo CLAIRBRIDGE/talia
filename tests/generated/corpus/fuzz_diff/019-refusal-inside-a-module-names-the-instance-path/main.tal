@@ -1,0 +1,21 @@
+use abs
+
+state t: 0..2
+
+inst target = abs() maps {
+  t = t
+}
+
+init { t = 0 }
+
+action up {
+  require t < 2
+  next { t' = t + 1 }
+}
+
+step { up }
+
+spec main {
+  refines target
+  allow Deadlock
+}

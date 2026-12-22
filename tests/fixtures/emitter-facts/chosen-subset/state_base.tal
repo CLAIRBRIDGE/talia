@@ -1,0 +1,15 @@
+# rule: chosen-subset
+# expect: map lookup key is absent
+const nodes = 0..2
+state m[nodes]: Int
+state st: Set(Int)
+init {
+  m  = {i in nodes |-> 0}
+  st = {1}
+}
+action grow {
+  next { st' = st union {3} }
+}
+step { grow }
+invariant ok { all s in set.subsets(st) { s == {} || m[pick s] >= 0 } }
+spec main {}

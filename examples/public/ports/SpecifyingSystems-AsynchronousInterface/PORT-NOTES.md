@@ -1,0 +1,7 @@
+# SpecifyingSystems-AsynchronousInterface port notes
+
+- Layout: AsynchInterface and Channel are independent specs, and a model has one `init` and one `step`, so each is its own entry file (`model.tal`, `channel.tal`, `print_values.tal`) rather than `use`d together. Each file has one scenario per .cfg that targets it. `port.json` "upstream_config" is the first model, and "models" lists all five.
+- The AP* modules (APAsynchInterface.tla lines 20-27, APChannel.tla lines 20-27) are Apalache type annotations plus `INSTANCE`. Their data values are the strings "d1_OF_DATUM", "d2_OF_DATUM", and the port uses enum constructors D1, D2 (scenarios `ap_asynch_interface`, `ap_channel`). Type annotations have no Talia counterpart.
+- The ports use `Datum` enums and range types `0..1` for rdy and ack. Talia enforces the range on every write. The upstream spec stays in the range, because `1 - rdy` stays in {0, 1} (AsynchInterface.tla lines 15-27, Channel.tla lines 13-19). TypeInvariant is kept as an invariant.
+- PrintValues.tla lines 38-47 (`ASSUME ... Print(...)`): Talia has no `Print`. The port keeps the two expressions as `const`s, and the invariant `printed_values_hold` checks them. A dummy `done` state and `allow Deadlock` exist only because a model needs `init`/`step`. The upstream has no state (0 distinct states). The port does not reproduce TLC's printed output.
+- The `THEOREM Spec => []TypeInvariant` lines are proof statements and are not ported.

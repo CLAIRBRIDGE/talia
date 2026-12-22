@@ -1,0 +1,6 @@
+fn identity(value: Int) -> Int { value }
+const callbacks = {"identity": identity}
+state ready: Bool
+init { ready = True }
+step { next {} }
+spec main {}

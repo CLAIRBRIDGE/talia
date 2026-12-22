@@ -1,0 +1,39 @@
+# A map of maps with enum keys and an inner value range. Scenario `bad` writes 3 at one inner key.
+type Color {
+  Red
+  Green
+  Blue
+}
+
+type Mode {
+  A
+  B
+}
+
+param top: Int
+
+state n: Map(Color, Map(Mode, 0..2))
+state t: 0..1
+
+init {
+  n = {Red: {A: 1}}
+  t = 0
+}
+
+action put {
+  require t == 0
+  next {
+    n' = {..n, Blue: {A: 0, B: top}}
+    t' = 1
+  }
+}
+
+step { put }
+
+invariant red_kept { n[Red][A] == 1 }
+invariant no_blue { t == 0 || Blue notin map.keys(n) }
+
+scenario good { top = 2 }
+scenario bad { top = 3 }
+
+spec main { allow Deadlock }

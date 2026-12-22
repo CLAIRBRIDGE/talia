@@ -1,0 +1,26 @@
+state x: Int
+
+init { x = 0 }
+
+action up { next { x' = x + 1 } }
+
+action down { next { x' = x - 1 } }
+
+step {
+  choose {
+    up
+    down
+  }
+}
+
+invariant nonneg { x >= 0 }
+
+reach one { x == 1 }
+
+temporal al { always { x >= -1 } }
+
+temporal ev { eventually { x == 1 } }
+
+spec main {
+  action constraint False
+}

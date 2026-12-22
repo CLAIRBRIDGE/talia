@@ -1,0 +1,11 @@
+# 5,001 initial states, checked in parallel chunks; two different check errors, in the first chunk and in the last.
+state lane: Int
+state phase: Int
+init { choose value in 0..5000 { lane = value
+  phase = 0 } }
+action move { require phase < 1
+  next { phase' = 1 } }
+step { move }
+invariant ok { (lane != 900 || 1 // (900 - lane) > 0) }
+invariant other { (lane != 4001 || 1 % (4001 - lane) == 0) }
+spec main { check ok, other }

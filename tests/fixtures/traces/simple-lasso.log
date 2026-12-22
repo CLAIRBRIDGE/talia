@@ -1,0 +1,9 @@
+@!@!@STARTMSG 2217:4 @!@!@
+1: <Initial predicate>
+/\ v_published = [0 |-> FALSE, 1 |-> FALSE]
+/\ v_observed = [0 |-> FALSE, 1 |-> FALSE]
+/\ v_phase = [0 |-> "Phase.Publish", 1 |-> "Phase.Publish"]
+@!@!@ENDMSG 2217 @!@!@
+@!@!@STARTMSG 2122:4 @!@!@
+Back to state 1.
+@!@!@ENDMSG 2122 @!@!@

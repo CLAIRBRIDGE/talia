@@ -1,0 +1,199 @@
+# Use the workbench
+
+Use the workbench to compare the steps your model describes with the ones the checker actually
+reached. You can follow a trace on the diagram or choose the next step yourself.
+
+To open the tutorial's order model, start the local server in the directory containing
+`orders-run.tal`.
+
+```sh
+talia serve orders-run.tal
+```
+
+Open the address Talia prints, usually `http://127.0.0.1:4870`. The server listens only
+at that address. Use `--port <N>` to choose a starting port. If it's busy, Talia tries
+the next nine.
+
+<WorkbenchShot
+  name="overview"
+  alt="The Talia workbench on orders-run.tal after Run check, showing the Checks inspector on the left, the status state machine and State grid in the center, and the counterexample trace and state diff on the right."
+  caption="talia serve orders-run.tal after Run check: Checks panel, source state machine, State grid, and lasso counterexample trace."
+/>
+
+## What the page shows
+
+| Part | What it shows |
+| --- | --- |
+| Command bar | Panel toggle (`[`), source filename, scenario selector, **Run check** (`R`), current verdict and counts, and **Output** (`O`). |
+| Inspector panel | **Checks** (live results with `fixed`/`regressed` tags), **Actions** (`require` guards, reads, writes, and blocked tags while walking), and **Runs** (preview and full-check history). Press `/` to filter once a list has 5+ actions or 6+ checks. |
+| Canvas | Zoomable workspace for source **state machines**, the observed **State graph**, and **Refinement** sheets (described below), plus **Add view** panels for **State grid**, **Sequence chart**, **Variable timeline**, **Read and write matrix**, and **Claims**. |
+| Trace and state cards | The active trace or manual walk on the right, with step-by-step state diffs and pinned variables. |
+| Check output pane | Press **Output** (`O`) for a floating, draggable pane with the exact text output of `talia check` and a **Copy** button. |
+
+When you save the entry file or any file it imports, the workbench reloads the model, redraws
+the source machines and runs a preview check. If the source contains an error, its location
+appears at the top of the page.
+
+Look for "before the save" beside results the workbench kept from the previous version. Run a
+new check to update them.
+
+Drag a view by its handle or press `F` to fit all views. Use `+` or `-` to zoom and `1` through
+`5` to focus a view. To isolate an action's or state's arrows, select it and press `I`.
+
+### Three views of a model
+
+The source machines show what the actions say. After a native check, you can compare that
+drawing with the states the checker reached or see how those states map to a reference model.
+
+#### Source state machines
+
+Before you run a check, the workbench draws one machine per enum state variable from the
+actions' `require` and `next` clauses. Without enums, it looks for sum-type tags such as
+`None` and `Some`, then `Bool` variables. Up to four fallback machines open
+automatically. Find the others in **Add view**. Guards can make a transition in the
+drawing unreachable.
+
+#### State graph
+
+After a native check completes, **State graph** shows the states and transitions it reached, up
+to 200,000 bytes of JSON. The graph opens automatically if the model has no enum machine. With
+`symmetric` or `view`, each node represents a group of equivalent states.
+
+Trace steps appear on the graph. Hover over an edge to highlight its path and endpoints, then
+click to pin its details. With the keyboard, tab to a state, choose an edge with the arrow keys
+and press `Enter` or `Space`. Press `Escape` or click empty canvas to clear the pin.
+
+<WorkbenchShot
+  name="state-graph"
+  alt="Observed State graph for DieHard in the Talia workbench with a 6-step counterexample trace and a pinned edge rail highlighted from big=2, small=0 to big=0, small=0."
+  caption="Observed State graph for DieHard with the 6-step trace overlaid and one rail pinned (empty_big)."
+/>
+
+#### Refinement
+
+For models with `refines`, the Refinement sheet groups the concrete states reached by a
+completed native check according to their `maps` values. It shows steps within each
+group and crossings between groups, and flags steps that violate the reference spec. The
+drawing summarizes that run and can't independently prove refinement. See the
+[lease-lock example](../reference/modules-and-refinement.md#refinement-refines).
+
+When a model has multiple specs, click **Check … alone** on
+the sheet to run that clause's job by itself so the graph belongs to one spec.
+
+<WorkbenchShot
+  name="refinement"
+  alt="The Talia workbench on lease_lock.tal showing the Option tag fallback machine for holder above the Refinement quotient sheet grouping 7 concrete states into 3 mapped groups."
+  caption="lease_lock.tal: tag-derived fallback machine for holder (Option) above the Refinement quotient sheet."
+/>
+
+## Run a check
+
+The preview check on save always uses Talia's own engine, while **Run check** (`R`)
+starts the full check. To run the full check on TLC, start the server with `--engine tlc`:
+
+```sh
+talia serve --engine tlc orders-run.tal
+```
+
+## Read a trace
+
+Select a result with a trace in **Checks** or **Claims**. As you move through the trace, the
+workbench shows what each step changed and marks the action and states on the diagram.
+
+Click a step, drag the slider on a multi-step trace or use the arrow keys (`←`/`→` or `↑`/`↓`).
+`Home` and `End` jump to the ends of the trace unless you're in a scroll area or Output is
+open.
+
+For a liveness counterexample, select the last row (`Back to step k` or
+`Repeats step k forever`) to return to the start of the loop. [Read a
+counterexample](read-a-counterexample.md) explains how to interpret the repeated steps.
+
+To try a different action at any point, click **Walk from here**. Your manual walk starts in
+the exact state you selected.
+
+## Walk through the states
+
+You can also explore the available steps before you've written a property.
+
+1. Select a scenario in the **Scenario** menu at the top of the page.
+2. Press **Next step** (`S`) to start at the first initial state, or **Walk from here**
+   on an open trace.
+3. Under **Can happen after step N**, click a transition (or press `S` to take the
+   highlighted **Next** transition). The state card shows the updated variable values
+   and diffs.
+4. Use **←** (`↑`) or click an earlier step to go back.
+
+If no action can run, the panel reports `"The step cannot take any action here."`
+and lists each blocked action alongside its first failing `require` condition.
+Click a blocked action in the list or under **Actions**. The workbench tags each failed
+`require` with a `false` tag. If `step` skipped the action entirely, you'll see "The
+step does not reach it here."
+
+The server compiles the source again for each request, so a walk never uses an
+old version of the model.
+
+## Open the workbench from another machine
+
+The workbench has no login. To use a remote server while keeping the workbench bound to
+`127.0.0.1`, forward its port over SSH. Run this command on the machine with the browser.
+
+```sh
+# local-port : address as seen on the server : talia-port
+ssh -L 8080:127.0.0.1:4870 you@server.example
+```
+
+Use any free local port for the browser end of the tunnel. At the remote end use the
+port printed by `talia serve`. The two port numbers can match. Then open
+`http://127.0.0.1:8080/` on the machine with the browser.
+
+Keep the `127.0.0.1` default for forwarding so only programs on the server itself can connect
+directly to the workbench.
+
+If you need direct connections from other machines, pass the server's IP address to `--host`.
+
+```sh
+talia serve --host 192.0.2.10 orders-run.tal
+```
+
+Then every host that can reach `192.0.2.10:4870` can read the model and its
+check results and trigger runs on that machine. Talia prints a notice on stderr.
+Use `--host` only on a network where you trust every host.
+
+### Resource limits
+
+Checks use the CPU, memory and disk of the machine running `talia serve`. The limits
+depend on the engine.
+
+| Resource | Native check | TLC check (`--engine tlc`) |
+| --- | --- | --- |
+| Time | `--timeout` bounds each check. | `--timeout` bounds each check. |
+| Memory | Set the native memory limit with `--memory-limit`. | Java runs with a fixed 384 MB heap and 128 MB of direct memory, regardless of `--memory-limit`. |
+| Disk | Talia writes spill files to its cache. No flag caps their size. The files can grow until the cache filesystem has only the larger of 1 GiB or 10% of its capacity left free. | Temporary files. |
+
+### Address rules for `--host`
+
+- It takes a single IP address of this machine, or `localhost` (`127.0.0.1`), not a host name.
+- It refuses wildcard addresses (`0.0.0.0`, `::`, `::ffff:0.0.0.0`). For
+  example, `talia serve --host 0.0.0.0 orders-run.tal` stops with exit 2. Give
+  the address of one interface instead.
+- Talia refuses a tunnel or reverse proxy in front of `--host`, so behind a
+  tunnel, keep the `127.0.0.1` default.
+
+These rules protect against an attack called DNS rebinding. The server needs to know the
+address your browser uses because it accepts requests only for its own IP address. This
+prevents a malicious site from reaching the workbench through a hostname it controls.
+
+## Without a browser
+
+`talia view` prints the same source-derived structure as text (including
+sum-type tag and `Bool` fallback machines when a model has no enum). It can also
+write a shareable HTML page or print the structure as JSON:
+
+```sh
+talia view orders-run.tal                    # plain text
+talia view --out orders.html orders-run.tal  # shareable HTML
+talia view --json orders-run.tal             # JSON
+```
+
+See [`talia serve`](../reference/cli.md#serve) and
+[`talia view`](../reference/cli.md#view).

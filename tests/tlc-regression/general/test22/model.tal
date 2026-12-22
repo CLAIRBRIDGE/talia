@@ -1,0 +1,57 @@
+# Port of tlaplus/tlaplus general/tests/test22.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+fn functions(keys: Set(k), values: Set(v)) -> Set(Map(k, v)) {
+  if keys == {} {
+    {{:}}
+  } else {
+    let key = pick keys
+    {map.insert(rest, key, value) for rest in functions(keys - {key}, values), value in values}
+  }
+}
+
+const s         = {1}
+const t         = {2, 3, 4}
+const records   = {{"a": a, "b": b} for a in {2}, b in {3, 4, 5}}
+const alternate = {{"b": b, "a": a} for b in {4, 4, 3, 5, 4}, a in {2, 2}}
+const xs        = functions(s, functions(s, set.subsets(t)))
+const ys        = functions(s, functions(s, set.subsets(records)))
+state x: Map(Int, Map(Int, Set(Int)))
+state y: Map(Int, Map(Int, Set(Map(String, Int))))
+init {
+  choose a in xs, b in ys {
+  x = a
+  y = b }
+}
+step {
+  choose {
+    action {
+  next {} }
+    action {
+  choose a in functions(s, functions(s, set.subsets({4, 4, 4, 3, 2, 2}))) {
+  next {
+  x' = a } } }
+    action {
+  choose b in functions(s, functions(s, set.subsets(alternate))) {
+  next {
+  y' = b } } }
+    action {
+  next {
+  y'[1][1] = {{"b": 4, "a": 2}} } }
+    action {
+  next {
+  y'[1][1] = {{"b": 3, "a": 2}} } }
+    action {
+  next {
+  y'[1][1] = {{"b": 5, "a": 2}} } }
+  }
+}
+invariant inv {
+  functions(s, functions(s, set.subsets(alternate))) == ys
+}
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  expect Holds for inv
+}

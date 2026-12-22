@@ -1,0 +1,73 @@
+# Port of tlaplus/Examples specifications/dag-consensus/BlockDagTest.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Model: BlockDagTest.cfg (scenario block_dag_test). The .cfg is empty: TLC only checks the
+# ASSUME statements, which are assume declarations here. A vertex <<n, r>> is (n, r)
+# and the genesis vertex <<>> is (0, 0), the constant genesis of block_dag.tal.
+
+use block_dag *
+
+const nodes  = {1, 2}
+const rounds = 1..3
+const leader = {1: 1, 2: 2, 3: 1}
+
+# The assumptions of BlockDag, assumed again as BlockDagTest does.
+assume rounds_are_positive_integers { all k in rounds { k >= 1 } }
+assume leaders_are_nodes { all k in rounds { leader[k] in nodes } }
+
+const v11 = (1, 1) # leader
+const v21 = (2, 1)
+const v12 = (1, 2)
+const v22 = (2, 2) # leader
+const v13 = (1, 3) # leader
+const v23 = (2, 3)
+
+assume test_node_round { node_of(v12) == 1 && round_of(v12) == 2 }
+
+assume test_leader_vertice {
+  leader_vertex(leader, 1) == v11 &&
+    leader_vertex(leader, 2) == v22 &&
+    leader_vertex(leader, 3) == v13
+}
+
+fn is_permutation(seq: List((Int, Int)), s: Set((Int, Int))) -> Bool {
+  list.to_set(seq) == s && seq.size == s.size
+}
+
+assume test_order_set_permutation { is_permutation(order_set({v11, v21}), {v11, v21}) }
+
+const dag1 = (
+  {genesis, v11, v21, v12, v22, v13, v23},
+  {
+    (v11, genesis),
+    (v21, genesis),
+    (v12, v21),
+    (v22, v11),
+    (v13, v22),
+    (v13, v21),
+    (v13, v12),
+    (v23, v22),
+  },
+)
+
+assume test_previous_leader1 { previous_leader(leader, dag1, 3) == v22 }
+assume test_previous_leader2 { previous_leader(leader, dag1, 2) == v11 }
+assume test_previous_leader_base { previous_leader(leader, dag1, 1) == genesis }
+
+assume test_linearize {
+  linearize(leader, dag1, v13) == [(1, 1), (2, 2)] + order_set({v21, v12}) + [v13]
+}
+
+# Talia requires a model to declare state, an init and a step, and BlockDagTest.tla has no
+# variables: this placeholder is the only state and never changes (see PORT-NOTES.md).
+state placeholder: Bool
+
+init { placeholder = False }
+
+step { next {} }
+
+scenario block_dag_test {}
+
+spec main {
+  run block_dag_test
+}

@@ -1,0 +1,30 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Github710e.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github710eTest.java.
+state x: Int
+init {
+  x = 0 }
+action next_value {
+  require x < 2
+  next {
+  x' = x + 1 } }
+step { next_value }
+temporal visits_two_then_stays_small {
+  (eventually { x == 1 && eventually { x == 2 } }) => eventually { always { x < 2 } }
+}
+temporal neg_visits_two_then_stays_small {
+  !((eventually { x == 1 && eventually { x == 2 } }) => eventually { always { x < 2 } })
+}
+temporal eventually_zero { eventually { x == 0 } }
+temporal eventually_two { eventually { x == 2 } }
+temporal tautology { always { x ==
+  x => eventually { x == x } } }
+scenario regression {}
+spec regression_spec {
+  run regression
+  allow Deadlock
+  check visits_two_then_stays_small, neg_visits_two_then_stays_small, eventually_zero, tautology
+  expect Counterexample for visits_two_then_stays_small
+  expect Holds for eventually_zero, tautology
+  expect Counterexample for neg_visits_two_then_stays_small
+}

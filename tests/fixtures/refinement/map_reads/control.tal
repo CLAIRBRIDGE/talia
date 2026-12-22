@@ -1,0 +1,10 @@
+use abstract_counter
+state x: Int
+init { x = 0 }
+inst a = abstract_counter() maps { v = x }
+step { next { x' = if x < 2 { x + 1 } else { x } } }
+invariant concrete_range { 0 <= x && x <= 3 }
+spec main {
+  refines a
+  expect Holds for concrete_range
+}

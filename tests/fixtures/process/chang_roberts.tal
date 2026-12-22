@@ -1,0 +1,126 @@
+# Port of tlaplus/Examples specifications/chang_roberts/ChangRoberts.tla (with APChangRoberts.tla and
+# MCChangRoberts.tla) at commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+type Status {
+  Cand
+  Lost
+  Won
+}
+
+# N is the number of nodes; id[i - 1] is the identity of node i (TLA+ Id[i]).
+param n: Int
+param id: List(Int)
+
+assume n_positive { n >= 1 }
+assume id_length { id.size == n }
+assume ids_unique {
+  all a, b in node { a != b => ident(a) != ident(b) }
+}
+
+const node = 1..n
+
+process node_step(node) tracks pc: Pc start N0 {
+  N0
+  N1
+  Done
+}
+
+fn ident(i: Int) -> Int { id[i - 1] }
+
+fn succ(i: Int) -> Int { if i == n { 1 } else { i + 1 } }
+
+state msgs[1..n]: Set(Int)
+state initiator[1..n]: Bool
+state status[1..n]: Status
+
+init {
+  choose chosen in set.subsets(node) {
+    initiator = {i in node |-> i in chosen}
+    msgs      = {i in node |-> set.empty()}
+    status    = {i in node |-> if i in chosen { Cand } else { Lost }}
+  }
+}
+
+action n0(self: node_step[N0 -> N1]) {
+  next {
+    if initiator[self] {
+      msgs'[succ(self)] = msgs[succ(self)] union {ident(self)}
+    }
+  }
+}
+
+action n1(self: node_step[N1 -> N1]) {
+  choose msg_id in msgs[self] {
+    let removed = {..msgs, self: msgs[self] - {msg_id}}
+    when status[self] == Lost {
+      next { msgs' = {..removed, succ(self): removed[succ(self)] union {msg_id}} }
+    } else when msg_id < ident(self) {
+      next {
+        status'[self] = Lost
+        msgs'         = {..removed, succ(self): removed[succ(self)] union {msg_id}}
+      }
+    } else {
+      next {
+        msgs' = removed
+        if msg_id == ident(self) {
+          status'[self] = Won
+        }
+      }
+    }
+  }
+}
+
+step {
+  choose self in node {
+    node_step(self)
+  }
+}
+
+# type_ok: pc, initiator and status ranges are carried by the state types.
+invariant type_ok {
+  all i in node { msgs[i] subseteq {ident(j) for j in node} }
+}
+
+invariant correctness {
+  all i in node {
+    status[i] == Won => (
+      initiator[i]
+      && all m in node - {i} {
+        status[m] == Lost && (initiator[m] => ident(m) > ident(i))
+      }
+    )
+  }
+}
+
+temporal liveness {
+  (any i in node { status[i] == Cand }) => eventually { any i in node { status[i] == Won } }
+}
+
+# APChangRoberts.cfg: Id <- <<3, 1, 2>>, N <- 3.
+scenario ap_chang_roberts {
+  n  = 3
+  id = [3, 1, 2]
+}
+
+# MCChangRoberts.cfg: N = 3, Id == [i \in 1..N |-> i].
+scenario mc_chang_roberts {
+  n  = 3
+  id = [1, 2, 3]
+}
+
+# MCChangRoberts.cfg: SPECIFICATION Spec (per-node weak fairness), PROPERTY Liveness.
+spec mc_spec {
+  check type_ok, correctness, liveness
+  fair node_step
+  allow Deadlock
+  run mc_chang_roberts
+  expect Holds for type_ok, correctness, liveness
+}
+
+# APChangRoberts.cfg: INIT Init, NEXT Next (no fairness), INVARIANTS only.
+spec ap_spec {
+  check type_ok, correctness
+  allow Deadlock
+  run ap_chang_roberts
+  expect Holds for type_ok, correctness
+}

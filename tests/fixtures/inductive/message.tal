@@ -1,0 +1,44 @@
+# --inductive must start the step from every Msg (each constructor, Ping with n in 0..2),
+# and from nothing else (tests/it/apalache/apalache/tool_apalache_inductive_types.rs).
+type Msg {
+  Ping(n: 0..2)
+  Pong
+}
+
+state msg: Msg
+state hits: 0..1
+
+init {
+  msg  = Pong
+  hits = 0
+}
+
+# Only a start with msg == Ping(n: 2) takes this step.
+action from_special {
+  require msg == Ping(n: 2) && hits == 0
+  next { hits' = 1 }
+}
+
+# No Msg takes this step; a Ping outside the range would.
+action outside {
+  require case msg {
+    Ping(n: v) -> v > 2 || v < 0
+    Pong       -> False
+  }
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special { hits == 0 && msg != Ping(n: 2) }
+
+spec main {
+  allow Deadlock
+}

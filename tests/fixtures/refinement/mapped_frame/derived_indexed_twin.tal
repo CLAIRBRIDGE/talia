@@ -1,0 +1,33 @@
+# The twin of derived_indexed.tal: bad takes xs[1] from 0 to 2, so twice of a[1]
+# grows by four and a.grows fails. The shortest trace is inc of index 0, then bad.
+use dcounter
+
+state xs[0..1]: Int
+
+inst a[i in 0..1] = dcounter() maps {
+  count = xs[i]
+}
+
+init { xs |-> 0 }
+
+action inc(i: Int) {
+  require xs[i] < 2
+  next { xs'[i] = xs[i] + 1 }
+}
+
+action bad {
+  require xs[0] == 1 && xs[1] == 0
+  next { xs'[1] = 2 }
+}
+
+step {
+  choose {
+    choose i in 0..1 { inc(i) }
+    bad
+  }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for a.grows
+}

@@ -1,0 +1,23 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action inc {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+step {
+  choose {
+    inc
+    next {}
+  }
+}
+
+pub invariant p3 {
+  let q = 6 // (n' - n)
+  q > 0
+}
+
+spec main {
+}

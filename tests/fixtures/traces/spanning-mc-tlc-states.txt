@@ -1,0 +1,21 @@
+@!@!@STARTMSG 2217:4 @!@!@
+1: <Initial predicate>
+/\ v_rpt = (Node_P1 :> FALSE @@ Node_P2 :> FALSE @@ Node_P3 :> FALSE)
+/\ v_msg = {}
+/\ v_prnt = (Node_P1 :> Node_NoPrnt @@ Node_P2 :> Node_NoPrnt @@ Node_P3 :> Node_NoPrnt)
+
+@!@!@ENDMSG 2217 @!@!@
+@!@!@STARTMSG 2217:4 @!@!@
+2: <action_next_for line 98, col 4 to line 102, col 14 of module Model>
+/\ v_rpt = (Node_P1 :> FALSE @@ Node_P2 :> FALSE @@ Node_P3 :> FALSE)
+/\ v_msg = {<<Node_P1, Node_P2>>}
+/\ v_prnt = (Node_P1 :> Node_NoPrnt @@ Node_P2 :> Node_NoPrnt @@ Node_P3 :> Node_NoPrnt)
+
+@!@!@ENDMSG 2217 @!@!@
+@!@!@STARTMSG 2217:4 @!@!@
+3: <action_next_for line 95, col 8 to line 97, col 14 of module Model>
+/\ v_rpt = (Node_P1 :> FALSE @@ Node_P2 :> FALSE @@ Node_P3 :> FALSE)
+/\ v_msg = {<<Node_P1, Node_P2>>}
+/\ v_prnt = (Node_P1 :> Node_NoPrnt @@ Node_P2 :> Node_P1 @@ Node_P3 :> Node_NoPrnt)
+
+@!@!@ENDMSG 2217 @!@!@

@@ -1,0 +1,730 @@
+# Port of tlaplus/Examples specifications/SDP_Verification/SDP_Attack_New_Solution_Spec/SPA_Attack_New.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+#
+# Copyright (c) 2022 Dong Luming
+# MIT License (text: ../../upstream/LICENSE.SDP_Verification-MIT).
+#
+# The improved SDP architecture. Use this module with `inst`.
+
+use sdp_common *
+
+param client_cfg: ClientConfig
+param sdp_svr_cfg: Endpoint
+param svr_cfg: Endpoint
+param attacker_cfg: AttackerConfig
+param match_any: Int
+param user_baseport: Int
+param attacker_baseport: Int
+param nat_flag: Bool
+param unknown_auth_id: Int
+
+assume nat_ports_do_not_conflict {
+  nat_flag => (attacker_cfg.src_ip == client_cfg.src_ip && user_baseport != attacker_baseport)
+}
+
+assume sdp_svr_ip_is_distinct {
+  sdp_svr_cfg.ip != client_cfg.src_ip && sdp_svr_cfg.ip != attacker_cfg.src_ip
+}
+
+assume svr_ip_is_distinct {
+  svr_cfg.ip != client_cfg.src_ip && svr_cfg.ip != attacker_cfg.src_ip
+}
+
+assume svr_is_not_sdp_svr { svr_cfg.ip != sdp_svr_cfg.ip }
+
+type UserState {
+  StartAuth
+  AuthEndConnecting
+  AuthEndReconnecting
+  Connected
+}
+
+# An element of uTCPLinkSet.
+type UserLink {
+  UserLink(
+    s_ip: Int,
+    s_port: Int,
+    d_ip: Int,
+    d_port: Int,
+    tcp_state: TcpState,
+    retrans: Bool,
+  )
+}
+
+# A SPA message (elements of AuthChannel and of every Auth session set).
+type AuthMsg {
+  AuthMsg(
+    msg_id: String,
+    s_ip: Int,
+    s_port: Int,
+    d_ip: Int,
+    d_port: Int,
+    client_id: Int,
+    tstamp: Int,
+    cli_ip: Int,
+    cli_port: Int,
+    svr_ip: Int,
+    svr_port: Int,
+    hmac: Int,
+    origin: Origin,
+  )
+}
+
+# DataKnowledge holds data packets, but AttackerProbeSvr assigns it a set of
+# SPA messages (`AuthKnowledge \ {...}`), so TLA+ lets it hold both kinds.
+type Knowledge {
+  Seen(packet: Packet)
+  Spa(msg: AuthMsg)
+}
+
+# ---- legitimate user ----
+state u_state: UserState
+state u_ip: Int
+state u_id: Int
+state key: Int
+state u_tstamp: Int
+state u_sdp_svr_info: Endpoint
+state u_svr_info: Endpoint
+state u_tcp_link_set: Set(UserLink)
+state u_auth_session: Set(AuthMsg)
+state u_channel: List(Packet)
+
+# ---- SDP controller ----
+state sdp_svr_state: Mode
+state sdp_suc_session: Set(AuthMsg)
+state account: Set(Account)
+state sdp_svr_info: Endpoint
+state replay_count: Int
+state spoof_count: Int
+state replay_session: Set(AuthMsg)
+state spoof_session: Set(AuthMsg)
+state auth_channel: List(AuthMsg)
+
+# ---- firewall ----
+state fw_state: Mode
+state acl_rule_set: Set(AclRule)
+state aged_rule_set: Set(AclRule)
+state drop_packets: Set(Packet)
+state fw_ctl_channel: List(FwCommand)
+state fw_data_channel: List(Packet)
+
+# ---- attacker ----
+state a_state: Mode
+state auth_knowledge: Set(AuthMsg)
+state a_session: Set(AuthMsg)
+state a_tcp_link_set: Set(AttackerLink)
+state sniff_count: Int
+state cap_auth_msg: Set(AuthMsg)
+state a_counter: Int
+state a_ip: Int
+state data_knowledge: Set(Knowledge)
+state cap_data_msg: Set(Packet)
+state a_channel: List(Packet)
+
+# ---- target server ----
+state s_state: Mode
+state s_tcp_link_set: Set(ServerLink)
+state s_svr_info: Endpoint
+state s_channel: List(Packet)
+
+# CalcHMAC(n1, ..., n7, key) == Encrypt(n1 + ... + n7, key)
+fn calc_hmac(n1: Int, n2: Int, n3: Int, n4: Int, n5: Int, n6: Int, n7: Int, k: Int) -> Int {
+  encrypt(n1 + n2 + n3 + n4 + n5 + n6 + n7, k)
+}
+
+# ---- Init: UsrInit, SDPSvrInit, FwInit, AttackerInit, ServerInit ----
+init {
+  u_state        = StartAuth
+  u_id           = client_cfg.login_id
+  key            = client_cfg.key
+  u_ip           = client_cfg.src_ip
+  u_tstamp       = 0
+  u_sdp_svr_info = sdp_svr_cfg
+  u_svr_info     = svr_cfg
+  u_tcp_link_set = {}
+  u_channel      = []
+  u_auth_session = {}
+
+  sdp_svr_state   = Work
+  sdp_suc_session = {}
+  account         = {Account(client_id: client_cfg.login_id, key: client_cfg.key)}
+  sdp_svr_info    = sdp_svr_cfg
+  auth_channel    = []
+  replay_count    = 0
+  spoof_count     = 0
+  replay_session  = {}
+  spoof_session   = {}
+
+  fw_ctl_channel  = []
+  fw_data_channel = []
+  fw_state        = Work
+  acl_rule_set    = {}
+  aged_rule_set   = {}
+  drop_packets    = {}
+
+  a_state        = Listen
+  auth_knowledge = {}
+  a_session      = {}
+  a_tcp_link_set = {}
+  a_channel      = []
+  sniff_count    = 0
+  cap_auth_msg   = {}
+  a_counter      = 0
+  a_ip           = attacker_cfg.src_ip
+  data_knowledge = {}
+  cap_data_msg   = {}
+
+  s_state        = Listen
+  s_svr_info     = svr_cfg
+  s_tcp_link_set = {}
+  s_channel      = []
+}
+
+# ---- legitimate user ----
+
+fn usr_build_tcp_syn_pkt() -> Packet {
+  Packet(
+    s_ip: u_ip,
+    s_port: sel_local_port(u_tstamp, user_baseport) + 1,
+    d_ip: u_svr_info.ip,
+    d_port: u_svr_info.port,
+    flag: TcpSyn,
+    origin: User,
+  )
+}
+
+# Action 1: UsrConnectServerEnhance. `uAuthSession' = uAuthSession \cup
+# {Head(AuthChannel')}` records the head of the channel after the append, which is
+# the new message only when the channel was empty.
+action usr_connect_server_enhance {
+  require u_state == StartAuth
+  require set.is_empty(u_tcp_link_set)
+  let message = AuthMsg(
+    msg_id: "SPA_AUTH",
+    s_ip: u_ip,
+    s_port: sel_local_port(u_tstamp, user_baseport),
+    d_ip: u_sdp_svr_info.ip,
+    d_port: u_sdp_svr_info.port,
+    client_id: u_id,
+    tstamp: u_tstamp,
+    cli_ip: encrypt(u_ip, key),
+    cli_port: encrypt(sel_local_port(u_tstamp, user_baseport) + 1, key),
+    svr_ip: encrypt(u_svr_info.ip, key),
+    svr_port: encrypt(u_svr_info.port, key),
+    hmac: calc_hmac(
+      u_ip,
+      u_id,
+      u_tstamp,
+      encrypt(u_ip, key),
+      encrypt(sel_local_port(u_tstamp + 1, user_baseport), key),
+      encrypt(u_svr_info.ip, key),
+      encrypt(u_svr_info.port, key),
+      key,
+    ),
+    origin: User,
+  )
+  let sent = list.append(auth_channel, message)
+  let syn  = usr_build_tcp_syn_pkt()
+  next {
+    u_state'        = AuthEndConnecting
+    u_tstamp'       = u_tstamp + 1
+    auth_channel'   = sent
+    u_auth_session' = u_auth_session union {list.first(sent)}
+    u_tcp_link_set' = {
+      UserLink(
+        s_ip: syn.s_ip,
+        s_port: syn.s_port,
+        d_ip: syn.d_ip,
+        d_port: syn.d_port,
+        tcp_state: SynSent,
+        retrans: False,
+      )
+    }
+    fw_data_channel' = list.append(fw_data_channel, syn)
+  }
+}
+
+fn has_match_user_link(p: Packet, links: Set(UserLink)) -> Bool {
+  any x in links {
+    p.s_ip == x.d_ip && p.s_port == x.d_port && p.d_ip == x.s_ip && p.d_port == x.s_port
+  }
+}
+
+fn get_match_user_link(p: Packet, links: Set(UserLink)) -> UserLink {
+  pick {
+    x in links | p.s_ip == x.d_ip && p.s_port == x.d_port && p.d_ip == x.s_ip && p.d_port == x.s_port
+  }
+}
+
+# Action 2: UsrRcvSynAck
+action usr_rcv_syn_ack {
+  require (u_state == AuthEndConnecting || u_state == AuthEndReconnecting) && !set.is_empty(u_tcp_link_set) && !list.is_empty(u_channel) && list.first(u_channel).flag == TcpSynAck && list.first(u_channel).origin == User && has_match_user_link(list.first(u_channel), u_tcp_link_set)
+  let l = get_match_user_link(list.first(u_channel), u_tcp_link_set)
+  next {
+    u_tcp_link_set' = (u_tcp_link_set - {l}) union {
+      UserLink(
+        s_ip: l.s_ip,
+        s_port: l.s_port,
+        d_ip: l.d_ip,
+        d_port: l.d_port,
+        tcp_state: Established,
+        retrans: l.retrans,
+      )
+    }
+    u_state'         = Connected
+    u_channel'       = u_channel[1:]
+    fw_data_channel' = list.append(fw_data_channel, user_build_tcp_ack_pkt(list.first(u_channel)))
+  }
+}
+
+# TcpLnkHasMatchAcl(l, AclSet)
+fn tcp_lnk_has_match_acl(l: UserLink, acl_set: Set(AclRule)) -> Bool {
+  any r in acl_set {
+    r.s_ip == l.s_ip && r.s_port == l.s_port && r.d_ip == l.d_ip && r.d_port == l.d_port && r.acl_action == Accept
+  }
+}
+
+fn user_with_drop_pkts(x: UserLink) -> Bool {
+  with_drop_pkts(drop_packets, x.s_ip, x.s_port, x.d_ip, x.d_port)
+}
+
+# SYN_Timeout_Lnk
+fn syn_timeout_lnk() -> UserLink {
+  pick {x in u_tcp_link_set | x.tcp_state == SynSent && user_with_drop_pkts(x)}
+}
+
+# Action 3: UsrReConnectServer
+action usr_re_connect_server {
+  require u_state == AuthEndConnecting && !set.is_empty(u_tcp_link_set) && any x in u_tcp_link_set { x.tcp_state == SynSent && user_with_drop_pkts(x) } && tcp_lnk_has_match_acl(syn_timeout_lnk(), acl_rule_set)
+  let timed_out = syn_timeout_lnk()
+  next {
+    u_state'         = AuthEndReconnecting
+    fw_data_channel' = list.append(
+      fw_data_channel,
+      Packet(
+        s_ip: timed_out.s_ip,
+        s_port: timed_out.s_port,
+        d_ip: timed_out.d_ip,
+        d_port: timed_out.d_port,
+        flag: TcpSyn,
+        origin: User,
+      ),
+    )
+    u_tcp_link_set' = (u_tcp_link_set - {timed_out}) union {
+      UserLink(
+        s_ip: timed_out.s_ip,
+        s_port: timed_out.s_port,
+        d_ip: timed_out.d_ip,
+        d_port: timed_out.d_port,
+        tcp_state: timed_out.tcp_state,
+        retrans: True,
+      )
+    }
+  }
+}
+
+# ---- SDP controller ----
+
+# FindAntiReplay(msg, wnd)
+fn find_anti_replay(msg: AuthMsg, wnd: Set(AuthMsg)) -> Bool {
+  any r in wnd { msg.client_id == r.client_id && msg.tstamp == r.tstamp }
+}
+
+# SpaProcAuth(msg, accounts)
+fn spa_proc_auth(msg: AuthMsg, accounts: Set(Account)) -> Bool {
+  any a in accounts {
+    a.client_id == msg.client_id && calc_hmac(msg.s_ip, msg.client_id, msg.tstamp, msg.cli_ip, msg.cli_port, msg.svr_ip, msg.svr_port, a.key) == msg.hmac
+  }
+}
+
+# GetKey(id, accounts)
+fn get_key(id: Int, accounts: Set(Account)) -> Int {
+  (pick {a in accounts | a.client_id == id}).key
+}
+
+# Action 3 (SDP): SDPSvrProcSpaAuthEx
+action sdp_svr_proc_spa_auth_ex {
+  require sdp_svr_state == Work && !list.is_empty(auth_channel) && list.first(auth_channel).msg_id == "SPA_AUTH" && list.first(auth_channel).d_ip == sdp_svr_info.ip && list.first(auth_channel).d_port == sdp_svr_info.port
+  let msg = list.first(auth_channel)
+  when find_anti_replay(msg, sdp_suc_session) {
+    # SDPSvrAntiReplayAtk
+    next {
+      auth_channel'   = auth_channel[1:]
+      replay_count'   = replay_count + 1
+      replay_session' = replay_session union {msg}
+    }
+  } else {
+    when !spa_proc_auth(msg, account) {
+      # SDPSvrAntiSpoof
+      next {
+        auth_channel'  = auth_channel[1:]
+        spoof_count'   = spoof_count + 1
+        spoof_session' = spoof_session union {msg}
+      }
+    } else {
+      let account_key = get_key(msg.client_id, account)
+      next {
+        fw_ctl_channel' = list.append(
+          fw_ctl_channel,
+          FwCommand(
+            rule: AclRule(
+              s_ip: decrypt(msg.cli_ip, account_key),
+              s_port: decrypt(msg.cli_port, account_key),
+              d_ip: decrypt(msg.svr_ip, account_key),
+              d_port: decrypt(msg.svr_port, account_key),
+              protocol: Tcp,
+              acl_action: Accept,
+            ),
+            op: Add,
+          ),
+        )
+        sdp_suc_session' = sdp_suc_session union {msg}
+        auth_channel'    = auth_channel[1:]
+      }
+    }
+  }
+}
+
+# ---- firewall ----
+
+# Action 4: FwProcAclCfg
+action fw_proc_acl_cfg {
+  require fw_state == Work && !list.is_empty(fw_ctl_channel) && list.first(fw_ctl_channel).op == Add
+  next {
+    acl_rule_set'   = acl_rule_set union {list.first(fw_ctl_channel).rule}
+    fw_ctl_channel' = fw_ctl_channel[1:]
+  }
+}
+
+# AclMatch4Tuple(p, Acl) for a packet or link with this four tuple.
+fn acl_match_4tuple(acl: Set(AclRule), s_ip: Int, s_port: Int, d_ip: Int, d_port: Int) -> Bool {
+  any r in acl {
+    s_ip == r.s_ip && d_ip == r.d_ip && r.s_port != match_any && r.s_port == s_port && d_port == r.d_port && r.acl_action == Accept
+  }
+}
+
+# Action 5: FwProcEndPointAccessEx
+action fw_proc_end_point_access_ex {
+  require fw_state == Work && !list.is_empty(fw_data_channel) && (list.first(fw_data_channel).flag == TcpSyn || list.first(fw_data_channel).flag == TcpAck)
+  let p = list.first(fw_data_channel)
+  when acl_match_4tuple(acl_rule_set, p.s_ip, p.s_port, p.d_ip, p.d_port) {
+    next {
+      s_channel'       = list.append(s_channel, p)
+      fw_data_channel' = fw_data_channel[1:]
+    }
+  } else {
+    next {
+      fw_data_channel' = fw_data_channel[1:]
+      drop_packets'    = drop_packets union {p}
+    }
+  }
+}
+
+# ---- target server ----
+
+# Action 6: ServerRcvTCPSyn
+action server_rcv_tcp_syn {
+  require s_state == Listen && !list.is_empty(s_channel) && list.first(s_channel).flag == TcpSyn && list.first(s_channel).d_ip == s_svr_info.ip && list.first(s_channel).d_port == s_svr_info.port
+  let p = list.first(s_channel)
+  when new_link(p, s_tcp_link_set) {
+    when p.origin == User {
+      next {
+        s_channel'      = s_channel[1:]
+        s_tcp_link_set' = s_tcp_link_set union {
+          ServerLink(
+            d_ip: p.s_ip,
+            d_port: p.s_port,
+            s_ip: p.d_ip,
+            s_port: p.d_port,
+            origin: p.origin,
+            tcp_state: SynRcvd,
+          )
+        }
+        u_channel' = list.append(
+          u_channel,
+          Packet(
+            s_ip: p.d_ip,
+            s_port: p.d_port,
+            d_ip: p.s_ip,
+            d_port: p.s_port,
+            flag: TcpSynAck,
+            origin: p.origin,
+          ),
+        )
+      }
+    } else {
+      next {
+        s_channel'      = s_channel[1:]
+        s_tcp_link_set' = s_tcp_link_set union {
+          ServerLink(
+            d_ip: p.s_ip,
+            d_port: p.s_port,
+            s_ip: p.d_ip,
+            s_port: p.d_port,
+            origin: p.origin,
+            tcp_state: SynRcvd,
+          )
+        }
+        a_channel' = list.append(
+          a_channel,
+          Packet(
+            s_ip: p.d_ip,
+            s_port: p.d_port,
+            d_ip: p.s_ip,
+            d_port: p.s_port,
+            flag: TcpSynAck,
+            origin: p.origin,
+          ),
+        )
+      }
+    }
+  } else {
+    next { s_channel' = s_channel[1:] }
+  }
+}
+
+# Action 7: ServerRcvTcpAck
+action server_rcv_tcp_ack {
+  require s_state == Listen && !list.is_empty(s_channel) && list.first(s_channel).flag == TcpAck && has_match_server_link(list.first(s_channel), s_tcp_link_set) && get_match_server_link(list.first(s_channel), s_tcp_link_set).tcp_state == SynRcvd
+  let l = get_match_server_link(list.first(s_channel), s_tcp_link_set)
+  next {
+    s_channel'      = s_channel[1:]
+    s_tcp_link_set' = (s_tcp_link_set - {l}) union {
+      ServerLink(
+        s_ip: l.s_ip,
+        s_port: l.s_port,
+        d_ip: l.d_ip,
+        d_port: l.d_port,
+        origin: l.origin,
+        tcp_state: Established,
+      )
+    }
+  }
+}
+
+# ---- attacker ----
+
+# PureChannel(S) on the Auth channel.
+fn pure_auth_channel(channel: List(AuthMsg)) -> List(AuthMsg) {
+  [m in channel | m.origin == User]
+}
+
+# SelectNewAuthMsg(MsgQ, known)
+fn select_new_auth_msg(msg_q: List(AuthMsg), known: Set(AuthMsg)) -> Set(AuthMsg) {
+  if !set.is_empty(known) {
+    pick {
+      s in set.subsets(list.to_set(msg_q)) | all x in s { all y in known { x.tstamp != y.tstamp } }
+    }
+  } else {
+    list.to_set(msg_q)
+  }
+}
+
+# SelectNewDataMsg(MsgQ, known)
+fn select_new_data_msg(msg_q: List(Packet), known: Set(Packet)) -> Set(Packet) {
+  if !set.is_empty(known) {
+    pick {
+      s in set.subsets(list.to_set(msg_q)) | all x in s { all y in known { x.d_ip != y.d_ip && x.d_port != y.d_port } }
+    }
+  } else {
+    list.to_set(msg_q)
+  }
+}
+
+# Action 8: AttackerSniffAuthChannel
+action attacker_sniff_auth_channel {
+  require a_state == Listen
+  let l = pure_auth_channel(auth_channel)
+  require !list.is_empty(l) && any i in 0..(l.size - 1) { all x in cap_auth_msg { l[i].tstamp != x.tstamp } }
+  next {
+    auth_knowledge' = auth_knowledge union select_new_auth_msg(l, cap_auth_msg)
+    cap_auth_msg'   = cap_auth_msg union select_new_auth_msg(l, cap_auth_msg)
+    sniff_count'    = sniff_count + 1
+  }
+}
+
+# Action 9: AttackerSniffDataChannel
+action attacker_sniff_data_channel {
+  require a_state == Listen
+  let l = pure_data_channel(fw_data_channel)
+  require !list.is_empty(l) && any i in 0..(l.size - 1) { all x in cap_data_msg { l[i].d_ip != x.d_ip && l[i].d_port != x.d_port && l[i].flag == TcpSyn } }
+  next {
+    data_knowledge' = data_knowledge union {Seen(p) for p in select_new_data_msg(l, cap_data_msg)}
+    cap_data_msg'   = cap_data_msg union select_new_data_msg(l, cap_data_msg)
+    sniff_count'    = sniff_count + 1
+  }
+}
+
+# SpoofAuthMsg(m): the Tstamp is increased.
+fn spoof_auth_msg(m: AuthMsg) -> AuthMsg {
+  AuthMsg(..m, tstamp: m.tstamp + 1, origin: Attacker)
+}
+
+# ReplayAuthMsg(m)
+fn replay_auth_msg(m: AuthMsg) -> AuthMsg {
+  AuthMsg(..m, origin: Attacker)
+}
+
+# Action 10: AttackerSpoofAuth
+action attacker_spoof_auth {
+  require !set.is_empty(auth_knowledge)
+  let chosen = pick auth_knowledge
+  next {
+    auth_channel'   = list.append(auth_channel, spoof_auth_msg(chosen))
+    a_session'      = a_session union {spoof_auth_msg(chosen)}
+    auth_knowledge' = auth_knowledge - {chosen}
+  }
+}
+
+# Action 11: AttackerReplayAuth
+action attacker_replay_auth {
+  require !set.is_empty(auth_knowledge)
+  let chosen = pick auth_knowledge
+  next {
+    auth_channel'   = list.append(auth_channel, replay_auth_msg(chosen))
+    a_session'      = a_session union {replay_auth_msg(chosen)}
+    auth_knowledge' = auth_knowledge - {chosen}
+  }
+}
+
+# Action 12: AttackerBrutalAttck
+action attacker_brutal_attck {
+  require any x in a_session { all y in a_tcp_link_set { x.tstamp != y.auth_id } }
+  let m = pick {x in a_session | all y in a_tcp_link_set { x.tstamp != y.auth_id }}
+  let p = Packet(
+    s_ip: a_ip,
+    s_port: sel_local_port(a_counter, attacker_baseport),
+    d_ip: m.svr_ip,
+    d_port: m.svr_port,
+    flag: TcpSyn,
+    origin: Attacker,
+  )
+  next {
+    a_counter'       = a_counter + 1
+    fw_data_channel' = list.append(fw_data_channel, p)
+    a_tcp_link_set'  = a_tcp_link_set union {
+      AttackerLink(
+        s_ip: p.s_ip,
+        s_port: p.s_port,
+        d_ip: p.d_ip,
+        d_port: p.d_port,
+        tcp_state: SynSent,
+        auth_id: m.tstamp,
+      )
+    }
+  }
+}
+
+# Action 13: AttackerProbeSvr. `DataKnowledge' = AuthKnowledge \ {CHOOSE x \in
+# DataKnowledge: TRUE}`: the SPA messages of AuthKnowledge other than the chosen
+# element, which can itself be a SPA message left by an earlier probe.
+action attacker_probe_svr {
+  require !set.is_empty(data_knowledge)
+  let chosen     = pick data_knowledge
+  let probe_d_ip = case chosen {
+    Seen(packet: seen) -> seen.d_ip
+    Spa(msg: spa)      -> spa.d_ip
+  }
+  let probe_d_port = case chosen {
+    Seen(packet: seen) -> seen.d_port
+    Spa(msg: spa)      -> spa.d_port
+  }
+  let p = Packet(
+    s_ip: a_ip,
+    s_port: sel_local_port(a_counter, attacker_baseport),
+    d_ip: probe_d_ip,
+    d_port: probe_d_port,
+    flag: TcpSyn,
+    origin: Attacker,
+  )
+  next {
+    a_counter'       = a_counter + 1
+    fw_data_channel' = list.append(fw_data_channel, p)
+    a_tcp_link_set'  = a_tcp_link_set union {
+      AttackerLink(
+        s_ip: p.s_ip,
+        s_port: p.s_port,
+        d_ip: p.d_ip,
+        d_port: p.d_port,
+        tcp_state: SynSent,
+        auth_id: unknown_auth_id,
+      )
+    }
+    data_knowledge' = {Spa(m) for m in auth_knowledge | Spa(m) != chosen}
+  }
+}
+
+# Action 14: AttackerRcvSynAck
+action attacker_rcv_syn_ack {
+  require !set.is_empty(a_tcp_link_set) && !list.is_empty(a_channel) && list.first(a_channel).flag == TcpSynAck && list.first(a_channel).origin == Attacker && has_match_attacker_link(list.first(a_channel), a_tcp_link_set) && get_match_attacker_link(list.first(a_channel), a_tcp_link_set).tcp_state == SynSent
+  let l = get_match_attacker_link(list.first(a_channel), a_tcp_link_set)
+  next {
+    a_tcp_link_set' = (a_tcp_link_set - {l}) union {
+      AttackerLink(
+        s_ip: l.s_ip,
+        s_port: l.s_port,
+        d_ip: l.d_ip,
+        d_port: l.d_port,
+        tcp_state: Established,
+        auth_id: l.auth_id,
+      )
+    }
+    a_channel'       = a_channel[1:]
+    fw_data_channel' = list.append(fw_data_channel, attacker_build_tcp_ack_pkt(list.first(a_channel)))
+  }
+}
+
+# ---- invariants ----
+
+# DataAccessSafeLaw
+derived data_access_safe_law = all x in a_tcp_link_set { x.tcp_state != Established }
+
+# SPASafeLaw
+derived spa_safe_law = all x in sdp_suc_session { x.origin != Attacker }
+
+# ---- temporal properties (the formula inside `<>[]`) ----
+
+fn auth_message_match(m: AuthMsg, n: AuthMsg) -> Bool {
+  m.msg_id == n.msg_id && m.s_ip == n.s_ip && m.s_port == n.s_port && m.d_ip == n.d_ip && m.d_port == n.d_port && m.client_id == n.client_id && m.tstamp == n.tstamp && m.svr_ip == n.svr_ip && m.svr_port == n.svr_port && m.hmac == n.hmac && m.origin == n.origin
+}
+
+# SDP_AclRuleMatchAuth(m, r)
+fn sdp_acl_rule_match_auth(m: AuthMsg, r: AclRule) -> Bool {
+  decrypt(m.cli_ip, get_key(m.client_id, account)) == r.s_ip && decrypt(m.cli_port, get_key(m.client_id, account)) == r.s_port && decrypt(m.svr_ip, get_key(m.client_id, account)) == r.d_ip && decrypt(m.svr_port, get_key(m.client_id, account)) == r.d_port && r.protocol == Tcp && r.acl_action == Accept
+}
+
+# SPA_AvailableProperty
+derived spa_available = (all x in u_auth_session { any y in sdp_suc_session { auth_message_match(x, y) } }) && (all x in sdp_suc_session { any y in u_auth_session { auth_message_match(x, y) } }) && (all x in u_auth_session { any y in (acl_rule_set union aged_rule_set) { sdp_acl_rule_match_auth(x, y) } })
+
+# SPA_AntiReplayProperty and SPA_AntiSpoofProperty
+derived spa_anti_replay = all x in replay_session { any y in a_session { auth_message_match(x, y) } }
+
+derived spa_anti_spoof = all x in spoof_session { any y in a_session { auth_message_match(x, y) } }
+
+# SPA_AntiDosProperty
+derived spa_anti_dos = cap_auth_msg subseteq u_auth_session && cap_auth_msg.size == a_session.size && (all x in a_session { any y in (replay_session union spoof_session) { auth_message_match(x, y) } }) && spa_anti_replay && spa_anti_spoof
+
+# CliSvrLinkMatch(c, s)
+fn cli_svr_link_match(c: UserLink, s: ServerLink) -> Bool {
+  c.d_ip == s.s_ip && c.s_ip == s.d_ip && c.d_port == s.s_port && c.s_port == s.d_port
+}
+
+# UserAccessAvailProperty
+derived user_access_avail = (all x in u_tcp_link_set { x.tcp_state == Established && any y in s_tcp_link_set { cli_svr_link_match(x, y) && x.tcp_state == y.tcp_state } && acl_match_4tuple(acl_rule_set, x.s_ip, x.s_port, x.d_ip, x.d_port) }) && !set.is_empty(u_tcp_link_set)
+
+# SvrHidenProperty
+derived svr_hiden = (all x in s_tcp_link_set { x.origin != Attacker && x.tcp_state == Established }) && (all y in a_tcp_link_set { y.tcp_state != Established })
+
+fn auth_relate_acl(s: AuthMsg, rules: Set(AclRule)) -> Bool {
+  any r in rules { sdp_acl_rule_match_auth(s, r) }
+}
+
+fn acl_relate_auth(r: AclRule, sessions: Set(AuthMsg)) -> Bool {
+  any s in sessions { sdp_acl_rule_match_auth(s, r) }
+}
+
+# FwRuleConsistentProperty
+derived fw_rule_consistent = u_auth_session.size == acl_rule_set.size && (all x in u_auth_session { auth_relate_acl(x, acl_rule_set) }) && (all y in acl_rule_set { acl_relate_auth(y, u_auth_session) }) && set.is_empty(aged_rule_set)
+
+# FwCorrectProperty
+derived fw_correct = (all x in a_tcp_link_set { if x.tcp_state == Established { !with_drop_pkts(drop_packets, x.s_ip, x.s_port, x.d_ip, x.d_port) } else { with_drop_pkts(drop_packets, x.s_ip, x.s_port, x.d_ip, x.d_port) } }) && (all x in u_tcp_link_set { if x.tcp_state == Established && !x.retrans { !user_with_drop_pkts(x) } else { user_with_drop_pkts(x) } })

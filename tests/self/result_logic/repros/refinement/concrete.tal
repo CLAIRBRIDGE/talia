@@ -1,0 +1,24 @@
+# The refinement holds and a deadlock is reachable.
+use abstract
+
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x == 0
+  next { x' = 1 }
+}
+
+step { go }
+
+invariant bounded { x < 5 }
+
+inst mapped = abstract() maps {
+  n = 0
+}
+
+spec main {
+  refines mapped
+  expect Deadlock for bounded
+}

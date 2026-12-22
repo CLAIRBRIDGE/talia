@@ -1,0 +1,23 @@
+param limit: Int
+state count
+init { count = 0 }
+step { next { count' = limit } }
+temporal finishes { eventually { count == limit } }
+scenario two_workers { limit = 2 }
+scenario three_workers { limit = 3 }
+scenario five_workers { limit = 5 }
+
+spec two_workers_spec {
+  run two_workers
+  expect Holds for finishes
+}
+
+spec three_workers_spec {
+  run three_workers
+  expect Counterexample for finishes
+}
+
+spec five_workers_spec {
+  run five_workers
+  expect Holds for finishes
+}

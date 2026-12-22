@@ -1,0 +1,37 @@
+;; This backend constructs the same typed IR that Lean reads.
+(type Name (primitive usize))
+(type Scalar (primitive ScalarId))
+(type Term (primitive TermId))
+(type Formula (primitive FormulaId))
+(type Formulas (primitive FormulasId))
+(type Writes (primitive WritesId))
+
+(type Rhs (enum (Literal (value Scalar)) (Read (name Name))))
+(type Slot (enum (Keep (name Name)) (Assign (name Name) (rhs Rhs))))
+
+(decl lower_rhs (Rhs) Term)
+(rule (lower_rhs (Rhs.Literal value)) (literal value))
+(rule (lower_rhs (Rhs.Read name)) (before name))
+
+(decl lower_slot (Slot) Formula)
+(rule (lower_slot (Slot.Keep name)) (unchanged name))
+(rule (lower_slot (Slot.Assign name rhs))
+      (equal (after name) (lower_rhs rhs)))
+
+(decl lower_next (Writes) Formula)
+(rule (lower_next writes) (conjoin (lower_slots writes)))
+
+(decl literal (Scalar) Term)
+(extern constructor literal literal)
+(decl before (Name) Term)
+(extern constructor before before)
+(decl after (Name) Term)
+(extern constructor after after)
+(decl unchanged (Name) Formula)
+(extern constructor unchanged unchanged)
+(decl equal (Term Term) Formula)
+(extern constructor equal equal)
+(decl lower_slots (Writes) Formulas)
+(extern constructor lower_slots lower_slots)
+(decl conjoin (Formulas) Formula)
+(extern constructor conjoin conjoin)

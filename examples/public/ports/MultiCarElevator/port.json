@@ -1,0 +1,94 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/MultiCarElevator/Elevator.tla",
+  "upstream_config": "specifications/MultiCarElevator/ElevatorLivenessLarge.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "temporal_invariant",
+  "sources": [
+    "model.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/MultiCarElevator/Elevator.tla",
+      "upstream_config": "specifications/MultiCarElevator/ElevatorLivenessLarge.cfg",
+      "scenario": "liveness_large",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 50653,
+        "seconds": 600.8,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.8 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/MultiCarElevator/Elevator.tla",
+      "upstream_config": "specifications/MultiCarElevator/ElevatorLivenessMedium.cfg",
+      "scenario": "liveness_medium",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4122,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4122,
+        "seconds": 14.2,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/MultiCarElevator/Elevator.tla",
+      "upstream_config": "specifications/MultiCarElevator/ElevatorSafetyLarge.cfg",
+      "scenario": "safety_large",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 24098014,
+        "seconds": 600.8,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.8 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/MultiCarElevator/Elevator.tla",
+      "upstream_config": "specifications/MultiCarElevator/ElevatorSafetyMedium.cfg",
+      "properties": ["type_invariant", "safety_invariant"],
+      "scenario": "safety_medium",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 17997111,
+        "seconds": 492.3,
+        "workers": 3
+      },
+      "compare": true,
+      "memory_limit_mb": 32768
+    },
+    {
+      "upstream_module": "specifications/MultiCarElevator/Elevator.tla",
+      "upstream_config": "specifications/MultiCarElevator/ElevatorSafetySmall.cfg",
+      "properties": ["type_invariant", "safety_invariant"],
+      "scenario": "safety_small",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4122,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4122,
+        "seconds": 1.5,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

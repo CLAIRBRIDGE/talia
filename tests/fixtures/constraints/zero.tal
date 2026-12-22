@@ -1,0 +1,14 @@
+state ready: Bool
+
+init { ready = True }
+
+derived always_ready = ready
+
+step { next {} }
+
+invariant ready_holds { ready }
+
+spec main {
+  constraint always_ready
+  check ready_holds
+}

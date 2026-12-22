@@ -1,0 +1,78 @@
+# A shop takes orders. Each order is placed, then paid, then shipped or cancelled.
+# 1. A placed order can be paid.
+# 2. The warehouse, which is outside the shop, ships a paid order.
+# 3. A placed or paid order can be cancelled. A cancelled paid order is refunded.
+# 4. Only a cancelled order is refunded.
+# 5. An order can be shipped.
+# 6. A paid order does not stay paid forever.
+
+type Status {
+  Placed
+  Paid
+  Shipped
+  Cancelled
+}
+
+param order_count
+
+const orders = 1..order_count
+
+state status[orders]: Status
+state refunded[orders]: Bool
+
+init {
+  status   |-> Placed
+  refunded |-> False
+}
+
+# 1
+action pay(order) {
+  require status[order] == Placed
+  next {
+    status'[order] = Paid
+  }
+}
+
+# 2
+env action ship(order) {
+  require status[order] == Paid
+  next {
+    status'[order] = Shipped
+  }
+}
+
+# 3
+action cancel(order) {
+  require status[order] == Placed || status[order] == Paid
+  next {
+    status'[order]   = Cancelled
+    refunded'[order] = status[order] == Paid
+  }
+}
+
+step {
+  choose order in orders {
+    choose {
+      pay(order)
+      ship(order)
+      cancel(order)
+    }
+  }
+}
+
+# 4
+invariant refunds_only_cancelled {
+  all order in orders { refunded[order] => status[order] == Cancelled }
+}
+
+# 5
+reach something_ships {
+  any order in orders { status[order] == Shipped }
+}
+
+# 6
+temporal paid_orders_leave_paid {
+  all order in orders {
+    always { status[order] == Paid => eventually { status[order] != Paid } }
+  }
+}

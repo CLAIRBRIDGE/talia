@@ -1,0 +1,6 @@
+state x: Int
+init { x = 1 }
+step { next { x' = x } }
+invariant ok { list.index_of(set.to_list({1, 2}), x) == 0 }
+
+spec main {}

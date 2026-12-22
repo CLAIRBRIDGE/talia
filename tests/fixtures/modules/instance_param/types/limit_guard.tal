@@ -1,0 +1,9 @@
+use bounded
+inst c = bounded(limit = True)
+step {
+  choose {
+    c.inc
+    next {}
+  }
+}
+invariant ok { c.count <= 2 }

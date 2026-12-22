@@ -1,0 +1,1 @@
+# Files under src/ that still read a TALIA_TEST_ variable without test_hook!.

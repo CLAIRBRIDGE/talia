@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/017-tlc-liveness-set-operator-parens-intersect",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["tlc", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "tlc",
+    "length": 3,
+    "property": "live32",
+    "scenario": "sc37"
+  },
+  "signature": "tlc vs native: liveN tlc ToolError native Holds: <loc> mixed set operators need parentheses; write either (dN intersect",
+  "failure_mode": "backend-rejects-valid",
+  "root": "tlc-fairness-set-operator-parens",
+  "count": 1,
+  "seeds": [41],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 41",
+  "first_finding": "0072-seed41-base",
+  "note": "The TLC liveness job fails with Talia's own 'mixed set operators need parentheses' on `(d intersect d) subseteq d`, which has them."
+}

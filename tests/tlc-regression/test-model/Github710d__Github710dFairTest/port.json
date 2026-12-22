@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github710d.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github710dFair.cfg",
+  "manifest_result": "counterexample",
+  "manifest_distinct_states": null,
+  "comparison_property": "NeverThree,neg_NeverThree,EventuallyThree,Tautology",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github710dFairTest.java",
+    "model": "Github710d",
+    "subdirectory": null,
+    "exit_status": "VIOLATION_LIVENESS",
+    "constructor_exit_status": "VIOLATION_LIVENESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"Github710d\", new String[] { \"-config\", \"Github710dFair.cfg\" }, ExitStatus.VIOLATION_LIVENESS",
+    "inherited_driver": null,
+    "asserted_verdict": "temporal",
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": "Github710dFair.cfg",
+    "arguments": ", new String[] { \"-config\", \"Github710dFair.cfg\" }, ExitStatus.VIOLATION_LIVENESS",
+    "check_deadlock": false
+  },
+  "notes": "Original nested temporal safety formula and selected cfg retained. The Java exit status is preserved literally; semantic expectation is Counterexample because TLC can report a temporal safety formula with VIOLATION_SAFETY. Weak fairness is present only in FairSpec.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github710d.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github710dFair.cfg",
+      "scenario": "regression",
+      "manifest_result": "counterexample",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "counterexample",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github710dFairTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_LIVENESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github710dFairTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "Step": "step_value",
+    "NeverThree": "never_three",
+    "Tautology": "tautology",
+    "EventuallyThree": "eventually_three",
+    "neg_NeverThree": "neg_never_three"
+  }
+}

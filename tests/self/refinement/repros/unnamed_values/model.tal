@@ -1,0 +1,26 @@
+# The concrete step and its fair clause name k = 1 and k = 2 only. Abstract
+# `tick(3)` stays enabled and no step takes it. Expected: `a.fairness` fails.
+use abs
+
+state w[1..3]: Int
+
+inst a = abs() maps {
+  v = w
+}
+
+init { w = {k in 1..3 |-> 0} }
+
+action move(k: Int) {
+  require w[k] < 1
+  next { w'[k] = 1 }
+}
+
+step {
+  choose k in 1..2 { move(k) }
+}
+
+spec main {
+  allow Deadlock
+  fair move
+  refines a
+}

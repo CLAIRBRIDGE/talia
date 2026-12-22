@@ -1,0 +1,6 @@
+fn same(left: k, right: k) -> k { left }
+
+state value: Int
+init { value = same(1, "two") }
+step { next {} }
+spec main {}

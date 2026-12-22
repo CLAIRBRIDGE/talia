@@ -1,0 +1,4 @@
+@!@!@STARTMSG 2217:4 @!@!@
+State 1: <Initial predicate>
+v_reply = [process |-> 1, code |-> "Code.Refused", readable |-> FALSE]
+@!@!@ENDMSG 2217 @!@!@

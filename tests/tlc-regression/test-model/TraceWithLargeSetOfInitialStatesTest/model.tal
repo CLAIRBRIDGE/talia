@@ -1,0 +1,23 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/TraceWithLargeSetOfInitialStatesTest.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/TraceWithLargeSetOfInitialStatesTest.java.
+state x: Int
+state y: Bool
+init {
+  choose value in 1..11 {
+  x = value
+  y = False } }
+step {
+  next {
+  x' = x
+  y' = True } }
+invariant inv { y == False }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  check inv
+  expect Counterexample for inv
+  allow Deadlock
+}

@@ -1,0 +1,14 @@
+# Two instance mappings that are comprehensions, with the wrong indentation. The
+# second one also gets the precedence rewrite.
+use abstract
+type Message {
+  Accepted(acceptor: Int, ballot: Int)
+}
+state messages: Set(Message)
+init { messages = {} }
+step { next {} }
+inst target = abstract() maps {
+      votes = {ballot for Accepted(acceptor: sender, ballot: ballot) in messages | sender == 1}
+      flags = {m for m in messages | m == m && True || False}
+}
+spec main {}

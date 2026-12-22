@@ -1,0 +1,13 @@
+# rule: range-force
+# expect: map lookup key is absent
+# site: def_ok
+const nodes = 0..2
+state m[nodes]: Int
+
+fn ignore(v: 0..3) -> Bool {
+  True
+}
+init { m = {i in nodes |-> 0} }
+step { next {} }
+invariant ok { ignore(m[3]) }
+spec main {}

@@ -1,0 +1,40 @@
+# --inductive must start the step from every map with the fixed domain {False, True}
+# and values in 0..2, and from nothing else
+# (tests/it/apalache/apalache/tool_apalache_inductive_types.rs).
+state votes[{False, True}]: 0..2
+state hits: 0..1
+
+init {
+  votes |-> 0
+  hits  = 0
+}
+
+# Only a start with votes == {False: 1, True: 2} takes this step.
+action from_special {
+  require votes[True] == 2 && votes[False] == 1 && hits == 0
+  next { hits' = 1 }
+}
+
+# No map of the type takes this step; a start with another domain or a value outside
+# 0..2 would.
+action outside {
+  require True notin votes || votes[False] > 2 || votes[False] < 0
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special {
+  hits == 0 && !(votes[True] == 2 && votes[False] == 1)
+}
+
+spec main {
+  allow Deadlock
+}

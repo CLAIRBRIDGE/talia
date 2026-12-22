@@ -1,0 +1,330 @@
+# Port of tlaplus/Examples specifications/SlushProtocol/Slush.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+type Id {
+  N1
+  N2
+  N3
+  N4
+  L1
+  L2
+  L3
+  L4
+  Q1
+  Q2
+  Q3
+  Q4
+  ClientRequest
+}
+
+type Color {
+  Red
+  Blue
+  NoColor
+}
+
+type Pc {
+  QueryReplyLoop
+  WaitForQueryMessageOrTermination
+  RespondToQueryMessage
+  RequireColorAssignment
+  ExecuteSlushLoop
+  QuerySampleSet
+  TallyQueryReplies
+  SlushLoopTermination
+  ClientRequestLoop
+  AssignColorToNode
+  Done
+}
+
+type Message {
+  QueryMessage(src: Id, dst: Id, color: Color)
+  QueryReplyMessage(src: Id, dst: Id, color: Color)
+  TerminationMessage(pid: Id)
+}
+
+param node: Set(Id)
+param slush_loop_process: Set(Id)
+param slush_query_process: Set(Id)
+param host_mapping: Set(Set(Id))
+param slush_iteration_count: Int
+param sample_set_size: Int
+param pick_flip_threshold: Int
+
+const colors   = {Red, Blue}
+const proc_set = slush_query_process union slush_loop_process union {ClientRequest}
+
+assume node_process_counts {
+  node.size == slush_loop_process.size && node.size == slush_query_process.size
+}
+
+assume natural_constants {
+  slush_iteration_count >= 0 && sample_set_size >= 0 && pick_flip_threshold >= 0
+}
+
+assume host_mapping_type {
+  node.size == host_mapping.size &&
+    all mapping in host_mapping {
+      mapping.size == 3 &&
+        any e in mapping { e in node } &&
+        any e in mapping { e in slush_loop_process } &&
+        any e in mapping { e in slush_query_process }
+    }
+}
+
+fn host_of(pid: Id) -> Id {
+  pick {n in node | any mapping in host_mapping { n in mapping && pid in mapping }}
+}
+
+state picked[node]: Color
+state message: Set(Message)
+state pc[proc_set]: Pc
+state sample_set[slush_loop_process]: Set(Id)
+state loop_variant[slush_loop_process]: Int
+
+init {
+  picked       |-> NoColor
+  message      = {}
+  sample_set   |-> set.empty()
+  loop_variant |-> 0
+  pc           = {p in proc_set |-> if p in slush_query_process {
+    QueryReplyLoop
+  } else {
+    if p in slush_loop_process { RequireColorAssignment } else { ClientRequestLoop }
+  }}
+}
+
+fn type_ok(m: Message) -> Bool {
+  case m {
+    QueryMessage(src: s, dst: d, color: c) -> {
+      s in slush_loop_process && d in slush_query_process && c in colors
+    }
+    QueryReplyMessage(src: s, dst: d, color: c) -> {
+      s in slush_query_process && d in slush_loop_process && c in colors
+    }
+    TerminationMessage(pid: p) -> { p in slush_loop_process }
+  }
+}
+
+invariant type_invariant {
+  (all n in node { picked[n] in colors union {NoColor} }) &&
+    all m in message { type_ok(m) }
+}
+
+fn pending_query_message(pid: Id) -> Set(Message) {
+  {QueryMessage(src: s, dst: d, color: c) in message | d == pid}
+}
+
+fn pending_query_reply_message(pid: Id) -> Set(Message) {
+  {QueryReplyMessage(src: s, dst: d, color: c) in message | d == pid}
+}
+
+derived terminate = message == {TerminationMessage(pid: p) for p in slush_loop_process}
+
+fn pick_of(pid: Id) -> Color { picked[host_of(pid)] }
+
+action query_reply_loop(self: Id) {
+  require self in slush_query_process && pc[self] == QueryReplyLoop
+  when !terminate {
+    next { pc'[self] = WaitForQueryMessageOrTermination }
+  } else {
+    next { pc'[self] = Done }
+  }
+}
+
+action wait_for_query_message_or_termination(self: Id) {
+  require self in slush_query_process && pc[self] == WaitForQueryMessageOrTermination
+  require pending_query_message(self) != {} || terminate
+  when terminate {
+    next { pc'[self] = QueryReplyLoop }
+  } else {
+    next { pc'[self] = RespondToQueryMessage }
+  }
+}
+
+action respond_to_query_message(self: Id) {
+  require self in slush_query_process && pc[self] == RespondToQueryMessage
+  choose QueryMessage(src: s, dst: d, color: c) in message {
+    require d == self
+    let host  = host_of(self)
+    let color = if pick_of(self) == NoColor { c } else { pick_of(self) }
+    next {
+      picked'[host] = color
+      message'      = (message - {QueryMessage(src: s, dst: d, color: c)}) union {
+        QueryReplyMessage(src: self, dst: s, color: color)
+      }
+      pc'[self] = QueryReplyLoop
+    }
+  }
+}
+
+action slush_query {
+  choose self in slush_query_process {
+    choose {
+      query_reply_loop(self)
+      wait_for_query_message_or_termination(self)
+      respond_to_query_message(self)
+    }
+  }
+}
+
+action require_color_assignment(self: Id) {
+  require self in slush_loop_process && pc[self] == RequireColorAssignment
+  require pick_of(self) != NoColor
+  next { pc'[self] = ExecuteSlushLoop }
+}
+
+action execute_slush_loop(self: Id) {
+  require self in slush_loop_process && pc[self] == ExecuteSlushLoop
+  when loop_variant[self] < slush_iteration_count {
+    next { pc'[self] = QuerySampleSet }
+  } else {
+    next { pc'[self] = SlushLoopTermination }
+  }
+}
+
+action query_sample_set(self: Id) {
+  require self in slush_loop_process && pc[self] == QuerySampleSet
+  let other_nodes           = node - {host_of(self)}
+  let other_query_processes = {pid in slush_query_process | host_of(pid) in other_nodes}
+  choose possible_sample_set in {
+    pid_set in other_query_processes.subsets | pid_set.size == sample_set_size
+  } {
+    next {
+      sample_set'[self] = possible_sample_set
+      message'          = message union {
+        QueryMessage(src: self, dst: pid, color: pick_of(self)) for pid in possible_sample_set
+      }
+      pc'[self] = TallyQueryReplies
+    }
+  }
+}
+
+action tally_query_replies(self: Id) {
+  require self in slush_loop_process && pc[self] == TallyQueryReplies
+  require all pid in sample_set[self] {
+    any QueryReplyMessage(src: s, dst: d, color: c) in pending_query_reply_message(self) {
+      s == pid
+    }
+  }
+  let host      = host_of(self)
+  let red_tally = {
+    QueryReplyMessage(src: s, dst: d, color: c) in pending_query_reply_message(self) |
+      s in sample_set[self] && c == Red
+  }.size
+  let blue_tally = {
+    QueryReplyMessage(src: s, dst: d, color: c) in pending_query_reply_message(self) |
+      s in sample_set[self] && c == Blue
+  }.size
+  next {
+    picked'[host] = if red_tally >= pick_flip_threshold {
+      Red
+    } else {
+      if blue_tally >= pick_flip_threshold { Blue } else { picked[host] }
+    }
+    message' = message - {
+      QueryReplyMessage(src: s, dst: d, color: c) in message |
+        s in sample_set[self] && d == self
+    }
+    sample_set'[self]   = {}
+    loop_variant'[self] = loop_variant[self] + 1
+    pc'[self]           = ExecuteSlushLoop
+  }
+}
+
+action slush_loop_termination(self: Id) {
+  require self in slush_loop_process && pc[self] == SlushLoopTermination
+  next {
+    message'  = message union {TerminationMessage(pid: self)}
+    pc'[self] = Done
+  }
+}
+
+action slush_loop {
+  choose self in slush_loop_process {
+    choose {
+      require_color_assignment(self)
+      execute_slush_loop(self)
+      query_sample_set(self)
+      tally_query_replies(self)
+      slush_loop_termination(self)
+    }
+  }
+}
+
+action client_request_loop {
+  require pc[ClientRequest] == ClientRequestLoop
+  when any n in node { picked[n] == NoColor } {
+    next { pc'[ClientRequest] = AssignColorToNode }
+  } else {
+    next { pc'[ClientRequest] = Done }
+  }
+}
+
+action assign_color_to_node {
+  require pc[ClientRequest] == AssignColorToNode
+  choose n in node {
+    choose c in colors {
+      next {
+        if picked[n] == NoColor { picked'[n] = c }
+        pc'[ClientRequest] = ClientRequestLoop
+      }
+    }
+  }
+}
+
+action client_request {
+  choose {
+    client_request_loop
+    assign_color_to_node
+  }
+}
+
+# Allow infinite stuttering to prevent deadlock on termination.
+action terminating {
+  require all p in proc_set { pc[p] == Done }
+  next {}
+}
+
+step {
+  choose {
+    client_request
+    slush_query
+    slush_loop
+    terminating
+  }
+}
+
+scenario slush_large {
+  node                  = {N1, N2, N3, N4}
+  slush_loop_process    = {L1, L2, L3, L4}
+  slush_query_process   = {Q1, Q2, Q3, Q4}
+  host_mapping          = {{N1, L1, Q1}, {N2, L2, Q2}, {N3, L3, Q3}, {N4, L4, Q4}}
+  slush_iteration_count = 1
+  sample_set_size       = 2
+  pick_flip_threshold   = 2
+}
+
+scenario slush_medium {
+  node                  = {N1, N2, N3}
+  slush_loop_process    = {L1, L2, L3}
+  slush_query_process   = {Q1, Q2, Q3}
+  host_mapping          = {{N1, L1, Q1}, {N2, L2, Q2}, {N3, L3, Q3}}
+  slush_iteration_count = 4
+  sample_set_size       = 1
+  pick_flip_threshold   = 1
+}
+
+scenario slush_small {
+  node                  = {N1, N2, N3}
+  slush_loop_process    = {L1, L2, L3}
+  slush_query_process   = {Q1, Q2, Q3}
+  host_mapping          = {{N1, L1, Q1}, {N2, L2, Q2}, {N3, L3, Q3}}
+  slush_iteration_count = 1
+  sample_set_size       = 2
+  pick_flip_threshold   = 2
+}
+
+spec main {
+  expect Holds for type_invariant
+}

@@ -1,0 +1,72 @@
+# Port of tlaplus/Examples specifications/ewd840/SyncTerminationDetection.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module SyncTerminationDetection (CONSTANT N): an abstract specification of the
+# termination detection problem in a ring with synchronous communication. Entry files
+# instantiate it: mc_sync_termination_detection.tal and ap_sync_termination_detection.tal
+# check it, mc_ewd840.tal refines it (TD == INSTANCE SyncTerminationDetection).
+
+param n: Int
+
+# ASSUME NAssumption == N \in Nat \ {0}
+assume n_assumption { n > 0 }
+
+# Node == 0 .. N-1
+pub const node = 0..(n - 1)
+
+# active: activation status of nodes; termination_detected: has termination been detected?
+pub state active[node]: Bool
+pub state termination_detected: Bool
+
+pub derived terminated = all k in node { !active[k] }
+
+# Initial condition: the nodes can be active or inactive, termination may (but need not) be
+# detected immediately if all nodes are inactive.
+# terminationDetected \in {FALSE, terminated}
+init {
+  choose active_nodes in set.subsets(node) {
+    choose detected in {False, active_nodes.size == 0} {
+      active               = {i in node |-> i in active_nodes}
+      termination_detected = detected
+    }
+  }
+}
+
+# Terminate(i): node i terminates; possibly (but not necessarily) detect termination if all
+# nodes are inactive: terminationDetected' \in {terminationDetected, terminated'}.
+pub action terminate(i: Int) {
+  require active[i]
+  choose detected in {termination_detected, all k in node { k == i || !active[k] }} {
+    next {
+      active'[i]            = False
+      termination_detected' = detected
+    }
+  }
+}
+
+# Wakeup(i, j): node i activates node j
+pub action wakeup(i: Int, j: Int) {
+  require active[i]
+  next { active'[j] = True }
+}
+
+pub action detect_termination {
+  require terminated
+  next { termination_detected' = True }
+}
+
+# Next == \/ \E i \in Node : Terminate(i)
+#         \/ \E i,j \in Node : Wakeup(i,j)
+#         \/ DetectTermination
+step {
+  choose {
+    choose i in node { terminate(i) }
+    choose i, j in node { wakeup(i, j) }
+    detect_termination
+  }
+}
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(DetectTermination)
+spec main {
+  fair detect_termination
+}

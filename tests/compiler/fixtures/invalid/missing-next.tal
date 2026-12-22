@@ -1,0 +1,5 @@
+state x
+init { x = 0 }
+step {}
+
+spec main {}

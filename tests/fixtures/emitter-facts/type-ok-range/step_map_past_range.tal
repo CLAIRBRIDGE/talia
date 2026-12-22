@@ -1,0 +1,6 @@
+# rule: type-ok-range
+# expect: m is outside its declared range
+state m: Map(Int, 0..3)
+init { m = {i in 0..1 |-> 0} }
+step { next { m' = {i in 0..1 |-> 4} } }
+spec main {}

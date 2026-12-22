@@ -1,0 +1,443 @@
+# HISTORICAL design model (2026-11-21); it differs from the code in: (1) it models the spool route only; the levels
+# in memory with edge data (since 2026-11-19 and 2026-11-20) resolve their rows without a spool
+# (`resolve_edges_ram`, seen_edges.rs) and are in no step here; a level that leaves memory at a join resolves rows pushed
+# in memory by the lookup of the disk (seen_files/edge_target.tal). (2) The spool is sorted by (fingerprint, key, source,
+# t) in the code; the key is not modeled (`seen_edges.rs`, first lines). (3) The lookup is taken as given
+# (edge_target.tal models it). (4) The stop is read before each batch of the resolve only (`seen_edges_pass.rs`
+# `resolve_partitions`) and at the start of `resolve_edges_with`; the model's polls are an abstraction of these two.
+# The edge spool of the native search on disk (src/explore/seen_edges.rs, interface I3).
+#
+# Workers push edge rows (source, t, target fingerprint). At a chunk join the rows become one segment per
+# partition (top bits of the fingerprint), sorted by (fingerprint, source, t). At the level end the partitions are
+# merged one at a time, in batches; each target gets its ID from a lookup; the resolved rows are flushed as
+# segments sorted by (source, t); one merge of these segments delivers the edges in strictly ascending (source, t).
+# Counts that are engine errors: (6) rows pushed = rows written at a join = rows listed in the segments;
+# (7) rows written = rows resolved = rows delivered. A stop drops the spool and delivers nothing.
+#
+# What is taken as given: the lookup (interface I1) answers the ID of each stored target, so a resolved row is
+# its row index; its ID is a function of its target (checked by seen_files/run_ids.tal and the lookup tests). The
+# model does not check the block format, exact-mode keys (the spool order compares the target key after the
+# fingerprint), the disk limit or the memory budget. A row is its index in the authored list of the level, and the
+# authored list is in (source, t) order, so "ascending by (source, t)" is "ascending by index".
+#
+# fault: 0 none. 1: a join leaves out the rows of worker 1 (the count test `edge-lose-buffer`). 2: the resolve
+# skips partition 1 (a lost partition). 3: a segment is written but not listed (`edge-drop-segment`). 4: a flush
+# writes its rows into two segments (a row spooled twice).
+# counts_on: the counts (6) and (7) are engine errors. strict_on: the delivery refuses a row that is not above the
+# last one (it is a second guard: mutants 2 and 3 are run without it, and with it they end in an error, not in a
+# wrong delivery).
+# mutant: 0 none. 1: the partition stream is in (source, t) order, not in spool order (the lookup needs ascending
+# queries). 2: the delivery takes the segments one after the other (no merge). 3: a flush does not sort its rows.
+# 4: a stop at a poll leaves the spool. 5: a stop at a poll goes on to deliver what was resolved. 6: the next
+# level end does not remove the spool and the resolved file.
+param fault: Int
+param counts_on: Bool
+param strict_on: Bool
+param mutant: Int
+
+type Phase {
+  Push
+  Resolve
+  Deliver
+  Done
+  Error
+  Stopped
+}
+
+const workers = 0..1
+const batch   = 2
+const fps     = {0: 1, 1: 9, 2: 17, 3: 2}
+# Level 0: rows 0..5 = (source, t, target): (0,0,1) (0,1,3) (1,0,0) (1,1,3) (2,0,1) (2,1,2).
+# Level 1: rows 0..2 = (0,0,2) (0,1,3) (1,0,1).
+const targets = {0: [1, 3, 0, 3, 1, 2], 1: [2, 3, 1]}
+# The rows in (fingerprint, source, t) order, by hand from fps and targets.
+const perms = {0: [2, 1, 3, 0, 4, 5], 1: [1, 2, 0]}
+fn rows(l: Int) -> Int { list.length(targets[l]) }
+fn part(l: Int, i: Int) -> Int { fps[targets[l][i]] // 8 }
+fn all_rows(l: Int) -> List(Int) { set.to_list(0..rows(l) - 1) }
+fn in_spool_order(l: Int, s: Set(Int)) -> List(Int) { [i in perms[l] | i in s] }
+fn in_source_order(l: Int, s: Set(Int)) -> List(Int) { [i in all_rows(l) | i in s] }
+# The rows of a partition in spool order.
+fn partition_rows(l: Int, q: Int) -> List(Int) { [i in perms[l] | part(l, i) == q] }
+fn seg_rows(segs: List((Int, List(Int))), q: Int) -> Set(Int) {
+  list.to_set([i for seg in [s in segs | s.0 == q], i in seg.1])
+}
+fn count(segs: List((Int, List(Int)))) -> Int { list.length([i for seg in segs, i in seg.1]) }
+fn rank(l: Int, i: Int) -> Int { list.index_of(perms[l], i) }
+
+state level: 0..1
+state phase: Phase
+state cursor: Int
+state buf[workers]: List(Int)
+state pushed: Int
+# Rows written to the file, and the segments that the list in RAM holds: (partition, rows).
+state written: Int
+state spool: List((Int, List(Int)))
+# A stop was asked.
+state stop_flag: Bool
+# The resolve: the next partition, the rows of the partition that remain, the rows waiting for a flush, the
+# resolved segments, the rows resolved, and the spool rank of the last row looked up in this partition.
+state rpart: Int
+state stream: List(Int)
+state pending: List(Int)
+state res: List(List(Int))
+state resolved: Int
+state last_rank: Int
+state delivered: List(Int)
+# Ghost: every lookup call had ascending queries, and each call came after the call before in its partition.
+state ascent_ok: Bool
+# Files of the level that are still on disk.
+state spool_file: Bool
+state res_file: Bool
+
+init {
+  level      = 0
+  phase      = Push
+  cursor     = 0
+  buf        |-> []
+  pushed     = 0
+  written    = 0
+  spool      = []
+  stop_flag  = False
+  rpart      = 0
+  stream     = []
+  pending    = []
+  res        = []
+  resolved   = 0
+  last_rank  = -1
+  delivered  = []
+  ascent_ok  = True
+  spool_file = False
+  res_file   = False
+}
+
+action push(w) {
+  require phase == Push && cursor < rows(level)
+  next { buf'[w] = list.append(buf[w], cursor)
+    cursor' = cursor + 1
+    pushed' = pushed + 1 }
+}
+
+# The join of a chunk (every worker parked); also the join that `resolve_edges_with` makes for rows that no join took.
+fn joined(handed: Set(Int)) -> List((Int, List(Int))) {
+  let qs = [x in set.to_list(0..2) | {i in handed | part(level, i) == x} != {}]
+  [(q, in_spool_order(level, {i in handed | part(level, i) == q})) for q in qs]
+}
+fn handed_rows() -> Set(Int) {
+  list.to_set([i for w in set.to_list({v in workers | fault != 1 || v == 0}), i in buf[w]])
+}
+action join {
+  require phase == Push && any w in workers { buf[w] != [] }
+  let segs = joined(handed_rows())
+  let now  = written + count(segs)
+  let kept = if fault == 3 && segs != [] { list.rest(segs) } else { segs }
+  let bad  = counts_on && now != pushed
+  next { buf'     = {w in workers |-> []}
+    written'    = now
+    spool'      = spool + kept
+    spool_file' = True
+    phase'      = if bad { Error } else { phase } }
+}
+
+action ask_stop {
+  require !stop_flag && phase in {Push, Resolve}
+  next { stop_flag' = True }
+}
+
+# `resolve_edges_with`: the stop test, the last join, the count of the list; then the partitions.
+action begin_resolve {
+  require phase == Push && cursor == rows(level)
+  let segs  = joined(handed_rows())
+  let now   = written + count(segs)
+  let kept  = if fault == 3 && segs != [] { list.rest(segs) } else { segs }
+  let whole = spool + kept
+  when stop_flag {
+    next { phase' = Stopped
+      buf'        = {w in workers |-> []}
+      spool'      = if mutant == 4 { spool } else { [] }
+      spool_file' = mutant == 4 && spool_file }
+  } else {
+    next { buf'     = {w in workers |-> []}
+      written'    = now
+      spool'      = whole
+      spool_file' = now > 0
+      res_file'   = now > 0
+      phase'      = if counts_on && (now != pushed || count(whole) != now) { Error } else { Resolve } }
+  }
+}
+
+# The stop poll before a batch: a stop drops the spool and the resolved file with the level.
+action poll_stop {
+  require phase == Resolve && stop_flag
+  next { phase' = if mutant == 5 { Deliver } else { Stopped }
+    spool'      = if mutant == 4 || mutant == 5 { spool } else { [] }
+    spool_file' = (mutant == 4 || mutant == 5) && spool_file
+    res'        = if mutant == 5 { res } else { [] }
+    res_file'   = mutant == 5 && res_file
+    pending'    = if mutant == 5 { pending } else { [] } }
+}
+
+# The merge of the segments of the next partition.
+action open_partition {
+  require phase == Resolve && !stop_flag && stream == [] && rpart <= 2
+  let seg = seg_rows(spool, rpart)
+  next { rpart' = rpart + 1
+    last_rank' = -1
+    stream'    = if fault == 2 && rpart == 1 { [] } else { if mutant == 1 { in_source_order(level, seg) } else { in_spool_order(level, seg) } } }
+}
+
+# One batch of the partition, looked up in one call; the rows wait for a flush.
+action resolve_batch {
+  require phase == Resolve && !stop_flag && stream != []
+  let n        = min(batch, list.length(stream))
+  let take     = [stream[j] for j in set.to_list(0..n - 1)]
+  let ranks_up = (rank(level, take[0]) > last_rank) && all j in 0..n - 2 { rank(level, take[j]) < rank(level, take[j + 1]) }
+  next { stream' = [stream[j] for j in set.to_list(n..list.length(stream) - 1)]
+    pending'   = pending + take
+    resolved'  = resolved + n
+    last_rank' = rank(level, take[n - 1])
+    ascent_ok' = ascent_ok && ranks_up }
+}
+
+# A flush: the waiting rows become one resolved segment sorted by (source, t). Any time: the budget is a free choice.
+action flush {
+  require phase == Resolve && pending != []
+  let sorted = if mutant == 3 { pending } else { in_source_order(level, list.to_set(pending)) }
+  next { pending' = []
+    res' = res + [sorted] + (if fault == 4 { [sorted] } else { [] }) }
+}
+
+action end_resolve {
+  require phase == Resolve && !stop_flag && stream == [] && rpart > 2 && pending == []
+  next { phase' = if counts_on && resolved != written { Error } else { Deliver } }
+}
+
+fn heads() -> Set(Int) { {j in 0..list.length(res) - 1 | res[j] != []} }
+
+# One row of the merge of the resolved segments: the smallest head (mutant 2: the first segment that has a row).
+action deliver_next {
+  require phase == Deliver && heads() != {}
+  let low  = set.min({res[j][0] for j in heads()})
+  let from = if mutant == 2 { set.min(heads()) } else { set.min({j in heads() | res[j][0] == low}) }
+  let row  = res[from][0]
+  let late = delivered != [] && delivered[list.length(delivered) - 1] >= row
+  next { delivered' = if strict_on && late { delivered } else { list.append(delivered, row) }
+    res'   = [(if j == from { list.rest(res[j]) } else { res[j] }) for j in set.to_list(0..list.length(res) - 1)]
+    phase' = if strict_on && late { Error } else { phase } }
+}
+
+action end_deliver {
+  require phase == Deliver && heads() == {}
+  next { phase' = if counts_on && list.length(delivered) != written { Error } else { Done }
+    spool'      = if mutant == 6 { spool } else { [] }
+    res'        = if mutant == 6 { res } else { [] }
+    spool_file' = mutant == 6 && spool_file
+    res_file'   = mutant == 6 && res_file }
+}
+
+# The next level starts with no spool and no resolved file.
+action next_level {
+  require phase == Done && level == 0
+  next { level' = 1
+    phase'     = Push
+    cursor'    = 0
+    pushed'    = 0
+    written'   = 0
+    spool'     = spool
+    res'       = res
+    stop_flag' = False
+    rpart'     = 0
+    stream'    = []
+    pending'   = []
+    resolved'  = 0
+    last_rank' = -1
+    delivered' = [] }
+}
+
+step {
+  choose {
+    choose w in workers { push(w) }
+    join
+    ask_stop
+    begin_resolve
+    poll_stop
+    open_partition
+    resolve_batch
+    flush
+    end_resolve
+    deliver_next
+    end_deliver
+    next_level
+  }
+}
+
+# The edges of a level come out strictly ascending by (source, t), whatever the join and flush order.
+invariant delivered_ascending {
+  all j in 0..list.length(delivered) - 2 { delivered[j] < delivered[j + 1] }
+}
+# spooled = resolved = delivered: a finished level has every edge of the level once, and the three counts agree.
+invariant done_is_complete {
+  phase == Done => delivered == all_rows(level) && pushed == rows(level) && written == pushed
+    && resolved == written && list.length(delivered) == resolved
+}
+# A stop drops the spool, the resolved file and the pending rows, and delivers nothing.
+invariant stop_drops_all {
+  phase == Stopped => spool == [] && res == [] && pending == [] && delivered == [] && !spool_file && !res_file
+}
+invariant files_removed_at_end { phase == Done => !spool_file && !res_file && spool == [] && res == [] }
+# The lookup gets its queries ascending by (fingerprint, key), one walk of the runs.
+invariant lookup_ascending { ascent_ok }
+# The counts do not fire without a fault.
+invariant no_false_alarm { phase == Error => fault != 0 || mutant != 0 }
+
+reach a_level_done { phase == Done && level == 1 }
+reach a_stop_at_resolve { phase == Stopped && rpart > 0 }
+reach a_stop_before_resolve { phase == Stopped && rpart == 0 }
+reach two_batches_in_one_partition { list.length(stream) > batch }
+reach two_segments_in_one_partition { any q in 0..2 { list.length([seg in spool | seg.0 == q]) >= 2 } }
+reach merge_of_two_segments { phase == Deliver && list.length([r in res | r != []]) >= 2 }
+reach error_by_count { phase == Error }
+temporal every_level_ends { eventually { phase in {Done, Error, Stopped} } }
+
+spec safety {
+  allow Deadlock
+  check delivered_ascending, done_is_complete, stop_drops_all, files_removed_at_end, lookup_ascending, no_false_alarm
+  run good
+}
+spec witnesses {
+  allow Deadlock
+  check a_level_done, a_stop_at_resolve, a_stop_before_resolve, two_batches_in_one_partition,
+    two_segments_in_one_partition, merge_of_two_segments
+  run good
+}
+# The counts turn each of the faults 1 to 4 into an engine error: no wrong level is delivered.
+spec counted_faults {
+  allow Deadlock
+  check done_is_complete, delivered_ascending, stop_drops_all, files_removed_at_end, no_false_alarm
+  run fault1, fault2, fault3, fault4
+}
+spec error_witness {
+  allow Deadlock
+  check error_by_count
+  run fault1, fault2, fault3, fault4
+}
+# Without the counts the same faults reach a finished level that is wrong.
+spec uncounted_faults {
+  allow Deadlock
+  check done_is_complete
+  expect Counterexample for done_is_complete
+  run fault1_no_counts, fault2_no_counts, fault3_no_counts, fault4_no_counts
+}
+spec m1_unsorted_stream {
+  allow Deadlock
+  check lookup_ascending
+  expect Counterexample for lookup_ascending
+  run m1
+}
+spec m2_no_merge {
+  allow Deadlock
+  check delivered_ascending
+  expect Counterexample for delivered_ascending
+  run m2
+}
+spec m3_unsorted_flush {
+  allow Deadlock
+  check delivered_ascending
+  expect Counterexample for delivered_ascending
+  run m3
+}
+spec m4_stop_keeps_spool {
+  allow Deadlock
+  check stop_drops_all
+  expect Counterexample for stop_drops_all
+  run m4
+}
+spec m5_stop_delivers {
+  allow Deadlock
+  check done_is_complete
+  expect Counterexample for done_is_complete
+  run m5
+}
+spec m6_stale_level {
+  allow Deadlock
+  check files_removed_at_end
+  expect Counterexample for files_removed_at_end
+  run m6
+}
+spec ends {
+  allow Deadlock
+  fair push
+  fair join
+  fair poll_stop
+  fair begin_resolve
+  fair open_partition
+  fair resolve_batch
+  fair flush
+  fair end_resolve
+  fair deliver_next
+  fair end_deliver
+  fair next_level
+  check every_level_ends
+  run good
+}
+
+scenario good { fault = 0
+  counts_on = True
+  strict_on = True
+  mutant    = 0 }
+scenario fault1 { fault = 1
+  counts_on = True
+  strict_on = True
+  mutant    = 0 }
+scenario fault2 { fault = 2
+  counts_on = True
+  strict_on = True
+  mutant    = 0 }
+scenario fault3 { fault = 3
+  counts_on = True
+  strict_on = True
+  mutant    = 0 }
+scenario fault4 { fault = 4
+  counts_on = True
+  strict_on = True
+  mutant    = 0 }
+scenario fault1_no_counts { fault = 1
+  counts_on = False
+  strict_on = False
+  mutant    = 0 }
+scenario fault2_no_counts { fault = 2
+  counts_on = False
+  strict_on = False
+  mutant    = 0 }
+scenario fault3_no_counts { fault = 3
+  counts_on = False
+  strict_on = False
+  mutant    = 0 }
+scenario fault4_no_counts { fault = 4
+  counts_on = False
+  strict_on = False
+  mutant    = 0 }
+scenario m1 { fault = 0
+  counts_on = True
+  strict_on = True
+  mutant    = 1 }
+scenario m2 { fault = 0
+  counts_on = True
+  strict_on = False
+  mutant    = 2 }
+scenario m3 { fault = 0
+  counts_on = True
+  strict_on = False
+  mutant    = 3 }
+scenario m4 { fault = 0
+  counts_on = True
+  strict_on = True
+  mutant    = 4 }
+scenario m5 { fault = 0
+  counts_on = False
+  strict_on = False
+  mutant    = 5 }
+scenario m6 { fault = 0
+  counts_on = False
+  strict_on = False
+  mutant    = 6 }

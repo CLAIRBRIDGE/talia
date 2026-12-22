@@ -1,0 +1,6 @@
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant p { 6 % x >= 0 || x >= 0 }
+spec main {}
+invariant clean { x >= 0 }

@@ -1,0 +1,12 @@
+state x: Int
+init { x = 0 }
+action go {
+  require x < 2
+  next { x' = x + 1 }
+}
+step { go }
+invariant p { x >= 0 }
+spec main {
+  allow Deadlock
+  action constraint [1, 2][x] >= 0 || x' >= 0
+}

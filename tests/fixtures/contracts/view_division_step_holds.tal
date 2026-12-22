@@ -1,0 +1,11 @@
+# The same model with a divisor that is never zero.
+state x: 0..3
+init { x = 1 }
+action down { require x > 0
+  next { x' = x - 1 } }
+step { down }
+derived seen = 6 // (x + 1)
+invariant ok { x >= 0 }
+spec main {
+  view seen
+}

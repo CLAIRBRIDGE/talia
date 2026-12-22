@@ -1,0 +1,32 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/LazyValueDiskStateQueue.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/queue/LazyValueDiskStateQueueTest.java.
+const n = 3
+state s: Set(Set(Int))
+state f: Map(Set(Int), Set(Int))
+state i: Int
+state k: Int
+init {
+  s = {x in set.subsets({0, 1, 2}) | all e in x { e % 2 == 0 }}
+  f = {x in set.subsets({0, 1}) |-> x}
+  i = 0
+  choose value in 1..64 {
+  k = value }
+}
+step {
+  require i < n
+  next {
+  i' = i + 1 } }
+derived view = (i, k)
+invariant inv_s { all x in s { all e in x { e % 2 == 0 } } }
+invariant inv_f { all x in f.keys { f[x] == x } }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  view view
+  check inv_s, inv_f
+  expect Holds for inv_s, inv_f
+  allow Deadlock
+}

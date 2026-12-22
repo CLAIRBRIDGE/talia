@@ -1,0 +1,10 @@
+# One run-time error, in an invariant on level 1, at lane 20 only, on a wide level; no assert and no other failure.
+state lane: Int
+state phase: Int
+init { choose value in 0..31 { lane = value
+  phase = 0 } }
+action advance { require phase < 2
+  next { phase' = phase + 1 } }
+step { advance }
+invariant ok { phase == 0 || lane != 20 || 1 // (lane - 20) >= 0 }
+spec main { check ok }

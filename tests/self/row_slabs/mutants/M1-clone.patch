@@ -1,0 +1,13 @@
+--- slabs.tal
++++ slabs.tal
+@@ -600,9 +600,9 @@
+   require holder[target] == none
+   let s = row_slab[r]
+   next {
+     holder'[target]  = w
+-    header_count'[s] = header_count[s] + 1
++    header_count'[s] = header_count[s]
+     borrowed'[h]     = False
+     clone_target'[h] = none
+     clone_seen'      = True
+     concurrent_clone_drop_seen' = concurrent_clone_drop_seen || clone_drop_observed[h]

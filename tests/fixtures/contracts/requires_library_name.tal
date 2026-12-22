@@ -1,0 +1,6 @@
+use talia:bits
+state x: -2..3
+init { x = -2 }
+step { next { x' = x } }
+invariant ok { bits.and(x, 1) >= 0 }
+spec main { allow Deadlock }

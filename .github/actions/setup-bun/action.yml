@@ -1,0 +1,28 @@
+name: Set up Bun
+description: Install the repository's pinned Bun runtime
+runs:
+  using: composite
+  steps:
+    - name: Verify and install Bun 1.4.3
+      shell: bash
+      run: |
+        set -euo pipefail
+        case "$RUNNER_OS/$RUNNER_ARCH" in
+          Linux/X64)
+            bundle=bun-linux-x64
+            sha=3e730528d89775f03f87f05c06787c4df4099d0a37f3f252e7b829cb23816e18 ;;
+          Linux/ARM64)
+            bundle=bun-linux-aarch64
+            sha=efa9813da5ed72423bf847f916e8d2c47c0d776add972354026a75e10da9aa21 ;;
+          macOS/ARM64)
+            bundle=bun-darwin-aarch64
+            sha=80afd4c069b46a6fa8f3ec520bebc750a7843e4a8d5b9583d29ad436c00a3403 ;;
+          *) echo "Unsupported Bun platform $RUNNER_OS/$RUNNER_ARCH" >&2; exit 1 ;;
+        esac
+        dir=$(mktemp -d "$RUNNER_TEMP/bun.XXXXXXXX")
+        curl -fsSL --retry 3 --max-time 300 -o "$dir/bun.zip" \
+          "https://github.com/oven-sh/bun/releases/download/bun-v1.4.3/$bundle.zip"
+        echo "$sha  $dir/bun.zip" | shasum -a 256 -c -
+        unzip -q "$dir/bun.zip" -d "$dir"
+        test "$("$dir/$bundle/bun" --version)" = 1.4.3
+        echo "$dir/$bundle" >> "$GITHUB_PATH"

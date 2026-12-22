@@ -1,0 +1,26 @@
+# lock.tal: simple contract — one owner at a time, no stealing
+param clients: Set(Int)
+state owner: Option(Int)
+
+init { owner = None }
+
+action acquire(c: Int) {
+  require owner == None
+  next { owner' = Some(c) }
+}
+
+action release(c: Int) {
+  require owner == Some(c)
+  next { owner' = None }
+}
+
+step {
+  choose c in clients {
+    choose {
+      acquire(c)
+      release(c)
+    }
+  }
+}
+
+spec main { allow Deadlock }

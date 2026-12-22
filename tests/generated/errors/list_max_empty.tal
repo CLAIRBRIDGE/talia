@@ -1,0 +1,6 @@
+# list.max of an empty list.
+state xs: List(Int)
+init { xs = [] }
+step { next {} }
+invariant p { list.max(xs) >= 0 }
+spec main {}

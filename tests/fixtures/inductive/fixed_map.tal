@@ -1,0 +1,38 @@
+# --inductive must start the step from every map with the fixed domain {0, 1, 2} and
+# values in 0..3, and from nothing else
+# (tests/it/apalache/apalache/tool_apalache_inductive_types.rs).
+state level[{0, 1, 2}]: 0..3
+state hits: 0..1
+
+init {
+  level |-> 0
+  hits  = 0
+}
+
+# Only a start with level[2] == 3 takes this step.
+action from_special {
+  require level[2] == 3 && hits == 0
+  next { hits' = 1 }
+}
+
+# No map of the type takes this step; a start with another domain or a value outside
+# 0..3 would.
+action outside {
+  require 1 notin level || level[0] > 3 || level[0] < 0
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special { hits == 0 && level[2] != 3 }
+
+spec main {
+  allow Deadlock
+}

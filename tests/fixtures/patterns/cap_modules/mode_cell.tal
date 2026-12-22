@@ -1,0 +1,39 @@
+# Each binder names a constructor of this module, so it filters in every
+# instance form, also when an argument reads the constructor. The body of
+# `any Idle in {m}` reads the constructor Idle.
+type Mode {
+  Idle
+  Busy
+}
+
+param start: Mode
+
+pub state y: Int
+pub state z: Int
+pub state m: Mode
+
+init {
+  y = 0
+  z = 0
+  m = start
+}
+
+pub action pick {
+  require y == 0 && (any Idle in {m} { Idle == Idle })
+  choose Idle in {Idle, Busy} { next { y' = if Idle == Busy { 2 } else { 1 } } }
+}
+
+pub action pick_busy {
+  require z == 0
+  choose Busy in {Idle, Busy} { next { z' = if Busy == Busy { 2 } else { 1 } } }
+}
+
+step {
+  choose {
+    pick
+    pick_busy
+    next {}
+  }
+}
+
+spec main {}

@@ -1,0 +1,50 @@
+state x: 0..1
+state phase[0..1]: 0..2
+
+init {
+  x     = 0
+  phase |-> 0
+}
+
+action advance {
+  require x == 0
+  let i = x
+  next {
+    x'        = 1
+    phase'[i] = 2
+  }
+}
+
+step {
+  choose {
+    advance
+    next {}
+  }
+}
+
+fn foo(index: Int) -> Int { phase[index] }
+
+invariant fixed_call {
+  let i = x
+  x == 0 => foo(i)' == 2
+}
+
+invariant fixed_index {
+  let i = x
+  x == 0 => phase[i]' == 2
+}
+
+invariant reevaluated_index {
+  let i = x
+  x == 0 => foo(i)' == phase'[1]
+}
+
+invariant explicit_next_let {
+  let j = x'
+  j == 1
+}
+
+spec main {
+  expect Holds for fixed_call, fixed_index, explicit_next_let
+  expect Counterexample for reevaluated_index
+}

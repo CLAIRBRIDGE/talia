@@ -1,0 +1,11 @@
+# A derived value repeats a key when x is 2.
+state x: 0..3
+init { x = 0 }
+action bump {
+  require x < 3
+  next { x' = x + 1 }
+}
+step { bump }
+derived table = {x: True, 2: False}
+invariant reads { map.size(table) >= 1 }
+spec main { allow Deadlock }

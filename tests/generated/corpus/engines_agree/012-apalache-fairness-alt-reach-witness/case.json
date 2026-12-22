@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/012-apalache-fairness-alt-reach-witness",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["apalache", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "apalache",
+    "length": 3,
+    "property": "reach23",
+    "scenario": "alt25"
+  },
+  "signature": "apalache vs native: reach reachN expects Witness, got ToolError: Operator spec_altN of N arguments is defined as: ((Init() ∧ □([Next()]",
+  "failure_mode": "engine-rejects-emitted",
+  "root": "apalache-quantified-fairness",
+  "count": 3,
+  "seeds": [19, 182],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 19",
+  "first_finding": "0028-seed19-base",
+  "note": "Apalache rejects spec_alt (quantified SF plus WF) on a reach job."
+}

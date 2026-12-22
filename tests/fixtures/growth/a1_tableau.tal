@@ -1,0 +1,33 @@
+# Growth suite, item A1: the tableau of the negated property.
+# Cost that must not grow: N leads-to clauses or N always-eventually clauses on
+# the left of an implication gave 2^(N+1) and 5^N tableau states (scale-live);
+# today they are acceptance conditions and the tableau has 1 state at every N.
+# The old path (--disable-opt liveness-acceptance) keeps 3^N and 2^(N+1).
+# The model is a fixed four-state cycle; N changes only the property, which
+# the test selects by name (leads_lhs_N, gf_lhs_N, N = 2..6). Weak fairness of
+# `tick` makes each property hold at every N, so each run searches the whole
+# product.
+state x: Int
+init { x = 0 }
+action tick { next { x' = (x + 1) % 4 } }
+step { tick }
+# Fixed six-key derived maps: neither the state count nor the state width grows with N.
+derived req   = {i in 0..5 |-> (x + i) % 4 == 0}
+derived grant = {i in 0..5 |-> (x + i) % 4 == 1}
+
+temporal leads_lhs_2 { ((always { req[0] => eventually { grant[0] } }) && (always { req[1] => eventually { grant[1] } })) => eventually { x == 3 } }
+temporal gf_lhs_2 { ((always { eventually { req[0] } }) && (always { eventually { req[1] } })) => eventually { x == 3 } }
+temporal leads_lhs_3 { ((always { req[0] => eventually { grant[0] } }) && (always { req[1] => eventually { grant[1] } }) && (always { req[2] => eventually { grant[2] } })) => eventually { x == 3 } }
+temporal gf_lhs_3 { ((always { eventually { req[0] } }) && (always { eventually { req[1] } }) && (always { eventually { req[2] } })) => eventually { x == 3 } }
+temporal leads_lhs_4 { ((always { req[0] => eventually { grant[0] } }) && (always { req[1] => eventually { grant[1] } }) && (always { req[2] => eventually { grant[2] } }) && (always { req[3] => eventually { grant[3] } })) => eventually { x == 3 } }
+temporal gf_lhs_4 { ((always { eventually { req[0] } }) && (always { eventually { req[1] } }) && (always { eventually { req[2] } }) && (always { eventually { req[3] } })) => eventually { x == 3 } }
+temporal leads_lhs_5 { ((always { req[0] => eventually { grant[0] } }) && (always { req[1] => eventually { grant[1] } }) && (always { req[2] => eventually { grant[2] } }) && (always { req[3] => eventually { grant[3] } }) && (always { req[4] => eventually { grant[4] } })) => eventually { x == 3 } }
+temporal gf_lhs_5 { ((always { eventually { req[0] } }) && (always { eventually { req[1] } }) && (always { eventually { req[2] } }) && (always { eventually { req[3] } }) && (always { eventually { req[4] } })) => eventually { x == 3 } }
+temporal leads_lhs_6 { ((always { req[0] => eventually { grant[0] } }) && (always { req[1] => eventually { grant[1] } }) && (always { req[2] => eventually { grant[2] } }) && (always { req[3] => eventually { grant[3] } }) && (always { req[4] => eventually { grant[4] } }) && (always { req[5] => eventually { grant[5] } })) => eventually { x == 3 } }
+temporal gf_lhs_6 { ((always { eventually { req[0] } }) && (always { eventually { req[1] } }) && (always { eventually { req[2] } }) && (always { eventually { req[3] } }) && (always { eventually { req[4] } }) && (always { eventually { req[5] } })) => eventually { x == 3 } }
+
+scenario s {}
+spec main {
+  fair tick
+  run s
+}

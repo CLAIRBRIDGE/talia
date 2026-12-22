@@ -1,0 +1,21 @@
+use cell
+
+inst a = cell()
+
+inst b = cell()
+
+step { b.go }
+
+temporal y2 { always { eventually { !a.go } } }
+
+temporal y2i { always { eventually { !(a.n' == 1 - a.n) } } }
+
+temporal y2n { always { eventually { a.ng } } }
+
+temporal y3 { eventually { always { a.go } } }
+
+temporal y3i { eventually { always { a.n' == 1 - a.n } } }
+
+temporal y3n { eventually { always { a.isgo } } }
+
+spec main { fair b.go }

@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/Bakery-Boulangerie/MCBakery.tla",
+  "upstream_config": "specifications/Bakery-Boulangerie/MCBakery.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 655200,
+  "comparison_property": "inv",
+  "not_covered": [
+    "PROPERTIES DeadlockFree StarvationFree (commented out in MCBakery.cfg, absent from MCBoulanger.cfg)"
+  ],
+  "sources": [
+    "model.tal",
+    "mcboulanger.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/Bakery-Boulangerie/MCBakery.tla",
+      "upstream_config": "specifications/Bakery-Boulangerie/MCBakery.cfg",
+      "scenario": "mc_bakery",
+      "entry": "model.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 655200,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 655200,
+        "seconds": 16.3,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/Bakery-Boulangerie/MCBoulanger.tla",
+      "upstream_config": "specifications/Bakery-Boulangerie/MCBoulanger.cfg",
+      "scenario": "mc_boulanger",
+      "entry": "mcboulanger.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 7866982,
+        "seconds": 307.4,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

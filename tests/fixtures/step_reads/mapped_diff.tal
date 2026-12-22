@@ -1,0 +1,43 @@
+# The mapping n = p - r: both adds one to p and to r, so n stays: a stutter of a,
+# and q reads a.up_one as true there. up adds one to n. mapped_diff_twin.tal has a
+# step that adds two to n.
+use absn
+
+state p: Int
+state r: Int
+
+inst a = absn() maps {
+  n = p - r
+}
+
+init {
+  p = 0
+  r = 0
+}
+
+action up {
+  require p < 2
+  next { p' = p + 1 }
+}
+
+action both {
+  require r < 2
+  next {
+    p' = p + 1
+    r' = r + 1
+  }
+}
+
+step {
+  choose {
+    up
+    both
+  }
+}
+
+invariant q { a.up_one }
+
+spec main {
+  allow Deadlock
+  expect Holds for a.up_one, q
+}

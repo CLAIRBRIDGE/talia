@@ -1,0 +1,33 @@
+use cell
+
+state y: 0..2
+
+inst cs[i in 0..0] = cell()
+
+init {
+  y = 0
+}
+
+pub action go(k: Int) {
+  assert w2_ok { y < 2 }
+  choose i in 0..0 { cs[i].go(k) }
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+step {
+  choose {
+    choose k in {1} { go(k) }
+    tick
+    choose i in 0..0 { cs[i].tick }
+  }
+}
+
+invariant w2_bounded { y <= 2 }
+
+spec behavior {
+  allow Deadlock
+}

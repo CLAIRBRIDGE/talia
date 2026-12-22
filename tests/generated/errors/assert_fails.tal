@@ -1,0 +1,9 @@
+# An assert of an action that fails in the state before the step.
+state x: Int
+init { x = 0 }
+action go {
+  assert ok { x > 0 }
+  next { x' = x }
+}
+step { go }
+spec main {}

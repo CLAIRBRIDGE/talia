@@ -1,0 +1,12 @@
+# rule: proved-override
+# expect: verdict
+state m: Map(Int, Int)
+state n: Map(Int, Int)
+init {
+  m = {i in 0..1 |-> 0}
+  n = {i in 0..2 |-> 0}
+}
+step { next {} }
+
+invariant ok { all k in 0..2 { (k in map.keys(m) || k == 2) && map.size({..m, k: 1}) == 2 } }
+spec main {}

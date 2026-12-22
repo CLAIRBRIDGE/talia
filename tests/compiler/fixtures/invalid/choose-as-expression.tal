@@ -1,0 +1,6 @@
+const nodes = {1, 2, 3}
+const leader = choose node in nodes { node > 1 }
+state value: Int
+init { value = 0 }
+step { next {} }
+spec main {}

@@ -1,0 +1,15 @@
+# A violation at depth 6. A bounded run with --length 3 does not reach it.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 10
+  next { x' = x + 1 }
+}
+
+step { go }
+
+invariant below_six { x < 6 }
+
+spec main {}

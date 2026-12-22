@@ -1,0 +1,130 @@
+# Port of tlaplus/Examples specifications/LoopInvariance/MCBinarySearch.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers BinarySearch.tla (the generated translation of the PlusCal algorithm).
+#
+# TLA+ sequences are one-based and Talia lists are zero-based, so seq[i] is written
+# seq[i - 1]. low, high and result keep the TLA+ numbering.
+
+type Pc {
+  A
+  Done
+}
+
+param values: Set(Int)
+
+# MCBinarySearch.tla: CONSTANT MaxSeqLen, ASSUME MaxSeqLen \in Nat.
+param max_seq_len: Int
+
+assume max_seq_len_is_nat { max_seq_len >= 0 }
+
+# MCBinarySearch.tla: LimitedSeq(S) == UNION {[1 .. n -> S] : n \in 1 .. MaxSeqLen},
+# which the cfg substitutes for Seq (so the empty sequence is not included).
+const limited_seq = {l in list.bounded(values, max_seq_len) | l.size >= 1}
+
+fn is_sorted(l: List(Int)) -> Bool {
+  all i, j in 1..l.size { i < j => l[i - 1] <= l[j - 1] }
+}
+
+const sorted_seqs = {l in limited_seq | is_sorted(l)}
+
+# (low + high) \div 2 for a nonnegative sum.
+fn div2(n: Int) -> Int {
+  pick {m in 0..n | 2 * m <= n && n < 2 * m + 2}
+}
+
+state seq: List(Int)
+state val: Int
+state low: Int
+state high: Int
+state result: Int
+state pc: Pc
+
+init {
+  choose s in sorted_seqs, v in values {
+    seq  = s
+    val  = v
+    low  = 1
+    high = s.size
+  }
+  result = 0
+  pc     = A
+}
+
+action a {
+  require pc == A
+  when low <= high && result == 0 {
+    let mid  = div2(low + high)
+    let mval = seq[mid - 1]
+    when mval == val {
+      next { result' = mid }
+    } else {
+      when val < mval {
+        next { high' = mid - 1 }
+      } else {
+        next { low' = mid + 1 }
+      }
+    }
+  } else {
+    next { pc' = Done }
+  }
+}
+
+action terminating {
+  require pc == Done
+  next {}
+}
+
+# Next == a \/ Terminating
+action next_step {
+  choose {
+    a
+    terminating
+  }
+}
+
+step { next_step }
+
+invariant result_correct {
+  pc == Done => if any i in 1..seq.size { seq[i - 1] == val } {
+    seq[result - 1] == val
+  } else {
+    result == 0
+  }
+}
+
+derived type_ok_holds = seq in sorted_seqs
+  && val in values
+  && low in 1..(seq.size + 1)
+  && high in 0..seq.size
+  && result in 0..seq.size
+
+invariant type_ok { type_ok_holds }
+
+invariant inv {
+  type_ok_holds
+    && (result != 0 => (seq.size > 0 && seq[result - 1] == val))
+    && (pc == A => if any i in 1..seq.size { seq[i - 1] == val } {
+      any i in low..high { seq[i - 1] == val }
+    } else {
+      result == 0
+    })
+    && (pc == Done => (result != 0 || all i in 1..seq.size { seq[i - 1] != val }))
+}
+
+# Termination == <>(pc = "Done")
+temporal termination {
+  eventually { pc == Done }
+}
+
+# MCBinarySearch.cfg
+scenario mc_binary_search {
+  values      = {1, 2, 3, 4, 5}
+  max_seq_len = 8
+}
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
+spec main {
+  fair next_step
+  expect Holds for result_correct, type_ok, inv, termination
+  run mc_binary_search
+}

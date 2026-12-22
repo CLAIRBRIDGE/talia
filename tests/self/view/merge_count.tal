@@ -1,0 +1,60 @@
+# Q3 and Q4 of NOTES.md: a view that is not one-to-one on the state that it reads.
+#
+# x counts from 0 to 3 and then stops. `parity` keeps x % 2: 2 has the view value of 0,
+# and 3 has the view value of 1. `capped` keeps 0, 1 and "2 or more". With a view the
+# search stores only the first state of each view value, so 3 is never stored, checked
+# or expanded. The view reads x and every property reads x, so no view warning fires.
+#
+# The expectations of `with_parity` and `with_cap` describe the historical native
+# results (and TLC with VIEW, see NOTES.md). Current view-safety checks can refuse
+# an unsafe view or mark a result conditional. These verdicts are NOT true of the model: `without_view`
+# has the true verdicts. `never_three`, `three` and `returns_to_one` are missed
+# violations; `reaches_three` is a counterexample that no execution of the model has.
+state x: 0..3
+
+init { x = 0 }
+
+action inc {
+  require x < 3
+  next { x' = x + 1 }
+}
+
+step { inc }
+
+derived parity = x % 2
+
+derived capped = if x < 2 { x } else { 2 }
+
+invariant never_three { x != 3 }
+
+reach three { x == 3 }
+
+temporal reaches_three { eventually { x == 3 } }
+
+temporal returns_to_one { always { eventually { x == 1 } } }
+
+spec with_parity {
+  view parity
+  fair inc
+  allow Deadlock
+  expect Holds for never_three, returns_to_one
+  expect Unreachable for three
+  expect Counterexample for reaches_three
+}
+
+spec with_cap {
+  view capped
+  fair inc
+  allow Deadlock
+  expect Holds for never_three
+  expect Unreachable for three
+  expect Counterexample for reaches_three, returns_to_one
+}
+
+spec without_view {
+  fair inc
+  allow Deadlock
+  expect Counterexample for never_three, returns_to_one
+  expect Witness for three
+  expect Holds for reaches_three
+}

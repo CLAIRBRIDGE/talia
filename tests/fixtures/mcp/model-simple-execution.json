@@ -1,0 +1,9 @@
+{
+ "content": [
+  {
+   "text": "{\"actions\":[{\"at\":\"examples/public/drafts/simple.tal:37\",\"name\":\"publish_flag\"},{\"at\":\"examples/public/drafts/simple.tal:46\",\"name\":\"observe_neighbor\"},{\"at\":\"examples/public/drafts/simple.tal:56\",\"name\":\"finished\"},{\"at\":\"examples/public/drafts/simple.tal:61\",\"name\":\"worker_progress\"}],\"checks\":[{\"at\":\"examples/public/drafts/simple.tal:79\",\"kind\":\"invariant\",\"name\":\"completion_has_a_witness\"},{\"at\":\"examples/public/drafts/simple.tal:86\",\"kind\":\"invariant\",\"name\":\"consistent_progress\"},{\"at\":\"examples/public/drafts/simple.tal:99\",\"kind\":\"temporal\",\"name\":\"everyone_eventually_finishes\"}],\"diagrams\":[{\"kind\":\"enum\",\"note\":null,\"state\":\"phase\",\"states\":[\"Publish\",\"Observe\",\"Done\"]}],\"files\":[\"examples/public/drafts/simple.tal\",\"examples/public/drafts/simple-execution.tal\"],\"scenarios\":[\"two_workers\",\"three_workers\",\"five_workers\"],\"state\":[{\"at\":\"examples/public/drafts/simple.tal:22\",\"name\":\"published\",\"type\":null},{\"at\":\"examples/public/drafts/simple.tal:23\",\"name\":\"observed\",\"type\":null},{\"at\":\"examples/public/drafts/simple.tal:25\",\"name\":\"phase\",\"type\":null}]}",
+   "type": "text"
+  }
+ ],
+ "isError": false
+}

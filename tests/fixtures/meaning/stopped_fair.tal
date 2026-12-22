@@ -1,0 +1,17 @@
+# x == 1 is not stopped, and fairness leaves it. A lasso cannot show the failure of
+# `always`, and the prefix to x == 1 breaks it in every continuation.
+state x: 0..3
+init { x = 0 }
+derived small = x < 2
+action inc {
+  require x < 3
+  next { x' = x + 1 }
+}
+step {
+  inc
+}
+temporal never_one { always { x != 1 } }
+spec main {
+  constraint small
+  fair inc
+}

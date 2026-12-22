@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/020-apalache-exit-0-structural",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["apalache", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "apalache",
+    "length": 3,
+    "property": "<structural>",
+    "scenario": "sc40"
+  },
+  "signature": "apalache vs native: invariant <structural> expects BoundedHolds, got ToolError: Apalache exited with N",
+  "failure_mode": "tool-result-misread",
+  "root": "apalache-exit-0-misread",
+  "count": 3,
+  "seeds": [113, 168, 290],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 113",
+  "first_finding": "0176-seed113-base",
+  "note": "Apalache exits 0 and Talia reports ToolError 'Apalache exited with 0'."
+}

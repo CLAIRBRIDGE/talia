@@ -1,0 +1,20 @@
+{
+  "id": "crash_fuzz/004-view-recursion-decrease",
+  "test": "crash_fuzz",
+  "form": "fuzz",
+  "engines": ["in-process"],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "panic in view: panicked at src/view.rs:163:46: checked model resolves for view analysis: Diagnostic { span: Span { file: \"main.tal\", line: N, column: N, start: N, end: N }, message: \"recursive call lost its checked structural decrease\" }",
+  "failure_mode": "compiler-crash",
+  "root": "view-expects-lowerable-model",
+  "count": 1,
+  "seeds": [196],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "tests/compiler/fixtures/valid/recursion-natural.tal, mutant 5: duplicate \"-\"",
+  "first_finding": "0009-seed196-fuzz",
+  "note": "The view panics on `sum_to(n--1)`: lowering loses the checked structural decrease."
+}

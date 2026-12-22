@@ -1,0 +1,12 @@
+# rule: rows
+# expect: map lookup key is absent
+use lib/store
+inst s = store()
+step {
+  choose {
+    s.shrink
+    next {}
+  }
+}
+invariant ok { s.row_ok && s.proved }
+spec main {}

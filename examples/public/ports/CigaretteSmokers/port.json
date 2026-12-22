@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/CigaretteSmokers/APCigaretteSmokers.tla",
+  "upstream_config": "specifications/CigaretteSmokers/APCigaretteSmokers.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "at_most_one",
+  "sources": ["model.tal", "ap_cigarette_smokers.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/CigaretteSmokers/APCigaretteSmokers.tla",
+      "upstream_config": "specifications/CigaretteSmokers/APCigaretteSmokers.cfg",
+      "scenario": "ap_cigarette_smokers",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 6,
+        "seconds": 1.0,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/CigaretteSmokers/CigaretteSmokers.tla",
+      "upstream_config": "specifications/CigaretteSmokers/CigaretteSmokers.cfg",
+      "scenario": "cigarette_smokers",
+      "manifest_result": "success",
+      "manifest_distinct_states": 6,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 6,
+        "seconds": 1.0,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

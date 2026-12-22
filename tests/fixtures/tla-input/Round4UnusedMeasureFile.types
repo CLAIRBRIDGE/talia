@@ -1,0 +1,1 @@
+F: decreases IF TRUE THEN (IF n > 0 THEN n ELSE 0) ELSE Op(n)

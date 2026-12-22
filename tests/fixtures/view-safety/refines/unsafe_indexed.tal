@@ -1,0 +1,26 @@
+# An unsafe view with `refines` of an indexed instance: the
+# mapping reads hidden y, so the state with y = 1 maps each counter to 1.
+use cnt
+
+state xs[1..2]: Int
+state y: Int
+
+init {
+  xs |-> 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+inst a[i in 1..2] = cnt() maps {
+  count = xs[i] + y
+}
+
+step { next {} }
+
+derived v = xs
+
+spec main {
+  view v
+  refines a
+}

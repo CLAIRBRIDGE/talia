@@ -1,0 +1,10 @@
+type Event {
+  Started(id: Int, route: (Int, Bool))
+  Finished(id: Int, route: (Int, Bool))
+}
+
+const pending = {
+  Started(id: 1, route: (7, True)),
+  Started(id: 2, route: (8, False)),
+}
+

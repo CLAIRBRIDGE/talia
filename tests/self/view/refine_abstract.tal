@@ -1,0 +1,13 @@
+# The abstract module of `refine_view.tal`: n counts round 0, 1, 2, 3, and `advance`
+# is weakly fair.
+state n: 0..3
+
+init { n = 0 }
+
+action advance {
+  next { n' = (n + 1) % 4 }
+}
+
+step { advance }
+
+spec behavior { fair advance }

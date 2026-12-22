@@ -1,0 +1,14 @@
+param keys: Set(Int)
+state cell[keys]: 0..3
+init { cell |-> 0 }
+action raise(k: Int) {
+  require cell[k] < 9
+  next { cell'[k] = cell[k] + 1 }
+}
+step {
+  choose {
+    choose k in keys { raise(k) }
+    next {}
+  }
+}
+spec main {}

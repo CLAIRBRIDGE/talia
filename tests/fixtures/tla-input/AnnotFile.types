@@ -1,0 +1,5 @@
+# The types of AnnotFile.tla: the comments of Annot.tla, moved here.
+Node: Set(Server)
+seen: Set(Int)
+up: Map(Node, Bool)   # a function from Node
+IsUp(n: Node) -> Bool

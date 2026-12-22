@@ -1,0 +1,5 @@
+# A map copy adds a key outside the fixed key set of the state.
+state flags[{0}]: Bool
+init { flags |-> False }
+step { next { flags' = {..flags, 1: True} } }
+spec main {}

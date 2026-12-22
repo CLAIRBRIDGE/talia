@@ -1,0 +1,26 @@
+# `jump` moves the mapped value from 0 to 2, which no abstract step does. The
+# fair clause holds: `increment` is enabled at 0 only, and `fair jump` leaves 0.
+use abstract
+
+state concrete_value: Int
+
+init {
+  concrete_value = 0
+}
+
+action jump {
+  require concrete_value == 0
+  next { concrete_value' = 2 }
+}
+
+step { jump }
+
+inst target = abstract() maps {
+  value = concrete_value
+}
+
+spec main {
+  fair jump
+  refines target
+  allow Deadlock
+}

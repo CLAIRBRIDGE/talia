@@ -1,0 +1,13 @@
+state s: Int
+
+init { s = 0 }
+
+action a {
+  when s in {0, 1} {
+    next { s' = 2 }
+  } else {
+    next { s' = 0 }
+  }
+}
+
+step { a }

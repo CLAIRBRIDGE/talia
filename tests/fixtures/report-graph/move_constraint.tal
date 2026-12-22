@@ -1,0 +1,49 @@
+# The grid of move.tal with a state constraint: a state with a >= 5 is stored and checked, not
+# counted, so the value 5 of a occurs only in states that the graph leaves out. A late state
+# (stored in phase B) learns that it is stopped only after its row is appended
+# (`seen_late.rs`), later than the graph capture sees it.
+const side = 12
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action both_up {
+  require a < side && b < side
+  next {
+    a' = a + 1
+    b' = b + 1
+  }
+}
+
+step {
+  choose {
+    a_up
+    b_up
+    both_up
+  }
+}
+
+derived below = a < 5
+
+invariant bounded { a <= side && b <= side }
+
+spec main {
+  allow Deadlock
+  constraint below
+  check bounded
+}

@@ -1,0 +1,17 @@
+# No warning: the sets hold integers, Booleans or enum values, or the body cannot fail.
+type Shade {
+  Zed
+  Alpha
+}
+type Pair { Pair(left: Int, right: Int) }
+state z: Int
+init { z = 1 }
+step { next {} }
+invariant ints { all i in {1, 2} { 7 // z > i - 9 } }
+invariant enums { any s in {Alpha, Zed} { s == Zed && 7 // z > 0 } }
+invariant bools { all b in {True, False} { b || 7 % z == 0 } }
+invariant safe { all p in {Pair(left: 1, right: 2), Pair(left: 3, right: 4)} { p.left + p.right * 2 > 0 && p.left in {1, 3} } }
+invariant safe_case { all s in {"a", "b"} { (case s == "a" {
+  True  -> 1
+  False -> 2
+}) > 0 } }

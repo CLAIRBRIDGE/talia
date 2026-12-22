@@ -1,0 +1,34 @@
+type Tree {
+  Leaf
+  Node(v: Int, kid: Tree)
+}
+
+state t: 0..2
+
+init { t = 0 }
+
+action up {
+  require t < 2
+  next { t' = t + 1 }
+}
+
+step { up }
+
+fn grow(n: Int) -> Tree {
+  if n == 0 { Leaf } else { Node(v: n, kid: grow(n - 1)) }
+}
+
+fn top(x: Tree) -> Int {
+  case x {
+    Leaf -> 0
+    Node(v: w, ..) -> w
+  }
+}
+
+const p = grow(1)
+
+invariant r0 { p == p }
+
+spec main {
+  allow Deadlock
+}

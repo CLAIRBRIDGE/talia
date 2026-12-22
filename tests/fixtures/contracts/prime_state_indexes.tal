@@ -1,0 +1,30 @@
+state x: 0..1
+state phase[0..1]: 0..2
+
+init {
+  x     = 0
+  phase |-> 0
+}
+
+action flip {
+  require x == 0
+  next {
+    x'        = 1
+    phase'[0] = 2
+  }
+}
+
+step {
+  choose {
+    flip
+    next {}
+  }
+}
+
+invariant next_index { phase'[x'] == 0 }
+invariant different_indexes { phase'[x] == phase'[x'] }
+
+spec main {
+  expect Holds for next_index
+  expect Counterexample for different_indexes
+}

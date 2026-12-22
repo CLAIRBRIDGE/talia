@@ -1,0 +1,6 @@
+state ready: Bool
+init { ready = True }
+step { next {} }
+@allow Deadlock
+invariant stays_ready { ready }
+spec main {}

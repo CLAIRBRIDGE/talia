@@ -1,0 +1,111 @@
+# Port of tlaplus/Examples specifications/FiniteMonotonic/MCDistributedReplicatedLog.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# MCDistributedReplicatedLog EXTENDS DistributedReplicatedLog, so this file
+# carries both modules. MCDistributedReplicatedLog.cfg: SPECIFICATION Spec,
+# Servers = {n1, n2, n3}, Values = {v}, Lag = 3, INVARIANTS TypeOK BoundedLag,
+# PROPERTIES AllExtending InSync, VIEW DropCommonPrefix, CHECK_DEADLOCK TRUE.
+# The VIEW is `view drop_common_prefix`.
+
+type Server {
+  N1
+  N2
+  N3
+}
+
+type Value {
+  V
+}
+
+param lag: Int
+param servers: Set(Server)
+param values: Set(Value)
+
+# ASSUME Lag \in Nat /\ IsFiniteSet(Servers)
+assume lag_in_nat { lag >= 0 }
+
+# MCDistributedReplicatedLog: ASSUME Cardinality(Servers) > 1
+assume more_than_one_server { servers.size > 1 }
+
+state c_logs[servers]: List(Value)
+
+init {
+  c_logs = {s in servers |-> []}
+}
+
+fn abs(n: Int) -> Int {
+  if n < 0 { -n } else { n }
+}
+
+# Copy(i): server i copies a prefix of the suffix that some longer server j has.
+action copy(i: Server) {
+  choose j in servers {
+    require c_logs[j].size > c_logs[i].size
+    let have     = c_logs[i].size
+    let lag_to_j = c_logs[j].size - have
+    choose l in (lag_to_j - 1)..lag_to_j {
+      next { c_logs'[i] = c_logs[i] + c_logs[j][have:have + l] }
+    }
+  }
+}
+
+# Extend(i): server i, when it is not behind anyone, appends a bounded sequence.
+action extend(i: Server) {
+  require all j in servers { c_logs[j].size <= c_logs[i].size }
+  let behind = set.max({c_logs[i].size - c_logs[j].size for j in servers})
+  choose s in list.bounded(values, lag - behind) {
+    next { c_logs'[i] = c_logs[i] + s }
+  }
+}
+
+step {
+  choose i in servers {
+    choose {
+      copy(i)
+      extend(i)
+    }
+  }
+}
+
+# DropCommonPrefix, the VIEW of MCDistributedReplicatedLog.cfg.
+derived common_prefix_bound = list.longest_common_prefix({c_logs[s] for s in servers}).size
+
+derived drop_common_prefix = {s in servers |-> c_logs[s][common_prefix_bound:]}
+
+invariant type_ok {
+  c_logs.keys == servers
+    && all s in servers { list.to_set(c_logs[s]) subseteq values }
+}
+
+invariant bounded_lag {
+  all i, j in servers { abs(c_logs[i].size - c_logs[j].size) <= lag }
+}
+
+# AllExtending == \A s \in Servers : []<><<IsStrictPrefix(cLogs[s], cLogs'[s])>>_cLogs
+temporal all_extending {
+  all s in servers { always { eventually { list.is_strict_prefix(c_logs[s], c_logs'[s]) } } }
+}
+
+# InSync: TLC finds a counterexample, because followers may copy only a prefix
+# of the missing suffix.
+temporal in_sync {
+  all i, j in servers { always { eventually { c_logs[i] == c_logs[j] } } }
+}
+
+# MCDistributedReplicatedLog.cfg: Servers = {n1, n2, n3}, Values = {v}, Lag = 3.
+scenario mc_distributed_replicated_log {
+  lag     = 3
+  servers = {N1, N2, N3}
+  values  = {V}
+}
+
+# Spec == Init /\ [][Next]_vars /\ \A s \in Servers : WF_vars(Extend(s)) /\ WF_vars(Copy(s))
+spec main {
+  view drop_common_prefix
+  check type_ok, bounded_lag, all_extending, in_sync
+  fair extend
+  fair copy
+  expect Holds for type_ok, bounded_lag, all_extending
+  expect Counterexample for in_sync
+  run mc_distributed_replicated_log
+}

@@ -1,0 +1,7 @@
+use outer
+
+inst o = outer()
+
+step { o.run }
+
+spec main { allow Deadlock }

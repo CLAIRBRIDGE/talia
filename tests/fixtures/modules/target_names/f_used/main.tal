@@ -1,0 +1,14 @@
+use cell
+
+inst a = cell()
+
+step {
+  choose {
+    a.go
+    next {}
+  }
+}
+
+invariant never_two { a.n != 2 }
+
+spec main {}

@@ -1,0 +1,16 @@
+# A tuple case arm with a constructor inside must match every value: the arm
+# below does not cover Spare, so the model is rejected.
+type Slot {
+  Used(k: Int)
+  Spare(k: Int)
+}
+
+state p: (Slot, Int)
+
+init { p = (Spare(k: 2), 9) }
+
+step { next {} }
+
+invariant used_positive { case p { (Used(k), j) -> k > 0 } }
+
+spec main {}

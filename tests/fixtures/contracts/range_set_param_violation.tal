@@ -1,0 +1,8 @@
+# A set param with an element outside the range of its elements: one located error.
+param ids: Set(0..1)
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { x <= 5 }
+scenario wide { ids = {0, 5} }
+spec main { run wide }

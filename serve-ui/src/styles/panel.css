@@ -1,0 +1,574 @@
+.inspector {
+  min-height: 0;
+  overflow-y: auto;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+}
+.inspector > * {
+  flex: none;
+}
+.walk {
+  padding-bottom: 12px;
+}
+.step-buttons {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 14px 8px;
+  background: var(--paper);
+}
+.inspector > .details {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  border-top: 1px solid var(--rule);
+}
+.walk-from {
+  padding: 8px 14px 0;
+}
+#walk-from {
+  width: 100%;
+}
+.result {
+  padding: 14px 14px 2px;
+}
+.inspector .result-line {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.result-line b {
+  font: 600 15px var(--mono);
+}
+.steps {
+  position: relative;
+  max-height: 44dvh;
+  overflow-y: auto;
+  padding: 0 8px;
+  --no: 2ch;
+}
+.steps .hint {
+  margin: 0;
+  padding: 0 6px;
+}
+.choices {
+  max-height: 30dvh;
+  overflow-y: auto;
+  margin-top: 8px;
+  padding: 0 8px;
+  border-top: 1px solid var(--rule);
+}
+.choices .hint {
+  margin: 0;
+  padding: 0 6px;
+}
+.inspector .choices h3 {
+  margin: 12px 6px 4px;
+}
+.step {
+  display: grid;
+  grid-template-columns: var(--no) minmax(0, 1fr) auto;
+  gap: 0 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: 12px / 1.4 var(--mono);
+  text-align: left;
+  color: var(--ink-2);
+}
+.step:hover,
+.step[data-hot] {
+  background: color-mix(in oklch, var(--mark) 45%, transparent);
+}
+/* A row whose label is lit, for the action it took. Apart, so a browser without :has keeps the rule above. */
+.step:has(> [data-hot]) {
+  background: color-mix(in oklch, var(--mark) 45%, transparent);
+}
+.step[aria-current="step"] {
+  background: var(--mark);
+}
+.step[aria-current="step"] b,
+.step[aria-current="step"] small,
+.step[aria-current="step"] .step-no {
+  color: var(--mark-ink);
+}
+.step.bad[aria-current="step"] {
+  background: var(--violation-soft);
+}
+.step.bad[aria-current="step"] .step-no {
+  color: var(--violation);
+}
+.step-no {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.step b {
+  min-width: 0;
+  font-weight: 500;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.step.choice {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.step.choice small {
+  grid-column: 1 / -1;
+}
+.step small {
+  grid-column: 2 / -1;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.step-next {
+  font-family: var(--sans);
+  color: var(--muted);
+}
+.step.later b {
+  color: var(--ink-2);
+}
+.step small {
+  color: var(--muted);
+}
+.step.later small {
+  color: var(--muted);
+}
+.step.bad b,
+.step.bad small {
+  color: var(--violation);
+}
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+.step-buttons {
+  display: flex;
+  gap: 6px;
+}
+#start-step {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+}
+.step-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#back-step {
+  min-width: 34px;
+  padding: 0 8px;
+}
+#inspector section,
+.popover section {
+  padding: 14px 14px 6px;
+}
+.inspector h3,
+.popover h3 {
+  margin: 0 0 8px;
+  font: 500 12px var(--sans);
+  color: var(--ink-2);
+}
+.inspector h4,
+.popover h4 {
+  margin: 0 0 6px;
+  font: 600 14px var(--mono);
+  overflow-wrap: anywhere;
+}
+.inspector p,
+.popover p {
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+.source-ref {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: 12px var(--mono);
+  text-align: left;
+  overflow-wrap: anywhere;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.source-ref:hover {
+  color: var(--ink);
+}
+.source-said {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.popover {
+  position: fixed;
+  z-index: 10;
+  width: min(320px, calc(100vw - 16px));
+  max-height: 70dvh;
+  overflow-y: auto;
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  outline: none;
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 8px 24px rgb(0 0 0 / 0.18);
+  font-size: 13px;
+  animation: popover-in 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.popover section {
+  padding-bottom: 12px;
+}
+.popover .close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  float: none;
+}
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+html[data-input="key"] .popover {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .popover {
+    animation: none;
+  }
+}
+.kv {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  gap: 3px 10px;
+  margin: 0;
+  font: 12px / 1.4 var(--mono);
+}
+.kv dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.kv dt.pinned {
+  color: var(--ink);
+}
+.kv-pin {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  opacity: 0;
+  transition:
+    opacity 120ms ease-out,
+    color 120ms ease-out,
+    background-color 120ms ease-out;
+}
+.kv dt:hover .kv-pin,
+.kv-pin:focus-visible,
+.kv-pin.on {
+  opacity: 1;
+}
+.kv-pin.on {
+  color: var(--mark-ink);
+}
+.kv-pin svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.kv-pin.on svg {
+  fill: currentColor;
+}
+.kv-prev {
+  opacity: 0.65;
+  text-decoration: line-through;
+}
+.kv-arrow {
+  opacity: 0.6;
+}
+.kv-removed {
+  font-style: italic;
+  opacity: 0.78;
+}
+.state-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.state-head h3 {
+  margin: 0 !important;
+}
+.state-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.mini-toggle {
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 500 11px var(--sans);
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out,
+    color 120ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mini-toggle:hover {
+    background: var(--sunk);
+    color: var(--ink);
+  }
+}
+.mini-toggle.on {
+  background: var(--mark);
+  border-color: transparent;
+  color: var(--mark-ink);
+}
+.guard-false {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.guard-badge {
+  flex: none;
+  font: 600 10.5px var(--sans);
+  color: var(--violation);
+}
+.popover-tools {
+  margin-top: 8px;
+}
+.popover-tools .btn {
+  min-height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.step-scrubber {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 8px;
+}
+.scrubber-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 20px;
+  cursor: pointer;
+  touch-action: none;
+}
+.scrubber-rail,
+.scrubber-fill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 3px;
+  border-radius: 999px;
+  transform: translateY(-50%);
+}
+.scrubber-rail {
+  right: 0;
+  background: var(--rule-strong);
+}
+.scrubber-fill {
+  background: var(--ink-2);
+}
+.scrubber-mark {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.scrubber-mark.loop {
+  background: var(--mark-ink);
+}
+.scrubber-mark.bad {
+  background: var(--violation);
+}
+.scrubber-thumb {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.scrubber-thumb.bad {
+  background: var(--violation);
+}
+.scrubber-count {
+  flex: none;
+  font: 11px var(--mono);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.blocked-list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.blocked-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  font: 12px / 1.35 var(--mono);
+}
+@media (hover: hover) and (pointer: fine) {
+  .blocked-row:hover {
+    background: var(--violation-soft);
+  }
+}
+.blocked-row b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.blocked-row small {
+  color: var(--violation);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.kv dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+/* A row lit from another view takes the hover band of the step list. */
+.kv dt[data-hot],
+.kv dd[data-hot] {
+  background: color-mix(in oklch, var(--mark) 45%, transparent);
+  color: var(--ink);
+  border-radius: 3px;
+}
+.kv dd.changed {
+  background: var(--mark);
+  color: var(--mark-ink);
+  border-radius: 3px;
+  padding: 0 3px;
+  justify-self: start;
+}
+.kv dd.changed.bad {
+  background: var(--violation-soft);
+  color: var(--violation);
+}
+.code {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 12px / 1.5 var(--mono);
+  color: var(--ink-2);
+}
+.code li {
+  overflow-wrap: anywhere;
+}
+.talia-code {
+  color: var(--ink);
+}
+.tok-kw {
+  font-weight: 600;
+}
+.tok-type {
+  color: var(--code-type);
+}
+.tok-literal {
+  color: var(--code-literal);
+}
+.tok-string {
+  color: var(--code-string);
+}
+.tok-primed {
+  color: var(--mark-ink);
+}
+.tok-op,
+.tok-param {
+  color: var(--ink-2);
+}
+.tok-comment {
+  color: var(--muted);
+}
+.bad-text {
+  color: var(--violation) !important;
+}
+.ok-text {
+  color: var(--holds) !important;
+}
+.close {
+  float: right;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+}
+.close:hover {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.diagnostics {
+  display: none;
+  max-height: 30dvh;
+  overflow-y: auto;
+  padding: 8px 10px;
+  color: var(--ink);
+  pointer-events: auto;
+  border: 1px solid var(--violation);
+  border-radius: 7px;
+  background: var(--violation-soft);
+  font-size: 13px;
+}
+.diagnostics.visible {
+  display: block;
+}
+.diagnostics strong {
+  display: block;
+  margin-bottom: 2px;
+}
+.diagnostics pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font: 12px var(--mono);
+}

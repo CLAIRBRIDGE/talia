@@ -1,0 +1,22 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/AssignmentInitExpensive.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/AssignmentInitExpensiveTest.java.
+param n: Int
+param m: Int
+const expensive_op = pick set.subsets(1..18)
+state s: Set(Int)
+init {
+  choose val in 0..10000 {
+  s = expensive_op } }
+step {
+  next {} }
+
+scenario regression {
+  n = 42
+  m = 42
+}
+
+spec regression_spec {
+  run regression
+  allow Deadlock
+}

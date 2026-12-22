@@ -1,0 +1,7 @@
+param initial_value: Int
+state value
+init { value = initial_value }
+step { next {} }
+invariant negative { value == -3 }
+spec main {}
+scenario negative_value { initial_value = -3 }

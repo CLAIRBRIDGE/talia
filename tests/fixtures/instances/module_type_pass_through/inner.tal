@@ -1,0 +1,11 @@
+param item: Type
+param initial: item
+
+pub state values: List(item)
+pub state empty_values: List(item)
+init {
+  values       = [initial]
+  empty_values = []
+}
+pub action replace(next_values: List(item)) { next { values' = next_values } }
+step { next {} }

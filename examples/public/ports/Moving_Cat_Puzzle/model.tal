@@ -1,0 +1,79 @@
+# Port of tlaplus/Examples specifications/Moving_Cat_Puzzle/Cat.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# APCat.tla only adds Apalache type annotations and INSTANCEs Cat, so the APCat.cfg
+# model is the `apcat` scenario of this same model.
+
+type Direction {
+  Left
+  Right
+}
+
+param number_of_boxes: Int
+
+assume at_least_two_boxes { number_of_boxes >= 2 }
+
+const boxes          = 1..number_of_boxes
+const observed_boxes = 2..number_of_boxes - 1
+const directions     = {Left, Right}
+
+state cat_box: Int
+state observed_box: Int
+state direction: Direction
+
+init {
+  choose box in boxes {
+    choose observed in observed_boxes {
+      choose dir in directions {
+        cat_box      = box
+        observed_box = observed
+        direction    = dir
+      }
+    }
+  }
+}
+
+# Move_Cat and Observe_Box happen together in each step (Next).
+action next_step {
+  choose delta in {-1, 1} {
+    require cat_box + delta in boxes
+    let next_box = if direction == Right { observed_box + 1 } else { observed_box - 1 }
+    next {
+      cat_box' = cat_box + delta
+      if next_box in observed_boxes {
+        observed_box' = next_box
+      } else {
+        direction' = if direction == Left { Right } else { Left }
+      }
+    }
+  }
+}
+
+step { next_step }
+
+invariant type_ok {
+  cat_box in boxes && observed_box in observed_boxes && direction in directions
+}
+
+temporal victory { eventually { observed_box == cat_box } }
+
+scenario apcat { number_of_boxes = 4 }
+scenario even_boxes { number_of_boxes = 6 }
+scenario odd_boxes { number_of_boxes = 5 }
+
+spec apcat_model {
+  fair next_step on (cat_box)
+  run apcat
+  expect Holds for type_ok
+}
+
+spec cat_even_boxes {
+  fair next_step on (cat_box)
+  run even_boxes
+  expect Holds for type_ok, victory
+}
+
+spec cat_odd_boxes {
+  fair next_step on (cat_box)
+  run odd_boxes
+  expect Holds for type_ok, victory
+}

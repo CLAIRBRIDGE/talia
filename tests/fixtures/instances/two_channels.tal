@@ -1,0 +1,27 @@
+use talia:channel
+
+type Request { Get }
+type Reply { Ok }
+
+inst requests = channel(msg = Request, cap = 2)
+inst replies = channel(msg = Reply, cap = 1)
+
+step {
+  choose {
+    requests.send(Get)
+    requests.receive()
+    replies.send(Ok)
+    replies.receive()
+    next {}
+  }
+}
+
+invariant bounded {
+  requests.buffer.size <= 2 && replies.buffer.size <= 1
+}
+reach request_used { requests.buffer.size > 0 }
+
+spec main {
+  expect Holds for bounded
+  expect Witness for request_used
+}

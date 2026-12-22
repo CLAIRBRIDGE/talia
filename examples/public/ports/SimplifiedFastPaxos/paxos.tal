@@ -1,0 +1,178 @@
+# Port of tlaplus/Examples specifications/SimplifiedFastPaxos/Paxos.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+type Replica {
+  R1
+  R2
+  R3
+  R4
+}
+
+# TLA+ constants any and none, plus the model values v1..v3 of Values.
+type Value {
+  V1
+  V2
+  V3
+  AnyValue
+  NoValue
+}
+
+type Message {
+  P1a(ballot: Int)
+  P1b(ballot: Int, acceptor: Replica, max_vballot: Int, max_value: Value)
+  P2a(ballot: Int, value: Value)
+  P2b(ballot: Int, acceptor: Replica, value: Value)
+}
+
+const replicas       = {R1, R2, R3, R4}
+const values         = {V1, V2, V3}
+const values_or_none = values union {NoValue}
+const values_or_any  = values union {AnyValue}
+
+param ballots: Set(Int)
+# All 3-element subsets of the replicas. The Quorums value is the same in both
+# .cfg files; a const (rather than a scenario literal) lets it coexist with
+# `symmetric replicas`.
+const quorums = {
+  {R1, R2, R3},
+  {R1, R2, R4},
+  {R1, R3, R4},
+  {R2, R3, R4},
+}
+
+# Cardinality(Replicas) \div 2 < Cardinality(q) is written as
+# Cardinality(Replicas) < 2 * Cardinality(q), which is equivalent for integers.
+assume paxos_assume {
+  0 in ballots &&
+    all ballot in ballots { ballot >= 0 } &&
+    all quorum in quorums { quorum subseteq replicas } &&
+    all quorum in quorums { replicas.size < 2 * quorum.size } &&
+    all left, right in quorums { (left intersect right) != {} }
+}
+
+state messages: Set(Message)
+state decision: Value
+state max_ballot[replicas]: Int
+state max_vballot[replicas]: Int
+state max_value[replicas]: Value
+
+update send_message(message: Message) {
+  messages' = messages union {message}
+}
+
+action paxos_prepare {
+  choose ballot in ballots - {0} {
+    next {
+      send_message(P1a(ballot: ballot))
+    }
+  }
+}
+
+action paxos_promise {
+  choose acceptor in replicas, P1a(ballot: ballot) in messages {
+    require max_ballot[acceptor] < ballot
+    next {
+      max_ballot'[acceptor] = ballot
+      send_message(
+        P1b(
+          ballot: ballot,
+          acceptor: acceptor,
+          max_vballot: max_vballot[acceptor],
+          max_value: max_value[acceptor],
+        ),
+      )
+    }
+  }
+}
+
+action paxos_accept {
+  choose ballot in ballots, quorum in quorums, value in values {
+    require !any P2a(ballot: proposed, ..) in messages { proposed == ballot }
+    let promises = {P1b(ballot: promised, acceptor: sender, ..) in messages |
+        promised == ballot && sender in quorum}
+    require all acceptor in quorum {
+      any P1b(acceptor: sender, ..) in promises { sender == acceptor }
+    }
+    # ForcedValue(M): the max_value of a promise with the greatest max_vballot.
+    require all P1b(max_value: reported, ..) in promises { reported == NoValue } ||
+      any P1b(max_vballot: top, max_value: reported, ..) in promises {
+        reported == value &&
+          all P1b(max_vballot: other, ..) in promises { top >= other }
+      }
+    next {
+      send_message(P2a(ballot: ballot, value: value))
+    }
+  }
+}
+
+action paxos_accepted {
+  choose acceptor in replicas, P2a(ballot: ballot, value: value) in messages {
+    require value in values
+    require max_ballot[acceptor] <= ballot
+    next {
+      max_ballot'[acceptor]  = ballot
+      max_vballot'[acceptor] = ballot
+      max_value'[acceptor]   = value
+      send_message(P2b(ballot: ballot, acceptor: acceptor, value: value))
+    }
+  }
+}
+
+action paxos_decide {
+  choose ballot in ballots, quorum in quorums {
+    let accepts = {P2b(ballot: accepted, acceptor: sender, ..) in messages |
+        accepted == ballot && sender in quorum}
+    require all acceptor in quorum {
+      any P2b(acceptor: sender, ..) in accepts { sender == acceptor }
+    }
+    choose P2b(value: chosen, ..) in accepts {
+      next {
+        decision' = chosen
+      }
+    }
+  }
+}
+
+# messages \subseteq Message: every message belongs to one of the four record
+# sets, checked constructor by constructor.
+fn paxos_type_ok_holds() -> Bool {
+  all P1a(ballot: ballot) in messages { ballot in (ballots - {0}) } &&
+    all P1b(
+      ballot: ballot,
+      acceptor: acceptor,
+      max_vballot: vballot,
+      max_value: value,
+    ) in messages {
+      ballot in ballots && acceptor in replicas && vballot in ballots &&
+        value in values_or_none
+    } &&
+    all P2a(ballot: ballot, value: value) in messages {
+      ballot in ballots && value in values_or_any
+    } &&
+    all P2b(ballot: ballot, acceptor: acceptor, value: value) in messages {
+      ballot in ballots && acceptor in replicas && value in values
+    } &&
+    decision in values_or_none &&
+    all replica in replicas {
+      max_ballot[replica] in ballots &&
+        max_vballot[replica] in ballots &&
+        max_value[replica] in values_or_none
+    }
+}
+
+fn paxos_nontriviality_holds() -> Bool {
+  (decision == NoValue ||
+    any P2a(value: proposed, ..) in messages { proposed == decision }) &&
+    all P1b(max_vballot: vballot, max_value: value, ..) in messages {
+      (value in values || vballot == 0) && (value == NoValue || 0 < vballot)
+    }
+}
+
+invariant paxos_type_ok {
+  paxos_type_ok_holds()
+}
+
+# PaxosConsistency == [][decision = none]_<<decision>>
+invariant paxos_consistency {
+  decision' != decision => decision == NoValue
+}

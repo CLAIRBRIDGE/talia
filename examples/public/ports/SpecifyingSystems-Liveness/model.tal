@@ -1,0 +1,21 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/Liveness/APHourClock.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# APHourClock.cfg:     SPECIFICATION HC, INVARIANT HCini.
+# APLiveHourClock.cfg: INIT HCini, NEXT HCnxt, INVARIANT HCini. Neither has a
+# fairness condition, so both are the same safety check of hour_clock.tal.
+# LiveHourClock.cfg (the fair LSpec and its temporal properties) is live_hour_clock.tal,
+# a second entry file: its temporal properties cannot hold without fairness.
+
+use hour_clock *
+
+# APHourClock.cfg
+scenario ap_hour_clock {}
+
+# APLiveHourClock.cfg
+scenario ap_live_hour_clock {}
+
+spec main {
+  run ap_hour_clock, ap_live_hour_clock
+  expect Holds for hc_ini
+}

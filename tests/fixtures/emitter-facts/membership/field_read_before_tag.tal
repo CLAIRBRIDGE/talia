@@ -1,0 +1,31 @@
+# rule: membership
+# expect: verdict
+type Point {
+  Point(w: Int)
+}
+
+type Msg {
+  A(w: Int)
+  B(w: String)
+}
+
+state p: Point
+state box: Set(Msg)
+
+init {
+  p   = Point(w: 0)
+  box = {B(w: "s")}
+}
+
+step { next {} }
+
+invariant typed {
+  all m in box {
+    case m {
+      A(w: v) -> v in 1..2
+      B(w: s) -> s in {"s"}
+    }
+  }
+}
+
+spec main {}

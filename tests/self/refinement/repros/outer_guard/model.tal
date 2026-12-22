@@ -1,0 +1,25 @@
+# g stays false, so the step can never take `t`. `fair t` means `t` as the step
+# can take it. Expected: `a.fairness` holds.
+use abs
+
+state cv: Int
+state c: Int
+
+inst a = abs() maps {
+  v = cv
+  g = False
+}
+
+init {
+  cv = 0
+  c  = 0
+}
+
+action spin { next { c' = 1 - c } }
+
+step { spin }
+
+spec main {
+  fair spin
+  refines a
+}

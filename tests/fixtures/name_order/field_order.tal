@@ -1,0 +1,13 @@
+# Field order: the string "fb" appears before the field `fa`, so `fb` ranks first and a
+# record compares `fb` first.
+const label = "fb"
+type R {
+  R(fa: Int, fb: Int)
+}
+const records = {R(fa: 1, fb: 2), R(fa: 2, fb: 1)}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant compares_fb_first { pick records == R(fa: 2, fb: 1) }
+invariant uses_label { label == "fb" }
+spec main {}

@@ -1,0 +1,6 @@
+tests_fixtures_refinement_symmetric_enum_abstract current across plain	dropped 1
+tests_fixtures_refinement_symmetric_enum_abstract current down plain	dropped 1
+tests_fixtures_refinement_symmetric_enum_concrete concrete_current across plain	dropped 1
+tests_fixtures_refinement_symmetric_enum_concrete concrete_current down plain	dropped 1
+tests_self_spill_ordered phase down plain	swap 11 0
+tests_self_spill_spill phase across plain	swap 16 2

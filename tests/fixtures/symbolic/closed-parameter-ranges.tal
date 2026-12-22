@@ -1,0 +1,130 @@
+type Color {
+  Red
+  Blue
+}
+type Slot { Slot(number: 0..2) }
+
+param number: 0..2
+param color: Color
+param numbers: Set(0..2)
+param groups: Set(Set(0..2))
+param mapping: Map(0..2, 0..2)
+param slot: Slot
+param sequence: List(0..2)
+param fault: Bool
+
+state observed: Int
+state singleton: 0..2
+
+init {
+  observed  = 0
+  singleton = if fault { 3 } else { 0 }
+}
+
+action copy(value: Int) {
+  next { observed' = value }
+}
+
+step { copy(number) }
+invariant still_zero { observed == 0 }
+
+scenario valid {
+  number   = 2
+  color    = Blue
+  numbers  = {0, 2}
+  groups   = {{0}, {2}}
+  mapping  = {0: 2}
+  slot     = Slot(number: 2)
+  sequence = [0, 2]
+  fault    = False
+}
+
+scenario bad_int {
+  number   = 3
+  color    = Red
+  numbers  = {0}
+  groups   = {{0}}
+  mapping  = {0: 0}
+  slot     = Slot(number: 0)
+  sequence = [0]
+  fault    = False
+}
+
+scenario bad_set {
+  number   = 0
+  color    = Red
+  numbers  = {3}
+  groups   = {{0}}
+  mapping  = {0: 0}
+  slot     = Slot(number: 0)
+  sequence = [0]
+  fault    = False
+}
+
+scenario bad_sets {
+  number   = 0
+  color    = Red
+  numbers  = {0}
+  groups   = {{0}, {3}}
+  mapping  = {0: 0}
+  slot     = Slot(number: 0)
+  sequence = [0]
+  fault    = False
+}
+
+scenario bad_map_key {
+  number   = 0
+  color    = Red
+  numbers  = {0}
+  groups   = {{0}}
+  mapping  = {3: 0}
+  slot     = Slot(number: 0)
+  sequence = [0]
+  fault    = False
+}
+
+scenario bad_map_value {
+  number   = 0
+  color    = Red
+  numbers  = {0}
+  groups   = {{0}}
+  mapping  = {0: 3}
+  slot     = Slot(number: 0)
+  sequence = [0]
+  fault    = False
+}
+
+scenario bad_record {
+  number   = 0
+  color    = Red
+  numbers  = {0}
+  groups   = {{0}}
+  mapping  = {0: 0}
+  slot     = Slot(number: 3)
+  sequence = [0]
+  fault    = False
+}
+
+scenario bad_list {
+  number   = 0
+  color    = Red
+  numbers  = {0}
+  groups   = {{0}}
+  mapping  = {0: 0}
+  slot     = Slot(number: 0)
+  sequence = [3]
+  fault    = False
+}
+
+scenario two_faults {
+  number   = 3
+  color    = Red
+  numbers  = {0}
+  groups   = {{0}}
+  mapping  = {0: 0}
+  slot     = Slot(number: 0)
+  sequence = [0]
+  fault    = True
+}
+
+spec main {}

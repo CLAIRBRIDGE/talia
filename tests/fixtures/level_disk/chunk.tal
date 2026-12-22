@@ -1,0 +1,18 @@
+state v: Int
+state k: Int
+init {
+  choose n in 0..47 {
+    v = n
+    k = 0
+  }
+}
+action up {
+  require k < 3
+  next { k' = k + 1 }
+}
+step { up }
+invariant ok { v >= 0 && k <= 3 }
+spec s {
+  allow Deadlock
+  check ok
+}

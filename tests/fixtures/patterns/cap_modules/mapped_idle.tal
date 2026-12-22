@@ -1,0 +1,32 @@
+# The concrete step sets cy to 2. pick takes only Idle, so y becomes 1, never 2: the refinement fails.
+use mode_cell
+
+state cy: Int
+state cz: Int
+state cm: mode_cell.Mode
+
+init {
+  cy = 0
+  cz = 0
+  cm = mode_cell.Idle
+}
+
+action two {
+  require cy == 0
+  next { cy' = 2 }
+}
+
+inst c = mode_cell(start = mode_cell.Idle) maps {
+  y = cy
+  z = cz
+  m = cm
+}
+
+step {
+  choose {
+    two
+    next {}
+  }
+}
+
+spec main { refines c }

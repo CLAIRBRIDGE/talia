@@ -1,0 +1,18 @@
+state n: Int
+state values: Map(String, Int)
+init {
+  n      = 0
+  values = {"a": -3, "b": 2, "unused": 99}
+}
+action advance {
+  require n < 2
+  next {
+    n'      = n + 1
+    values' = map.insert(values, "a", values["a"] + 1)
+  }
+}
+step { advance }
+derived total = map.sum_on(values, {"a", "b"})
+invariant correct { total == n - 1 && map.sum_on(values, {}) == 0 }
+reach finished { n == 2 && total == 1 }
+spec main { allow Deadlock }

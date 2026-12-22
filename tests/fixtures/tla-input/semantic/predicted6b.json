@@ -1,0 +1,523 @@
+[
+  {
+    "test": "s23_p06_obligations::measured_hole_and_hole2",
+    "case": 4,
+    "module": "Hole2",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::measured_hole_and_hole2/case-004/Hole2.tla",
+    "sources": {
+      "Hole2.tla": "---- MODULE Hole2 ----\nEXTENDS Naturals\nVARIABLE x\nM == INSTANCE Hole2Mid WITH a <- x, b <- x\nInit == x = 0\nNext == x' = 1 - x\nAInv == M!Inv\n====\n",
+      "HoleLib.tla": "---- MODULE HoleLib ----\nCONSTANT Op(_)\nInv == ~ENABLED Op(0)\n====\n",
+      "Hole2Mid.tla": "---- MODULE Hole2Mid ----\nEXTENDS Naturals\nVARIABLES a, b\nOp(p) == a' = 1 - a /\\ b' = b + p\nL == INSTANCE HoleLib\nInv == L!Inv\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "Hole2Mid",
+        "place": [
+          5,
+          1,
+          5,
+          21
+        ],
+        "message": "Level error in instantiating module 'HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+      }
+    ],
+    "reference": "InstanceNode.java:166-178,198-215",
+    "measured_output": "Semantic errors:\n*** Errors: 1\nline 5, col 1 to line 5, col 21 of module Hole2Mid\nLevel error in instantiating module 'HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0.\nSemantic errors:\n*** Errors: 1\nline 5, col 1 to line 5, col 21 of module Hole2Mid\nLevel error in instantiating module 'HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+  },
+  {
+    "test": "s23_p06_obligations::measured_hole_and_hole2",
+    "case": 5,
+    "module": "HoleLib",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::measured_hole_and_hole2/case-005/HoleLib.tla",
+    "sources": {
+      "Hole2.tla": "---- MODULE Hole2 ----\nEXTENDS Naturals\nVARIABLE x\nM == INSTANCE Hole2Mid WITH a <- x, b <- x\nInit == x = 0\nNext == x' = 1 - x\nAInv == M!Inv\n====\n",
+      "HoleLib.tla": "---- MODULE HoleLib ----\nCONSTANT Op(_)\nInv == ~ENABLED Op(0)\n====\n",
+      "Hole2Mid.tla": "---- MODULE Hole2Mid ----\nEXTENDS Naturals\nVARIABLES a, b\nOp(p) == a' = 1 - a /\\ b' = b + p\nL == INSTANCE HoleLib\nInv == L!Inv\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "InstanceNode.java:166-178,198-215",
+    "measured_output": "CLEAN"
+  },
+  {
+    "test": "s23_p06_obligations::measured_hole_and_hole2",
+    "case": 6,
+    "module": "Hole2Mid",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::measured_hole_and_hole2/case-006/Hole2Mid.tla",
+    "sources": {
+      "Hole2.tla": "---- MODULE Hole2 ----\nEXTENDS Naturals\nVARIABLE x\nM == INSTANCE Hole2Mid WITH a <- x, b <- x\nInit == x = 0\nNext == x' = 1 - x\nAInv == M!Inv\n====\n",
+      "HoleLib.tla": "---- MODULE HoleLib ----\nCONSTANT Op(_)\nInv == ~ENABLED Op(0)\n====\n",
+      "Hole2Mid.tla": "---- MODULE Hole2Mid ----\nEXTENDS Naturals\nVARIABLES a, b\nOp(p) == a' = 1 - a /\\ b' = b + p\nL == INSTANCE HoleLib\nInv == L!Inv\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "Hole2Mid",
+        "place": [
+          5,
+          1,
+          5,
+          21
+        ],
+        "message": "Level error in instantiating module 'HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+      }
+    ],
+    "reference": "InstanceNode.java:166-178,198-215",
+    "measured_output": "Semantic errors:\n*** Errors: 1\nline 5, col 1 to line 5, col 21 of module Hole2Mid\nLevel error in instantiating module 'HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::unknown_operators_and_controls",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::unknown_operators_and_controls/case-001/R.tla",
+    "sources": {
+      "R.tla": "---- MODULE R ----\nBad == - Missing\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          8,
+          2,
+          8
+        ],
+        "message": "Could not find declaration or definition of symbol '-.'."
+      },
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          8,
+          2,
+          16
+        ],
+        "message": "Couldn't resolve prefix operator symbol `-.'."
+      }
+    ],
+    "reference": "Generator.java:264-278,2846-2891",
+    "measured_output": "Semantic errors:\n*** Errors: 2\nline 2, col 8 to line 2, col 8 of module R\nCould not find declaration or definition of symbol '-.'.\nline 2, col 8 to line 2, col 16 of module R\nCouldn't resolve prefix operator symbol `-.'."
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::unknown_operators_and_controls",
+    "case": 2,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::unknown_operators_and_controls/case-002/R.tla",
+    "sources": {
+      "R.tla": "---- MODULE R ----\nBad == LeftMissing + RightMissing\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          20,
+          2,
+          20
+        ],
+        "message": "Could not find declaration or definition of symbol '+'."
+      },
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          8,
+          2,
+          33
+        ],
+        "message": "Couldn't resolve infix operator symbol `+'."
+      }
+    ],
+    "reference": "Generator.java:264-278,2846-2891",
+    "measured_output": "Semantic errors:\n*** Errors: 2\nline 2, col 20 to line 2, col 20 of module R\nCould not find declaration or definition of symbol '+'.\nline 2, col 8 to line 2, col 33 of module R\nCouldn't resolve infix operator symbol `+'."
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::unknown_operators_and_controls",
+    "case": 3,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::unknown_operators_and_controls/case-003/R.tla",
+    "sources": {
+      "R.tla": "---- MODULE R ----\nBad == Missing ^+\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          16,
+          2,
+          17
+        ],
+        "message": "Could not find declaration or definition of symbol '^+'."
+      },
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          8,
+          2,
+          17
+        ],
+        "message": "Couldn't resolve postfix operator symbol `^+'."
+      }
+    ],
+    "reference": "Generator.java:264-278,2846-2891",
+    "measured_output": "Semantic errors:\n*** Errors: 2\nline 2, col 16 to line 2, col 17 of module R\nCould not find declaration or definition of symbol '^+'.\nline 2, col 8 to line 2, col 17 of module R\nCouldn't resolve postfix operator symbol `^+'."
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::unknown_operators_and_controls",
+    "case": 4,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::unknown_operators_and_controls/case-004/R.tla",
+    "sources": {
+      "R.tla": "---- MODULE R ----\n-. a == a\nBad == - Missing\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          10,
+          3,
+          16
+        ],
+        "message": "Unknown operator: `Missing'."
+      }
+    ],
+    "reference": "Generator.java:750-776,2846-2891",
+    "measured_output": "Semantic errors:\n*** Errors: 1\nline 3, col 10 to line 3, col 16 of module R\nUnknown operator: `Missing'."
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::unknown_operators_and_controls",
+    "case": 5,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::unknown_operators_and_controls/case-005/R.tla",
+    "sources": {
+      "R.tla": "---- MODULE R ----\na + b == a\nBad == Missing + TRUE\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          8,
+          3,
+          14
+        ],
+        "message": "Unknown operator: `Missing'."
+      }
+    ],
+    "reference": "Generator.java:750-776,2846-2891",
+    "measured_output": "Semantic errors:\n*** Errors: 1\nline 3, col 8 to line 3, col 14 of module R\nUnknown operator: `Missing'."
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::unknown_operators_and_controls",
+    "case": 6,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::unknown_operators_and_controls/case-006/R.tla",
+    "sources": {
+      "R.tla": "---- MODULE R ----\na ^+ == a\nBad == Missing ^+\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          3,
+          8,
+          3,
+          14
+        ],
+        "message": "Unknown operator: `Missing'."
+      }
+    ],
+    "reference": "Generator.java:750-776,2846-2891",
+    "measured_output": "Semantic errors:\n*** Errors: 1\nline 3, col 8 to line 3, col 14 of module R\nUnknown operator: `Missing'."
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::unknown_operators_and_controls",
+    "case": 7,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::unknown_operators_and_controls/case-007/R.tla",
+    "sources": {
+      "R.tla": "---- MODULE R ----\nBad == ~Missing\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          9,
+          2,
+          15
+        ],
+        "message": "Unknown operator: `Missing'."
+      }
+    ],
+    "reference": "Generator.java:750-776,2846-2891",
+    "measured_output": "Semantic errors:\n*** Errors: 1\nline 2, col 9 to line 2, col 15 of module R\nUnknown operator: `Missing'."
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::unknown_operators_and_controls",
+    "case": 8,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::unknown_operators_and_controls/case-008/R.tla",
+    "sources": {
+      "R.tla": "---- MODULE R ----\nBad == TRUE + FALSE\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          13,
+          2,
+          13
+        ],
+        "message": "Could not find declaration or definition of symbol '+'."
+      },
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          8,
+          2,
+          19
+        ],
+        "message": "Couldn't resolve infix operator symbol `+'."
+      }
+    ],
+    "reference": "Generator.java:264-278,2846-2891",
+    "measured_output": "Semantic errors:\n*** Errors: 2\nline 2, col 13 to line 2, col 13 of module R\nCould not find declaration or definition of symbol '+'.\nline 2, col 8 to line 2, col 19 of module R\nCouldn't resolve infix operator symbol `+'."
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::source_columns",
+    "case": 1,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::source_columns/case-001/R.tla",
+    "sources": {
+      "R.tla": "---- MODULE R ----\nBad ==\tMissing\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          9,
+          2,
+          15
+        ],
+        "message": "Unknown operator: `Missing'."
+      }
+    ],
+    "reference": "SimpleCharStream.java:140-174; own measurement with SANY",
+    "measured_output": "Semantic errors:\n*** Errors: 1\nline 2, col 9 to line 2, col 15 of module R\nUnknown operator: `Missing'."
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::source_columns",
+    "case": 2,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::source_columns/case-002/R.tla",
+    "sources": {
+      "R.tla": "---- MODULE R ----\nBad == (* é *) Missing\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          16,
+          2,
+          22
+        ],
+        "message": "Unknown operator: `Missing'."
+      }
+    ],
+    "reference": "SimpleCharStream.java:140-174; own measurement with SANY",
+    "measured_output": "Semantic errors:\n*** Errors: 1\nline 2, col 16 to line 2, col 22 of module R\nUnknown operator: `Missing'."
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::source_columns",
+    "case": 3,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::source_columns/case-003/R.tla",
+    "sources": {
+      "R.tla": "---- MODULE R ----\nBad == <<\"é\", Missing>>\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          15,
+          2,
+          21
+        ],
+        "message": "Unknown operator: `Missing'."
+      }
+    ],
+    "reference": "SimpleCharStream.java:140-174; own measurement with SANY",
+    "measured_output": "Semantic errors:\n*** Errors: 1\nline 2, col 15 to line 2, col 21 of module R\nUnknown operator: `Missing'."
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::source_columns",
+    "case": 4,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::source_columns/case-004/R.tla",
+    "sources": {
+      "R.tla": "---- MODULE R ----\nBad == (* 😀 *) Missing\n====\n"
+    },
+    "diagnostics": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          17,
+          2,
+          23
+        ],
+        "message": "Unknown operator: `Missing'."
+      }
+    ],
+    "reference": "SimpleCharStream.java:140-174; own measurement with SANY",
+    "measured_output": "Semantic errors:\n*** Errors: 1\nline 2, col 17 to line 2, col 23 of module R\nUnknown operator: `Missing'."
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::source_columns",
+    "case": 5,
+    "module": "R",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::source_columns/case-005/R.tla",
+    "sources": {
+      "R.tla": "---- MODULE R ----\nBad == <<\"😀\", Missing>>\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "SimpleCharStream.java:140-174; own measurement with SANY",
+    "measured_output": "Lexical error at line 2, column 11.  Encountered: \"\\ud83d\" (55357), after : \"\\\"\"\n*** Abort messages: 1",
+    "gap": "Supplementary character in a string: reference lexical rejection; full lexical conformance is not owned by this packet.",
+    "owner": "Lexical validation; retained grammar boundary",
+    "today": [
+      {
+        "severity": "error",
+        "module": "R",
+        "place": [
+          2,
+          16,
+          2,
+          22
+        ],
+        "message": "Unknown operator: `Missing'."
+      }
+    ]
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::adjacent_module_units",
+    "case": 1,
+    "module": "TwoDefinitions",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::adjacent_module_units/case-001/TwoDefinitions.tla",
+    "sources": {
+      "TwoDefinitions.tla": "---- MODULE TwoDefinitions ----\nW == 4 H == 5\nUse == <<W, H>>\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "complete module definition headers do not depend on line breaks or columns",
+    "measured_output": "CLEAN"
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::adjacent_module_units",
+    "case": 2,
+    "module": "ThreeDefinitions",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::adjacent_module_units/case-002/ThreeDefinitions.tla",
+    "sources": {
+      "ThreeDefinitions.tla": "---- MODULE ThreeDefinitions ----\nA == 1 B == A C == B\nUse == C\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "complete module definition headers do not depend on line breaks or columns",
+    "measured_output": "CLEAN"
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::adjacent_module_units",
+    "case": 3,
+    "module": "AfterParameters",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::adjacent_module_units/case-003/AfterParameters.tla",
+    "sources": {
+      "AfterParameters.tla": "---- MODULE AfterParameters ----\nId(p) == p Answer == Id(TRUE)\nUse == Answer\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "complete module definition headers do not depend on line breaks or columns",
+    "measured_output": "CLEAN"
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::adjacent_module_units",
+    "case": 4,
+    "module": "AfterDeclaration",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::adjacent_module_units/case-004/AfterDeclaration.tla",
+    "sources": {
+      "AfterDeclaration.tla": "---- MODULE AfterDeclaration ----\nVARIABLE x Identity == x\nUse == Identity\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "complete module definition headers do not depend on line breaks or columns",
+    "measured_output": "CLEAN"
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::adjacent_module_units",
+    "case": 5,
+    "module": "AfterPostfix",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::adjacent_module_units/case-005/AfterPostfix.tla",
+    "sources": {
+      "AfterPostfix.tla": "---- MODULE AfterPostfix ----\nVARIABLE x\nBefore == x'\nAfter == TRUE\nUse == After\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "unit ranges follow expression consumption, including postfix tails, statement selectors and symbolic headers",
+    "measured_output": "CLEAN"
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::adjacent_module_units",
+    "case": 6,
+    "module": "AfterSelectors",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::adjacent_module_units/case-006/AfterSelectors.tla",
+    "sources": {
+      "AfterSelectors.tla": "---- MODULE AfterSelectors ----\nTHEOREM T == TRUE\nASSUME T!:\nBefore == /\\ T!:\n          /\\ T!:\n\nAfter == TRUE\nUse == After\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "unit ranges follow expression consumption, including postfix tails, statement selectors and symbolic headers",
+    "measured_output": "CLEAN"
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::adjacent_module_units",
+    "case": 7,
+    "module": "PrefixHeader",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::adjacent_module_units/case-007/PrefixHeader.tla",
+    "sources": {
+      "PrefixHeader.tla": "---- MODULE PrefixHeader ----\nBefore == TRUE\n-. a == a\nAfter == TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "unit ranges follow expression consumption, including postfix tails, statement selectors and symbolic headers",
+    "measured_output": "CLEAN"
+  },
+  {
+    "test": "s23_p06_obligations::predictions_b::adjacent_module_units",
+    "case": 8,
+    "module": "InfixHeader",
+    "evidence": "MEASURED 2026-11-16 with SANY tla_input::semantic::s23_p06_obligations::predictions_b::adjacent_module_units/case-008/InfixHeader.tla",
+    "sources": {
+      "InfixHeader.tla": "---- MODULE InfixHeader ----\nBefore == TRUE\na (+) b == a\nAfter == TRUE\n====\n"
+    },
+    "diagnostics": [],
+    "reference": "unit ranges follow expression consumption, including postfix tails, statement selectors and symbolic headers",
+    "measured_output": "CLEAN"
+  }
+]

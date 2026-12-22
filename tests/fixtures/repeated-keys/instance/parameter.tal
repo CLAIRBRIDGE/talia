@@ -1,0 +1,15 @@
+# The instance gives k the model parameter n, which the scenario sets to 1.
+use keyed
+
+param n: Int
+
+inst one = keyed(k = n)
+
+step { one.stay }
+
+scenario s { n = 1 }
+
+spec main {
+  run s
+  allow Deadlock
+}

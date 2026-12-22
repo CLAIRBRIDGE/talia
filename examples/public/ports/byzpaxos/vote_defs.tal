@@ -1,0 +1,116 @@
+# Port of tlaplus/Examples specifications/byzpaxos/VoteProof.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The definitions of VoteProof.tla (VotedFor, DidNotVoteIn, SafeAt, ChosenIn,
+# chosen and VInv1 to VInv4) as pure functions of the two state variables, so that
+# vote_proof.tal (VoteProof.Spec itself) and p_con_proof.tal (V == INSTANCE
+# VoteProof, with votes and maxBal substituted) both use them. `votes` and
+# `max_bal` are the arguments votes and maxBal, `Ballot` is the argument
+# `ballots`, `Quorum` is `quorums` and `Value` is `values`.
+
+use types *
+
+# VotedFor(a, b, v) == <<b, v>> \in votes[a]
+pub fn voted_for(votes: Map(Acceptor, Set((Int, Value))), a: Acceptor, b: Int, v: Value) -> Bool {
+  (b, v) in votes[a]
+}
+
+# DidNotVoteIn(a, b) == \A v \in Value : ~ VotedFor(a, b, v)
+pub fn did_not_vote_in(votes: Map(Acceptor, Set((
+                                                  Int,
+                                                  Value
+                                                ))), values: Set(Value), a: Acceptor, b: Int) -> Bool {
+                                                  all v in values { !voted_for(votes, a, b, v) }
+                                                }
+
+# SafeAt(b, v): SA[bb] = bb = 0 \/ \E Q \in Quorum : ... for a fixed v, as a
+# recursive function of the ballot (c ranges over -1..(bb-1), and -1 is not
+# a ballot, so the recursive call is made only for c # -1).
+pub fn safe_at(
+  votes: Map(Acceptor, Set((Int, Value))),
+  max_bal: Map(Acceptor, Int),
+  quorums: Set(Set(Acceptor)),
+  values: Set(Value),
+  b: Int,
+  v: Value,
+) -> Bool
+  decreases b
+{
+  b == 0 ||
+    any q in quorums {
+      all a in q { max_bal[a] >= b } &&
+        any c in -1..(b - 1) {
+          (c == -1 ||
+            (safe_at(votes, max_bal, quorums, values, c, v) &&
+              all a in q, w in values { voted_for(votes, a, c, w) => w == v })) &&
+            all d in (c + 1)..(b - 1), a in q { did_not_vote_in(votes, values, a, d) }
+        }
+    }
+}
+
+# ChosenIn(b, v) == \E Q \in Quorum : \A a \in Q : VotedFor(a, b, v)
+pub fn chosen_in(votes: Map(Acceptor, Set((
+                                            Int,
+                                            Value
+                                          ))), quorums: Set(Set(Acceptor)), b: Int, v: Value) -> Bool {
+                                            any q in quorums { all a in q { voted_for(votes, a, b, v) } }
+                                          }
+
+# chosen == {v \in Value : \E b \in Ballot : ChosenIn(b, v)}
+pub fn chosen(
+  votes: Map(Acceptor, Set((Int, Value))),
+  quorums: Set(Set(Acceptor)),
+  values: Set(Value),
+  ballots: Set(Int),
+) -> Set(Value) {
+  {v in values | any b in ballots { chosen_in(votes, quorums, b, v) }}
+}
+
+# VInv1 == \A a, b, v, w : VotedFor(a, b, v) /\ VotedFor(a, b, w) => (v = w)
+pub fn v_inv1(
+  votes: Map(Acceptor, Set((Int, Value))),
+  acceptors: Set(Acceptor),
+  values: Set(Value),
+  ballots: Set(Int),
+) -> Bool {
+  all a in acceptors, b in ballots, v, w in values {
+    (voted_for(votes, a, b, v) && voted_for(votes, a, b, w)) => v == w
+  }
+}
+
+# VInv2 == \A a, b, v : VotedFor(a, b, v) => SafeAt(b, v)
+pub fn v_inv2(
+  votes: Map(Acceptor, Set((Int, Value))),
+  max_bal: Map(Acceptor, Int),
+  acceptors: Set(Acceptor),
+  quorums: Set(Set(Acceptor)),
+  values: Set(Value),
+  ballots: Set(Int),
+) -> Bool {
+  all a in acceptors, b in ballots, v in values {
+    voted_for(votes, a, b, v) => safe_at(votes, max_bal, quorums, values, b, v)
+  }
+}
+
+# VInv3 == \A a1, a2, b, v1, v2 : VotedFor(a1, b, v1) /\ VotedFor(a2, b, v2) => (v1 = v2)
+pub fn v_inv3(
+  votes: Map(Acceptor, Set((Int, Value))),
+  acceptors: Set(Acceptor),
+  values: Set(Value),
+  ballots: Set(Int),
+) -> Bool {
+  all a1, a2 in acceptors, b in ballots, v1, v2 in values {
+    (voted_for(votes, a1, b, v1) && voted_for(votes, a2, b, v2)) => v1 == v2
+  }
+}
+
+# VInv4 == \A a, b : maxBal[a] < b => DidNotVoteIn(a, b)
+pub fn v_inv4(
+  votes: Map(Acceptor, Set((Int, Value))),
+  max_bal: Map(Acceptor, Int),
+  acceptors: Set(Acceptor),
+  values: Set(Value),
+  ballots: Set(Int),
+) -> Bool {
+  all a in acceptors, b in ballots { max_bal[a] < b => did_not_vote_in(votes, values, a, b) }
+}

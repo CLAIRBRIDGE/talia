@@ -1,0 +1,21 @@
+# `eventually` of a constant-level P. P true holds; P false is a Counterexample on
+# native and on TLC (TLC reports "The property of ... is equal to FALSE").
+const n = 3
+
+state x: Int
+
+init { x = 0 }
+
+action inc {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step { inc }
+
+temporal pos { eventually { n > 0 } }
+temporal neg { eventually { n < 0 } }
+
+spec main {
+  allow Deadlock
+}

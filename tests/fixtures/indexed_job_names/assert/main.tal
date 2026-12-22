@@ -1,0 +1,12 @@
+use cell
+param node: Set(Int)
+inst cs[n in node] = cell()
+state z: 0..0
+init { z = 0 }
+step { choose n in node { cs[n].tick } }
+spec main {
+  allow Deadlock
+  run one
+  expect Counterexample for cs.ok
+}
+scenario one { node = set.of(1) }

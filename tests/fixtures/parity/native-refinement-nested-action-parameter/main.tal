@@ -1,0 +1,25 @@
+use abstract
+
+param ids: Set(Int)
+
+state w[ids]: Int
+
+init { w = {i in ids |-> 0} }
+
+action tick(i: Int) {
+  require w[i] < 2
+  next { w'[i] = w[i] + 1 }
+}
+
+step { choose i in ids { tick(i) } }
+
+inst a = abstract(ids = ids) maps { v = w }
+
+scenario one { ids = {1} }
+
+spec main {
+  fair tick
+  refines a
+  allow Deadlock
+  run one
+}

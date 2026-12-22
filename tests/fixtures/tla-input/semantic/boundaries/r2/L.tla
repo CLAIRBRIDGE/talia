@@ -1,0 +1,4 @@
+---- MODULE L ----
+CONSTANT C
+ASSUME C
+====

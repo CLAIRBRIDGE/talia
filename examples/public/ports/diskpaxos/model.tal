@@ -1,0 +1,372 @@
+# Port of tlaplus/Examples specifications/diskpaxos/MC_HDiskSynod.tla (with HDiskSynod.tla, DiskSynod.tla, Synod.tla) at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+# Synod.tla: NotAnInput is the model value of MC_HDiskSynod.cfg.
+type Input {
+  In1
+  In2
+  NotAnInput
+}
+
+# DiskSynod.tla: DiskBlock and the blocks read from a disk.
+type DiskBlock {
+  DiskBlock(mbal: Int, bal: Int, inp: Input)
+}
+
+type BlockRead {
+  BlockRead(block: DiskBlock, proc: Int)
+}
+
+param n: Int
+param inputs: Set(Input)
+param ballot_count_per_process: Int
+param disks: Set(Int)
+
+const procs   = 1..n
+const init_db = DiskBlock(mbal: 0, bal: 0, inp: NotAnInput)
+
+# MC_HDiskSynod.tla: BallotImpl and IsMajorityImpl.
+fn ballot(p: Int) -> Set(Int) {
+  let start = p * ballot_count_per_process
+  start..(start + ballot_count_per_process - 1)
+}
+
+fn is_majority(s: Set(Int)) -> Bool { set.size(s) * 2 > n }
+
+const ballots      = {b for p in procs, b in ballot(p)}
+const majority_set = {d in set.subsets(disks) | is_majority(d)}
+
+# All functions from keys to values: [Proc -> Inputs].
+fn function_set(keys: Set(Int), values: Set(Input)) -> Set(Map(Int, Input))
+  decreases set.size(keys)
+{
+  if set.is_empty(keys) {
+    set.of({:})
+  } else {
+    let k = pick keys
+    {map.insert(m, k, v) for m in function_set(keys - {k}, values), v in values}
+  }
+}
+
+state input[procs]: Input
+state output[procs]: Input
+state disk[disks]: Map(Int, DiskBlock)
+state phase[procs]: 0..3
+state dblock[procs]: DiskBlock
+state disks_written[procs]: Set(Int)
+state blocks_read[procs]: Map(Int, Set(BlockRead))
+state all_input: Set(Input)
+state chosen: Input
+
+init {
+  choose m in function_set(procs, inputs) {
+    input     = m
+    all_input = {m[p] for p in procs}
+  }
+  output        |-> NotAnInput
+  disk          |-> {p in procs |-> init_db}
+  phase         |-> 0
+  dblock        |-> init_db
+  disks_written |-> set.empty()
+  blocks_read   |-> {d in disks |-> set.empty()}
+  chosen        = NotAnInput
+}
+
+fn has_read(p: Int, d: Int, q: Int) -> Bool {
+  any br in blocks_read[p][d] { br.proc == q }
+}
+
+fn all_blocks_read(p: Int) -> Set(DiskBlock) {
+  {br.block for d in disks, br in blocks_read[p][d]}
+}
+
+fn max_block_inp(blocks: Set(DiskBlock)) -> Input {
+  let best = pick {b in blocks | all c in blocks { b.bal >= c.bal }}
+  best.inp
+}
+
+update initialize_phase(p: Int) {
+  disks_written'[p] = set.empty()
+  blocks_read'[p] = {d in disks |-> set.empty()}
+}
+
+# HDiskSynod.tla: the history variables chosen and all_input, updated by every step of HNext.
+update track() {
+  chosen' = if chosen != NotAnInput || all p in procs { output'[p] == NotAnInput } {
+    chosen
+  } else {
+    output'[pick {p in procs | output'[p] != NotAnInput}]
+  }
+  all_input' = all_input union {input'[p] for p in procs}
+}
+
+action start_ballot(p: Int) {
+  require phase[p] in {1, 2}
+  choose b in ballot(p) {
+    require b > dblock[p].mbal
+    next {
+      phase'[p]  = 1
+      dblock'[p] = DiskBlock(..dblock[p], mbal: b)
+      initialize_phase(p)
+      track()
+    }
+  }
+}
+
+action phase1or2_write(p: Int, d: Int) {
+  require phase[p] in {1, 2}
+  next {
+    disk'[d]          = {..disk[d], p: dblock[p]}
+    disks_written'[p] = disks_written[p] union {d}
+    track()
+  }
+}
+
+action phase1or2_read(p: Int, d: Int, q: Int) {
+  require d in disks_written[p]
+  when disk[d][q].mbal < dblock[p].mbal {
+    next {
+      blocks_read'[p] = {..blocks_read[p], d: blocks_read[p][d] union {BlockRead(block: disk[d][q], proc: q)}}
+      track()
+    }
+  } else {
+    start_ballot(p)
+  }
+}
+
+action end_phase1or2(p: Int) {
+  require is_majority({d in disks_written[p] | all q in (procs - {p}) { has_read(p, d, q) }})
+  choose {
+    action {
+      require phase[p] == 1
+      let blocks_seen   = all_blocks_read(p) union {dblock[p]}
+      let non_init_blks = {bs in blocks_seen | bs.inp != NotAnInput}
+      next {
+        dblock'[p] = DiskBlock(
+          ..dblock[p],
+          bal: dblock[p].mbal,
+          inp: if set.is_empty(non_init_blks) {
+            input[p]
+          } else {
+            max_block_inp(non_init_blks)
+          },
+        )
+        phase'[p] = phase[p] + 1
+        initialize_phase(p)
+        track()
+      }
+    }
+    action {
+      require phase[p] == 2
+      next {
+        output'[p] = dblock[p].inp
+        phase'[p]  = phase[p] + 1
+        initialize_phase(p)
+        track()
+      }
+    }
+  }
+}
+
+action fail(p: Int) {
+  choose ip in inputs {
+    next {
+      input'[p]  = ip
+      phase'[p]  = 0
+      dblock'[p] = init_db
+      output'[p] = NotAnInput
+      initialize_phase(p)
+      track()
+    }
+  }
+}
+
+action phase0_read(p: Int, d: Int) {
+  require phase[p] == 0
+  next {
+    blocks_read'[p] = {..blocks_read[p], d: blocks_read[p][d] union {BlockRead(block: disk[d][p], proc: p)}}
+    track()
+  }
+}
+
+action end_phase0(p: Int) {
+  require phase[p] == 0
+  require is_majority({d in disks | has_read(p, d, p)})
+  choose b in ballot(p) {
+    require all r in all_blocks_read(p) { b > r.mbal }
+    let best = pick {r in all_blocks_read(p) | all s in all_blocks_read(p) { r.bal >= s.bal }}
+    next {
+      dblock'[p] = DiskBlock(..best, mbal: b)
+      initialize_phase(p)
+      phase'[p] = 1
+      track()
+    }
+  }
+}
+
+step {
+  choose p in procs {
+    choose {
+      start_ballot(p)
+      choose d in disks {
+        choose {
+          phase0_read(p, d)
+          phase1or2_write(p, d)
+          choose q in (procs - {p}) { phase1or2_read(p, d, q) }
+        }
+      }
+      end_phase1or2(p)
+      fail(p)
+      end_phase0(p)
+    }
+  }
+}
+
+# HDiskSynod.tla invariants.
+fn is_disk_block(b: DiskBlock) -> Bool {
+  b.mbal in (ballots union {0}) &&
+    b.bal in (ballots union {0}) &&
+    b.inp in (inputs union {NotAnInput})
+}
+
+invariant h_inv1 {
+  all p in procs {
+    input[p] in inputs &&
+      output[p] in (inputs union {NotAnInput}) &&
+      is_disk_block(dblock[p]) &&
+      phase[p] in 0..3 &&
+      disks_written[p] subseteq disks &&
+      all d in disks {
+        is_disk_block(disk[d][p]) &&
+          all br in blocks_read[p][d] { is_disk_block(br.block) && br.proc in procs }
+      }
+  } &&
+    all_input subseteq inputs &&
+    chosen in (inputs union {NotAnInput})
+}
+
+fn blocks_of(p: Int) -> Set(DiskBlock) {
+  let read_by_p = {br.block for q in procs,
+                                d in disks,
+                                br in {x in blocks_read[q][d] | x.proc == p} }
+  ({dblock[p]} union {disk[d][p] for d in disks}) union read_by_p
+}
+
+fn all_blocks() -> Set(DiskBlock) {
+  {bk for p in procs, bk in blocks_of(p)}
+}
+
+invariant h_inv2 {
+  all p in procs {
+    all bk in blocks_of(p) {
+      bk.mbal in (ballot(p) union {0}) &&
+        bk.bal in (ballot(p) union {0}) &&
+        ((bk.bal == 0) <=> (bk.inp == NotAnInput)) &&
+        bk.mbal >= bk.bal &&
+        bk.inp in (all_input union {NotAnInput})
+    }
+  } &&
+    all p in procs, d in disks {
+      ((d in disks_written[p]) => (phase[p] in {1, 2} && disk[d][p] == dblock[p])) &&
+        ((phase[p] in {1, 2}) =>
+          (((!set.is_empty(blocks_read[p][d])) => (d in disks_written[p])) &&
+            !has_read(p, d, p)))
+    } &&
+    all p in procs {
+      ((phase[p] == 0) =>
+        (dblock[p] == init_db &&
+          set.is_empty(disks_written[p]) &&
+          all d in disks {
+            all br in blocks_read[p][d] { br.proc == p && br.block == disk[d][p] }
+          })) &&
+        ((phase[p] != 0) =>
+          (dblock[p].mbal in ballot(p) &&
+            dblock[p].bal in (ballot(p) union {0}) &&
+            all d in disks {
+              all br in blocks_read[p][d] { br.block.mbal < dblock[p].mbal }
+            })) &&
+        ((phase[p] in {2, 3}) => (dblock[p].bal == dblock[p].mbal)) &&
+        output[p] == (if phase[p] == 3 { dblock[p].inp } else { NotAnInput })
+    } &&
+    chosen in (all_input union {NotAnInput}) &&
+    all p in procs {
+      input[p] in all_input &&
+        ((chosen == NotAnInput) => (output[p] == NotAnInput))
+    }
+}
+
+invariant h_inv3 {
+  all p, q in procs, d in disks {
+    (phase[p] in {1, 2} &&
+      phase[q] in {1, 2} &&
+      has_read(p, d, q) &&
+      has_read(q, d, p)) =>
+      ((BlockRead(block: dblock[q], proc: q) in blocks_read[p][d]) ||
+        (BlockRead(block: dblock[p], proc: p) in blocks_read[q][d]))
+  }
+}
+
+invariant h_inv4 {
+  all p in procs {
+    ((phase[p] != 0) =>
+      (all bk in blocks_of(p) { dblock[p].mbal >= bk.bal } &&
+        all dd in majority_set {
+          any d in dd { dblock[p].mbal >= disk[d][p].mbal && dblock[p].bal >= disk[d][p].bal }
+        })) &&
+      ((phase[p] == 1) => all bk in blocks_of(p) { dblock[p].mbal > bk.bal }) &&
+      ((phase[p] in {2, 3}) =>
+        any dd in majority_set { all d in dd { disk[d][p].mbal == dblock[p].bal } }) &&
+      all bk in blocks_of(p) {
+        any dd in majority_set { all d in dd { disk[d][p].mbal >= bk.bal } }
+      }
+  }
+}
+
+fn max_bal_inp(b: Int, v: Input) -> Bool {
+  all bk in all_blocks() { (bk.bal >= b) => (bk.inp == v) }
+}
+
+fn value_chosen(v: Input) -> Bool {
+  any b in ballots {
+    max_bal_inp(b, v) &&
+      any p in procs, dd in majority_set {
+        all d in dd {
+          disk[d][p].bal >= b &&
+            all q in procs {
+              (phase[q] == 1 && dblock[q].mbal >= b && has_read(q, d, p)) =>
+                any br in blocks_read[q][d] { br.block.bal >= b }
+            }
+        }
+      }
+  }
+}
+
+invariant h_inv6 {
+  ((chosen != NotAnInput) => value_chosen(chosen)) &&
+    all p in procs { output[p] in {chosen, NotAnInput} }
+}
+
+scenario mc_h_disk_synod {
+  n                        = 3
+  inputs                   = {In1, In2}
+  ballot_count_per_process = 2
+  disks                    = {1, 2}
+}
+
+spec main {
+  run mc_h_disk_synod
+}
+
+# The assumptions are at the end of the file.
+assume n_positive { n > 0 }
+
+assume disk_assumption {
+  all p in procs {
+    all b in ballot(p) { b > 0 } &&
+      all q in (procs - {p}) { (ballot(p) intersect ballot(q)) == {} }
+  } &&
+    is_majority(disks) &&
+    all s, t in set.subsets(disks) {
+      (is_majority(s) && is_majority(t)) => !set.is_empty(s union t)
+    }
+}

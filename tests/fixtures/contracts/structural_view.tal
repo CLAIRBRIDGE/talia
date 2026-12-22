@@ -1,0 +1,9 @@
+param start: Int
+state x: Int
+init { x = start }
+step { next {} }
+derived seen = 6 // x
+invariant ok { x >= 0 }
+spec main { view seen }
+scenario breach { start = 0 }
+scenario clean { start = 1 }

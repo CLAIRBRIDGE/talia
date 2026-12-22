@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/chang_roberts/APChangRoberts.tla",
+  "upstream_config": "specifications/chang_roberts/APChangRoberts.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "correctness",
+  "not_covered": [
+    "Terminating stuttering disjunct of Next (never enabled: pc never reaches Done)",
+    "Termination property (defined in ChangRoberts.tla, not checked by either cfg)"
+  ],
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/chang_roberts/APChangRoberts.tla",
+      "upstream_config": "specifications/chang_roberts/APChangRoberts.cfg",
+      "scenario": "ap_chang_roberts",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 137,
+        "seconds": 1.8,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/chang_roberts/MCChangRoberts.tla",
+      "upstream_config": "specifications/chang_roberts/MCChangRoberts.cfg",
+      "scenario": "mc_chang_roberts",
+      "manifest_result": "success",
+      "manifest_distinct_states": 137,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 137,
+        "seconds": 1.5,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

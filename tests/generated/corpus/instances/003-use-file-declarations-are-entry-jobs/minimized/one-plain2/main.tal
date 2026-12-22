@@ -1,0 +1,16 @@
+use mid
+
+inst a = mid()
+
+inst b = mid()
+
+step {
+  choose {
+    a.inc
+    b.inc
+    next {}
+  }
+}
+
+spec main {
+}

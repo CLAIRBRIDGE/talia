@@ -1,0 +1,43 @@
+# An indexed mapped instance inside an indexed mapped instance: outer[k] maps
+# ixmid, whose inner[i] maps counter. a[k] is ys[0] of outer[k], b[k] is ys[1].
+# outer.inner.by_one is all k, i { [][by_one(k, i)]_ys(k)[i] }: a step of one
+# counter leaves the other three as they are, and by_one is not checked there.
+# Before, the model did not compile.
+use ixmid
+
+state a[0..1]: Int
+state b[0..1]: Int
+
+inst outer[k in 0..1] = ixmid() maps {
+  ys = {0: a[k], 1: b[k]}
+}
+
+init {
+  a |-> 0
+  b |-> 0
+}
+
+action inc_a(k: Int) {
+  require a[k] < 2
+  next { a'[k] = a[k] + 1 }
+}
+
+action inc_b(k: Int) {
+  require b[k] < 2
+  next { b'[k] = b[k] + 1 }
+}
+
+step {
+  choose k in 0..1 {
+    choose {
+      inc_a(k)
+      inc_b(k)
+    }
+  }
+}
+
+spec main {
+  allow Deadlock
+  refines outer
+  expect Holds for outer.inner.by_one
+}

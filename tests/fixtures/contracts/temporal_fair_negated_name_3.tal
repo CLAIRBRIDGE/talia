@@ -1,0 +1,12 @@
+# A negated name of a temporal property that holds eventually { False }: TLC 2.19 misjudges ~<>FALSE, so the name is read folded.
+state x: 0..2
+init { x = 0 }
+action up { require x < 2
+  next { x' = x + 1 } }
+step { up }
+temporal ev { eventually { False } }
+temporal t { !ev }
+spec main {
+  allow Deadlock
+  fair up
+}

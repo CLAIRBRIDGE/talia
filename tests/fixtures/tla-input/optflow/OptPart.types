@@ -1,0 +1,4 @@
+q: Option(Set(Int))
+r: [a: Option(Set(Int)), n: Int]
+s: List(Option(Set(Int)))
+none NoSet

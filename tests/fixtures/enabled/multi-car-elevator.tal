@@ -1,0 +1,49 @@
+const elevators = {1}
+
+state waiting: Set(Int)
+state inside: Set(Int)
+state open: Set(Int)
+
+init {
+  waiting = {1}
+  inside  = {}
+  open    = {1}
+}
+
+action enter(e: Int) {
+  require e in waiting
+  next {
+    waiting' = waiting - {e}
+    inside'  = inside union {e}
+  }
+}
+
+action exit_car(e: Int) {
+  require e in inside
+  next { inside' = inside - {e} }
+}
+
+action close_doors(e: Int) {
+  require !enabled enter(e) && !enabled exit_car(e)
+  require e in open
+  next { open' = open - {e} }
+}
+
+step {
+  choose e in elevators {
+    choose {
+      enter(e)
+      exit_car(e)
+      close_doors(e)
+    }
+  }
+}
+
+invariant close_only_when_empty {
+  enabled close_doors(1) <=> 1 notin waiting && 1 notin inside && 1 in open
+}
+
+spec main {
+  allow Deadlock
+  expect Holds for close_only_when_empty
+}

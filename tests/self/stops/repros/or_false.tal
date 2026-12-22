@@ -1,0 +1,28 @@
+# Item: `always { x < 2 } || False` at a state that a constraint
+# stops. The `simplify` pass drops the FALSE
+# disjunct, so TLC sees a top-level `[](x < 2)` and checks it at the stopped
+# state x == 2: Counterexample. Without the pass TLC gives Holds, as recorded.
+state x: 0..5
+
+init { x = 0 }
+
+derived small = x < 2
+
+action inc {
+  require x < 5
+  next { x' = x + 1 }
+}
+
+step {
+  choose {
+    inc
+    next {}
+  }
+}
+
+temporal a3 { always { x < 2 } || False }
+
+spec main {
+  constraint small
+  allow Deadlock
+}

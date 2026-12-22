@@ -1,0 +1,11 @@
+use used_scenario_base *
+
+scenario medium {
+  limit = 2
+}
+
+spec main {
+  check within_limit
+  run medium
+  expect Holds for within_limit
+}

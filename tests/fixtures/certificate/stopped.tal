@@ -1,0 +1,20 @@
+# The certificate of a counterexample: the step from 2 to 3
+# fails the action constraint, so the state 3 is checked and not expanded. The test
+# certificate::reference::tool_lean::corrupt adds a step out of that state.
+state x: 0..5
+
+init { x = 0 }
+
+action up {
+  require x < 5
+  next { x' = x + 1 }
+}
+
+step { up }
+
+invariant small { x < 3 }
+
+spec main {
+  action constraint x' <= 2
+  expect Counterexample for small
+}

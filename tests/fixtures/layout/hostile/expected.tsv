@@ -1,0 +1,30 @@
+clean.json	0	routed	yes
+through_own_target_and_back.json	0	through-state	0	1
+one_line_for_one_tenth.json	0	shared	0	2
+diagonal_of_one_tenth.json	0	slanted	0
+label_of_zero_size.json	1	refused	routes
+label_covers_a_state.json	0	label-on-state	0	1
+return_on_lane_0.json	1	refused	represents
+unrepaired_1.json	0	unrepaired	1
+point_beyond_size.json	0	outside	line	0
+negative_box.json	0	outside	node	0
+two_dots.json	1	refused	routes
+knob_lane_0.json	1	refused	knobs
+runs_10_apart.json	0	near	0	2
+route_ends_in_the_air.json	1	refused	routes
+route_far_from_its_states.json	1	refused	routes
+side_f_from_a_state.json	1	refused	routes
+one_point_twice.json	1	refused	routes
+one_point.json	1	refused	routes
+end_1_inside_its_target.json	1	refused	routes
+end_2_inside_its_target.json	1	refused	routes
+slots_against_ports.json	1	refused	routes
+wrong_count_of_lanes.json	1	refused	routes
+changes_not_least.json	1	refused	routes
+label_on_another_label.json	0	label-on-label	0	1
+knob_weight_out_of_range.json	1	refused	knobs
+frame_box_not_a_point.json	1	refused	routes
+end_on_another_side.json	1	refused	routes
+start_not_from_the_dot.json	1	refused	routes
+loop_out_and_back.json	0	self-shared	2	0	1
+arrow_folds_back_over_itself.json	0	self-shared	0	0	1

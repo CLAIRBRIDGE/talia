@@ -1,0 +1,199 @@
+# Port of tlaplus/Examples specifications/SDP_Verification/SDP_Attack_New_Solution_Spec/SPA_Attack_New.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+#
+# Copyright (c) 2022 Dong Luming
+# MIT License (text: ../../upstream/LICENSE.SDP_Verification-MIT).
+#
+# Also ports the parts that SDP_Attack_Spec/SPA_Attack.tla shares with it: the
+# message and link types, Encrypt/DeCrypt (Bitwise `^^`), SelLocalPort and the
+# operators that do not read a constant. Loaded by both spa_attack_new.tal and
+# spa_attack.tal.
+
+
+type Origin {
+  User
+  Attacker
+}
+
+type Flag {
+  TcpSyn
+  TcpSynAck
+  TcpAck
+}
+
+type TcpState {
+  SynSent
+  SynRcvd
+  Established
+}
+
+type Protocol {
+  Tcp
+}
+
+type AclAction {
+  Accept
+}
+
+type AclOp {
+  Add
+  Del
+}
+
+# "Work" (SDP controller, firewall) and "Listen" (attacker, target server).
+type Mode {
+  Work
+  Listen
+}
+
+# [IP |-> Integer, Port |-> Integer]: SDPSvrCfg, SvrCfg and the *Info variables.
+type Endpoint {
+  Endpoint(ip: Int, port: Int)
+}
+
+# ClientCfg = [LoginID |-> 1, Key |-> 44, SrcIp |-> 11].
+type ClientConfig {
+  ClientConfig(login_id: Int, key: Int, src_ip: Int)
+}
+
+# AttackerCfg = [SrcIp |-> 11].
+type AttackerConfig {
+  AttackerConfig(src_ip: Int)
+}
+
+# A data plane TCP packet. The upstream field `Type` is `origin`, and `Flg` is `flag`.
+type Packet {
+  Packet(s_ip: Int, s_port: Int, d_ip: Int, d_port: Int, flag: Flag, origin: Origin)
+}
+
+type AclRule {
+  AclRule(
+    s_ip: Int,
+    s_port: Int,
+    d_ip: Int,
+    d_port: Int,
+    protocol: Protocol,
+    acl_action: AclAction,
+  )
+}
+
+# An instruction on FwCtlChannel: [Rule |-> AclRule, op |-> "Add"].
+type FwCommand {
+  FwCommand(rule: AclRule, op: AclOp)
+}
+
+type Account {
+  Account(client_id: Int, key: Int)
+}
+
+# An element of sTCPLinkSet.
+type ServerLink {
+  ServerLink(
+    s_ip: Int,
+    s_port: Int,
+    d_ip: Int,
+    d_port: Int,
+    origin: Origin,
+    tcp_state: TcpState,
+  )
+}
+
+# An element of aTCPLinkSet.
+type AttackerLink {
+  AttackerLink(
+    s_ip: Int,
+    s_port: Int,
+    d_ip: Int,
+    d_port: Int,
+    tcp_state: TcpState,
+    auth_id: Int,
+  )
+}
+
+# Encrypt(d, k) == d ^^ k
+fn encrypt(d: Int, k: Int) -> Int { xor(d, k) }
+
+# Bitwise XOR of two naturals (TLA+ ^^), one bit at a time.
+fn xor(a: Int, b: Int) -> Int
+  decreases a + b
+{
+  if a == 0 && b == 0 { 0 } else { (a % 2 + b % 2) % 2 + 2 * xor(a // 2, b // 2) }
+}
+
+# DeCrypt(d, k) == Encrypt(d, k)
+fn decrypt(d: Int, k: Int) -> Int { encrypt(d, k) }
+
+# SelLocalPort(count, base) == CHOOSE x \in (count + base)..(100 + base) : TRUE
+fn sel_local_port(count: Int, base: Int) -> Int {
+  set.pick(set.range(count + base, 100 + base))
+}
+
+# EndPointBuildTcpAckPkt(p, t) with t = "User". An Origin parameter handed to a
+# record field fails in an imported file (PORT-NOTES.md), so there is one operator
+# per value of t.
+fn user_build_tcp_ack_pkt(p: Packet) -> Packet {
+  Packet(
+    s_ip: p.d_ip,
+    s_port: p.d_port,
+    d_ip: p.s_ip,
+    d_port: p.s_port,
+    flag: TcpAck,
+    origin: User,
+  )
+}
+
+# EndPointBuildTcpAckPkt(p, t) with t = "Attacker".
+fn attacker_build_tcp_ack_pkt(p: Packet) -> Packet {
+  Packet(
+    s_ip: p.d_ip,
+    s_port: p.d_port,
+    d_ip: p.s_ip,
+    d_port: p.s_port,
+    flag: TcpAck,
+    origin: Attacker,
+  )
+}
+
+# PureChannel(S) == SelectSeq(S, LAMBDA x : x.Type = "User") on the data channel.
+fn pure_data_channel(channel: List(Packet)) -> List(Packet) {
+  [p in channel | p.origin == User]
+}
+
+fn has_match_server_link(p: Packet, links: Set(ServerLink)) -> Bool {
+  any x in links {
+    p.s_ip == x.d_ip && p.s_port == x.d_port && p.d_ip == x.s_ip && p.d_port == x.s_port
+  }
+}
+
+fn get_match_server_link(p: Packet, links: Set(ServerLink)) -> ServerLink {
+  pick {
+    x in links | p.s_ip == x.d_ip && p.s_port == x.d_port && p.d_ip == x.s_ip && p.d_port == x.s_port
+  }
+}
+
+fn has_match_attacker_link(p: Packet, links: Set(AttackerLink)) -> Bool {
+  any x in links {
+    p.s_ip == x.d_ip && p.s_port == x.d_port && p.d_ip == x.s_ip && p.d_port == x.s_port
+  }
+}
+
+fn get_match_attacker_link(p: Packet, links: Set(AttackerLink)) -> AttackerLink {
+  pick {
+    x in links | p.s_ip == x.d_ip && p.s_port == x.d_port && p.d_ip == x.s_ip && p.d_port == x.s_port
+  }
+}
+
+# NewLink(p, LinkSet): no TCB matches the packet (note the upstream compares
+# x.sIP with p.sIP, not with p.dIP).
+fn new_link(p: Packet, links: Set(ServerLink)) -> Bool {
+  all x in links {
+    x.s_ip != p.s_ip || x.d_ip != p.d_ip || x.s_port != p.s_port || x.d_port != p.d_port
+  }
+}
+
+# WithDropPkts(x) for a link with this four tuple.
+fn with_drop_pkts(drops: Set(Packet), s_ip: Int, s_port: Int, d_ip: Int, d_port: Int) -> Bool {
+  any p in drops {
+    p.s_ip == s_ip && p.s_port == s_port && p.d_ip == d_ip && p.d_port == d_port
+  }
+}

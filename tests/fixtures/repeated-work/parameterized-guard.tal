@@ -1,0 +1,9 @@
+state n: Int
+init { n = 0 }
+action tail(p: Int, unused: Int) { require n < p
+next {} }
+action shared(p: Int) { choose { tail(p, 1 // 0)
+tail(p, 1 // 0) } }
+step { next {} }
+invariant guard { enabled shared(1) && !enabled shared(0) }
+spec main {}

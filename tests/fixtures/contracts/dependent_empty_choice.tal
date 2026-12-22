@@ -1,0 +1,44 @@
+# Choices whose domains depend on state, a parameter or an enclosing binder
+# disable that alternative when empty, as \E x \in {} does in TLA+.
+const slots = set.of(1, 2)
+state taken: Set(Int)
+state last: Int
+
+init {
+  taken = set.empty()
+  last  = 0
+}
+
+action take(slot: Int) {
+  choose later in set.filter(slots, fn(other) { other > slot }) {
+    next {
+      taken' = set.insert(taken, slot)
+      last'  = later
+    }
+  }
+}
+
+step {
+  choose {
+    action {
+      choose slot in set.difference(slots, taken) {
+        take(slot)
+      }
+    }
+    action {
+      choose first in slots {
+        choose second in set.filter(slots, fn(other) { other > first && !set.contains(taken, other) }) {
+          next { last' = second }
+        }
+      }
+    }
+  }
+}
+
+invariant later_slot { last == 0 || last == 2 }
+reach took_one { set.contains(taken, 1) }
+reach took_two { set.contains(taken, 2) }
+
+spec main {
+  expect Unreachable for took_two
+}

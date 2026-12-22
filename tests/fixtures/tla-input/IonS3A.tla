@@ -1,0 +1,4 @@
+---- MODULE IonS3A ----
+LOCAL INSTANCE IonS3E
+A3 == 1
+====

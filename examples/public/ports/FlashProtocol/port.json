@@ -1,0 +1,65 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/FlashProtocol/APFlashWithMutex.tla",
+  "upstream_config": "specifications/FlashProtocol/APFlashWithMutex.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_ok",
+  "not_covered": [
+    "APFlashWithMutex.cfg runs Apalache bounded model checking (length 5); TaLiA checks the whole state space of the scenario, and the Apalache type annotations have no counterpart",
+    "ReqSuccess (FlashWithMutex.tla lines 664-671): defined but in no cfg and stated not to hold; not ported",
+    "FlashWithMutexCMP.tla: no cfg checks it; not ported",
+    "THEOREM statements (TypeCorrect, *Correct): proof obligations, not checked by TLC"
+  ],
+  "sources": [
+    "model.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/FlashProtocol/APFlashWithMutex.tla",
+      "upstream_config": "specifications/FlashProtocol/APFlashWithMutex.cfg",
+      "scenario": "ap_flash_with_mutex",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 8096,
+        "seconds": 2.3,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/FlashProtocol/MCFlashWithMutex.tla",
+      "upstream_config": "specifications/FlashProtocol/MCFlashWithMutex.cfg",
+      "scenario": "mc_flash_with_mutex",
+      "manifest_result": "success",
+      "manifest_distinct_states": 2024,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 2024,
+        "seconds": 2.2,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/FlashProtocol/MCFlashWithMutexLive.tla",
+      "upstream_config": "specifications/FlashProtocol/MCFlashWithMutexLive.cfg",
+      "scenario": "mc_flash_with_mutex_live",
+      "manifest_result": "success",
+      "manifest_distinct_states": 8096,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 8096,
+        "seconds": 13.7,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

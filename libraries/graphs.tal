@@ -1,0 +1,72 @@
+use talia:functions { fold_set }
+
+fn undirected_closure(edges: Set(Set(n)), starts: Set(n), universe: Set(n)) -> Set(n) {
+  # The no-op difference keeps Apalache's fold element at the node type.
+  fold_set(
+    universe,
+    fn(reached, iteration_node) {
+      reached union ({iteration_node} - {iteration_node}) union {
+        node for node in universe | any seen in reached { {seen, node} in edges }
+      }
+    },
+    starts,
+  )
+}
+
+pub fn transpose(edges: Set((n, n))) -> Set((n, n)) {
+  {(to, from) for (from, to) in edges}
+}
+
+pub fn is_directed_graph(nodes: Set(n), edges: Set((n, n))) -> Bool {
+  all (from, to) in edges { from in nodes && to in nodes }
+}
+
+pub fn successors(edges: Set((n, n)), node: n) -> Set(n) {
+  {to for (from, to) in edges | from == node}
+}
+
+# The start nodes are reachable through their one-element paths.
+pub fn reachable(edges: Set((n, n)), starts: Set(n)) -> Set(n) {
+  let universe = starts union
+    {from for (from, _) in edges} union
+    {to for (_, to) in edges}
+  fold_set(
+    universe,
+    fn(reached, iteration_node) {
+      reached union ({iteration_node} - {iteration_node}) union
+        {to for (from, to) in edges | from in reached}
+    },
+    starts,
+  )
+}
+
+pub fn are_connected(edges: Set((n, n)), from: n, to: n) -> Bool {
+  to in reachable(edges, {from})
+}
+
+pub fn is_tree_with_root(nodes: Set(n), edges: Set((n, n)), root: n) -> Bool {
+  is_directed_graph(nodes, edges) &&
+    root in nodes &&
+    successors(edges, root).size == 0 &&
+    all node in nodes { successors(edges, node).size <= 1 } &&
+    reachable(transpose(edges), {root}) == nodes
+}
+
+pub fn is_undirected_graph(nodes: Set(n), edges: Set(Set(n))) -> Bool {
+  all edge in edges {
+    edge subseteq nodes && (edge.size == 1 || edge.size == 2)
+  }
+}
+
+pub fn is_connected(nodes: Set(n), edges: Set(Set(n))) -> Bool {
+  any start in nodes { undirected_closure(edges, {start}, nodes) == nodes }
+}
+
+pub fn is_simple_cycle(nodes: Set(n), successor: Map(n, n)) -> Bool
+  requires successor.keys == nodes && all node in nodes { successor[node] in nodes }
+{
+  let edges = {(node, successor[node]) for node in nodes}
+  all target in nodes {
+    any source in nodes { successor[source] == target }
+  } && any start in nodes { reachable(edges, {start}) == nodes }
+}

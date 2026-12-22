@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/024-apalache-sf-alt-invariant",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["apalache", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "apalache",
+    "length": 3,
+    "property": "inv20",
+    "scenario": "sc24"
+  },
+  "signature": "apalache vs native: invariant invN expects BoundedHolds, got ToolError: Operator spec_altN of N arguments is defined as: (Init() ∧ □([Next()]_",
+  "failure_mode": "engine-rejects-emitted",
+  "root": "apalache-quantified-fairness",
+  "count": 5,
+  "seeds": [184, 236, 287],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 184",
+  "first_finding": "0271-seed184-base",
+  "note": "Apalache rejects spec_alt (quantified SF) on an invariant job."
+}

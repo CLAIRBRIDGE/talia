@@ -1,0 +1,16 @@
+# Three keys: the third equals the first when x is 1, and the second is another value.
+state x: 0..3
+state m: Map(Int, Int)
+init {
+  x = 0
+  m = {:}
+}
+action bump {
+  require x < 3
+  next {
+    x' = x + 1
+    m' = {x: 1, 9: 2, 1: 3}
+  }
+}
+step { bump }
+spec main { allow Deadlock }

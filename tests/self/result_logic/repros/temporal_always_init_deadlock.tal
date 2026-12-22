@@ -1,0 +1,17 @@
+# An `always` that fails in the initial state, with a reachable deadlock.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step { go }
+
+temporal positive { always { x > 0 } }
+
+spec main {
+  expect Deadlock for positive
+}

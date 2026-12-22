@@ -1,0 +1,4 @@
+pub type Kind0 {
+  A0
+  B0
+}

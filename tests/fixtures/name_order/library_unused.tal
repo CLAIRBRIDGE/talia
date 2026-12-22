@@ -1,0 +1,16 @@
+# Loads talia:functions and has the string "IF" (a TLA+ keyword), but no reachable pick,
+# fold or inverse reads a String or a record: `range` reads no order, the library's folds
+# and `inverse` are not reachable, and `sum` folds a map whose keys are Int.
+# Prediction: no error; no `TaliaNameOrder`; Model.tla byte-equal to library_unused.golden
+# (made by the main line before this change).
+use talia:functions { range, sum }
+const words  = {"IF", "aq"}
+const labels = {1: "IF", 2: "aq"}
+const total  = sum({1: 2, 3: 4})
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant has_keyword { "IF" in words }
+invariant ranged { range(labels) == words }
+invariant summed { total == 6 }
+spec main {}

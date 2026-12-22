@@ -1,0 +1,63 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github715.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github715.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 2,
+  "comparison_property": "Prop",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github715Test.java",
+    "model": "Github715",
+    "subdirectory": null,
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"Github715\", new String[] { \"-config\", \"Github715.cfg\" }, ExitStatus.SUCCESS",
+    "inherited_driver": null,
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [
+      2
+    ],
+    "stats": [
+      {
+        "generated": 3,
+        "distinct": 2,
+        "queue": 0,
+        "line": 51
+      }
+    ],
+    "config": "Github715.cfg",
+    "arguments": ", new String[] { \"-config\", \"Github715.cfg\" }, ExitStatus.SUCCESS",
+    "check_deadlock": false
+  },
+  "notes": "PROPERTY Prop is the state formula x at the initial state, not []x. Keeping it temporal preserves Java's success on the two-state toggle graph.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github715.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github715.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 2,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 2,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github715Test.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github715Test.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "Prop": "prop"
+  }
+}

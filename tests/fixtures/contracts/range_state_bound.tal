@@ -1,0 +1,17 @@
+# A range with a bound that reads the state. Apalache checks its size and a membership
+# test, and it cannot build the set for a filter: that job is a refusal with this place.
+state n: Int
+
+init { n = 0 }
+
+action go { next { n' = 1 - n } }
+
+step { go }
+
+invariant counted { set.size(n..2) == 3 - n && 2 in n..2 }
+
+invariant filtered { {b in n..2 | b > 1} == {2} }
+
+invariant image { set.size({a + b for a in {1, 2}, b in (a + n)..2}) >= 0 }
+
+spec main {}

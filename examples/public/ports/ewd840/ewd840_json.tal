@@ -1,0 +1,40 @@
+# Port of tlaplus/Examples specifications/ewd840/EWD840_json.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# EWD840_json.cfg: CONSTANTS N = 4; SPECIFICATION Spec; INVARIANT JsonInv;
+# CHECK_DEADLOCK FALSE. EWD840_json EXTENDS EWD840, so the state of EWD840 is the instance
+# ewd (ewd840.tal).
+
+use ewd840
+
+param n: Int
+
+inst ewd = ewd840(n = n, token_at_last = False)
+
+# Init is the init of ewd840.tal.
+
+# Next == System \/ Environment
+step {
+  choose {
+    ewd.system
+    ewd.environment
+  }
+}
+
+# JsonInv == RealInv:: Inv \/ Export:: (JsonSerialize("trace.json", Trace) /\ TLCSet("exit", TRUE)).
+# The Export disjunct is evaluated only when Inv is false and only writes trace.json and stops
+# TLC; see PORT-NOTES.md. The invariant that is checked is Inv.
+invariant json_inv { ewd.inv }
+
+scenario ewd840_json { n = 4 }
+
+spec json_spec {
+  fair ewd.system
+  allow Deadlock
+  run ewd840_json
+}
+
+# The module is used with `inst`, which does not check its assumes, so the ASSUME of the
+# root module that TLC checks is stated here.
+# ASSUME NAssumption == N \in Nat \ {0} (EWD840.tla, which EWD840_json.tla EXTENDS)
+assume n_assumption { n >= 1 }

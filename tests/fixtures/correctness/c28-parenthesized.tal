@@ -1,0 +1,6 @@
+state x: 0..1
+init { x = 0 }
+step { choose { next { x' = 1 }
+next {} } }
+invariant no_move { (x)' <= x }
+spec main {}

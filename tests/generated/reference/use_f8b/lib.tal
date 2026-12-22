@@ -1,0 +1,5 @@
+use base *
+
+action run { go }
+
+invariant low { n <= 1 }

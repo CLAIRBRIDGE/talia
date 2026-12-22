@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "general/tests/test47.tla",
+  "upstream_config": "general/tests/test47.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 3,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "EXTENDS test47a only supplies x; reachable values are -1,-2,-3.",
+  "models": [
+    {
+      "upstream_module": "general/tests/test47.tla",
+      "upstream_config": "general/tests/test47.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 3,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 3,
+        "source": "general/tests/README and paired .cfg; EXTENDS test47a only supplies x; reachable values are -1,-2,-3.; identical suite model: tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test47.java"
+      }
+    }
+  ],
+  "upstream_dependencies": [
+    "general/tests/test47a.tla"
+  ],
+  "property_renames": {
+    "Inv": "inv"
+  }
+}

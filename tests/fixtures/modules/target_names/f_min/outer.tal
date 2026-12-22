@@ -1,0 +1,7 @@
+use cell
+
+fn max(a: Int, b: Int) -> Int { a + b }
+
+inst b = cell()
+
+pub action go { b.go }

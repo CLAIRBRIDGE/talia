@@ -1,0 +1,25 @@
+# The concrete run toggles g for ever and never takes `t`. `t` is enabled
+# infinitely often, never for ever. Expected: weak: `a.fairness` holds.
+use abs_weak
+
+state cv: Int
+state cg: Bool
+
+inst a = abs_weak() maps {
+  v = cv
+  g = cg
+}
+
+init {
+  cv = 0
+  cg = False
+}
+
+action toggle { next { cg' = !cg } }
+
+step { toggle }
+
+spec main {
+  fair toggle
+  refines a
+}

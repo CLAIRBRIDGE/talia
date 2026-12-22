@@ -1,0 +1,12 @@
+fn sum(values: List(Int)) -> Int {
+  if list.is_empty(values) { 0 } else { list.first(values) + sum(list.rest(values)) }
+}
+
+state total: Int
+
+init { total = sum([1, 2, 3, 4, 5, 6]) }
+step { next {} }
+
+invariant correct { total == 21 }
+invariant wrong { total == 20 }
+spec main {}

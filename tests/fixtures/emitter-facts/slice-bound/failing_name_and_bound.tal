@@ -1,0 +1,8 @@
+# rule: slice-bound
+# expect: list.first requires a non-empty list
+state xs: List(Int)
+derived bad = [list.first(xs)]
+init { xs = [] }
+step { next {} }
+invariant ok { list.length(bad[:list.first(xs) + 1]) > 0 }
+spec main {}

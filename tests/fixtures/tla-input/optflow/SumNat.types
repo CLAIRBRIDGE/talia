@@ -1,0 +1,2 @@
+type Loc = AtFloor(Int) | InCar(Car) by kind
+loc: Loc

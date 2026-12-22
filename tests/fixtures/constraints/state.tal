@@ -1,0 +1,22 @@
+state counter: 0..4
+
+init { counter = 0 }
+
+derived counters_bounded = counter <= 2
+
+action increment {
+  require counter < 4
+  next { counter' = counter + 1 }
+}
+
+step { increment }
+
+invariant below_four { counter < 4 }
+
+temporal reaches_three { eventually { counter == 3 } }
+
+spec main {
+  constraint counters_bounded
+  check below_four, reaches_three
+  expect Counterexample for reaches_three
+}

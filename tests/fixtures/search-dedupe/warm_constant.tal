@@ -1,0 +1,30 @@
+# 2,048 initial states, made after a constant that calls a function once per element.
+# The calls fill the evaluation memo of the thread that makes the initial states.
+# Each check of an initial state calls a function too. The scenario `large` makes the
+# constant large; the initial states, the counts and the verdicts do not change with it.
+param k: Int
+
+fn heavy(v: Int) -> Bool { v % 7 != 3 }
+
+fn small(v: Int) -> Bool { v >= 0 && v < 2048 }
+
+const warm = {v in 0..k | heavy(v)}
+
+state x: Int
+
+init { choose value in {v in 0..2047 | v <= k + 2047 && set.size(warm) >= 0} { x = value } }
+
+action up { next { x' = (x + 1) % 2048 } }
+
+step { up }
+
+invariant bounded { small(x) }
+
+scenario few { k = 1000 }
+
+scenario large { k = 2000000 }
+
+spec main {
+  check bounded
+  expect Holds for bounded
+}

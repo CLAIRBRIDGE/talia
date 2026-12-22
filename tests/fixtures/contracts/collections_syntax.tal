@@ -1,0 +1,71 @@
+param configured: Map(Int, Bool)
+
+fn typed_list(value: List(Int)) -> List(Int) { value }
+fn typed_map(value: Map(Int, Bool)) -> Map(Int, Bool) { value }
+
+const numbers          = {1, 2}
+const empty_numbers    = ({} union numbers) - numbers
+const values           = [1, 2]
+const empty_values     = typed_list([])
+const flags            = {0: True, 1: False}
+const empty_flags      = typed_map({:})
+const generated        = {number in numbers |-> number > 1}
+const legacy_generated = {number in numbers |-> number > 1}
+const positives        = {number in numbers | number > 1}
+const image            = {number + 1 for number in numbers}
+const joined           = values + [3, 4]
+const middle           = joined[1:3]
+const tail             = joined[2:]
+const head             = joined[:2]
+const clamped          = joined[-20:20]
+const changed          = {..flags, 1: True, 2: False}
+const combined         = union(numbers, {3})
+const inserted         = insert(flags, 2, True)
+const mapped           = map(numbers, fn(number) { number + 1 })
+const includes         = contains(numbers, 1) && contains(values, 2)
+const arm_set          = case True {
+  True  -> { {1, 2} }
+  False -> {
+    let value = 3
+    {value}
+  }
+}
+
+state fixed[{0, 1}]: Bool
+
+init { fixed |-> False }
+
+action update_fixed {
+  let replacement = {..fixed, 0: True}
+  next { fixed' = replacement }
+}
+
+step { update_fixed }
+
+invariant collection_forms {
+  numbers == {1, 2} &&
+  empty_numbers == {} &&
+  values[0] == 1 &&
+  empty_values == [] &&
+  flags == {0: True, 1: False} &&
+  empty_flags == {:} &&
+  generated == legacy_generated &&
+  positives == {2} &&
+  image == {2, 3} &&
+  joined == [1, 2, 3, 4] &&
+  middle == [2, 3] && tail == [3, 4] && head == [1, 2] && clamped == joined &&
+  changed == {0: True, 1: True, 2: False} &&
+  inserted == {0: True, 1: False, 2: True} && mapped == image &&
+  combined == {1, 2, 3} && includes &&
+  (numbers intersect {2}) == {2} && numbers subseteq combined &&
+  2 in numbers && 2 in values && 1 in flags &&
+  numbers.size == 2 && values.size == 2 && flags.size == 2 &&
+  flags.keys == {0, 1} && {} in numbers.subsets && subsets(numbers).size == 4 &&
+  arm_set == numbers && configured == flags
+}
+
+spec main {}
+
+scenario literals {
+  configured = {0: True, 1: False}
+}

@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/cf1s-folklore/cf1s_folklore.tla",
+  "upstream_config": "specifications/cf1s-folklore/cf1s_folklore.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_ok",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/cf1s-folklore/cf1s_folklore.tla",
+      "upstream_config": "specifications/cf1s-folklore/cf1s_folklore.cfg",
+      "scenario": "cf1s_folklore",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 2057174,
+        "seconds": 163.9,
+        "workers": 3
+      },
+      "compare": true
+    }
+  ]
+}

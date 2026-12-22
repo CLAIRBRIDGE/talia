@@ -1,0 +1,56 @@
+fn fold_set(values: Set(v), op: fn(a, v) -> a, base: a) -> a {
+  if set.is_empty(values) {
+    base
+  } else {
+    let value = set.pick(values)
+    fold_set(values - {value}, op, op(base, value))
+  }
+}
+
+fn fold_function_on(
+  values: Map(k, v),
+  keys: Set(k),
+  op: fn(a, v) -> a,
+  base: a,
+) -> a {
+  if set.is_empty(keys) {
+    base
+  } else {
+    let key = set.pick(keys)
+    fold_function_on(values, keys - {key}, op, op(base, values[key]))
+  }
+}
+
+fn fold_function(values: Map(k, v), op: fn(a, v) -> a, base: a) -> a {
+  fold_function_on(values, map.keys(values), op, base)
+}
+
+fn add(total: Int, value: Int) -> Int { total + value }
+fn and_all(total: Bool, value: Bool) -> Bool { total && value }
+
+fn sum_by(values: Set(v), project: fn(v) -> Int) -> Int {
+  fold_set(values, fn(total, value) { total + project(value) }, 0)
+}
+
+fn twice(value: Int) -> Int { value * 2 }
+
+fn apply(op: fn(a) -> b, value: a) -> b { op(value) }
+fn forward(op: fn(a) -> b, value: a) -> b { apply(op, value) }
+
+const numbers = {"one": 1, "two": 2}
+const flags   = {1: True, 2: False}
+
+state correct: Bool
+
+init {
+  correct =
+    fold_function(numbers, add, 0) == 3 &&
+    fold_function(numbers, fn(total, value) { total + value }, 0) == 3 &&
+    fold_function(flags, and_all, True) == False &&
+    sum_by({1, 2}, twice) == 6 &&
+    forward(twice, 3) == 6
+}
+
+step { next {} }
+invariant higher_order_results { correct }
+spec main {}

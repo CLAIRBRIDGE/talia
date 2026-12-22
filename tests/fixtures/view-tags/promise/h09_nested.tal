@@ -1,0 +1,22 @@
+state o: Option(Option(Int))
+init { o = None }
+action wrap {
+  require o == None
+  next { o' = Some(None) }
+}
+action fill {
+  require o == Some(None)
+  next { o' = Some(Some(1)) }
+}
+action clear {
+  next { o' = None }
+}
+step {
+  choose {
+    wrap
+    fill
+    clear
+  }
+}
+invariant fine { o == o }
+spec main {}

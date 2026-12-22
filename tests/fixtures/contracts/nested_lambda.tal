@@ -1,0 +1,11 @@
+fn apply(op: fn(Int) -> Int, v: Int) -> Int { op(v) }
+state x: 0..3
+init { x = 2 }
+step { next {} }
+invariant captures { apply(fn(a) { apply(fn(b) { a + b }, 1) }, x) == 3 }
+invariant no_capture { apply(fn(a) { apply(fn(b) { b + 1 }, a) }, x) == 3 }
+invariant wrong { apply(fn(a) { apply(fn(b) { a + b }, 1) }, x) == 4 }
+spec main {
+  allow Deadlock
+  expect Counterexample for wrong
+}

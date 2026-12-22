@@ -1,0 +1,24 @@
+# A lambda reads the parameter `m` of the lambda that contains it. Each call of
+# walk applies a new copy of the outer lambda, which binds `m` again.
+# walk(1, id): m = 6, walk(0, y -> y + 6): m = 5, g(0) = 6. A read of `m` where
+# the inner lambda is applied gives 5.
+# Expected: `ok` holds, `bad` fails.
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn apply(op: fn(Int) -> Int, v: Int) -> Int { op(v) }
+
+fn walk(n: 0..1, g: fn(Int) -> Int) -> Int
+  decreases n
+{
+  apply(fn(m) { if n <= 0 { g(0) } else { walk(n - 1, fn(y) { y + m }) } }, n + 5)
+}
+
+invariant ok { walk(1, fn(y) { y }) == 6 || s > 5 }
+
+invariant bad { walk(1, fn(y) { y }) == 5 || s > 5 }
+
+spec main {}

@@ -1,0 +1,8 @@
+type Phase {
+  Idle
+  Busy
+}
+
+pub state phase: Phase
+
+init { phase = Idle }

@@ -1,0 +1,17 @@
+const c4 = True
+
+state v14: 0..1
+
+init {
+  v14 = 0 % 2
+}
+
+action act32 {
+  next {}
+}
+
+step { act32 }
+
+invariant inv41 { {b39 in (remove({False, True}, c4)) | False} != set.remove({b40 in ({False}) | True}, True) }
+
+spec main {}

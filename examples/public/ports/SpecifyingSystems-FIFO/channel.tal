@@ -1,0 +1,42 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/FIFO/Channel.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The Channel module, instantiated by InnerFIFO (InChan, OutChan) and by APChannel.
+# `Data` is the module type parameter `data` and its value set `values`.
+
+param data: Type
+param values: Set(data)
+
+type Chan {
+  Chan(val: data, rdy: 0..1, ack: 0..1)
+}
+
+pub state chan: Chan
+
+# TypeInvariant == chan \in [val : Data, rdy : {0, 1}, ack : {0, 1}]
+pub derived type_invariant = chan.val in values && chan.rdy in {0, 1} && chan.ack in {0, 1}
+
+# Init == TypeInvariant /\ chan.ack = chan.rdy
+init {
+  choose d in values {
+    choose r in {0, 1} {
+      chan = Chan(val: d, rdy: r, ack: r)
+    }
+  }
+}
+
+# Send(d) == chan.rdy = chan.ack /\ chan' = [chan EXCEPT !.val = d, !.rdy = 1 - @]
+pub derived can_send = chan.rdy == chan.ack
+
+pub action send(d: data) {
+  require can_send
+  next { chan' = Chan(..chan, val: d, rdy: 1 - chan.rdy) }
+}
+
+# Rcv == chan.rdy # chan.ack /\ chan' = [chan EXCEPT !.ack = 1 - @]
+pub derived can_rcv = chan.rdy != chan.ack
+
+pub action rcv {
+  require can_rcv
+  next { chan' = Chan(..chan, ack: 1 - chan.ack) }
+}

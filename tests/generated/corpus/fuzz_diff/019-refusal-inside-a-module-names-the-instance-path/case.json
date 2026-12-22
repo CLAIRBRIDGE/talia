@@ -1,0 +1,18 @@
+{
+  "engines": [
+    "native"
+  ],
+  "failure_mode": "report-naming",
+  "form": "model",
+  "id": "fuzz_diff/019-refusal-inside-a-module-names-the-instance-path",
+  "note": "A module with a const whose type contains itself is an instance named target under maps with refines. The refusal has its place inside the module's file and names target.p and abs.Tree; that file has the names p and Tree. Alone the module gives the same refusal with p and Tree, and as a plain instance with target.p and Tree. The reference page says that a module refused by a plain instance is refused under maps with the same text.",
+  "replay": {
+    "length": 5,
+    "run": "new native",
+    "timeout": 60
+  },
+  "root": "refusal-inside-a-module-names-the-instance-path",
+  "signature": "report naming: a refusal at a place inside a module names the path through the instance",
+  "status": "open",
+  "test": "fuzz_diff"
+}

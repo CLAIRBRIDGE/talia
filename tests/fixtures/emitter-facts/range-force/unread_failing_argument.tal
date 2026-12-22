@@ -1,0 +1,12 @@
+# rule: range-force
+# expect: list.first requires a non-empty list
+# site: def_ok
+state xs: List(Int)
+derived bad = list.first(xs)
+fn ignore(v: 0..3) -> Bool {
+  True
+}
+init { xs = [] }
+step { next {} }
+invariant ok { ignore(bad) }
+spec main {}

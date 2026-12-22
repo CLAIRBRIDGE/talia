@@ -1,0 +1,71 @@
+# Port of tlaplus/Examples specifications/dag-consensus/BlockDag.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Notions on DAGs for DAG-based consensus. As in TLA+, a vertex is the pair (node, round) and
+# the nodes are integers; the genesis vertex (the empty tuple <<>> in TLA+) is the pair
+# (0, 0), which no real vertex equals because real rounds are positive and node 0 does not
+# exist. The operator constant Leader(_) is the map leader from each round to its leader,
+# passed to the functions that need it. Utils.tla Max and Min are set.max and set.min.
+
+use digraph *
+
+const genesis = (0, 0)
+
+# Node(v), defined for non-genesis vertices.
+fn node_of(v: (Int, Int)) -> Int { v.0 }
+
+# Round(v), with 0 for the genesis vertex.
+fn round_of(v: (Int, Int)) -> Int { v.1 }
+
+fn leader_vertex(leader: Map(Int, Int), k: Int) -> (Int, Int) {
+  if k > 0 { (leader[k], k) } else { genesis }
+}
+
+fn is_leader(leader: Map(Int, Int), v: (Int, Int)) -> Bool {
+  leader_vertex(leader, round_of(v)) == v
+}
+
+# OrderSet(S) arbitrarily orders the members of S, using CHOOSE (pick).
+fn order_set(s: Set((Int, Int))) -> List((Int, Int)) {
+  if s.size == 0 {
+    []
+  } else {
+    let e = pick s
+    order_set(s - {e}) + [e]
+  }
+}
+
+# PreviousLeader(dag, r): the leader vertex in dag whose round is the largest but smaller than r.
+fn previous_leader(
+  leader: Map(Int, Int),
+  dag: (Set((Int, Int)), Set(((Int, Int), (Int, Int)))),
+  r: Int,
+) -> (Int, Int) {
+  let earlier = {l2 in vertices(dag) | is_leader(leader, l2) && round_of(l2) < r}
+  let latest  = set.max({round_of(l2) for l2 in earlier})
+  pick {l in vertices(dag) | is_leader(leader, l) && round_of(l) == latest}
+}
+
+# Linearize a DAG in which all paths end with the genesis vertex.
+fn linearize(
+  leader: Map(Int, Int),
+  dag: (Set((Int, Int)), Set(((Int, Int), (Int, Int)))),
+  l: (Int, Int),
+) -> List((Int, Int))
+  decreases vertices(dag).size
+{
+  if vertices(dag) == {genesis} {
+    []
+  } else {
+    let dag_of_l    = sub_dag(dag, {l})
+    let prev_l      = previous_leader(leader, dag_of_l, round_of(l))
+    let dag_of_prev = sub_dag(dag, {prev_l})
+    let remaining   = vertices(dag_of_l) - vertices(dag_of_prev)
+    linearize(leader, dag_of_prev, prev_l) + order_set(remaining - {l}) + [l]
+  }
+}
+
+# Whether the sequence s1 is a prefix of the sequence s2, or vice versa.
+fn compatible(s1: List((Int, Int)), s2: List((Int, Int))) -> Bool {
+  all i in 0..(min(s1.size, s2.size) - 1) { s1[i] == s2[i] }
+}

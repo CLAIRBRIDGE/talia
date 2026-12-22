@@ -1,0 +1,26 @@
+# A control: fair t(1) under the constructor pattern Used(k) is written by hand, so
+# it is not taken from the step and compiles. t(1) moves x to 1 and stops.
+type Slot {
+  Used(k: Int)
+  Spare(k: Int)
+}
+
+state x: Int
+
+init { x = 0 }
+
+action t(i: Int) {
+  require x < i
+  next { x' = x + 1 }
+}
+
+step {
+  choose Used(k) in {Used(k: 1), Spare(k: 2)} { t(k) }
+}
+
+temporal reaches { eventually { x >= 1 } }
+
+spec main {
+  allow Deadlock
+  fair t(1)
+}

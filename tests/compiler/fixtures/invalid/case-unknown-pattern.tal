@@ -1,0 +1,14 @@
+type Phase {
+  Ready
+  Done
+}
+state phase: Phase
+init { phase = Ready }
+step { next {} }
+invariant known {
+  case phase {
+    Ready   -> True
+    Missing -> False
+  }
+}
+spec main {}

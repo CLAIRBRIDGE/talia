@@ -1,0 +1,6 @@
+# A constant zero divisor is the located error of the division.
+const zero = 0
+state x: Int
+init { x = 6 // zero }
+step { next {} }
+spec main {}

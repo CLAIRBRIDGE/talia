@@ -1,0 +1,7 @@
+use abstract_counter
+state x: Int
+init { x = 0 }
+inst a = abstract_counter() maps { v = x }
+step { next { x' = if x < 3 { x + 1 } else { x } } }
+reach missing { x == 4 }
+spec main { refines a }

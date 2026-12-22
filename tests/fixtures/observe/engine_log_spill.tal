@@ -1,0 +1,42 @@
+# The engine log test: a chain of 4,000 levels, then one level of 400
+# states. Each state holds a list of 1,000 numbers, so with `--memory-limit 64` the
+# native search spills its state table to disk on the way.
+const payload = set.to_list(0..999)
+const count   = 4000
+const width   = 400
+
+state step_no: Int
+state v: Int
+state data: List(Int)
+
+init {
+  step_no = 0
+  v       = 0
+  data    = payload
+}
+
+action advance {
+  require step_no < count
+  next { step_no' = step_no + 1 }
+}
+
+action spread {
+  require step_no == count && v == 0
+  choose x in 1..width {
+    next { v' = x }
+  }
+}
+
+step {
+  choose {
+    advance
+    spread
+  }
+}
+
+invariant small { v <= width }
+
+spec main {
+  allow Deadlock
+  check small
+}

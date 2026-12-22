@@ -1,0 +1,10 @@
+# A decreases measure that becomes negative (F3).
+fn f(n: Int) -> Int
+  decreases n
+{
+  if n <= -3 { 0 } else { f(n - 1) }
+}
+state result: Int
+init { result = f(0) }
+step { next {} }
+spec main {}

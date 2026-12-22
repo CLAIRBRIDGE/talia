@@ -1,0 +1,5 @@
+state x: Int
+init { x = 0 }
+step { next {} }
+reach p { 6 % (x + 1) >= 0 || x >= 0 }
+spec main {}

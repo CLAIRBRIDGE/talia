@@ -1,0 +1,20 @@
+pub type Color {
+  Red
+  Blue
+}
+
+param initial: Color
+
+pub state current: Color
+
+init { current = initial }
+
+pub fn same(left: Color, right: Color) -> Bool { left == right }
+
+pub action swap { next { current' = Blue } }
+
+step { swap }
+
+pub invariant valid { current == Red || current == Blue }
+
+spec main {}

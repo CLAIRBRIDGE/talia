@@ -1,0 +1,63 @@
+# Q5 of NOTES.md: with several workers, which state is kept can depend on timing.
+# `kept_race_slow.tal` is this model with a slow guard at (1, 1, 1); there the
+# verdict changes with the number of workers.
+#
+# The view shows (x, z) and hides y. `spread(k)` makes 200 states (1, k, k), each with
+# its own view value. `gather` sends each to (2, 0, k): 200 states with one view value
+# (2, 0). The search keeps one of them. `fire` is enabled only when the kept y is more
+# than 1. With one worker the frontier is expanded in state order, so (2, 0, 1) is
+# kept. The guard of `fire` reads y, so the view warning fires. Without the view the
+# verdict is Counterexample.
+#
+# The expectation is the native result of today with one worker.
+state x: 0..3
+state z: 0..200
+state y: 0..200
+
+init {
+  x = 0
+  z = 0
+  y = 0
+}
+
+action spread(k: Int) {
+  require x == 0
+  next {
+    x' = 1
+    z' = k
+    y' = k
+  }
+}
+
+action gather {
+  require x == 1
+  next {
+    x' = 2
+    z' = 0
+  }
+}
+
+action fire {
+  require x == 2 && y > 1
+  next { x' = 3 }
+}
+
+step {
+  choose {
+    choose k in 1..200 {
+      spread(k)
+    }
+    gather
+    fire
+  }
+}
+
+derived shown = (x, z)
+
+invariant never_three { x != 3 }
+
+spec main {
+  view shown
+  allow Deadlock
+  expect Holds for never_three
+}

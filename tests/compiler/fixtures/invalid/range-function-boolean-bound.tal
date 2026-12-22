@@ -1,0 +1,5 @@
+fn invalid(value: 0..True) -> Int { value }
+state value: Int
+init { value = 0 }
+step { next {} }
+spec main {}

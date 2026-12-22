@@ -1,0 +1,21 @@
+use cell
+
+state cn: Int
+
+init { cn = 0 }
+
+action up {
+  require cn < 2
+  next { cn' = cn + 1 }
+}
+
+inst c = cell() maps { n = cn }
+
+step {
+  choose {
+    up
+    next {}
+  }
+}
+
+spec main { refines c }

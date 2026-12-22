@@ -1,0 +1,29 @@
+state holder: Option(Int)
+state other: Option(Int)
+init {
+  holder = None
+  other  = Some(1)
+}
+action pick {
+  choose v in {None, Some(0), Some(1)} {
+    next { holder' = v }
+  }
+}
+action copy {
+  next { holder' = other }
+}
+action swap {
+  next {
+    holder' = other
+    other'  = holder
+  }
+}
+step {
+  choose {
+    pick
+    copy
+    swap
+  }
+}
+invariant fine { holder == holder }
+spec main {}

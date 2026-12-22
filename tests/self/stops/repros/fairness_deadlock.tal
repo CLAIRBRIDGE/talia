@@ -1,0 +1,49 @@
+# Finding A of 2026-11-14 (`stop_rule`): a deadlock at depth 1 and a space that no run
+# finishes. After `--max-states 2000` (or the memory watch) the jobs `<structural>`,
+# `a` (refinement) and `a.fairness` (refinement_fairness) keep the Deadlock with its
+# trace and the note "the search stopped at ..."; the temporal job `grows` is
+# NotChecked (ToolError after an interrupt). `result_order.rs:after_stop` names only
+# the kind "temporal".
+# Run: talia check fairness_deadlock.tal --engine native --max-states 2000 -> exit 1
+use abs_fairness
+
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action more_x {
+  require x >= 0
+  next { x' = x + 1 }
+}
+
+action more_y {
+  require x >= 0
+  next { y' = y + 1 }
+}
+
+action dead {
+  require x == 0 && y == 0
+  next { x' = -1 }
+}
+
+step {
+  choose {
+    more_x
+    more_y
+    dead
+  }
+}
+
+inst a = abs_fairness() maps {
+  n = if x >= 0 { x } else { 0 }
+}
+
+temporal grows { eventually { x > 3 } }
+
+spec main {
+  refines a
+}

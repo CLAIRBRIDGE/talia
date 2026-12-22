@@ -1,0 +1,28 @@
+# An indexed instance whose index value is a record. The cell of Pos(1, 1) writes 11.
+use ids *
+use slot_record
+
+param keys: Set(Pos)
+
+inst slots[k in keys] = slot_record(id = k)
+
+step {
+  choose k in keys {
+    choose {
+      slots[k].add
+      next {}
+    }
+  }
+}
+
+invariant within { all k in keys { slots[k].total <= 11 } }
+
+invariant below { all k in keys { slots[k].total <= 1 } }
+
+spec main {
+  run two
+  expect Holds for within
+  expect Counterexample for below
+}
+
+scenario two { keys = set.of(Pos(x: 0, y: 1), Pos(x: 1, y: 1)) }

@@ -1,0 +1,20 @@
+{
+  "id": "rewrite_forms_agree/027-inst-maps-target-deadlock",
+  "test": "rewrite_forms_agree",
+  "form": "inst_maps",
+  "engines": ["native", "native"],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "inst_maps: added job target is Deadlock: ",
+  "failure_mode": "rewrite-changes-result",
+  "root": "inst-maps-target-deadlock",
+  "count": 3,
+  "seeds": [681, 929, 1276],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 681",
+  "first_finding": "1892-seed681-inst_maps",
+  "note": "The added refinement job reports Deadlock. The minimized base deadlocks too, so this may be the harness's added-job rule."
+}

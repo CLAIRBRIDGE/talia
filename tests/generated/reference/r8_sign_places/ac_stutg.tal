@@ -1,0 +1,15 @@
+use cellz
+
+inst c = cellz()
+
+step { c.stay }
+
+invariant gt { c.n' > c.n }
+
+reach zero { c.n == 0 }
+
+temporal ev { eventually { c.n == 0 } }
+
+spec main {
+  action constraint gt
+}

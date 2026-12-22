@@ -1,0 +1,24 @@
+state n: Int
+init { n = 0 }
+action hop(source: Int, target: Int) {
+  require n == source
+  next { n' = target }
+}
+step {
+  choose {
+    hop(0,110)
+    hop(110,197)
+    hop(197,869)
+    hop(197,974)
+    hop(197,110)
+    hop(197,1044)
+    hop(197,197)
+    hop(197,1215)
+  }
+}
+invariant avoids_last { n != 1215 }
+spec main {
+  allow Deadlock
+  check avoids_last
+  expect Counterexample for avoids_last
+}

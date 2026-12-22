@@ -1,0 +1,46 @@
+[
+  {
+    "name": "a scalar",
+    "definitions": "Bad(x) == IF x THEN 1 \\div 0 ELSE 3",
+    "left": "IF (Bad(v) = Bad(v)) THEN 7 ELSE 7",
+    "right": "IF ({Bad(v)} # {}) THEN 7 ELSE 7",
+    "values": [
+      "FALSE"
+    ],
+    "failing": [
+      {
+        "value": "TRUE",
+        "expect": "The second argument"
+      }
+    ]
+  },
+  {
+    "name": "a record of scalars",
+    "definitions": "Bad(x) == [a |-> IF x THEN 1 \\div 0 ELSE 3]",
+    "left": "IF (Bad(v) = Bad(v)) THEN 7 ELSE 7",
+    "right": "IF ({Bad(v)} # {}) THEN 7 ELSE 7",
+    "values": [
+      "FALSE"
+    ],
+    "failing": [
+      {
+        "value": "TRUE",
+        "expect": "The second argument"
+      }
+    ]
+  },
+  {
+    "name": "a lazy map forces only with the comparison",
+    "definitions": "M(x) == [s \\in SUBSET {1, 2} |-> IF x THEN 1 \\div 0 ELSE 1]",
+    "left": "IF (M(v) = M(v)) THEN 7 ELSE 7",
+    "right": "IF ({M(v)} # {}) THEN 7 ELSE 7",
+    "values": [
+      "FALSE"
+    ],
+    "refused": [
+      {
+        "value": "TRUE"
+      }
+    ]
+  }
+]

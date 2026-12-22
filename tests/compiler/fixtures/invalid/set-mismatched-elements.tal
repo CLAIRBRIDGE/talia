@@ -1,0 +1,5 @@
+const bad = set.union(set.of(1), set.of(True))
+state ready: Bool
+init { ready = True }
+step { next {} }
+spec main {}

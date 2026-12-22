@@ -1,0 +1,17 @@
+use abstract
+
+state values[1..2]: Int
+
+init { values = {p in 1..2 |-> 0} }
+
+step {
+  choose p in 1..2 {
+    next { values'[p] = 1 }
+  }
+}
+
+inst target = abstract() maps {
+  values = {p in 1..2 |-> values[p]}
+}
+
+spec main {}

@@ -1,0 +1,111 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/FiniteMonotonic/APCRDT.tla",
+  "upstream_config": "specifications/FiniteMonotonic/APCRDT.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "safety",
+  "not_covered": [
+    "Monotonicity in CRDT.tla: not checked by any of the five configs"
+  ],
+  "sources": [
+    "model.tal",
+    "crdt.tal",
+    "mc_crdt.tal",
+    "replicated_log.tal",
+    "ap_replicated_log.tal",
+    "mc_replicated_log.tal",
+    "mc_distributed_replicated_log.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/FiniteMonotonic/APCRDT.tla",
+      "upstream_config": "specifications/FiniteMonotonic/APCRDT.cfg",
+      "scenario": "ap_crdt",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 16911999,
+        "seconds": 600.8,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.8 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/FiniteMonotonic/APReplicatedLog.tla",
+      "upstream_config": "specifications/FiniteMonotonic/APReplicatedLog.cfg",
+      "scenario": "ap_replicated_log",
+      "entry": "ap_replicated_log.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 72678944,
+        "seconds": 600.7,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.7 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/FiniteMonotonic/MCCRDT.tla",
+      "upstream_config": "specifications/FiniteMonotonic/MCCRDT.cfg",
+      "scenario": "mc_crdt",
+      "entry": "mc_crdt.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 25000,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: Evaluating assumption line 9, col 8 to line 9, col 52 of module MCCRDT failed.; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "holds",
+        "distinct_states": 25000,
+        "seconds": 16.152,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/FiniteMonotonic/MCDistributedReplicatedLog.tla",
+      "upstream_config": "specifications/FiniteMonotonic/MCDistributedReplicatedLog.cfg",
+      "scenario": "mc_distributed_replicated_log",
+      "entry": "mc_distributed_replicated_log.tal",
+      "manifest_result": "liveness failure",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "temporal",
+        "distinct_states": 37,
+        "seconds": 1.3,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "in_sync"
+      ]
+    },
+    {
+      "upstream_module": "specifications/FiniteMonotonic/MCReplicatedLog.tla",
+      "upstream_config": "specifications/FiniteMonotonic/MCReplicatedLog.cfg",
+      "scenario": "mc_replicated_log",
+      "entry": "mc_replicated_log.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1363,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: Evaluating assumption line 9, col 8 to line 9, col 52 of module MCReplicatedLog failed.; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "holds",
+        "distinct_states": 1363,
+        "seconds": 0.966,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

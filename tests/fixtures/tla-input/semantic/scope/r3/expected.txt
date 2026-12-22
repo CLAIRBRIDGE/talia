@@ -1,0 +1,17 @@
+MEASURED: with TLC, case r3
+*** Warnings: 2
+
+line 6, col 1 to line 6, col 15 of module R
+
+Multiple declarations or definitions for symbol I!Good.  
+This duplicates the one at line 5, col 1 to line 5, col 15 of module R.
+
+
+line 6, col 1 to line 6, col 15 of module R
+
+Multiple declarations or definitions for symbol I.  
+This duplicates the one at line 5, col 1 to line 5, col 15 of module R.
+
+
+
+Model checking completed. No error has been found.

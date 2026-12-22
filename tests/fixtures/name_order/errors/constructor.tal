@@ -1,0 +1,11 @@
+# A message constructor named like the module that Talia writes, in a picked type.
+type Msg {
+  Model(n: Int)
+  Other(n: Int)
+}
+const messages = {Model(n: 1), Other(n: 1)}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks { pick messages == Model(n: 1) }
+spec main {}

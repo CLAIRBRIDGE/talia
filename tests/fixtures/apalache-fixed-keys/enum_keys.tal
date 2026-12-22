@@ -1,0 +1,12 @@
+type Node {
+  N1
+  N2
+}
+const nodes = {N1, N2}
+state m[nodes]: Int
+init { m = {k in nodes |-> 0} }
+action bump(k: Node) { next { m'[k] = m[k] + 1 } }
+step { choose k in nodes { bump(k) } }
+invariant nonnegative { all k in nodes { m[k] >= 0 } }
+reach two { m[N2] == 2 }
+spec main {}

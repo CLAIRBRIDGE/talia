@@ -1,0 +1,29 @@
+# The twin that holds: each bad call is where no state reaches it: under a require that is
+# false, in an alternative that no state enables.
+state n: Int
+state m: Map(Int, Int)
+init {
+  n = 0
+  m = {:}
+}
+update tick(v: Int) { n' = n + 1 }
+update tock(v: 0..3) { n' = n + 1 }
+action never {
+  require n > 100
+  next { tick(m[n]) }
+}
+step {
+  require n < 2
+  choose {
+    never
+    action {
+      require n > 50
+      next { tock(9) }
+    }
+    next { n' = n + 1 }
+  }
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

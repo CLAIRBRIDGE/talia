@@ -1,0 +1,37 @@
+# fair t without arguments, and the step reaches t under the constructor pattern
+# Used(k): Spare(k: 2) does not match, but the instances of t were taken from the
+# whole domain. A compile error on every engine names the pattern and the form
+# fair t(args). Before: a tool error on native and TLC, a
+# verdict on Z3.
+type Slot {
+  Used(k: Int)
+  Spare(k: Int)
+}
+
+state x: Int
+
+init { x = 0 }
+
+action t(i: Int) {
+  require x < i
+  next { x' = x + 1 }
+}
+
+action other {
+  require x == 1
+  next { x' = 2 }
+}
+
+step {
+  choose {
+    choose Used(k) in {Used(k: 1), Spare(k: 2)} { t(k) }
+    other
+  }
+}
+
+temporal reaches { eventually { x >= 2 } }
+
+spec main {
+  allow Deadlock
+  fair t
+}

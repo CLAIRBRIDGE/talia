@@ -1,0 +1,6 @@
+state x
+init { x = 0 }
+fn invalid(min: Int) { min(1, 2) }
+step { next {} }
+
+spec main {}

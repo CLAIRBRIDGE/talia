@@ -1,0 +1,68 @@
+# Two scanners start just after a poll with A already known.
+# 1. Each scanner must notice cancellation within two more attempts.
+# 2. The faulty scanner polls only on a new key. The careful one polls every second attempt.
+# 3. Four attempts can finish normally, or a request can be followed only by duplicates.
+
+state attempts: 0..4
+state seen: Set(String)
+state requested: Bool
+state faulty_seen: Bool
+state careful_seen: Bool
+state faulty_wait: 0..3
+state careful_wait: 0..3
+state only_duplicates: Bool
+
+init {
+  attempts        = 0
+  seen            = {"A"}
+  requested       = False
+  faulty_seen     = False
+  careful_seen    = False
+  faulty_wait     = 0
+  careful_wait    = 0
+  only_duplicates = True
+}
+
+# 1
+env action cancel {
+  require !requested && attempts < 4
+  next { requested' = True }
+}
+
+# 1, 2, 3
+action attempt(key) {
+  require attempts < 4
+  next {
+    attempts' = attempts + 1
+    if key != "" && key notin seen {
+      seen' = set.insert(seen, key)
+      faulty_seen' = requested
+    }
+    if attempts % 2 == 1 { careful_seen' = requested }
+    if requested && !faulty_seen && faulty_wait < 3 { faulty_wait' = faulty_wait + 1 }
+    if requested && !careful_seen && careful_wait < 3 { careful_wait' = careful_wait + 1 }
+    if requested && key notin seen { only_duplicates' = False }
+  }
+}
+
+step {
+  choose {
+    cancel
+    choose key in {"A", "B", ""} { attempt(key) }
+  }
+}
+
+# 1, 2
+invariant faulty_bound { faulty_wait <= 2 }
+invariant careful_bound { careful_wait <= 2 }
+
+# 3
+reach normal_finish { attempts == 4 && !requested && "B" in seen }
+reach two_duplicates { only_duplicates && faulty_wait == 2 && careful_seen && seen == {"A"} }
+reach duplicate_overrun { only_duplicates && faulty_wait == 3 && seen == {"A"} }
+
+spec main {
+  allow Deadlock
+  expect Counterexample for faulty_bound
+  expect Holds for careful_bound
+}

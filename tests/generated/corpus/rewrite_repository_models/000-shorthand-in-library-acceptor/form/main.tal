@@ -1,0 +1,6 @@
+use gen_lib *
+state message: Message
+init { message = all_bare }
+step { next {} }
+
+spec main {}

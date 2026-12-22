@@ -1,0 +1,13 @@
+param limit: Int
+
+param cap: Int
+
+pub state n: Int
+
+init { n = 0 }
+
+pub action go {
+  require max(1, 1) == 1
+  require n < limit && n < cap
+  next { n' = n + 1 }
+}

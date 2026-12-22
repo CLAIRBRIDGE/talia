@@ -1,0 +1,24 @@
+unreached.tal	<structural>	Holds
+unreached.tal	orskip	Holds
+unreached.tal	andskip	Counterexample
+unreached.tal	impskip	Holds
+unreached.tal	intplace	Holds
+unreached.tal	fnskip	Holds
+unreached.tal	reachskip	Witness
+unreached.tal	tskip	Holds
+reached_inv.tal	<structural>	Holds
+reached_inv.tal	reached	refused(fault: reached unreachable: n is 2)
+reached_inv.tal	pos	Holds
+reached_fn.tal	<structural>	Holds
+reached_fn.tal	h	refused(fault: reached unreachable: half of 2)
+reached_init.tal	<structural>	refused(fault: reached unreachable: in init)
+reached_init.tal	pos	refused(fault: reached unreachable: in init)
+reached_step.tal	<structural>	refused(fault: reached unreachable: step at 2)
+reached_step.tal	pos	refused(fault: reached unreachable: step at 2)
+unreached_step.tal	<structural>	Holds
+unreached_step.tal	pos	Holds
+reached_temporal.tal	<structural>	Holds
+reached_temporal.tal	t	refused(fault: reached unreachable: temporal)
+reached_temporal.tal	pos	Holds
+reached_derived.tal	<structural>	Holds
+reached_derived.tal	dpos	refused(fault: reached unreachable: derived)

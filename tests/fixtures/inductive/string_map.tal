@@ -1,0 +1,36 @@
+# --inductive on Apalache must start a Map(String, String) state from each partial map of
+# string literals to string literals, and from nothing else (tool_apalache_inductive_strings.rs).
+state table: Map(String, String)
+state hits: 0..1
+
+init {
+  table = {"a": "a"}
+  hits  = 0
+}
+
+action from_special {
+  require table == {"b": "b"} && hits == 0
+  next { hits' = 1 }
+}
+
+action outside {
+  require any k in map.keys(table) {
+    (k != "a" && k != "b") || (table[k] != "a" && table[k] != "b")
+  }
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special { hits == 0 && table != {"b": "b"} }
+
+spec main {
+  allow Deadlock
+}

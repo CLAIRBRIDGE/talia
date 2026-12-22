@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/DieHard/DieHard.tla",
+  "upstream_config": "specifications/DieHard/DieHard.cfg",
+  "manifest_result": "safety failure",
+  "manifest_distinct_states": null,
+  "comparison_property": "not_solved",
+  "sources": ["model.tal", "scenarios.tal"]
+}

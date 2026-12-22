@@ -1,0 +1,19 @@
+{
+  "engines": [
+    "tlc"
+  ],
+  "failure_mode": "report-naming",
+  "fixed_in": "1.0.0-beta.1",
+  "form": "model",
+  "id": "fuzz_diff/005-failing-indexed-job-without-index",
+  "note": "TLC and Apalache name a failing job of an indexed instance without its index (cs.ok); native names it (cs[1].ok). The reference page says that a failing job names the index. Repaired in an earlier build.",
+  "replay": {
+    "length": 5,
+    "run": "new tlc",
+    "timeout": 60
+  },
+  "root": "failing-indexed-job-without-index",
+  "signature": "report naming: tlc names a failing job of an indexed instance without its index",
+  "status": "fixed",
+  "test": "fuzz_diff"
+}

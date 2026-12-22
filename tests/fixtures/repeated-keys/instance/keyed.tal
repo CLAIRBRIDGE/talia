@@ -1,0 +1,10 @@
+# A module whose map literal repeats a key only when its parameter k is 1.
+param k: Int
+
+pub state m: Map(Int, Int)
+
+init { m = {k: 10, 1: 20} }
+
+pub action stay {
+  next {}
+}

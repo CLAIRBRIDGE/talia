@@ -1,0 +1,10 @@
+# default  leaves out the tests that start TLC, Apalache or Z3: they live in modules named tool_<name>, as in the
+#          root crate. The corpus replay is one of them.
+# full     every test: cargo nextest run --profile full (the recipe `just fuzz-replay` uses it).
+
+[profile.default]
+default-filter = "not test(/(^|::)tool_(tlc|apalache|z3)::/)"
+
+[profile.full]
+inherits = "default"
+default-filter = "all()"

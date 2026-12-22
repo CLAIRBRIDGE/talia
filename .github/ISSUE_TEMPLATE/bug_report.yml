@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a bug in Talia
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened
+      description: Describe the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproducer
+      description: If the bug involves a model, paste the smallest `.tal` file that triggers it.
+      render: text
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: Paste the exact `talia` command you ran and its output (or attach `--json` output).
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Talia version and platform
+      placeholder: "talia --version, OS / arch"
+    validations:
+      required: true

@@ -1,0 +1,8 @@
+strict digraph DiskGraph {
+456 [label="/\\ v_small = 3\n/\\ v_big = 4"];
+-123 [label="/\\ v_small = 0\n/\\ v_big = 0",style = filled];
+456 -> 456;
+-123 -> 456;
+-123 -> -123;
+-123 -> 456;
+}

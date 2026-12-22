@@ -1,0 +1,18 @@
+# The counter stops at 3: a deadlock after three steps. Bounded Apalache sees a
+# deadlock only at a depth below the length, so it needs `--length 4` or more.
+state count: 0..3
+
+init { count = 0 }
+
+action tick {
+  require count < 3
+  next { count' = count + 1 }
+}
+
+step { tick }
+
+invariant in_range { count <= 3 }
+
+spec main {
+  expect Deadlock for in_range
+}

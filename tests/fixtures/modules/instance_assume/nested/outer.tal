@@ -1,0 +1,11 @@
+use inner
+
+param width: Int
+
+assume width_small { width < 10 }
+
+pub state marker: Bool
+
+inst leaf = inner(depth = width)
+
+init { marker = True }

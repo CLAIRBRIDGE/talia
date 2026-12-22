@@ -1,0 +1,58 @@
+# An action with parameters tested inside a temporal property: serve(id) holds
+# for a step that is exactly what serve(id) does.
+const ids = 0..1
+
+state turn: 0..1
+state count: 0..3
+
+init {
+  turn  = 0
+  count = 0
+}
+
+action serve(id: Int) {
+  require turn == id
+  next {
+    turn'  = 1 - id
+    count' = (count + 1) % 4
+  }
+}
+
+action serve_any {
+  choose id in ids { serve(id) }
+}
+
+step { serve_any }
+
+temporal each_is_served_forever {
+  all id in ids { always { eventually { serve(id) } } }
+}
+
+temporal someone_is_served_forever {
+  always { eventually { any id in ids { serve(id) } } }
+}
+
+temporal zero_served_last { eventually { always { serve(0) } } }
+
+temporal served_once { eventually { count > 0 } }
+
+spec unfair {
+  expect Counterexample for each_is_served_forever, someone_is_served_forever
+  expect Counterexample for zero_served_last, served_once
+}
+
+spec fair_each {
+  fair serve
+  expect Counterexample for zero_served_last
+}
+
+spec fair_whole {
+  fair serve_any
+  expect Counterexample for zero_served_last
+}
+
+spec fair_zero {
+  fair serve(0)
+  expect Counterexample for each_is_served_forever, someone_is_served_forever
+  expect Counterexample for zero_served_last
+}

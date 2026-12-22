@@ -1,0 +1,20 @@
+# rule: state-subset
+# expect: map lookup key is absent
+const nodes = 0..2
+state m[nodes]: Int
+state st: Set(Int)
+init {
+  m  = {i in nodes |-> 0}
+  st = {}
+}
+action grow(k: Int) {
+  next { st' = st union {k} }
+}
+step {
+  choose {
+    grow(1)
+    grow(3)
+  }
+}
+invariant ok { all k in st { m[k] >= 0 } }
+spec main {}

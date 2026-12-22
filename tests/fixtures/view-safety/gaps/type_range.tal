@@ -1,0 +1,30 @@
+# Gap test: a hidden variable with a range. go(5) writes a
+# value outside the range.
+state x: 0..1
+state y: 0..3
+
+init {
+  x = 0
+  y = 0
+}
+
+derived v = x
+
+action go(k: Int) {
+  require x == 0
+  next {
+    x' = 1
+    y' = k
+  }
+}
+
+step {
+  choose {
+    choose k in {0, 5} {
+      go(k)
+    }
+    next {}
+  }
+}
+
+spec main { view v }

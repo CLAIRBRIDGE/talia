@@ -1,0 +1,729 @@
+name: CI
+run-name: >-
+  ${{ github.event.pull_request.title || github.event.head_commit.message ||
+    format('{0} on {1} ({2})',
+    inputs.base && 'Tests for changed files' || inputs.parallel && 'Partitioned default tests' || 'Default tests',
+    github.ref_name,
+    inputs.provider == 'blacksmith' && 'Blacksmith requested' ||
+    inputs.provider == 'github' && 'GitHub requested' ||
+    inputs.provider == 'vm' && 'VM requested' || 'default runner') }}
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Full ancestor SHA for changed tests. Leave empty for the default Rust suite without Workbench.
+        type: string
+        default: ''
+      parallel:
+        description: Split the full default suite across two GitHub runners
+        type: boolean
+        default: false
+      provider:
+        description: Runner provider
+        type: choice
+        options: [auto, github, vm, blacksmith]
+        default: auto
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  classify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      emitter: ${{ steps.plan.outputs.emitter }}
+      proofs: ${{ steps.plan.outputs.proofs }}
+      isolate: ${{ steps.plan.outputs.isolate }}
+      lanes: ${{ steps.plan.outputs.lanes }}
+      mode: ${{ steps.plan.outputs.mode }}
+      class: ${{ steps.plan.outputs.class }}
+      base: ${{ steps.plan.outputs.base }}
+      pages: ${{ steps.plan.outputs.pages }}
+      records: ${{ steps.plan.outputs.records }}
+      site: ${{ steps.plan.outputs.site }}
+      serve_ui: ${{ steps.plan.outputs.serve_ui }}
+      tools: ${{ steps.plan.outputs.tools }}
+      lean: ${{ steps.plan.outputs.lean }}
+      wasm: ${{ steps.plan.outputs.wasm }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Lint workflows and composite actions
+        run: bun scripts/ci/lint_workflows.ts --install
+      - id: plan
+        name: Select runner and checks
+        env:
+          MAINTAINERS: ${{ vars.TALIA_CI_MAINTAINER_IDS }}
+          SAME_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          PR_AUTHOR_ID: ${{ github.event.pull_request.user.id }}
+          REQUEST: ${{ inputs.provider }}
+          DEFAULT_MODE: ${{ vars.TALIA_CI_RUNNER }}
+          PRIVATE: ${{ github.event.repository.private }}
+          PROTECTED: ${{ github.ref_protected }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          VM_REPO: ${{ vars.TALIA_VM_REPO }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          MANUAL_BASE: ${{ inputs.base }}
+          PARALLEL: ${{ inputs.parallel }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: bun scripts/ci/plan.ts
+      - name: Verify CI scripts and workflow contracts
+        if: steps.plan.outputs.ci_scripts != 'false'
+        working-directory: scripts
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          bun run check
+      - name: Preview manual selection
+        if: github.event_name == 'workflow_dispatch' && steps.plan.outputs.pages != 'true'
+        env:
+          BASE: ${{ steps.plan.outputs.base }}
+        run: bun scripts/ci/checks.ts preview
+
+  provenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      valid: ${{ steps.verify.outputs.valid }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bun 1.4.3
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/bun"
+          asset=bun-linux-x64.zip
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 --max-time 300 -o "$dir/$asset" \
+            "https://github.com/oven-sh/bun/releases/download/bun-v1.4.3/$asset"
+          echo "3e730528d89775f03f87f05c06787c4df4099d0a37f3f252e7b829cb23816e18  $dir/$asset" | shasum -a 256 -c -
+          unzip -q "$dir/$asset" -d "$dir"
+          echo "$dir/bun-linux-x64" >> "$GITHUB_PATH"
+      - id: verify
+        name: Verify signed test evidence
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          SAME_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          set -euo pipefail
+          from=
+          case "$EVENT" in
+            pull_request)
+              if [ "$SAME_REPOSITORY" = true ]; then from=$BASE_SHA; else echo "Fork PR. Run checks without a receipt."; fi ;;
+            push)
+              if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != 0000000000000000000000000000000000000000 ]; then
+                from=$BEFORE_SHA
+              else
+                echo "a push with no commit before it: path B"
+              fi ;;
+            *) echo "a $EVENT run: path B" ;;
+          esac
+          valid=false
+          trusted="$RUNNER_TEMP/trusted"
+          mkdir -p "$trusted"
+          # GITHUB_SHA is the merge commit on a PR, the same tree that the jobs build.
+          if [ -n "$from" ]; then
+            if git cat-file -e "$from^{commit}" 2>/dev/null &&
+               git show "$from:scripts/release/provenance.ts" > "$trusted/provenance.ts" 2>/dev/null; then
+              if (cd "$trusted" && bun --no-env-file ./provenance.ts --repo "$GITHUB_WORKSPACE" verify --min-tier join \
+                   --commit "$GITHUB_SHA" --signers-from "$from" --join-base "$from"); then
+                valid=true
+              fi
+            else
+              echo "commit $from is missing or has no verifier. Run checks without a receipt."
+            fi
+          fi
+          echo "valid=$valid" >> "$GITHUB_OUTPUT"
+          echo "Valid signed test receipt **$valid**" >> "$GITHUB_STEP_SUMMARY"
+          echo "Receipt valid=$valid for $GITHUB_SHA (verifier and signers from ${from:-nowhere})"
+
+  fast:
+    name: Build and check Linux x64
+    environment:
+      name: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF && 'z3-read' || 'z3-local' }}
+      deployment: false
+    needs: [classify, provenance]
+    if: needs.classify.outputs.class != 'text' && needs.classify.outputs.pages != 'true' && needs.provenance.outputs.valid != 'true'
+    runs-on: >-
+      ${{ needs.classify.outputs.mode == 'vm' && format('{0}-kvm-x64', github.event.repository.name)
+          || needs.classify.outputs.mode == 'blacksmith' && 'blacksmith-16vcpu-ubuntu-2404'
+          || 'ubuntu-24.04' }}
+    timeout-minutes: 120
+    outputs:
+      models: ${{ steps.models.outputs.artifact-id }}
+      workbench: ${{ steps.workbench.outputs.artifact-id }}
+      suite: ${{ steps.archive.outputs.artifact-id }}
+      matrix: ${{ steps.schedule.outputs.matrix }}
+      total: ${{ steps.schedule.outputs.total }}
+      parallelism: ${{ steps.schedule.outputs.parallelism }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-bun
+      - uses: ./.github/actions/setup-talia
+        with:
+          z3-cache: "true"
+          tools: ${{ needs.classify.outputs.tools == 'true' }}
+          nextest-asset: cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz
+          nextest-sha256: b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f
+      - name: Install TLC for workbench fixtures
+        if: needs.classify.outputs.serve_ui == 'true' && needs.classify.outputs.tools != 'true'
+        uses: ./.github/actions/setup-jvm
+        with:
+          tlc-only: 'true'
+      - name: Check Java and TLC before building for workbench tests
+        if: needs.classify.outputs.serve_ui == 'true'
+        run: bun scripts/ci/checks.ts ui-tlc
+      - name: Restore pinned Z3 from private R2
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
+        env:
+          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
+        run: python3 -B scripts/z3/z3_r2.py restore release
+      - name: Format
+        run: cargo fmt --check
+      - name: Just 1.43.0
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/just"
+          asset=just-1.43.0-x86_64-unknown-linux-musl.tar.gz
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 --max-time 300 -o "$dir/$asset" \
+            "https://github.com/casey/just/releases/download/1.43.0/$asset"
+          echo "a1bc93654f31669fd964ea3011a5e5e9676b9b6f8adcd762606e5140632ea72d  $dir/$asset" | shasum -a 256 -c -
+          tar -xzf "$dir/$asset" -C "$dir" just
+          echo "$dir" >> "$GITHUB_PATH"
+          "$dir/just" --version
+      - name: Build CI release CLI
+        shell: bun scripts/ci/measure.ts ci-release-cli "{0}"
+        run: cargo build --profile ci-release --locked --bin talia
+      - name: Report Z3 installation and save for later builds
+        uses: ./.github/actions/reuse-z3
+      - name: Clippy
+        shell: bun scripts/ci/measure.ts clippy "{0}"
+        run: |
+          rustup component add clippy
+          cargo clippy --profile ci-release --all-targets --locked -- -D warnings
+      - name: No test hook in the CI release CLI
+        run: bun scripts/ci/check_test_hooks.ts --binary target/ci-release/talia
+      - name: The wasm build, smoke and parity
+        shell: bun scripts/ci/measure.ts wasm "{0}"
+        if: needs.classify.outputs.serve_ui == 'true' || needs.classify.outputs.wasm == 'true' || contains(fromJSON('["tooling", "workflow", "engine"]'), needs.classify.outputs.class)
+        env:
+          TALIA_BIN: target/ci-release/talia
+        run: |
+          set -euo pipefail
+          rustup target add wasm32-unknown-unknown
+          node --version
+          just wasm-check
+          echo "TALIA_WASM=$PWD/target/wasm32-unknown-unknown/wasm-release/talia.wasm" >> "$GITHUB_ENV"
+      - name: Share this build’s layout engine with Workbench
+        id: workbench
+        if: needs.classify.outputs.serve_ui == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: workbench-wasm-${{ github.run_attempt }}
+          path: target/wasm32-unknown-unknown/wasm-release/talia.wasm
+          retention-days: 1
+          if-no-files-found: error
+      - name: Verify affected site records with the CI release CLI
+        shell: bun scripts/ci/measure.ts site-records "{0}"
+        if: needs.classify.outputs.records == 'true'
+        env:
+          TALIA_BIN: target/ci-release/talia
+          TALIA_REQUIRE_TOOLS: '1'
+          CHECK_SITE: ${{ needs.classify.outputs.site }}
+        run: bun scripts/ci/checks.ts records
+      - name: Build and schedule the selected Rust suite once
+        id: schedule
+        if: inputs.parallel || needs.classify.outputs.lanes != '[]'
+        env:
+          BASE: ${{ needs.classify.outputs.base }}
+          PARALLEL: ${{ inputs.parallel }}
+          LANES: ${{ needs.classify.outputs.lanes }}
+          ISOLATE: ${{ needs.classify.outputs.isolate }}
+          TALIA_EXCLUSIVE_MAX_PARALLEL: ${{ vars.TALIA_EXCLUSIVE_MAX_PARALLEL }}
+        shell: bun scripts/ci/measure.ts build-tests "{0}"
+        run: bun scripts/testing/suite.ts ci
+      - id: archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.parallel || needs.classify.outputs.lanes != '[]'
+        with:
+          name: linux-tests-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/suite/
+          retention-days: 1
+          compression-level: 1
+          if-no-files-found: error
+      - id: models
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: contains(fromJSON(needs.classify.outputs.lanes), 'seeds') || contains(fromJSON(needs.classify.outputs.lanes), 'reports')
+        with:
+          name: linux-models-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/models/
+          retention-days: 1
+          compression-level: 1
+          if-no-files-found: error
+      - uses: ./.github/actions/setup-lean
+        if: needs.classify.outputs.lanes == '[]' && needs.classify.outputs.lean == 'true'
+      - name: Build the Lean reference for selected tests
+        shell: bun scripts/ci/measure.ts lean-reference "{0}"
+        if: needs.classify.outputs.lanes == '[]' && needs.classify.outputs.lean == 'true'
+        run: |
+          ref=$(bash scripts/lean/build_talia_ref.sh)
+          echo "TALIA_REF_BIN=$ref" >> "$GITHUB_ENV"
+      - name: Run remaining selected checks
+        shell: bun scripts/ci/measure.ts selected-tests "{0}"
+        if: ${{ !inputs.parallel && (needs.classify.outputs.base != '' || needs.classify.outputs.lanes == '[]') }}
+        env:
+          LANE: ${{ needs.classify.outputs.lanes == '[]' && 'local' || 'extras' }}
+          BASE: ${{ needs.classify.outputs.base }}
+          TALIA_REQUIRE_TOOLS: "1"
+          TALIA_BIN: target/ci-release/talia
+        run: bun scripts/ci/checks.ts remaining
+      - name: Recursive forms in the emitted TLA+
+        shell: bun scripts/ci/measure.ts recursion "{0}"
+        run: python3 scripts/tlc/check_tla_recursion.py --talia target/ci-release/talia
+      - name: Report step times and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+          TALIA_STEP_GROUP: ${{ github.event_name }}-${{ needs.classify.outputs.mode }}
+        run: bun scripts/ci/measure.ts report
+
+  workbench:
+    name: Workbench · unit tests and Chromium
+    needs: [classify, fast]
+    if: needs.classify.outputs.serve_ui == 'true' && needs.fast.outputs.workbench != ''
+    runs-on: >-
+      ${{ needs.classify.outputs.mode == 'vm' && format('{0}-kvm-x64', github.event.repository.name)
+          || needs.classify.outputs.mode == 'blacksmith' && 'blacksmith-4vcpu-ubuntu-2404'
+          || 'ubuntu-24.04' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Download this build’s layout engine
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.fast.outputs.workbench != ''
+        with:
+          artifact-ids: ${{ needs.fast.outputs.workbench }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/workbench
+      - name: Install Playwright Chromium for Workbench
+        working-directory: serve-ui
+        run: |
+          node --version
+          bun install --frozen-lockfile
+          bun run --bun install-browser --with-deps
+      - name: Check types, build, units and browser behavior
+        id: checks
+        working-directory: serve-ui
+        env:
+          TALIA_WASM: ${{ runner.temp }}/workbench/talia.wasm
+          TALIA_REQUIRE_TOOLS: '1'
+        run: bun run check
+      - name: Collect failed Workbench traces and screenshots
+        id: diagnostics
+        if: failure() && steps.checks.outcome == 'failure' && github.event.repository.private && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        run: bun scripts/ci/browser_diagnostics.ts
+      - name: Save Workbench diagnostics for one day
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure() && steps.diagnostics.outputs.directory != ''
+        with:
+          name: workbench-failures-${{ github.run_attempt }}
+          path: ${{ steps.diagnostics.outputs.directory }}
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  proofs:
+    name: Lean proofs and emitter rules
+    needs: [classify, provenance]
+    if: needs.classify.outputs.proofs == 'true' && needs.classify.outputs.class != 'text' && needs.provenance.outputs.valid != 'true'
+    runs-on: >-
+      ${{ needs.classify.outputs.mode == 'vm' && format('{0}-kvm-x64', github.event.repository.name)
+          || needs.classify.outputs.mode == 'blacksmith' && 'blacksmith-16vcpu-ubuntu-2404'
+          || 'ubuntu-24.04' }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-bun
+      - uses: ./.github/actions/setup-lean
+      - uses: ./.github/actions/setup-jvm
+        if: needs.classify.outputs.emitter == 'true'
+        with:
+          tlc-only: 'true'
+      - name: Run selected proofs
+        shell: bun scripts/ci/measure.ts lean-proofs "{0}"
+        env:
+          BASE: ${{ needs.classify.outputs.base }}
+          TALIA_REQUIRE_TOOLS: '1'
+        run: bun scripts/testing/select_tests.ts --changed "$BASE..HEAD" --ci --lane proofs --run
+      - name: Report step times and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+        run: bun scripts/ci/measure.ts report
+
+  selected:
+    name: ${{ matrix.label || 'Selected tests' }}
+    needs: [classify, fast]
+    if: needs.classify.outputs.lanes != '[]'
+    runs-on: >-
+      ${{ needs.classify.outputs.mode == 'blacksmith'
+          && (matrix.single && 'blacksmith-4vcpu-ubuntu-2404' || (matrix.lane == 'seeds' || (matrix.lane == 'tools' && !(matrix.parts && matrix.jvm))) && 'blacksmith-32vcpu-ubuntu-2404'
+              || 'blacksmith-16vcpu-ubuntu-2404')
+          || 'ubuntu-24.04' }}
+    timeout-minutes: ${{ matrix.single && 30 || 120 }}
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.fast.outputs.parallelism) }}
+      matrix:
+        include: ${{ fromJSON(needs.fast.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: ${{ !matrix.single }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: matrix.lane != 'seeds' && matrix.lane != 'reports' && needs.fast.outputs.suite != ''
+        with:
+          artifact-ids: ${{ needs.fast.outputs.suite }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/suite
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: (matrix.lane == 'seeds' || matrix.lane == 'reports') && needs.fast.outputs.models != ''
+        with:
+          artifact-ids: ${{ needs.fast.outputs.models }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/suite
+      - uses: ./.github/actions/replay-nextest
+        with:
+          mode: ci
+          row: ${{ matrix.id }}
+          label: ${{ matrix.label }}
+          group: ${{ matrix.group }}
+          jvm: ${{ matrix.jvm }}
+          lean: ${{ matrix.lean }}
+          budgets: ${{ vars.TALIA_STEP_BUDGETS }}
+
+  partition:
+    name: ${{ matrix.label || 'Default partitions' }}
+    needs: fast
+    if: inputs.parallel
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.single && 30 || 120 }}
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.fast.outputs.parallelism) }}
+      matrix:
+        include: ${{ fromJSON(needs.fast.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: ${{ !matrix.single }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.fast.outputs.suite != ''
+        with:
+          artifact-ids: ${{ needs.fast.outputs.suite }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/suite
+      - uses: ./.github/actions/replay-nextest
+        with:
+          mode: ci
+          row: ${{ matrix.id }}
+          label: ${{ matrix.label }}
+          group: ${{ matrix.group }}
+          jvm: ${{ matrix.jvm }}
+          lean: ${{ matrix.lean }}
+          budgets: ${{ vars.TALIA_STEP_BUDGETS }}
+
+  site:
+    name: Check pages without building the engine
+    needs: classify
+    if: needs.classify.outputs.pages == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Check the offline documentation mirror
+        run: bun scripts/ci/sync_skill_docs.ts --check
+      - name: Check the static preview against committed data
+        shell: bun ../scripts/ci/measure.ts check-pages "{0}"
+        working-directory: site
+        run: |
+          bun install --frozen-lockfile
+          bun run verify:pages
+          bun run types:check
+          bun run lint
+      - name: Report step times and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+        run: bun scripts/ci/measure.ts report
+
+  linux-checked:
+    environment:
+      name: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF && 'z3-read' || 'z3-local' }}
+      deployment: false
+    needs: [classify, provenance]
+    if: needs.classify.outputs.class != 'text' && needs.classify.outputs.pages != 'true' && needs.provenance.outputs.valid == 'true'
+    name: linux-x64 with a valid receipt
+    runs-on: >-
+      ${{ needs.classify.outputs.mode == 'vm' && format('{0}-kvm-x64', github.event.repository.name)
+          || needs.classify.outputs.mode == 'blacksmith' && 'blacksmith-16vcpu-ubuntu-2404'
+          || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-bun
+      - uses: ./.github/actions/setup-talia
+        with:
+          z3-cache: "true"
+          nextest-asset: cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz
+          nextest-sha256: b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f
+      - name: Restore pinned Z3 from private R2
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
+        env:
+          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
+        run: python3 -B scripts/z3/z3_r2.py restore release
+      - name: Just 1.43.0
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/just"
+          asset=just-1.43.0-x86_64-unknown-linux-musl.tar.gz
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 --max-time 300 -o "$dir/$asset" \
+            "https://github.com/casey/just/releases/download/1.43.0/$asset"
+          echo "a1bc93654f31669fd964ea3011a5e5e9676b9b6f8adcd762606e5140632ea72d  $dir/$asset" | shasum -a 256 -c -
+          tar -xzf "$dir/$asset" -C "$dir" just
+          echo "$dir" >> "$GITHUB_PATH"
+          "$dir/just" --version
+      - name: Build CI release CLI
+        shell: bun scripts/ci/measure.ts ci-release-cli "{0}"
+        run: cargo build --profile ci-release --locked --bin talia
+      - name: Report Z3 installation and save for later builds
+        uses: ./.github/actions/reuse-z3
+      - name: No test hook in the CI release CLI
+        run: bun scripts/ci/check_test_hooks.ts --binary target/ci-release/talia
+      - name: The wasm build, smoke and parity
+        shell: bun scripts/ci/measure.ts wasm "{0}"
+        if: needs.classify.outputs.wasm == 'true' || contains(fromJSON('["tooling", "workflow", "engine"]'), needs.classify.outputs.class)
+        env:
+          TALIA_BIN: target/ci-release/talia
+        run: |
+          set -euo pipefail
+          rustup target add wasm32-unknown-unknown
+          node --version
+          just wasm-check
+          echo "TALIA_WASM=$PWD/target/wasm32-unknown-unknown/wasm-release/talia.wasm" >> "$GITHUB_ENV"
+      - name: Verify affected site records with the CI release CLI
+        shell: bun scripts/ci/measure.ts site-records "{0}"
+        if: needs.classify.outputs.records == 'true'
+        env:
+          TALIA_BIN: target/ci-release/talia
+          TALIA_REQUIRE_TOOLS: '1'
+          CHECK_SITE: ${{ needs.classify.outputs.site }}
+        run: bun scripts/ci/checks.ts records
+      - name: Report step times and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+        run: bun scripts/ci/measure.ts report
+
+  platforms:
+    environment:
+      name: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF && 'z3-read' || 'z3-local' }}
+      deployment: false
+    needs: [classify, provenance]
+    if: contains(fromJSON('["workflow", "engine"]'), needs.classify.outputs.class) && needs.provenance.outputs.valid == 'true'
+    name: smoke ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-arm64
+            hosted: ubuntu-24.04-arm
+            burst: blacksmith-16vcpu-ubuntu-2404-arm
+            nextest-asset: cargo-nextest-0.9.150-aarch64-unknown-linux-gnu.tar.gz
+            nextest-sha256: 9164568e9840c6509177086828ac7d3178c2d8feb0658b4d2bff62fa620e98c8
+          - platform: macos-arm64
+            hosted: macos-15
+            burst: blacksmith-6vcpu-macos-15
+            nextest-asset: cargo-nextest-0.9.150-universal-apple-darwin.tar.gz
+            nextest-sha256: 82a759b4d218d38359424196ab244c470e8f7c7d149c814fbbeef4d67c3c301a
+    runs-on: >-
+      ${{ needs.classify.outputs.mode == 'vm' && matrix.platform == 'linux-x64' && format('{0}-kvm-x64', github.event.repository.name)
+          || needs.classify.outputs.mode == 'blacksmith' && matrix.burst
+          || matrix.hosted }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-bun
+      - uses: ./.github/actions/setup-talia
+        with:
+          z3-cache: "true"
+          nextest-asset: ${{ matrix.nextest-asset }}
+          nextest-sha256: ${{ matrix.nextest-sha256 }}
+      - name: Restore pinned Z3 from private R2
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
+        env:
+          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
+        run: python3 -B scripts/z3/z3_r2.py restore release
+      - name: Build CI release CLI
+        shell: bun scripts/ci/measure.ts ci-release-cli "{0}"
+        run: cargo build --profile ci-release --locked --bin talia
+      - name: Report Z3 installation and save for later builds
+        uses: ./.github/actions/reuse-z3
+      - name: No test hook in the CI release CLI
+        run: bun scripts/ci/check_test_hooks.ts --binary target/ci-release/talia
+      - name: The tests that depend on the platform, on the shipped feature set
+        shell: bun scripts/ci/measure.ts platform-tests "{0}"
+        run: >-
+          cargo nextest run --cargo-profile ci-release --locked --no-fail-fast --profile full -E
+          'test(/^memory::/) | test(/^cli::(stops|stop_verdict|clock_note)::/) | test(/^explore::storage::/)
+          | test(/^native::explore::/) | test(/^symbolic::.*::tool_z3::/)'
+      - name: Report step times and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+        run: bun scripts/ci/measure.ts report
+
+  glibc-floor:
+    needs: [classify, provenance]
+    if: contains(fromJSON('["workflow", "engine"]'), needs.classify.outputs.class) && needs.provenance.outputs.valid == 'true'
+    name: glibc 2.31 ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            hosted: ubuntu-24.04
+            burst: blacksmith-16vcpu-ubuntu-2404
+            triple: x86_64-unknown-linux-gnu
+            zigbuild-sha256: 32581c8e13f27a807bb244aaaac870522f5b51263c766cf77b1a99771ce9fa5c
+            nextest-asset: cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz
+            nextest-sha256: b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f
+          - platform: linux-arm64
+            hosted: ubuntu-24.04-arm
+            burst: blacksmith-16vcpu-ubuntu-2404-arm
+            triple: aarch64-unknown-linux-gnu
+            zigbuild-sha256: 70bb4c9cc71a6d16211b9079996e3cd588671053312adeff4d043499ed887601
+            nextest-asset: cargo-nextest-0.9.150-aarch64-unknown-linux-gnu.tar.gz
+            nextest-sha256: 9164568e9840c6509177086828ac7d3178c2d8feb0658b4d2bff62fa620e98c8
+    runs-on: >-
+      ${{ needs.classify.outputs.mode == 'vm' && matrix.platform == 'linux-x64' && format('{0}-kvm-x64', github.event.repository.name)
+          || needs.classify.outputs.mode == 'blacksmith' && matrix.burst
+          || matrix.hosted }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-bun
+      - uses: ./.github/actions/setup-talia
+        with:
+          nextest-asset: ${{ matrix.nextest-asset }}
+          nextest-sha256: ${{ matrix.nextest-sha256 }}
+      - name: zig 0.16.0 and cargo-zigbuild 0.24.1
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/zig"
+          "$RUNNER_TEMP/zig/bin/python" -m pip install --require-hashes -r scripts/release/zig-requirements.txt
+          echo "$RUNNER_TEMP/zig/bin" >> "$GITHUB_PATH"
+          curl -fsSL -o zigbuild.tar.xz https://github.com/rust-cross/cargo-zigbuild/releases/download/v0.24.1/cargo-zigbuild-${{ matrix.triple }}.tar.xz
+          echo "${{ matrix.zigbuild-sha256 }}  zigbuild.tar.xz" | sha256sum -c -
+          mkdir -p "$HOME/.cargo/bin"
+          tar -xJf zigbuild.tar.xz --strip-components=1 -C "$HOME/.cargo/bin" cargo-zigbuild-${{ matrix.triple }}/cargo-zigbuild
+          rm zigbuild.tar.xz
+          "$HOME/.cargo/bin/cargo-zigbuild" --version
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/zig/bin/python" -m ziglang version
+          rustup target add ${{ matrix.triple }}
+      - name: Build for glibc 2.31
+        shell: bun scripts/ci/measure.ts build-glibc "{0}"
+        run: |
+          set -euo pipefail
+          cargo fetch --locked
+          bun scripts/release/glibc_floor.ts build --bin talia
+      - name: No GLIBC version above 2.31
+        run: bun scripts/release/glibc_floor.ts check target/${{ matrix.triple }}/release/talia
+      - name: Run a check on a glibc 2.31 system
+        shell: bun scripts/ci/measure.ts check-glibc "{0}"
+        env:
+          BINARY: target/${{ matrix.triple }}/release/talia
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            -v "$PWD/$BINARY:/usr/local/bin/talia:ro" \
+            -v "$PWD/tests/fixtures/live_cov/cf1s_small.tal:/m.tal:ro" \
+            ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214 sh -c 'ldd --version | head -n 1; talia check /m.tal --engine native --memory-limit 512' | tee floor-check.txt
+          grep -q "198,600 states, 1,241,800 transitions" floor-check.txt
+      - name: Report step times and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+        run: bun scripts/ci/measure.ts report
+
+  result:
+    name: CI result
+    needs: [classify, provenance, fast, workbench, proofs, selected, site, linux-checked, platforms, glibc-floor, partition]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Require every job selected for this change
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          PARALLEL: ${{ inputs.parallel }}
+        run: bun scripts/ci/result.ts

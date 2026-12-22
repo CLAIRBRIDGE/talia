@@ -1,0 +1,86 @@
+# Each binder form of this module binds the name `limit` and reads `cap` in
+# its scope. `model_forms` passes its own parameter `limit` as `cap`. Each
+# `by_` value is True for cap = 2 and False for cap = 1. A form that reads its
+# own `limit` (1) in place of `cap` is False for both.
+param cap: Int
+
+pub state x: Int
+
+init { x = 0 }
+
+fn below(limit: Int) -> Bool { limit < cap }
+
+fn below_one() -> Bool {
+  let limit = 1
+  limit < cap
+}
+
+pub derived by_fn_parameter = below(1)
+
+pub derived by_fn_let = below_one()
+
+pub derived by_all = all limit in {1} { limit < cap }
+
+pub derived by_any = any limit in {1} { limit < cap }
+
+pub derived by_set_filter = {limit in {1} | limit < cap} == {1}
+
+pub derived by_list_filter = [limit in [1] | limit < cap] == [1]
+
+pub derived by_set_image = {limit < cap for limit in {1}} == {True}
+
+pub derived by_list_image = [limit < cap for limit in [1]] == [True]
+
+pub derived by_map_keys = {limit in {1} |-> limit < cap} == {1: True}
+
+pub derived by_body_let = all v in {1} {
+  let limit = v
+  limit < cap
+}
+
+pub derived by_lambda = all({1}, fn(limit) { limit < cap })
+
+pub derived by_case_tuple = case (1, 0) {
+  (limit, _) -> limit < cap
+}
+
+pub derived by_case_field = case Some(1) {
+  Some(value: limit) -> limit < cap
+  None               -> False
+}
+
+pub derived by_all_tuple = all (limit, _) in {(1, 0)} { limit < cap }
+
+pub derived by_any_field = any Some(value: limit) in {Some(1)} { limit < cap }
+
+update bump(limit: Int) {
+  require x < cap
+  next { x' = x + limit }
+}
+
+pub action t(limit: Int) {
+  require x < cap
+  next { x' = x + limit }
+}
+
+pub action t_let {
+  let limit = 1
+  require x < cap
+  next { x' = x + limit }
+}
+
+pub action t_choose {
+  choose limit in {1} {
+    require x < cap
+    next { x' = x + limit }
+  }
+}
+
+pub action t_pattern {
+  choose (limit, _) in {(1, 0)} {
+    require x < cap
+    next { x' = x + limit }
+  }
+}
+
+pub action t_update { next { bump(1) } }

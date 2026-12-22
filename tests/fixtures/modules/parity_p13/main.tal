@@ -1,0 +1,29 @@
+use abs
+use lib
+
+state w: Int
+
+init {
+  w = 0
+}
+
+action tick {
+  require lib.small(w)
+  next { w' = w + 1 }
+}
+
+step { tick }
+
+inst a = abs() maps {
+  v = w
+}
+
+invariant bounded { lib.small(w) || w == 3 }
+
+scenario one {}
+
+spec main {
+  refines a
+  allow Deadlock
+  run one
+}

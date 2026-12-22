@@ -1,0 +1,8 @@
+# fold_function_on with an op that does not read the value of the key 9, which the map
+# lacks: native reports it at the call; the default TLC text holds with the warning
+# unread_argument, and --strict-tla (parity) tests the key before each step.
+use talia:functions
+state x: Int
+init { x = 9 }
+step { next {} }
+invariant total { functions.fold_function_on({1: 2}, {1, x}, fn(a: Int, v: Int) -> Int { a + 1 }, 0) == 2 }

@@ -1,0 +1,19 @@
+# rule: known-tag
+# expect: verdict
+type Msg {
+  A(x: Int)
+  B(y: Int)
+}
+
+state msgs: Set(Msg)
+init { msgs = {A(x: 1), B(y: 1)} }
+step { next {} }
+invariant ok {
+  all m in ({A(x) in msgs | x > 0} union {B(y) in msgs | y > 0}) {
+    case m {
+      A(x) -> x > 0
+      B(y) -> y > 5
+    }
+  }
+}
+spec main {}

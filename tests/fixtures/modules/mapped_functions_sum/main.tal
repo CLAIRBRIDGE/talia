@@ -1,0 +1,7 @@
+use abstract
+state values: Map(Int, Int)
+init { values = {0: -1} }
+step { next {} }
+inst abstracted = abstract() maps { values = values }
+invariant mapped_total { abstracted.total == -1 }
+spec main { refines abstracted }

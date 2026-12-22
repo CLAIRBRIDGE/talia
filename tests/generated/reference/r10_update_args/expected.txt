@@ -1,0 +1,10 @@
+arg_fault.tal	<structural>	refused
+arg_fault.tal	p	refused
+arg_range.tal	<structural>	refused
+arg_range.tal	p	refused
+arg_ok.tal	<structural>	refused
+arg_ok.tal	p	refused
+arg_unreached.tal	<structural>	refused
+arg_unreached.tal	p	refused
+arg_order.tal	<structural>	refused
+arg_order.tal	p	refused

@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SpanningTree/APSpanTree.tla",
+  "upstream_config": "specifications/SpanningTree/APSpanTree.cfg",
+      "properties": ["type_ok"],
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_ok",
+  "not_covered": [
+    "SpanTreeRandom.tla RandomElement: replaced by the fixed choice pick, so one fixed graph is checked instead of a random graph per run"
+  ],
+  "sources": [
+    "model.tal",
+    "span_tree.tal",
+    "span_tree_random.tal",
+    "span_tree_test.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/SpanningTree/APSpanTree.tla",
+      "upstream_config": "specifications/SpanningTree/APSpanTree.cfg",
+      "scenario": "ap_span_tree",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4,
+        "seconds": 1.3,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpanningTree/SpanTree.tla",
+      "upstream_config": "specifications/SpanningTree/SpanTree.cfg",
+      "scenario": "span_tree",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1236,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 1236,
+        "seconds": 2.8,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpanningTree/SpanTreeRandom.tla",
+      "upstream_config": "specifications/SpanningTree/SpanTreeRandom.cfg",
+      "scenario": "span_tree_random",
+      "entry": "span_tree_random.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 65396,
+        "seconds": 54.2,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Upstream RandomElement gives another graph on each run: TLC gave 18951 and 65396 distinct states, so no stored count is right. The port's pick gives the empty edge set."
+    },
+    {
+      "upstream_module": "specifications/SpanningTree/SpanTreeTest.tla",
+      "upstream_config": "specifications/SpanningTree/SpanTreeTest4Nodes.cfg",
+      "scenario": "span_tree_test_4_nodes",
+      "entry": "span_tree_test.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 3984,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 3984,
+        "seconds": 4.9,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpanningTree/SpanTreeTest.tla",
+      "upstream_config": "specifications/SpanningTree/SpanTreeTest5Nodes.cfg",
+      "scenario": "span_tree_test_5_nodes",
+      "entry": "span_tree_test.tal",
+      "manifest_result": "unknown",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": null,
+        "seconds": 600.7,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.7 s; no TLC verdict."
+    }
+  ]
+}

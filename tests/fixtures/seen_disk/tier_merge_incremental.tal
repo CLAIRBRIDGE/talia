@@ -1,0 +1,42 @@
+# The nine hop destinations share partition 0x01 with incremental encoding.
+# No prelude key is in that partition. With R capped at one, the first eight
+# destinations supply eight tier-0 runs. The ninth then revisits two inputs.
+state n: Int
+
+init { n = 0 }
+
+action advance {
+  require n < 4
+  next { n' = n + 1 }
+}
+
+action hop(source: Int, target: Int) {
+  require n == source
+  next { n' = target }
+}
+
+step {
+  choose {
+    advance
+    hop(4, 31)
+    hop(31, 84)
+    hop(84, 351)
+    hop(351, 578)
+    hop(578, 841)
+    hop(841, 1040)
+    hop(1040, 1307)
+    hop(1307, 1542)
+    hop(1542, 1805)
+    hop(1805, 31)
+    hop(1805, 84)
+    hop(1805, 5)
+  }
+}
+
+invariant inside { n >= 0 && n <= 2048 }
+invariant avoids_end { n != 5 }
+
+spec main {
+  allow Deadlock
+  check inside, avoids_end
+}

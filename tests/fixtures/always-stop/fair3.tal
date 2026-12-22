@@ -1,0 +1,21 @@
+state x: Int
+init { x = 0 }
+action up {
+  require x < 8
+  next { x' = x + 1 }
+}
+action down {
+  require x > 0
+  next { x' = x - 1 }
+}
+step {
+  choose {
+    up
+    down
+  }
+}
+temporal small_t { always { x < 5 } }
+spec main {
+  fair down
+  expect Counterexample for small_t
+}

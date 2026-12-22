@@ -1,0 +1,13 @@
+[
+  {
+    "name": "a state read in place of a parameter",
+    "definitions": "G(p) == p + p\nH(p) == IF p > 0 THEN {x \\in 1..p: x > 1} ELSE {}",
+    "left": "<<G(v), H(v)>>",
+    "right": "<<v + v, IF v > 0 THEN {x \\in 1..v: x > 1} ELSE {}>>",
+    "values": [
+      "0",
+      "1",
+      "3"
+    ]
+  }
+]

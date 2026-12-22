@@ -1,0 +1,28 @@
+use flag
+
+state left: Bool
+
+inst left = flag()
+
+init { left = False }
+
+action set {
+  require !left
+  next { left' = True }
+}
+
+action raise {
+  require !left.on
+  next { left.on' = True }
+}
+
+step {
+  choose {
+    set
+    raise
+  }
+}
+
+invariant fine { left || !left }
+
+spec main { allow Deadlock }

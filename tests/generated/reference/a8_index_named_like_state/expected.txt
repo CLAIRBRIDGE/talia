@@ -1,0 +1,10 @@
+hcr.tal	<structural>	Holds
+hcr.tal	ia	Holds
+hcr.tal	ib	Holds
+hxr.tal	<structural>	Holds
+hxr.tal	ia	Holds
+hxr.tal	ib	Holds
+hx.tal	<structural>	Holds
+hx.tal	can	refused
+hxn.tal	<structural>	Holds
+hxn.tal	never	refused

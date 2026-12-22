@@ -1,0 +1,28 @@
+use abs
+
+state x: Int
+init { x = 0 }
+
+inst a = abs() maps { count = x }
+
+action inc {
+  require x < 5
+  next { x' = x + 1 }
+}
+
+action jump {
+  require x == 5
+  next { x' = 7 }
+}
+
+step {
+  choose {
+    inc
+    jump
+  }
+}
+
+spec main {
+  allow Deadlock
+  refines a
+}

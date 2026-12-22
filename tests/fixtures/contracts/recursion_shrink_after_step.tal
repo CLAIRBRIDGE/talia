@@ -1,0 +1,9 @@
+# The shrink fails only after one step: x goes from 0 to 1, and f(3) calls f(1), then f(-1).
+fn f(n: Int) -> Int {
+  if n == 0 { 0 } else { f(n - 2) }
+}
+state x: Int
+init { x = 0 }
+step { next { x' = 1 } }
+invariant p { if x == 1 { f(3) == 0 } else { f(2) == 0 } }
+spec main {}

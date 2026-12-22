@@ -1,0 +1,73 @@
+# Port of tlaplus/Examples specifications/CigaretteSmokers/CigaretteSmokers.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+use ap_cigarette_smokers *
+
+type Smoker {
+  Smoker(smoking: Bool)
+}
+
+param ingredients: Set(Ingredient)
+param offers: Set(Set(Ingredient))
+
+assume offers_assumption {
+  all n in offers { n subseteq ingredients && n.size == ingredients.size - 1 }
+}
+
+state smokers[ingredients]: Smoker
+state dealer: Set(Ingredient)
+
+init {
+  choose offer in offers {
+    dealer = offer
+  }
+  smokers = {r in ingredients |-> Smoker(smoking: False)}
+}
+
+action start_smoking {
+  require dealer != {}
+  next {
+    smokers' = {r in ingredients |-> Smoker(smoking: ({r} union dealer) == ingredients)}
+    dealer'  = {}
+  }
+}
+
+action stop_smoking {
+  require dealer == {}
+  let r = pick {x in ingredients | smokers[x].smoking}
+  choose offer in offers {
+    next {
+      smokers'[r] = Smoker(smoking: False)
+      dealer'     = offer
+    }
+  }
+}
+
+step {
+  choose {
+    start_smoking
+    stop_smoking
+  }
+}
+
+invariant type_ok {
+  dealer in offers || dealer == {}
+}
+
+invariant at_most_one {
+  {r in ingredients | smokers[r].smoking}.size <= 1
+}
+
+scenario cigarette_smokers {
+  ingredients = {Matches, Paper, Tobacco}
+  offers      = {{Matches, Paper}, {Matches, Tobacco}, {Paper, Tobacco}}
+}
+
+scenario ap_cigarette_smokers {
+  ingredients = {Matches, Paper, Tobacco}
+  offers      = {{Matches, Paper}, {Matches, Tobacco}, {Paper, Tobacco}}
+}
+
+spec main {
+  expect Holds for type_ok, at_most_one
+}

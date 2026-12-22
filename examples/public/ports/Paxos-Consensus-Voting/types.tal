@@ -1,0 +1,19 @@
+# Port of tlaplus/Examples specifications/Paxos/MCVoting.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Types shared by the Consensus and Voting modules and the model: the model
+# values of the .cfg files of specifications/Paxos.
+
+# The model values a1, a2, a3 and v1, v2 of the .cfg files. MCConsensus.cfg
+# uses the strings "a", "b", "c" for Value; they are V1, V2 and V3 here.
+type Acceptor {
+  A1
+  A2
+  A3
+}
+
+type Value {
+  V1
+  V2
+  V3
+}

@@ -1,0 +1,10 @@
+# A recursion deeper than the native limit of 2048 calls.
+fn deep(n: Int) -> Int
+  decreases n
+{
+  if n <= 0 { 0 } else { deep(n - 1) }
+}
+state result: Int
+init { result = deep(3000) }
+step { next {} }
+spec main {}

@@ -1,0 +1,39 @@
+# The Z3 engine must decode a counterexample to induction whose arrays sit in an Option,
+# in a constructor of a sum type that is not its first one, and in a tuple
+# (tests/it/symbolic/symbolic/tool_z3/decode_by_evaluation.rs). Only the special start
+# below takes the step, so a wrong constructor or a wrong member fails the replay.
+type Mode {
+  Idle
+  Busy
+}
+
+type Parcel {
+  Empty
+  Full(items: Map(Mode, Bool))
+}
+
+state chosen: Option(Set(Mode))
+state parcel: Parcel
+state pair: (Set(Mode), Bool)
+state hits: 0..1
+
+init {
+  chosen = None
+  parcel = Empty
+  pair   = ({Idle}, False)
+  hits   = 0
+}
+
+action from_special {
+  require chosen == Some({Busy}) && parcel == Full(items: {Idle: True}) &&
+    pair == ({Idle, Busy}, True) && hits == 0
+  next { hits' = 1 }
+}
+
+step { from_special }
+
+invariant no_hits { hits == 0 }
+
+spec main {
+  allow Deadlock
+}

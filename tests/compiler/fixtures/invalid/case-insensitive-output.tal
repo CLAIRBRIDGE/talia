@@ -1,0 +1,6 @@
+# These spec names differ in Talia, but their config files collide on Windows.
+state value
+init { value = 0 }
+step { next {} }
+spec main {}
+spec Main {}

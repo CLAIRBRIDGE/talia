@@ -1,0 +1,6 @@
+param initial_value: Int
+state value: Int
+init { value = initial_value }
+step { next {} }
+spec main {}
+scenario too_big { initial_value = 3000000000 }

@@ -1,0 +1,99 @@
+# Port of tlaplus/Examples specifications/TeachingConcurrency/SimpleRegular.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Standalone entry file (it shares state names with model.tal, which ports
+# Simple.tla, so the two are not loaded together). The register x[i] is a set
+# of values modelling a regular register.
+
+type Pc {
+  A1
+  A2
+  B
+  Done
+}
+
+param n: Int
+
+assume n_assump { n > 0 }
+
+const proc_set = 0..n - 1
+
+state x[proc_set]: Set(Int)
+state y[proc_set]: Int
+state pc[proc_set]: Pc
+
+init {
+  x  = {i in proc_set |-> set.of(0)}
+  y  = {i in proc_set |-> 0}
+  pc = {self in proc_set |-> A1}
+}
+
+action a1(self: Int) {
+  require pc[self] == A1
+  next {
+    x'[self]  = {0, 1}
+    pc'[self] = A2
+  }
+}
+
+action a2(self: Int) {
+  require pc[self] == A2
+  next {
+    x'[self]  = {1}
+    pc'[self] = B
+  }
+}
+
+action b(self: Int) {
+  require pc[self] == B
+  choose v in x[(self - 1) % n] {
+    next {
+      y'[self]  = v
+      pc'[self] = Done
+    }
+  }
+}
+
+action proc(self: Int) {
+  choose {
+    a1(self)
+    a2(self)
+    b(self)
+  }
+}
+
+action terminating {
+  require all self in proc_set { pc[self] == Done }
+  next {}
+}
+
+step {
+  choose {
+    choose self in proc_set { proc(self) }
+    terminating
+  }
+}
+
+invariant p_correct {
+  (all i in proc_set { pc[i] == Done }) => (any i in proc_set { y[i] == 1 })
+}
+
+invariant type_ok {
+  all i in proc_set {
+    x[i] in (set.subsets({0, 1}) - {{}}) && y[i] in {0, 1} && pc[i] in {A1, A2, B, Done}
+  }
+}
+
+invariant inv {
+  type_ok
+  && (all i in proc_set { (pc[i] in {B, Done}) => (x[i] == {1}) })
+  && ((any i in proc_set { pc[i] != Done }) || (any i in proc_set { y[i] == 1 }))
+}
+
+scenario simple_regular {
+  n = 8
+}
+
+spec main {
+  expect Holds for p_correct, type_ok, inv
+}

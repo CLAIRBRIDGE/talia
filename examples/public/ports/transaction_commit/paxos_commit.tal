@@ -1,0 +1,244 @@
+# Port of tlaplus/Examples specifications/transaction_commit/PaxosCommit.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# PaxosCommit.cfg: CONSTANTS RM = {r1, r2}, Acceptor = {a1, a2, a3},
+# Majority = {{a1, a2}, {a1, a3}, {a2, a3}}, Ballot = {0, 1};
+# INVARIANT PCTypeOK; SPECIFICATION PCSpec.
+
+type Rm {
+  R1
+  R2
+}
+
+type Acceptor {
+  A1
+  A2
+  A3
+}
+
+type RmStatus {
+  Working
+  Prepared
+  Committed
+  Aborted
+}
+
+# The values "prepared", "aborted" and "none" of an acceptor and of a message.
+type Value {
+  PreparedValue
+  AbortedValue
+  NoValue
+}
+
+# Message: phase1a, phase1b, phase2a, phase2b, and the decisions "Commit" and "Abort".
+type Message {
+  Phase1a(ins: Rm, bal: Int)
+  Phase1b(ins: Rm, mbal: Int, bal: Int, val: Value, acc: Acceptor)
+  Phase2a(ins: Rm, bal: Int, val: Value)
+  Phase2b(acc: Acceptor, ins: Rm, bal: Int, val: Value)
+  CommitMsg
+  AbortMsg
+}
+
+# The state of an acceptor for one instance of the Paxos consensus algorithm.
+type AcceptorState {
+  AcceptorState(mbal: Int, bal: Int, val: Value)
+}
+
+param rms: Set(Rm)
+param acceptors: Set(Acceptor)
+param majority: Set(Set(Acceptor))
+param ballot: Set(Int)
+
+assume paxos_commit_assumptions {
+  all b in ballot { b >= 0 } &&
+    0 in ballot &&
+    all ms in majority { ms subseteq acceptors } &&
+    all ms1, ms2 in majority { (ms1 intersect ms2) != {} }
+}
+
+# rm_state[rm] is the state of resource manager rm.
+state rm_state[rms]: RmStatus
+# a_state[ins][ac] is the state of acceptor ac for instance ins of the Paxos algorithm.
+state a_state[rms]: Map(Acceptor, AcceptorState)
+# The set of all messages ever sent.
+state msgs: Set(Message)
+
+# PCInit
+init {
+  rm_state |-> Working
+  a_state  = {ins in rms |->
+    {ac in acceptors |-> AcceptorState(mbal: 0, bal: -1, val: NoValue)}
+  }
+  msgs = {}
+}
+
+# If S is a set of numbers, the maximum of those numbers, or -1 if S is empty.
+fn maximum(s: Set(Int)) -> Int {
+  set.max(s union {-1})
+}
+
+# True iff instance rm of the Paxos consensus algorithm has chosen the value v.
+fn decided(rm: Rm, v: Value) -> Bool {
+  any b in ballot, ms in majority {
+    all ac in ms { Phase2b(acc: ac, ins: rm, bal: b, val: v) in msgs }
+  }
+}
+
+# Resource manager rm prepares by sending a phase 2a message for ballot number 0
+# with value "prepared".
+action rm_prepare(rm: Rm) {
+  require rm_state[rm] == Working
+  next {
+    rm_state'[rm] = Prepared
+    msgs'         = msgs union {Phase2a(ins: rm, bal: 0, val: PreparedValue)}
+  }
+}
+
+# Resource manager rm spontaneously decides to abort. It sends a phase 2a message
+# for ballot number 0 with value "aborted".
+action rm_choose_to_abort(rm: Rm) {
+  require rm_state[rm] == Working
+  next {
+    rm_state'[rm] = Aborted
+    msgs'         = msgs union {Phase2a(ins: rm, bal: 0, val: AbortedValue)}
+  }
+}
+
+# Resource manager rm is told by the leader to commit.
+action rm_rcv_commit_msg(rm: Rm) {
+  require CommitMsg in msgs
+  next { rm_state'[rm] = Committed }
+}
+
+# Resource manager rm is told by the leader to abort.
+action rm_rcv_abort_msg(rm: Rm) {
+  require AbortMsg in msgs
+  next { rm_state'[rm] = Aborted }
+}
+
+# The leader initiates a new ballot bal for instance rm. Sending duplicate phase 1a
+# messages is harmless.
+action phase1a(bal: Int, rm: Rm) {
+  next { msgs' = msgs union {Phase1a(ins: rm, bal: bal)} }
+}
+
+# The leader sends a phase 2a message with ballot bal > 0 in instance rm, if it has
+# received phase 1b messages for ballot bal from a majority of acceptors.
+action phase2a(bal: Int, rm: Rm) {
+  require !any Phase2a(ins: i, bal: b, ..) in msgs { b == bal && i == rm }
+  choose ms in majority {
+    let mset = {Phase1b(ins: i, mbal: mb, acc: a, ..) in msgs |
+      i == rm && mb == bal && a in ms}
+    let maxbal = maximum({b for Phase1b(bal: b, ..) in mset})
+    let val    = if maxbal == -1 {
+      AbortedValue
+    } else {
+      pick {v for Phase1b(bal: b, val: v, ..) in mset | b == maxbal}
+    }
+    require all ac in ms { any Phase1b(acc: a, ..) in mset { a == ac } }
+    next { msgs' = msgs union {Phase2a(ins: rm, bal: bal, val: val)} }
+  }
+}
+
+# A leader can decide that Paxos Commit has reached a result and send a message
+# announcing the result if it has received the necessary phase 2b messages.
+action decide {
+  choose {
+    action {
+      require all rm in rms { decided(rm, PreparedValue) }
+      next { msgs' = msgs union {CommitMsg} }
+    }
+    action {
+      require any rm in rms { decided(rm, AbortedValue) }
+      next { msgs' = msgs union {AbortMsg} }
+    }
+  }
+}
+
+action phase1b(acc: Acceptor) {
+  choose Phase1a(ins: ins, bal: bal) in msgs {
+    require a_state[ins][acc].mbal < bal
+    next {
+      a_state'[ins] = {..a_state[ins], acc: AcceptorState(..a_state[ins][acc], mbal: bal)}
+      msgs'         = msgs union {
+        Phase1b(
+          ins,
+          mbal: bal,
+          bal: a_state[ins][acc].bal,
+          val: a_state[ins][acc].val,
+          acc,
+        ),
+      }
+    }
+  }
+}
+
+action phase2b(acc: Acceptor) {
+  choose Phase2a(ins: ins, bal: bal, val: val) in msgs {
+    require a_state[ins][acc].mbal <= bal
+    next {
+      a_state'[ins] = {..a_state[ins], acc: AcceptorState(mbal: bal, bal: bal, val: val)}
+      msgs'         = msgs union {Phase2b(acc, ins, bal, val)}
+    }
+  }
+}
+
+# PCNext
+step {
+  choose {
+    choose rm in rms {
+      choose {
+        rm_prepare(rm)
+        rm_choose_to_abort(rm)
+        rm_rcv_commit_msg(rm)
+        rm_rcv_abort_msg(rm)
+      }
+    }
+    choose bal in ballot - {0}, rm in rms {
+      choose {
+        phase1a(bal, rm)
+        phase2a(bal, rm)
+      }
+    }
+    decide
+    choose acc in acceptors {
+      choose {
+        phase1b(acc)
+        phase2b(acc)
+      }
+    }
+  }
+}
+
+# The type-correctness invariant.
+invariant pc_type_ok {
+  all rm in rms { rm_state[rm] in {Working, Prepared, Committed, Aborted} } &&
+    all ins in rms { a_state[ins].keys == acceptors } &&
+    all ins in rms, ac in acceptors {
+      (a_state[ins][ac].mbal in ballot) &&
+        (a_state[ins][ac].bal in (ballot union {-1}))
+    } &&
+    all m in msgs { case m {
+      Phase1a(ins: i, bal: b) -> i in rms && b in (ballot - {0})
+      Phase1b(ins: i, mbal: mb, bal: b, acc: a, ..) ->
+        i in rms && mb in ballot && b in (ballot union {-1}) && a in acceptors
+      Phase2a(ins: i, bal: b, val: v) -> i in rms && b in ballot && v != NoValue
+      Phase2b(acc: a, ins: i, bal: b, val: v) ->
+        a in acceptors && i in rms && b in ballot && v != NoValue
+      CommitMsg -> True
+      AbortMsg  -> True
+    } }
+}
+
+scenario paxos_commit {
+  rms       = {R1, R2}
+  acceptors = {A1, A2, A3}
+  majority  = {{A1, A2}, {A1, A3}, {A2, A3}}
+  ballot    = {0, 1}
+}
+
+spec main {
+  run paxos_commit
+  expect Holds for pc_type_ok
+}

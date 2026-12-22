@@ -1,0 +1,15 @@
+state i: Int
+state m: Map(Int, Map(Int, Int))
+
+init {
+  choose k in 1..2 {
+    i = k
+    m = {j in 1..1 |-> {n in 3..3 |-> 0}}
+  }
+}
+
+step { next {} }
+
+invariant required_row { m[i] == {3: 0} }
+
+spec main {}

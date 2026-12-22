@@ -1,0 +1,20 @@
+pub state count: 0..2
+
+init { count = 0 }
+
+pub derived doubled = count * 2
+
+pub fn plus(amount: Int) -> Int { count + amount }
+
+pub update add(amount: Int) { count' = count + amount }
+
+pub action inc {
+  require count < 2
+  next { add(1) }
+}
+
+step { inc }
+
+pub invariant nonneg { count >= 0 }
+
+spec main {}

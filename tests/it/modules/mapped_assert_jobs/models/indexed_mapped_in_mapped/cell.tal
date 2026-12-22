@@ -1,0 +1,21 @@
+use sub
+
+param id: Int
+
+pub state n: Int
+
+init { n = 0 }
+
+pub action up {
+  require n == 0
+  next { n' = 1 }
+}
+
+inst e = sub(id = id) maps { m = n }
+
+step {
+  choose {
+    up
+    next {}
+  }
+}

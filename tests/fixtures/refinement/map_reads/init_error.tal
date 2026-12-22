@@ -1,0 +1,7 @@
+use abstract_counter
+state x: Int
+init { x = 3 }
+inst a = abstract_counter() maps { v = x }
+step { next { x' = x } }
+invariant concrete_range { 0 <= x && x <= 3 }
+spec main { refines a }

@@ -1,0 +1,10 @@
+# CALCULATED: 128 sources * 1024 duplicate successors exceed an 16 MiB candidate budget.
+state lane: Int
+state phase: Int
+init { choose value in 0..127 { lane = value
+  phase = 0 } }
+action move(copy: Int) { next { phase' = 1 } }
+step { choose copy in 0..1023 { move(copy) } }
+temporal finishes { eventually { phase == 1 } }
+temporal tautology { always { True } }
+spec main { check finishes, tautology }

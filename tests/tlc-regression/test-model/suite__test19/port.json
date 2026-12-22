@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/test19.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/test19.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 400000,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "Semantic source identical to the reviewed general-suite port. Exact Cartesian initial domain 100 * 200 * 20; Next is UNCHANGED. Count derived from disjoint initial assignments, not an upstream assertion.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/test19.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/test19.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 400000,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 400000,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test19.java; constructor and inherited SuiteTestCase TLC_STATS assertion",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test19.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test19.java",
+    "model": "test19",
+    "subdirectory": "suite",
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"800000\", \"400000\", \"0\", \"400000\"",
+    "inherited_driver": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/SuiteTestCase.java",
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [
+      400000
+    ],
+    "stats": [
+      {
+        "generated": 800000,
+        "distinct": 400000,
+        "queue": 0,
+        "line": 30,
+        "inherited_from": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/SuiteTestCase.java"
+      }
+    ],
+    "config": null,
+    "arguments": "\"800000\", \"400000\", \"0\", \"400000\"",
+    "check_deadlock": false
+  },
+  "upstream_dependencies": [],
+  "property_renames": {
+    "Inv": "inv"
+  }
+}

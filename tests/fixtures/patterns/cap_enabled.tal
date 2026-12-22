@@ -1,0 +1,50 @@
+# A capitalized binder is a constructor match: the choose of `a` finds no Idle
+# in `s`, so `a` is never enabled and never fires. The twin `b` finds Idle in
+# `t`, so it is enabled and fires.
+type Mode {
+  Idle
+  Busy
+}
+
+state s: Set(Mode)
+state t: Set(Mode)
+state x: Int
+state y: Int
+
+init {
+  s = {Busy}
+  t = {Idle}
+  x = 0
+  y = 0
+}
+
+action a {
+  require x == 0
+  choose Idle in s { next { x' = 1 } }
+}
+
+action b {
+  require y == 0
+  choose Idle in t { next { y' = 1 } }
+}
+
+step {
+  choose {
+    a
+    b
+    next {}
+  }
+}
+
+invariant never1 { x != 1 }
+
+invariant not_enabled { !enabled a }
+
+invariant twin_never1 { y != 1 }
+
+invariant twin_not_enabled { !enabled b }
+
+spec main {
+  expect Holds for never1, not_enabled
+  expect Counterexample for twin_never1, twin_not_enabled
+}

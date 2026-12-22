@@ -1,0 +1,7 @@
+# Source files allowed over 500 lines.
+# A file may stay over 500 lines only if it is readable, coherent, and easier
+# to read in one piece than split. One line per file:
+#   <path> <max lines> <reason>
+# The check fails if a listed file grows past its max, or if any other file
+# under src/ passes 500 lines. Lower a max when a file shrinks.
+src/backend/resolve/expression.rs 625 one match over expression kinds, each arm yielding kind, type and effect; most arms are short, a few run 40 to 80 lines; no move can split it

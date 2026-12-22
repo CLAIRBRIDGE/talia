@@ -1,0 +1,12 @@
+use abstract
+param limit: Int
+state n: Int
+init { n = 0 }
+inst target = abstract(limit = limit) maps { n = n }
+action advance { next { n' = (n + 1) % limit } }
+step { advance }
+scenario ring { limit = 100 }
+spec main { run ring
+  fair advance
+  refines target
+}

@@ -1,0 +1,29 @@
+use abs
+
+param n: Int
+
+state w[1..n]: Int
+
+inst a = abs(n = n) maps {
+  v = w
+}
+
+init { w = {k in 1..n |-> 0} }
+
+action move(k: Int) {
+  require w[k] < 1
+  next { w'[k] = 1 }
+}
+
+step {
+  choose k in 1..2 { move(k) }
+}
+
+scenario s { n = 3 }
+
+spec main {
+  allow Deadlock
+  fair move
+  refines a
+  run s
+}

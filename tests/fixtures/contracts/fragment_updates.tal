@@ -1,0 +1,80 @@
+# Update-fragment form of fragment_updates_inlined.tal.
+state x: Bool
+state y: Bool
+state z: Bool
+
+init {
+  x = False
+  y = False
+  z = False
+}
+
+update set_pair(value: Bool) {
+  x' = value
+  y' = x
+}
+
+update nested(value: Bool) {
+  set_pair(value)
+}
+
+update choose_z() {
+  choose value in set.of(False, True) {
+    next {
+      z' = value
+    }
+  }
+}
+
+update conditional() {
+  choose {
+    action {
+      require x
+      next {
+        y' = !y
+      }
+    }
+    action {
+      require !x
+      next {}
+    }
+  }
+}
+
+action pair {
+  next {
+    z' = y
+    nested(!x)
+  }
+}
+
+action pick {
+  next {
+    choose_z()
+  }
+}
+
+action condition {
+  next {
+    x' = !x
+    conditional()
+  }
+}
+
+step {
+  choose {
+    pair
+    pick
+    condition
+  }
+}
+
+invariant booleans_stay_boolean {
+  (x == True || x == False) &&
+  (y == True || y == False) &&
+  (z == True || z == False)
+}
+
+reach all_true { x && y && z }
+
+spec main {}

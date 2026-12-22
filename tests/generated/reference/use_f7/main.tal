@@ -1,0 +1,13 @@
+use base *
+use mid
+
+inst a = mid()
+
+step {
+  choose {
+    go
+    a.go
+  }
+}
+
+spec main { allow Deadlock }

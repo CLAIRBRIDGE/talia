@@ -1,0 +1,414 @@
+# Fairness
+
+Fairness tells Talia when the scheduler must let an enabled action run. You need to make that
+promise explicit before you can rely on it to check progress.
+
+We'll start with a worker and a single liveness property, `eventually { status == Done }`.
+Following the worker's states is enough to see why this can fail, even if you're new to
+temporal logic.
+
+## Why "eventually" fails without fairness
+
+In Talia, as in TLA+, a run is an infinite sequence of states.
+
+<InfiniteBehaviorStrip />
+
+A run starts in `init`. At each point the system can take `step` or **stutter**, leaving the
+state unchanged. The worker below has only one action, `finish`, which takes it from `Idle` to
+`Done`. The two specs differ in whether the worker has to take that step.
+
+```talia
+type Status {
+  Idle
+  Done
+}
+
+state status: Status
+
+init {
+  status = Idle
+}
+
+action finish {
+  require status == Idle
+  next { status' = Done }
+}
+
+step { finish }
+
+temporal reaches_done {
+  eventually { status == Done }
+}
+
+spec unfair {
+  allow Deadlock
+  expect Counterexample for reaches_done
+}
+
+spec fair_worker {
+  allow Deadlock
+  fair finish
+  expect Holds for reaches_done
+}
+```
+
+Under `spec unfair`, the worker can stay in its initial state for the entire run.
+
+<StutterRunStrip />
+
+Although `finish` stays enabled, the worker can remain `Idle` forever. Allowing stuttering lets
+a model describe pauses, crashes and hangs without assuming the system is always busy.
+
+A delay like this distinguishes a failure of liveness from a failure of safety. Consider the
+orders in the tutorial.
+
+| | Safety | Liveness |
+| --- | --- | --- |
+| Meaning | Nothing bad ever happens | Something good eventually happens |
+| Example | "Never ship an unpaid order" | "Every paid order eventually ships" |
+| Counterexample | A finite path to a bad state | An infinite run where the good thing never happens |
+| In Talia | `invariant` | `temporal … eventually` |
+
+A safety bug shows up in a finite prefix, so you can point to the bad step. A
+liveness failure never shows up in a finite prefix (the order could still ship
+tomorrow), so a liveness counterexample is a **lasso**: a finite prefix
+followed by a loop that repeats forever without the good thing. Stuttering
+forever is the simplest lasso, a loop of length one.
+
+## Weak and strong fairness
+
+<FairnessLassoFigure />
+
+Stuttering alone can defeat most liveness properties. A fairness assumption rules out runs that
+ignore an enabled action forever. Which runs it excludes depends on how long the action has a
+chance to run.
+
+- Under **weak fairness (WF)**, `A` must eventually run if it stays enabled continuously from some point on.
+- Under **strong fairness (SF)**, `A` must eventually run if it is enabled infinitely often, even if it becomes disabled between opportunities.
+
+In the worker model above, `finish` stays continuously enabled while
+`status == Idle`, so `fair finish` (weak fairness) rules out stuttering forever
+and `reaches_done` holds.
+
+The difference between weak and strong fairness shows up when workers compete.
+Suppose two workers contend for one lock and worker 1 keeps grabbing it:
+
+<LockContentionStrip />
+
+Each release gives worker 2 a chance to acquire the lock. Under weak fairness, worker 1 can win
+every time because the lock never stays available. Strong fairness rules out that starvation, a
+promise real schedulers may struggle to keep.
+
+### What "enabled" means
+
+For fairness, Talia considers an action enabled if it can run in the current state and
+change a variable in the fairness frame.
+
+<EnabledActionFigure />
+
+To decide whether a fairness clause applies, follow the call through the model.
+
+1. Check the action itself. Every `require` guard in `A` must hold and each `choose` inside it
+must have a candidate.
+2. Follow the path to `A` in `step`. Every outer `when` or `require` guard must pass. A spec
+can also stop the search from expanding particular states or steps. Neither a `constraint` nor
+an `action constraint` may reject the step.
+3. Check which variables can change. By default the fairness frame includes all state
+variables. Use `on (...)` to narrow it. With `on (x, y)`, a step must change `x` or `y` to
+count. A step that leaves both unchanged is a stutter for this check.
+
+An action can fail any of these tests even if its name appears in a `fair` clause.
+
+| Situation | Example | Why fairness treats it as disabled |
+| --- | --- | --- |
+| Guard false or empty `choose` | `require open && !taken` when `open == False` | The action has no valid transition from this state. |
+| No-op write (no state change) | `mark_done` writes `status' = Done` when `status` is already `Done` | Writing the same value changes nothing in the fairness frame. |
+| Blocked by an outer guard in `step` | `work` is called only under `when ready`, and `ready == False` | `work` has no `require` of its own, yet `step` cannot take it while `ready` is `False`. |
+
+In this example, `take` fails its guard when `open` is `False`.
+
+```talia fragment
+action take {
+  require open && !taken # disabled while open == False
+  next { taken' = True }
+}
+```
+
+Writing the current value leaves the state unchanged.
+
+```talia fragment
+action mark_done {
+  next { status' = Done } # changes nothing when status is already Done
+}
+```
+
+An outer guard in `step` blocks the call.
+
+```talia fragment
+action work {
+  next { n' = 1 - n }
+}
+
+step {
+  when ready { work } else { next {} }
+}
+```
+
+When a liveness property fails because of a no-op write or an outer `step`
+guard, Talia's diagnosis calls out that exact reason rather than suggesting a
+missing `fair` clause. For the formal definition and how this differs from
+TLA+'s plain `WF_vars(A)`, see
+[Temporal properties and fairness](../reference/semantics.md#temporal-properties-and-fairness).
+
+## Fairness in Talia
+
+Talia assumes no fairness by default. Write `fair action` for weak fairness or
+`strong fair action` for strong fairness in a `spec`. Keeping `unfair` and `fair_worker` side
+by side lets you test what breaks if a scheduler or retry loop stops.
+
+For an action with parameters, decide who gets the guarantee. By default, `fair ship_order`
+applies separately to `ship_order(id)` for each `id`. A promise to ship some order could leave
+one waiting forever. Per-order fairness requires the warehouse to ship each order that stays
+eligible.
+
+To see the difference, suppose `serve(id)` can serve orders 1 and 2. Order 1 gets served
+repeatedly while order 2 keeps waiting.
+
+| Clause | Fair to | This run |
+| --- | --- | --- |
+| `fair serve` | each order separately (the default) | Ruled out: `serve(2)` stays enabled and never happens. |
+| `fair serve(1)` | one specific instance only (as `fair serve(0)` is for `id = 0`) | Allowed: `serve(1)` keeps happening, and order 2 starves. |
+
+You can also limit which changes count by naming a frame with `on (x, y)`. In
+`strong fair retry_payment on (attempts)`, strong fairness applies to `retry_payment`. The
+frame `on (attempts)` counts a retry only if it changes `attempts`. See [Fairness
+clauses](../reference/language.md#fairness-clauses) for the available forms.
+
+```talia fragment
+spec fair_shipping {
+  fair ship_order # fair to each order separately
+  fair retry_payment
+  # customer_pays is an env action: left out
+}
+
+spec other_forms {
+  fair ship_order(1) # fair to order 1 only, like fair serve(0)
+  strong fair retry_payment on (attempts) # strong fairness, frame: attempts only
+}
+```
+
+## Environment actions and hidden assumptions
+
+Before adding a fairness clause, identify who can keep the promise. Your service may guarantee
+that its retry job eventually runs when there's work. It usually can't guarantee that a
+customer pays or that a network delivers a message.
+
+Making those external actions fair would exclude the very runs where payment or delivery never
+happens. That's why `fair_shipping` leaves out `customer_pays`.
+
+Mark external actions with `env action`. Whenever a `spec` declares fairness on
+an `env` action, Talia emits a warning so the assumption stays visible to
+reviewers. See [Hidden assumptions](hidden-assumptions.mdx) for a ticket sale that
+passes only because the model combines two operations.
+
+## Reading liveness reports
+
+To see how these assumptions appear in a report, compare three specs for the same gate. The
+environment controls `toggle`, and `take` can run only while `gate == Open` and the item is
+waiting. The first spec lets the gate stay closed forever. The other two require it to keep
+opening and closing.
+
+```talia
+type Gate {
+  Closed
+  Open
+}
+
+type Item {
+  Waiting
+  Taken
+}
+
+state gate: Gate
+state item: Item
+
+init {
+  gate = Closed
+  item = Waiting
+}
+
+env action toggle {
+  when gate == Closed {
+    next { gate' = Open }
+  } else {
+    next { gate' = Closed }
+  }
+}
+
+action take {
+  require gate == Open && item == Waiting
+  next { item' = Taken }
+}
+
+step {
+  choose {
+    toggle
+    take
+  }
+}
+
+temporal eventually_taken {
+  eventually { item == Taken }
+}
+
+spec weak { # weak fairness on take only
+  fair take
+  expect Counterexample for eventually_taken
+}
+
+spec intermittent { # the gate keeps toggling, take is weakly fair
+  fair toggle
+  fair take
+  expect Counterexample for eventually_taken
+}
+
+spec strong { # the gate keeps toggling, take is strongly fair
+  fair toggle
+  strong fair take
+  expect Holds for eventually_taken
+}
+```
+
+<LiveModel file="gate.tal" />
+
+Look for the names `toggle` and `take` in the warnings, failure diagnosis and fairness
+dependencies that `talia check` prints.
+
+### Environment warnings
+
+Both `intermittent` and `strong` declare `fair` on the `env` action `toggle`, so
+Talia prints a warning at the top of the report pointing to each `fair` clause:
+
+```report
+warning: spec intermittent fairness directly covers env action toggle (gate.tal:49)
+warning: spec strong fairness directly covers env action toggle (gate.tal:55)
+```
+
+### Failure diagnosis
+
+When a temporal property fails, Talia prints the lasso and explains which
+actions were blocked or skipped. Under `weak`, the run stutters at
+`gate = Closed` because `toggle` is continuously enabled and never fires:
+
+```report
+gate.tal, spec weak: 4 states, 5 transitions (native)
+✓ types and ranges hold                     gate.tal:43
+✓ eventually_taken has a counterexample     gate.tal:39
+  0 init (gate.tal:14)
+     gate: Closed
+     item: Waiting
+  ↺ stutters forever from step 0
+  lasso replayed: state 0 is an initial state, the loop closes at step 0, each fairness condition holds on the loop, and the run breaks eventually_taken
+  diagnosis: toggle (environment action) stays enabled from step 0 and never happens; fair toggle would rule this run out
+  diagnosis: making an environment action fair is an assumption about the environment
+```
+
+Adding `fair toggle` in `intermittent` rules out a permanently closed gate. Now `gate`
+alternates between `Closed` and `Open`. Because `take` is enabled infinitely often but never
+continuously, the loop satisfies weak fairness. The `strong fair` clause in the next spec
+rules it out.
+
+```report
+gate.tal, spec intermittent: 4 states, 5 transitions (native)
+✓ types and ranges hold                     gate.tal:48
+✓ eventually_taken has a counterexample     gate.tal:39
+  0 init (gate.tal:14)
+     gate: Closed
+     item: Waiting
+  1 toggle [gate == Closed] (gate.tal:19)
+     gate: Closed → Open
+  2 toggle [else] (gate.tal:19)
+     gate: Open → Closed
+  ↺ loops to step 0
+  lasso replayed: state 0 is an initial state, the 2 steps are steps of the model, the loop closes at step 0, each fairness condition holds on the loop, and the run breaks eventually_taken
+  diagnosis: the repeating loop takes toggle
+  diagnosis: take is enabled infinitely often but not continuously and never happens; only strong fair take would rule this run out
+```
+
+### Fairness dependencies
+
+Under `strong`, the item is eventually taken. To find out which promises the result depends on,
+Talia rechecks the property with one fairness clause removed at a time. It lists every clause
+whose removal causes failure.
+
+```report
+gate.tal, spec strong: 4 states, 5 transitions (native)
+✓ types and ranges hold                     gate.tal:54
+✓ eventually_taken holds                    gate.tal:39
+  holds only because of fair toggle (fair to the action as a whole), gate.tal:55
+  holds only because of strong fair take (fair to the action as a whole), gate.tal:56
+```
+
+The text in parentheses names the scope of that clause:
+
+| Scope label in report | Clause kind |
+| --- | --- |
+| `fair to each id separately` | Parameterized action (per-instance default) |
+| `fair to the action as a whole` *(or `the branch`)* | Unparameterized action or branch |
+| `fair to this one instance only` | Single instance such as `fair serve(0)` |
+
+These rechecks cost one run per fairness clause. Above 200,000 distinct states Talia skips them
+and prints a note. Pass [`--no-assumption-check`](../reference/cli.md#check) to skip them at
+any size.
+
+In `talia serve`, hover over a dependency beside the job to see its scope.
+For the same investigation in [`talia-check-v1`](../reference/report-format.md#talia-check-v1-json),
+use these fields.
+
+| What to look for | JSON location |
+| --- | --- |
+| Clauses the result depends on | `depends_on` |
+| Why Talia skipped a recheck | `dependency_note` |
+| Actions in the diagnosis | `diagnosis.actions` |
+| Actions on the repeating loop | `diagnosis.loop_actions` |
+| Assumptions about the environment | Entries in `warnings` with kind `fairness` |
+
+[Your first model](tutorial.md) lets you compare fair and unfair specs for the same shop. [Read
+a counterexample](read-a-counterexample.md) shows how to follow a failing run back to the
+action that explains it.
+
+## Compared to TLA+, PlusCal, and Quint
+
+TLA+ assumes no fairness by default. To require fairness, add a condition
+to the specification. The examples below apply it to the whole next-state
+relation, to each worker separately or to one worker's attempt to acquire a lock.
+
+```tla
+\* No fairness: the system may stutter forever, even when Next is enabled
+Spec == Init /\ [][Next]_vars
+
+\* Weak fairness on the whole Next relation: something keeps happening
+FairSpec == Init /\ [][Next]_vars /\ WF_vars(Next)
+
+\* Each worker's step is weakly fair
+FairSpec2 == Init /\ [][Next]_vars /\ \A id \in Workers : WF_vars(Step(id))
+
+\* Strong fairness, explicitly
+SFSpec == Init /\ [][Next]_vars /\ SF_vars(Acquire(2))
+```
+
+PlusCal assumes no fairness by default. You can add it to a process or to the
+whole algorithm. Quint expresses fairness inside a temporal definition.
+
+| Language | Syntax | Fairness |
+| --- | --- | --- |
+| PlusCal | `fair process` | Weak, per process |
+| PlusCal | `fair+ process` | Strong, per process |
+| PlusCal | `--fair algorithm` | Weak, for the whole algorithm |
+| Quint | `weakFair(...)` | Weak, for the specified action |
+| Quint | `strongFair(...)` | Strong, for the specified action |
+
+In Talia, you declare fairness in the `spec`. Talia warns when a fairness
+clause covers an `env` action, even indirectly through another action.
+If a liveness check fails, the report can identify actions that stayed
+enabled but never ran.

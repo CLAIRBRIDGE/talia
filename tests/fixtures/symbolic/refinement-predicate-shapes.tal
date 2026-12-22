@@ -1,0 +1,29 @@
+param plain_set: Set(Int)
+param ranged_set: Set(0..2)
+param plain_map: Map(Int, Int)
+param ranged_keys: Map(0..2, Int)
+param ranged_values: Map(Int, 0..2)
+param ranged_both: Map(0..2, 0..2)
+
+state observed: Int
+
+init {
+  observed = plain_map[0] + ranged_keys[0] + ranged_values[0] + ranged_both[0]
+}
+
+step { next {} }
+
+invariant fail {
+  !(5 in plain_set && 2 in ranged_set && observed == 14)
+}
+
+scenario example {
+  plain_set     = {5}
+  ranged_set    = {2}
+  plain_map     = {0: 5}
+  ranged_keys   = {0: 5}
+  ranged_values = {0: 2}
+  ranged_both   = {0: 2}
+}
+
+spec main {}

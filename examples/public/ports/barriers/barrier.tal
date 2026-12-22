@@ -1,0 +1,50 @@
+# Port of tlaplus/Examples specifications/barriers/Barrier.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers APBarrier.tla (it only adds Apalache type annotations and INSTANCEs Barrier).
+
+param n: Int
+
+assume n_positive { n >= 1 }
+
+state pc[1..n]: String
+
+init {
+  pc = {p in 1..n |-> "b0"}
+}
+
+action b0(self: Int) {
+  require pc[self] == "b0"
+  next { pc'[self] = "b1" }
+}
+
+action b1 {
+  require all p in 1..n { pc[p] == "b1" }
+  next { pc' = {p in 1..n |-> "b0"} }
+}
+
+step {
+  choose {
+    choose p in 1..n { b0(p) }
+    b1
+  }
+}
+
+invariant type_ok { all p in 1..n { pc[p] in {"b0", "b1"} } }
+
+# A process cannot leave the barrier if there are still other processes
+# that need to enter it
+invariant barrier_property {
+  all p in 1..n {
+    all q in 1..n {
+      (pc[p] == "b0" && pc[q] == "b1") => pc'[q] == "b1"
+    }
+  }
+}
+
+# APBarrier.cfg and Barrier.cfg both bind N = 6.
+scenario ap_barrier { n = 6 }
+scenario barrier { n = 6 }
+
+spec main {
+  expect Holds for type_ok, barrier_property
+}

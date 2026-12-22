@@ -1,0 +1,19 @@
+# Growth suite, item A8 (FIXED): `--deterministic`
+# sorted every known state at each level. Cost that must not grow: each level
+# sorts only its own destinations, so a chain of L states costs O(L) with and
+# without `--deterministic`. L = 10,000 .. 160,000 (scenarios lE, L = 10,000 x
+# 2^(E-2), E = 2..6). No engine count measures the sort: instruction count only.
+#
+param length: Int
+state i: Int
+init { i = 0 }
+step {
+  require i < length
+  next { i' = i + 1 }
+}
+spec bench { allow Deadlock }
+scenario l2 { length = 10000 }
+scenario l3 { length = 20000 }
+scenario l4 { length = 40000 }
+scenario l5 { length = 80000 }
+scenario l6 { length = 160000 }

@@ -1,0 +1,24 @@
+# Port of tlaplus/tlaplus general/tests/test28.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+state x: Int
+init {
+  choose value in {value in {2} | {
+    value > 1 && 1..value == {1, 2} &&
+    {i + 1 for i in {value}} == {3} &&
+    {i in {value} | i == 2} == {2} &&
+    any i in {value} { i == 2 } && any i in 1..value { i < value } &&
+    # The original bounded-sequence IF prints on either branch and returns TRUE.
+    (if list.bounded({value}, 2) != {[], [2], [2, 2]} { True } else { True })
+  }} {
+  x = value }
+}
+step {
+  next {} }
+invariant inv { True }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  expect Holds for inv
+}

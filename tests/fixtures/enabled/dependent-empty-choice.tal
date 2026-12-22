@@ -1,0 +1,21 @@
+state pool: Set(Int)
+state value: Int
+
+init {
+  pool  = {}
+  value = 0
+}
+
+action blocked {
+  choose selected in pool {
+    next { value' = selected }
+  }
+}
+
+step { next {} }
+
+invariant unavailable { !enabled blocked }
+
+spec main {
+  expect Holds for unavailable
+}

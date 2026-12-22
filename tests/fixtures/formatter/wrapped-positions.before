@@ -1,0 +1,10 @@
+# The binder list of pairs is over the line width. The formatter wraps it, so each
+# later definition moves down one line. The precedence rewrite in mixed makes the
+# formatter compare the lowered models.
+state count: Int
+init { count = 0 }
+step { next {} }
+fn pairs() -> Set(Int) { {first * 10 + second for first in 0..3, second in 0..3 | first != second && first >= 0} }
+fn mixed(a: Bool, b: Bool, c: Bool) -> Bool { a && b || c }
+invariant fine { (12 in pairs()) && mixed(True, True, False) && count >= 0 }
+spec main {}

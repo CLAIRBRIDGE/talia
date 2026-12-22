@@ -1,0 +1,25 @@
+# list.index_of on a list in the state: the first position, also with a duplicate and under a prime.
+state l: List(Int)
+state first_one: 0..3
+
+init {
+  l         = [1, 2, 1, 3]
+  first_one = 0
+}
+
+action rotate {
+  next {
+    l'         = list.rotate(l, 1)
+    first_one' = list.index_of(l', 1)
+  }
+}
+
+step {
+  choose {
+    rotate
+  }
+}
+
+invariant duplicate_gives_the_first { list.index_of(l, 1) == if l[0] == 1 { 0 } else { 1 } }
+invariant present_points_at_it { l[list.index_of(l, 3)] == 3 && l[list.index_of(l, 2)] == 2 }
+invariant under_a_prime { first_one == list.index_of(l, 1) }

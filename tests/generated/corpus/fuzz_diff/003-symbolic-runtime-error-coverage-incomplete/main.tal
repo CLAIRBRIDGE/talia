@@ -1,0 +1,46 @@
+type Mode6 {
+  A6
+  B6
+  C6
+  D6
+  E6
+  F6
+}
+
+state m0: Map(Mode6, Bool)
+state t: 0..2
+
+init {
+  m0 = {:}
+  t = 0
+}
+
+action s0 {
+  require t == 0
+  next {
+    m0' = {..m0, A6: True}
+    t' = 1
+  }
+}
+
+action s1 {
+  require t == 1
+  next {
+    m0' = map.insert(map.insert(m0, E6, False), B6, True)
+    t' = 2
+  }
+}
+
+step {
+  choose {
+    s0
+    s1
+  }
+}
+
+invariant eq0 { t != 2 || m0 != {A6: True, B6: True, E6: False} }
+invariant stage_ok { t <= 2 }
+
+spec main {
+  allow Deadlock
+}

@@ -1,0 +1,8 @@
+state count
+init { count = 0 }
+action announce(amount) {
+  next { count' = amount }
+}
+step { announce(1) }
+
+spec main {}

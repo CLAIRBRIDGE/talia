@@ -1,0 +1,28 @@
+type Envelope {
+  Envelope(sender: Int, ballot: Int, value: Int)
+}
+
+const sender   = 1
+const ballot   = 2
+const value    = 3
+const all_bare = Envelope(sender, ballot, value)
+const mixed    = Envelope(value, sender: sender, ballot)
+
+state envelope: Envelope
+
+init { envelope = all_bare }
+
+action copy_sender {
+  let sender = 4
+  next { envelope' = Envelope(..envelope, sender) }
+}
+
+step { copy_sender }
+
+invariant constructed {
+  all_bare == mixed && envelope.ballot == 2 && envelope.value == 3
+}
+
+reach copied { envelope.sender == 4 }
+
+spec main {}

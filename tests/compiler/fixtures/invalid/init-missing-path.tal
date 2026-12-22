@@ -1,0 +1,11 @@
+const choices = set.of(1, 2)
+state value: Int
+state missing: Bool
+
+init {
+  choose selected in choices {
+    value = selected
+  }
+}
+
+step { next {} }

@@ -1,0 +1,266 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/CachingMemory/MCWriteThroughCache.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# MCWriteThroughCache.cfg: SPECIFICATION Spec, INVARIANTS TypeInvariant Coherence
+# LM_Inner_TypeInvariant, PROPERTY LM_Inner_ISpec. The module is WriteThroughCache.tla
+# (as WriteThroughCacheInstanced.tla, with M!IInit, M!Req and M!Rsp written out; M is
+# InternalMemory with mem <- wmem), plus MCWriteThroughCache.tla. Send, Reply and
+# InitMemInt are MCSend, MCReply and MCInitMemInt (see internal_memory.tal).
+# LM_Inner_ISpec is the refinement `refines lm_inner` (init and steps); the step invariant
+# lm_inner_i_next writes out its step part.
+
+use memory_interface *
+use talia:functions
+use internal_memory
+
+param procs: Set(Proc)
+param adrs: Set(Adr)
+param vals: Set(Val)
+param qlen: Int
+
+# ASSUME (QLen \in Nat) /\ (QLen > 0)
+assume qlen_positive { qlen >= 0 && qlen > 0 }
+
+# MReq == [op : {"Rd"}, adr: Adr] \cup [op : {"Wr"}, adr: Adr, val : Val]
+const mreq = {Rd(adr: a) for a in adrs} union {Wr(adr: a, val: v) for a in adrs, v in vals}
+
+# MReq \cup Val \cup {NoVal}
+const data_values = mreq union {Value(val: v) for v in vals} union {NoVal}
+
+# Val \cup {NoVal}
+const cache_values = {Value(val: v) for v in vals} union {NoVal}
+
+# The function set [Adr -> Val], built one address at a time.
+const memories = functions.fold_list(
+  set.to_list(adrs),
+  fn(done, a) { {map.insert(m, a, v) for m in done, v in vals} },
+  {{:}}
+)
+
+state wmem[adrs]: Val
+state ctl[procs]: String
+state buf[procs]: Datum
+state cache[procs]: Map(Adr, Datum)
+state mem_q: List((Proc, Datum))
+state mem_int: (Proc, Datum)
+
+# Init == M!IInit /\ cache = ... /\ memQ = << >>
+init {
+  choose m in memories {
+    wmem = m
+  }
+  ctl     = {p in procs |-> "rdy"}
+  buf     = {p in procs |-> NoVal}
+  mem_int = (pick procs, NoVal)
+  cache   = {p in procs |-> {a in adrs |-> NoVal}}
+  mem_q   = []
+}
+
+invariant type_invariant {
+  all a in adrs { wmem[a] in vals } &&
+    all p in procs {
+      ctl[p] in {"rdy", "busy", "waiting", "done"} &&
+        buf[p] in data_values &&
+        all a in adrs { cache[p][a] in cache_values }
+    } &&
+    all e in list.to_set(mem_q) { e.0 in procs && e.1 in mreq }
+}
+
+invariant coherence {
+  all p, q in procs, a in adrs {
+    (cache[p][a] != NoVal && cache[q][a] != NoVal) => cache[p][a] == cache[q][a]
+  }
+}
+
+# Req(p) == M!Req(p) /\ UNCHANGED <<cache, memQ>>
+action req(p: Proc) {
+  require ctl[p] == "rdy"
+  choose r in mreq {
+    next {
+      mem_int' = (p, r)
+      buf'[p]  = r
+      ctl'[p]  = "busy"
+    }
+  }
+}
+
+# Rsp(p) == M!Rsp(p) /\ UNCHANGED <<cache, memQ>>
+action rsp(p: Proc) {
+  require ctl[p] == "done"
+  next {
+    mem_int' = (p, buf[p])
+    ctl'[p]  = "rdy"
+  }
+}
+
+action rd_miss(p: Proc) {
+  require ctl[p] == "busy"
+  choose Rd(adr: a) in {buf[p]} {
+    require cache[p][a] == NoVal
+    require mem_q.size < qlen
+    next {
+      mem_q'  = list.append(mem_q, (p, buf[p]))
+      ctl'[p] = "waiting"
+    }
+  }
+}
+
+action do_rd(p: Proc) {
+  require ctl[p] in {"busy", "waiting"}
+  choose Rd(adr: a) in {buf[p]} {
+    require cache[p][a] != NoVal
+    next {
+      buf'[p] = cache[p][a]
+      ctl'[p] = "done"
+    }
+  }
+}
+
+action do_wr(p: Proc) {
+  require ctl[p] == "busy"
+  choose Wr(adr: a, val: v) in {buf[p]} {
+    require mem_q.size < qlen
+    next {
+      cache' = {
+        q in procs |->
+          if p == q || cache[q][a] != NoVal {
+            map.insert(cache[q], a, Value(val: v))
+          } else {
+            cache[q]
+          }
+      }
+      mem_q'  = list.append(mem_q, (p, buf[p]))
+      buf'[p] = NoVal
+      ctl'[p] = "done"
+    }
+  }
+}
+
+# vmem: wmem with the writes in memQ applied in order.
+derived vmem = functions.fold_list(
+  mem_q,
+  fn(m, e) {
+    case e {
+      (_, r) -> {
+        case r {
+          Wr(adr: a, val: v) -> { map.insert(m, a, v) }
+          Rd(..)             -> { m }
+          Value(..)          -> { m }
+          NoVal              -> { m }
+        }
+      }
+    }
+  },
+  wmem
+)
+
+action mem_q_wr {
+  require mem_q.size > 0
+  choose Wr(adr: a, val: v) in {mem_q[0].1} {
+    next {
+      wmem'[a] = v
+      mem_q'   = mem_q[1:]
+    }
+  }
+}
+
+action mem_q_rd {
+  require mem_q.size > 0
+  let p = mem_q[0].0
+  choose Rd(adr: a) in {mem_q[0].1} {
+    next {
+      mem_q'    = mem_q[1:]
+      cache'[p] = map.insert(cache[p], a, Value(val: vmem[a]))
+    }
+  }
+}
+
+action evict(p: Proc, a: Adr) {
+  require ctl[p] != "waiting" || any Rd(adr: b) in {buf[p]} { b != a }
+  next { cache'[p] = map.insert(cache[p], a, NoVal) }
+}
+
+step {
+  choose {
+    choose p in procs {
+      choose {
+        req(p)
+        rsp(p)
+        rd_miss(p)
+        do_rd(p)
+        do_wr(p)
+        choose a in adrs { evict(p, a) }
+      }
+    }
+    mem_q_wr
+    mem_q_rd
+  }
+}
+
+# LM!Inner(omem, octl, obuf)!ISpec, with
+#   omem == vmem, octl == [p \in Proc |-> IF ctl[p] = "waiting" THEN "busy" ELSE ctl[p]],
+#   obuf == buf
+derived octl = {p in procs |-> if ctl[p] == "waiting" { "busy" } else { ctl[p] }}
+
+# LM_Inner_TypeInvariant
+invariant lm_inner_type_invariant {
+  all a in adrs { vmem[a] in vals } &&
+    all p in procs {
+      octl[p] in {"rdy", "busy", "done"} && buf[p] in data_values
+    }
+}
+
+# LM_Inner_ISpec: [][LM_Inner_INext]_<<memInt, omem, octl, obuf>>
+invariant lm_inner_i_next {
+  (mem_int' == mem_int && vmem' == vmem && octl' == octl && buf' == buf) ||
+    any p in procs {
+      # LM_Inner_Req(p)
+      (octl[p] == "rdy" &&
+        any r in mreq {
+          mem_int' == (p, r) &&
+            buf' == {q in procs |-> if q == p { r } else { buf[q] }} &&
+            octl' == map.insert(octl, p, "busy") &&
+            vmem' == vmem
+        }) ||
+      # LM_Inner_Do(p)
+        (octl[p] == "busy" &&
+          octl' == map.insert(octl, p, "done") &&
+          mem_int' == mem_int &&
+          ((any Wr(adr: a, val: v) in {buf[p]} {
+            vmem' == map.insert(vmem, a, v) && buf' == {q in procs |-> if q == p { NoVal } else { buf[q] }}
+          }) ||
+            (any Rd(adr: a) in {buf[p]} {
+              vmem' == vmem && buf' == {q in procs |-> if q == p { Value(val: vmem[a]) } else { buf[q] }}
+            }))) ||
+      # LM_Inner_Rsp(p)
+        (octl[p] == "done" &&
+          mem_int' == (p, buf[p]) &&
+          octl' == map.insert(octl, p, "rdy") &&
+          vmem' == vmem &&
+          buf' == buf)
+    }
+}
+
+# LM!Inner(omem, octl, obuf), InternalMemory with mem <- omem, ctl <- octl, buf <- obuf.
+# PROPERTY LM_Inner_ISpec == LM_Inner_IInit /\ [][LM_Inner_INext]_<<memInt, omem, octl, obuf>>
+# is `refines lm_inner`: the initial state maps to an initial state of InternalMemory, and
+# every step maps to an INext step or leaves the mapped state unchanged.
+inst lm_inner = internal_memory(procs = procs, adrs = adrs, vals = vals) maps {
+  mem     = vmem
+  ctl     = octl
+  buf     = buf
+  mem_int = mem_int
+}
+
+scenario mc_write_through_cache {
+  procs = {P1, P2}
+  adrs  = {A1}
+  vals  = {V1, V2}
+  qlen  = 1
+}
+
+spec main {
+  refines lm_inner
+  run mc_write_through_cache
+  expect Holds for type_invariant, coherence, lm_inner_type_invariant, lm_inner_i_next
+}

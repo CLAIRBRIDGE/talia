@@ -1,0 +1,23 @@
+type Peer {
+  A
+  B
+}
+state flag[Peer]: Bool
+init { flag = {p in Peer |-> p == A} }
+action set_other(a: Peer, b: Peer) {
+  require a != b && flag[a]
+  next { flag'[b] = True }
+}
+action reset {
+  next { flag' = {p in Peer |-> False} }
+}
+step {
+  choose {
+    reset
+    choose a in Peer {
+      choose b in Peer { set_other(a, b) }
+    }
+  }
+}
+invariant fine { flag[A] || !flag[A] }
+spec main {}

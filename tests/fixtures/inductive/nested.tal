@@ -1,0 +1,57 @@
+# --inductive must start the step from every set of records, of tuples and of messages,
+# and every map to Int, and from nothing else
+# (tests/it/apalache/apalache/tool_apalache_inductive_types.rs).
+type Cell {
+  Cell(level: 0..1, on: Bool)
+}
+
+type Msg {
+  Ping(n: 0..1)
+  Pong
+}
+
+state cells: Set(Cell)
+state pairs: Set((0..1, Bool))
+state msgs: Set(Msg)
+state counts: Map(0..1, Int)
+state hits: 0..1
+
+init {
+  cells  = {}
+  pairs  = {}
+  msgs   = {}
+  counts = {:}
+  hits   = 0
+}
+
+# Only a start with these four values takes this step.
+action from_special {
+  require cells == {Cell(level: 1, on: True)} && pairs == {(1, True)} &&
+    msgs == {Ping(n: 1), Pong} && counts == {1: -7} && hits == 0
+  next { hits' = 1 }
+}
+
+# No start of the types takes this step; a start outside the ranges would.
+action outside {
+  require any c in cells { c.level > 1 || c.level < 0 }
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special {
+  hits == 0 &&
+    !(cells == {Cell(level: 1, on: True)} && pairs == {(1, True)} &&
+      msgs == {Ping(n: 1), Pong} && counts == {1: -7})
+}
+
+spec main {
+  allow Deadlock
+}

@@ -1,0 +1,27 @@
+# A range bound or an exponent whose constant fails, each in a place that no state reaches,
+# and constant choices that the encoder does not enumerate: no error on any engine. Before,
+# Z3 reported the error of the bound, and "choose has no candidates" for the choices.
+type Slot { Slot(id: 0..1) }
+fn half(n: Int) -> Int
+  requires n > 0
+{
+  n // 2
+}
+state x: Int
+state y: Int
+init { x = 0
+       y = 0 }
+step {
+  choose {
+    choose k in (0..1) union (4..5) { next { y' = k } }
+    choose k in (0..2) - {1} { next { y' = k } }
+  }
+}
+invariant range_bound { if x >= 0 { True } else { 3 in 0..Slot(id: 5).id } }
+invariant exponent { if x >= 0 { True } else { 2 ^ Slot(id: 5).id >= 0 } }
+invariant filter { if x >= 0 { True } else { 1 in {i in 0..Slot(id: 5).id | i > 0} } }
+invariant zero_power { if x >= 0 { True } else { 3 in 0..(0 ^ 0) } }
+invariant failed_requires { if x >= 0 { True } else { 3 in 0..half(0) } }
+invariant decided { True || 3 in 0..Slot(..Slot(id: 0), id: 5).id }
+invariant valid_requires { 1 in 0..half(4) && y <= 5 }
+spec main {}

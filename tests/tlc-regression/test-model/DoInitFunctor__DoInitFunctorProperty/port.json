@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/DoInitFunctor/DoInitFunctorProperty.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/DoInitFunctor/DoInitFunctorProperty.cfg",
+  "manifest_result": "temporal",
+  "manifest_distinct_states": null,
+  "comparison_property": "NotNine",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/doinitfunctor/DoInitFunctorPropertyTest.java",
+    "model": "DoInitFunctorProperty",
+    "subdirectory": "DoInitFunctor",
+    "exit_status": "VIOLATION_LIVENESS",
+    "constructor_exit_status": "VIOLATION_LIVENESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"DoInitFunctorProperty\", \"DoInitFunctor\", ExitStatus.VIOLATION_LIVENESS",
+    "inherited_driver": null,
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": ", \"DoInitFunctor\", ExitStatus.VIOLATION_LIVENESS",
+    "check_deadlock": false
+  },
+  "notes": "PROPERTY NotNine is evaluated at initial states, including x=9; it is not strengthened to []NotNine. All ten original initial values and successor zero retained.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/DoInitFunctor/DoInitFunctorProperty.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/DoInitFunctor/DoInitFunctorProperty.cfg",
+      "scenario": "regression",
+      "manifest_result": "temporal",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "temporal",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/doinitfunctor/DoInitFunctorPropertyTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_LIVENESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/doinitfunctor/DoInitFunctorPropertyTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "NotNine": "not_nine"
+  }
+}

@@ -1,0 +1,66 @@
+fn typed_list(value: List(Int)) -> List(Int) { value }
+
+const empty      = typed_list([])
+const values     = [1, 2, 3]
+const duplicates = [1, 2, 1, 3]
+const prefixes   = {[1, 2, 3], [1, 2, 4], [1, 2]}
+
+state ready: Bool
+
+init { ready = True }
+step { next {} }
+
+invariant prefixes_work {
+  list.is_prefix([], empty) &&
+    list.is_prefix([1, 2], values) &&
+    !list.is_prefix([1, 3], values) &&
+    list.is_strict_prefix([], values) &&
+    !list.is_strict_prefix(values, values)
+}
+invariant removal_works {
+  list.remove_at(values, 0) == [2, 3] &&
+    list.remove_at(values, 2) == [1, 2] &&
+    list.remove_all(duplicates, 1) == [2, 3] &&
+    list.remove_all(empty, 1) == []
+}
+invariant common_prefix_works {
+  list.longest_common_prefix(prefixes) == [1, 2] &&
+    list.longest_common_prefix({empty}) == []
+}
+invariant set_and_index_work {
+  list.to_set([1, 2, 1]) == {1, 2} &&
+    list.to_set(empty) == set.empty() &&
+    list.index_of(duplicates, 1) == 0 &&
+    list.index_of(duplicates, 3) == 3
+}
+invariant rotations_work {
+  list.rotate(values, 1) == [2, 3, 1] &&
+    list.rotate(values, -1) == [3, 1, 2] &&
+    list.rotate(empty, -7) == [] &&
+    list.rotations(values) == {
+      (0, [1, 2, 3]),
+      (1, [2, 3, 1]),
+      (2, [3, 1, 2]),
+    } &&
+    list.rotations(empty) == set.empty()
+}
+invariant lexical_order_works {
+  list.lex_leq([], empty) &&
+    list.lex_leq([], values) &&
+    list.lex_leq([1, 2], [1, 2, 0]) &&
+    list.lex_leq([1, 2, 3], [1, 3]) &&
+    !list.lex_leq([1, 3], [1, 2, 9])
+}
+invariant permutations_work {
+  list.permutations(set.empty()) == {empty} &&
+    list.permutations({1, 2, 3}) == {
+      [1, 2, 3],
+      [1, 3, 2],
+      [2, 1, 3],
+      [2, 3, 1],
+      [3, 1, 2],
+      [3, 2, 1],
+    }
+}
+
+spec main {}

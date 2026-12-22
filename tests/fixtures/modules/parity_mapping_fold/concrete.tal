@@ -1,0 +1,31 @@
+use abstract
+use talia:functions
+
+param ids: Set(Int)
+
+state base[ids]: Int
+state writes: List((Int, Int))
+
+init {
+  base   |-> 0
+  writes = []
+}
+
+derived folded = functions.fold_list(
+  writes,
+  fn(mem, entry) { map.insert(mem, entry.0, entry.1) },
+  base
+)
+
+step { next {} }
+
+inst folded_memory = abstract(ids = ids) maps {
+  mem = folded
+}
+
+scenario one { ids = {1} }
+
+spec main {
+  refines folded_memory
+  run one
+}

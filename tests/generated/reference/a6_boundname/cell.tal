@@ -1,0 +1,19 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action go { next { n' = 1 - n } }
+
+temporal s1 { always { eventually { any go in 0..0 { go == n } } } }
+
+temporal s1c { always { eventually { any w in 0..0 { w == n } } } }
+
+temporal s2 { eventually { always { any go in 0..0 { go != n } } } }
+
+temporal s2c { eventually { always { any w in 0..0 { w != n } } } }
+
+invariant si { any go in 0..0 { go != n } }
+
+invariant sic { any w in 0..0 { w != n } }
+
+step { go }

@@ -1,0 +1,4 @@
+state items
+init { items = set.empty() }
+step { next {} }
+spec main {}

@@ -1,0 +1,41 @@
+# One search with a safety violation at level 3 (`not_three`) and a liveness property
+# (`returns`, true under fairness). A stop inside the liveness run, after level 3, must keep the
+# counterexample of the invariant (replayed in full) and must never give `returns` a Holds.
+const top = 9
+
+state x: Int
+state y: Int
+
+init {
+  choose value in 0..3 {
+    y = value
+    x = 0
+  }
+}
+
+action up {
+  require x < top
+  next { x' = x + 1 }
+}
+
+action wrap {
+  require x == top
+  next { x' = 0 }
+}
+
+step {
+  choose {
+    up
+    wrap
+  }
+}
+
+invariant not_three { x != 3 }
+
+temporal returns { always { eventually { x == 0 } } }
+
+spec main {
+  fair up
+  fair wrap
+  check not_three, returns
+}

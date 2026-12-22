@@ -1,0 +1,16 @@
+# Two failing arguments, neither read: the first one is the error, as in a fn call.
+state n: Int
+state m: Map(Int, Int)
+init {
+  n = 0
+  m = {:}
+}
+update two(a: Int, b: Int) { n' = n + 1 }
+step {
+  require n < 2
+  next { two(m[n], 1 // n) }
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

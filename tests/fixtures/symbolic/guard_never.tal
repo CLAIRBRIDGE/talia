@@ -1,0 +1,20 @@
+# A constant that folds outside TLC's range in a branch that is never taken: no outside_tlc_range
+# warning on either engine (tests/it/symbolic/symbolic/tool_z3/folded_range.rs).
+state x: 0..2
+init { x = 0 }
+action inc {
+  require x < 2
+  next { x' = x + 1 }
+}
+action never {
+  require x > 5 && x < 100000 * 100000
+  next { x' = 0 }
+}
+step {
+  choose {
+    inc
+    never
+  }
+}
+invariant ok { x <= 2 }
+spec main { allow Deadlock }

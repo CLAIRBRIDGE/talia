@@ -1,0 +1,373 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/AdvancedExamples/MCInnerSerial.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+# ---- RegisterInterface.tla (inlined; see PORT-NOTES.md) ----
+
+type Adr {
+  A1
+}
+
+type Val {
+  V1
+  V2
+}
+
+type Proc {
+  P1
+  P2
+}
+
+# Reg together with Done, the model value that is not a register
+# (`Done == CHOOSE v : v \notin Reg`). The param `regs` is the set Reg.
+type Reg {
+  R1
+  Done
+}
+
+type RegOp {
+  Rd
+  Wr
+  Free
+}
+
+# RdRequest, WrRequest, FreeRegValue and Request are all this record; the
+# field `op` tells them apart.
+type RegValue {
+  RegValue(adr: Adr, val: Val, op: RegOp)
+}
+
+param adrs: Set(Adr)
+param vals: Set(Val)
+param procs: Set(Proc)
+param regs: Set(Reg)
+
+state reg_file: Map(Proc, Map(Reg, RegValue))
+
+# RegFileTypeInvariant == regFile \in [Proc -> [Reg -> RegValue]]
+derived reg_file_type_invariant =
+  map.keys(reg_file) == procs &&
+    all proc in procs {
+      map.keys(reg_file[proc]) == regs &&
+        all reg in regs { reg_file[proc][reg].adr in adrs && reg_file[proc][reg].val in vals }
+    }
+
+# Every request: [adr : Adr, val : Val, op : {"Rd", "Wr"}].
+const requests = {RegValue(adr: adr, val: val, op: op) for adr in adrs, val in vals, op in {Rd, Wr}}
+
+# Init: regFile \in [Proc -> [Reg -> FreeRegValue]].
+const free_reg_values = {RegValue(adr: adr, val: val, op: Free) for adr in adrs, val in vals}
+
+# [Reg -> values], every function from keys to values.
+fn reg_maps(keys: Set(Reg), values: Set(RegValue)) -> Set(Map(Reg, RegValue))
+  decreases set.size(keys)
+{
+  if keys == {} {
+    {{:}}
+  } else {
+    let key  = pick keys
+    let rest = reg_maps(keys - {key}, values)
+    {{..partial, key: value} for partial in rest, value in values}
+  }
+}
+
+# [Proc -> values], every function from keys to values.
+fn proc_maps(keys: Set(Proc), values: Set(Map(Reg, RegValue))) -> Set(Map(Proc, Map(Reg, RegValue)))
+  decreases set.size(keys)
+{
+  if keys == {} {
+    {{:}}
+  } else {
+    let key  = pick keys
+    let rest = proc_maps(keys - {key}, values)
+    {{..partial, key: value} for partial in rest, value in values}
+  }
+}
+
+# [Adr -> values], every function from keys to values.
+fn adr_maps(keys: Set(Adr), values: Set(Val)) -> Set(Map(Adr, Val))
+  decreases set.size(keys)
+{
+  if keys == {} {
+    {{:}}
+  } else {
+    let key  = pick keys
+    let rest = adr_maps(keys - {key}, values)
+    {{..partial, key: value} for partial in rest, value in values}
+  }
+}
+
+const initial_reg_files = proc_maps(procs, reg_maps(regs, free_reg_values))
+
+# [list EXCEPT ![index] = item], with a zero-based index.
+fn replace_at(items: List(a), index: Int, item: a) -> List(a) {
+  items[:index] + [item] + items[index + 1:]
+}
+
+
+# ---- InnerSerial.tla and MCInnerSerial.tla ----
+#
+# Operation identifiers (opId) keep the TLA+ one-based `idx`: the pair
+# (proc, idx) names op_q[proc][idx - 1] (Talia lists are zero-based).
+
+param max_q_len: Int
+
+# InitWr and the absent `source` field of an opVal record.
+type Source {
+  NoSource
+  InitWr
+  FromOp(id: (Proc, Int))
+}
+
+# opVal: [req, reg] with reg in Reg, [req, reg : {Done}], or
+# [req, reg : {Done}, source]; `source == NoSource` means no `source` field.
+type OpEntry {
+  OpEntry(req: RegValue, reg: Reg, source: Source)
+}
+
+state op_q: Map(Proc, List(OpEntry))
+state op_order: Set(((Proc, Int), (Proc, Int)))
+
+# MCNat == 0 .. MaxQLen, substituted for Nat.
+const nat = 0..max_q_len
+
+# [proc : Proc, idx : Nat]
+const op_id_domain = {(proc, idx) for proc in procs, idx in nat}
+
+# MCInitMem == [adr \in Adr |-> CHOOSE v \in Val : TRUE]
+const init_mem = {adr in adrs |-> pick vals}
+
+init {
+  choose file in proc_maps(procs, reg_maps(regs, free_reg_values)) {
+    reg_file = file
+  }
+  op_q     = {proc in procs |-> []}
+  op_order = {}
+}
+
+# opId == UNION { [proc : {p}, idx : DOMAIN opQ[p]] : p \in Proc }
+fn op_id(q: Map(Proc, List(OpEntry))) -> Set((Proc, Int)) {
+  {(proc, idx) for proc in procs, idx in 1..q[proc].size}
+}
+
+# opIdQ(oi) == opQ[oi.proc][oi.idx]
+fn op_id_q(q: Map(Proc, List(OpEntry)), oi: (Proc, Int)) -> OpEntry {
+  q[oi.0][oi.1 - 1]
+}
+
+# The write operations in goodSource(oi); goodSource(oi) is these plus InitWr.
+fn good_source_writes(q: Map(Proc, List(OpEntry)), oi: (Proc, Int)) -> Set((Proc, Int)) {
+  {o in op_id(q) | op_id_q(q, o).req.op == Wr && op_id_q(q, o).req.adr == op_id_q(q, oi).req.adr}
+}
+
+fn good_source(q: Map(Proc, List(OpEntry)), oi: (Proc, Int)) -> Set(Source) {
+  {InitWr} union {FromOp(o) for o in good_source_writes(q, oi)}
+}
+
+# IF src = InitWr THEN InitMem[adr] ELSE opIdQ(src).req.val. Only called with
+# a source that is InitWr or FromOp; the NoSource arm is never used.
+fn source_value(q: Map(Proc, List(OpEntry)), src: Source, adr: Adr) -> Val {
+  case src {
+    InitWr        -> init_mem[adr]
+    FromOp(id: o) -> op_id_q(q, o).req.val
+    NoSource      -> init_mem[adr]
+  }
+}
+
+fn request_ok(request: RegValue) -> Bool {
+  request.adr in adrs && request.val in vals && request.op != Free
+}
+
+fn op_val_ok(q: Map(Proc, List(OpEntry)), entry: OpEntry) -> Bool {
+  request_ok(entry.req) &&
+    ((entry.reg in regs && entry.source == NoSource) ||
+      (entry.reg == Done && entry.req.op == Wr && entry.source == NoSource) ||
+      (entry.reg == Done && entry.req.op == Rd &&
+        (entry.source == InitWr || any FromOp(id: o) in {entry.source} { o in op_id(q) })))
+}
+
+invariant data_invariant {
+  reg_file_type_invariant &&
+    map.keys(op_q) == procs &&
+    all proc in procs { all entry in list.to_set(op_q[proc]) { op_val_ok(op_q, entry) } } &&
+    all pair in op_order { pair.0 in op_id(op_q) && pair.1 in op_id(op_q) } &&
+    all oi in op_id(op_q) {
+      let entry = op_id_q(op_q, oi)
+      (entry.source != NoSource =>
+        (entry.source in good_source(op_q, oi) &&
+          entry.req.val == source_value(op_q, entry.source, entry.req.adr))) &&
+        (entry.reg != Done => entry.req == reg_file[oi.0][entry.reg])
+    } &&
+    all proc in procs {
+      all reg in regs {
+        {i in 0..(op_q[proc].size - 1) | op_q[proc][i].reg == reg}.size == (if reg_file[proc][reg].op == Free {
+          0
+        } else {
+          1
+        })
+      }
+    }
+}
+
+fn is_total_op_order(ids: Set((Proc, Int)), order: Set(((Proc, Int), (Proc, Int)))) -> Bool {
+  all oi, oj in ids { oi == oj || (oi, oj) in order || (oj, oi) in order } &&
+    all oi, oj, ok in ids { ((oi, oj) in order && (oj, ok) in order) => (oi, ok) in order } &&
+    all oi in ids { (oi, oi) notin order }
+}
+
+# totalOpOrder: the strict total orders on ids.
+fn total_op_order(ids: Set((Proc, Int))) -> Set(Set(((Proc, Int), (Proc, Int)))) {
+  {order in set.subsets({(left, right) for left in ids,
+                                           right in ids }) | is_total_op_order(ids, order)}
+}
+
+# Serializable, evaluated on the op_q q and the order `order`.
+fn serializable(q: Map(Proc, List(OpEntry)), order: Set(((Proc, Int), (Proc, Int)))) -> Bool {
+  any total in total_op_order(op_id(q)) {
+    order subseteq total &&
+      all oi, oj in op_id(q) { (oi.0 == oj.0 && oi.1 < oj.1) => (oi, oj) in total } &&
+      all oi in op_id(q) {
+        let entry = op_id_q(q, oi)
+        # goodSource also contains InitWr, for which <<oj, oi>> \in R is false.
+        entry.source != NoSource =>
+          !(any oj in good_source_writes(q, oi) {
+            (oj, oi) in total && all FromOp(id: src) in {entry.source} { (src, oj) in total }
+          })
+      }
+  }
+}
+
+# UpdateOpOrder: the choices for opOrder' once opQ' is q.
+fn order_candidates(q: Map(Proc, List(OpEntry)), old_order: Set(((
+                                                                   Proc,
+                                                                   Int
+                                                                 ), (Proc, Int)))) -> Set(Set(((Proc, Int), (Proc, Int)))) {
+                                                                   {order in set.subsets({(
+                                                                                            left,
+                                                                                            right
+                                                                                          ) for left in op_id(q),
+                                           right in op_id(q) }) | old_order subseteq order && serializable(q, order)}
+                                                                 }
+
+# The zero-based position in op_q[proc] of the entry that uses reg.
+fn entry_index(entries: List(OpEntry), reg: Reg) -> Int {
+  pick {i in 0..(entries.size - 1) | entries[i].reg == reg}
+}
+
+action issue_request(proc: Proc, req: RegValue, reg: Reg) {
+  require reg_file[proc][reg].op == Free
+  let new_q = {..op_q, proc: op_q[proc] + [OpEntry(req: req, reg: reg, source: NoSource)]}
+  choose order in order_candidates(new_q, op_order) {
+    next {
+      reg_file' = {..reg_file, proc: {..reg_file[proc], reg: req}}
+      op_q'     = new_q
+      op_order' = order
+    }
+  }
+}
+
+action respond_to_wr(proc: Proc, reg: Reg) {
+  require reg_file[proc][reg].op == Wr
+  let idx   = entry_index(op_q[proc], reg)
+  let new_q = {..op_q, proc: replace_at(op_q[proc], idx, OpEntry(..op_q[proc][idx], reg: Done))}
+  choose order in order_candidates(new_q, op_order) {
+    next {
+      reg_file' = {..reg_file, proc: {..reg_file[proc], reg: RegValue(..reg_file[proc][reg], op: Free)}}
+      op_q'     = new_q
+      op_order' = order
+    }
+  }
+}
+
+action respond_to_rd(proc: Proc, reg: Reg) {
+  let req = reg_file[proc][reg]
+  require req.op == Rd
+  let idx = entry_index(op_q[proc], reg)
+  choose src in good_source(op_q, (proc, idx + 1)) {
+    let val   = source_value(op_q, src, req.adr)
+    let new_q = {
+      ..op_q,
+      proc: replace_at(op_q[proc], idx, OpEntry(req: RegValue(..req, val: val), reg: Done, source: src)),
+    }
+    choose order in order_candidates(new_q, op_order) {
+      next {
+        reg_file' = {..reg_file, proc: {..reg_file[proc], reg: RegValue(..req, val: val, op: Free)}}
+        op_q'     = new_q
+        op_order' = order
+      }
+    }
+  }
+}
+
+# RespondToWr(proc, reg) \/ RespondToRd(proc, reg), the disjunction under WF.
+action respond(proc: Proc, reg: Reg) {
+  choose {
+    respond_to_wr(proc, reg)
+    respond_to_rd(proc, reg)
+  }
+}
+
+action internal {
+  choose order in order_candidates(op_q, op_order) {
+    next { op_order' = order }
+  }
+}
+
+# The action under the second weak-fairness condition: Internal that leaves
+# the pair oi, oj ordered. It is a restriction of internal.
+action order_pair(oi: (Proc, Int), oj: (Proc, Int)) {
+  require oi != oj
+  require oi in op_id(op_q) && oj in op_id(op_q)
+  choose order in {o in order_candidates(op_q, op_order) | (oi, oj) in o || (oj, oi) in o} {
+    next { op_order' = order }
+  }
+}
+
+step {
+  choose {
+    choose proc in procs {
+      choose reg in regs {
+        choose {
+          choose req in requests { issue_request(proc, req, reg) }
+          respond(proc, reg)
+        }
+      }
+    }
+    internal
+    choose oi, oj in op_id_domain { order_pair(oi, oj) }
+  }
+}
+
+# Every request eventually generates a response, and every operation in
+# opId is eventually Done.
+temporal always_responds {
+  all proc in procs {
+    all reg in regs {
+      always { reg_file[proc][reg].op != Free => eventually { reg_file[proc][reg].op == Free } }
+    }
+  } &&
+    all oi in op_id_domain {
+      always {
+        oi in op_id(op_q) => eventually { oi in op_id(op_q) && op_id_q(op_q, oi).reg == Done }
+      }
+    }
+}
+
+# Constraint == \A p \in Proc : Len(opQ[p]) \leq MaxQLen (the CONSTRAINT of MCInnerSerial.cfg)
+derived constraint_ok = all p in procs { op_q[p].size <= max_q_len }
+
+scenario mc_inner_serial {
+  adrs      = {A1}
+  vals      = {V1, V2}
+  procs     = {P1, P2}
+  regs      = {R1}
+  max_q_len = 1
+}
+
+spec main {
+  constraint constraint_ok
+  check data_invariant, always_responds
+  fair respond
+  fair order_pair
+  run mc_inner_serial
+  expect Holds for data_invariant, always_responds
+}

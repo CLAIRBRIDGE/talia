@@ -1,0 +1,19 @@
+{
+  "engines": [
+    "apalache"
+  ],
+  "failure_mode": "cli-inconsistent",
+  "fixed_in": "1.0.0-beta.1",
+  "form": "model",
+  "id": "fuzz_diff/015-apalache-text-writing-ignores-timeout",
+  "note": "Talia took about 20 minutes to write the TLA+ text for Apalache and ignored --timeout 2 and SIGTERM while it wrote. Since a later fix Talia stops the writing at the time limit and the job is Timeout. Still open: the text for Apalache grows with the number of paths to each check, and the text of this model is too large to write in the limit, so Apalache gives no answer for it.",
+  "replay": {
+    "length": 5,
+    "run": "new apalache",
+    "timeout": 2
+  },
+  "root": "apalache-text-writing-ignores-timeout",
+  "signature": "ignores the time limit: apalache: the run is stopped from outside, long after --timeout",
+  "status": "fixed",
+  "test": "fuzz_diff"
+}

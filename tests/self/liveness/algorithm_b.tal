@@ -1,0 +1,995 @@
+# HISTORICAL design model (2026-11-21); it differs from the code in: it models the DESIGN TEXT of the
+# cycle search on disk (the base, where no code of the new search existed), not code. The code is now
+# `src/explore/liveness/cycle_search.rs` (2026-11-17) with `cycle_search/couvreur.rs` and `cycle_search/trim.rs`; nobody
+# has compared them with this model, and no cargo test runs the model. It takes a finished product graph as its state.
+# The liveness cycle search without the product in RAM (the specification of the search on disk),
+# against today's check (acceptance.rs:accepting_component_with_conditions without
+# its prefix stage and its threaded test). NOTES.md, section "algorithm_b.tal", has
+# the bounds, the mutations and the results.
+#
+# The model state is one product graph with its facts: init chooses it, compute runs
+# both methods once, and the invariants read the stored results. The graph is the
+# product of one disjunct (specification "Data"): vertices 0..n-1, at most one edge for
+# each ordered pair (self-loops included), facts as small integer ids.
+param n: Int           # 2, 3 or 4 product vertices
+param fairs: List(Int) # fair conditions c = 0, 1 in spec order: 1 = weak, 2 = strong
+param until: Bool      # one until of the tableau (U = 1)
+param rec: Bool        # one recurring predicate (R = 1)
+param lt: Bool         # one leads-to clause (N = 1)
+param multi_init: Bool # False: Init = {0}; True: every nonempty set
+param budget: Int      # the RAM part of each stack (specification S1)
+param cap: Int         # the counter cap of TRIM_COUNT
+param mut: Int         # 0 = the spec; else one seeded bug, see NOTES.md
+param only: Set(Int)   # {}: every pair may be an edge; else only these pair ids
+param unres: Bool      # edge fact 3: the edge is only in the unrestricted product
+
+# ---------- The graph ----------
+# Pair id = u * 4 + v. Edge facts: 1 rc, 2 an, 3 ur (only in the unrestricted product), 10 + c tk[c].
+# Vertex facts: 101 fu, 102 tr, 110 + c en[c].
+# Root-stack facts (specification step 5): 0 cyc, 1 rc, 2 an, 10 + c tk, 101 fu, 102 tr,
+# 110 + c ena, 120 + c dis.
+fn nodes() -> Set(Int) { 0..(n - 1) }
+fn src(p: Int) -> Int { p // 4 }
+fn dst(p: Int) -> Int { p % 4 }
+fn pairs() -> List(Int) { set.to_list({u * 4 + v for u in nodes(),
+                                                     v in nodes() | only == {} || (u * 4 + v) in only}) }
+fn fidx() -> Set(Int) { if list.is_empty(fairs) { {} } else { 0..(list.length(fairs) - 1) } }
+fn weak(c: Int) -> Bool { fairs[c] == 1 }
+fn strong(c: Int) -> Bool { fairs[c] == 2 }
+fn efs() -> Set(Int) {
+  (if rec { {1} } else { {} }) union (if lt { {2} } else { {} }) union (if unres { {3} } else { {} })
+  union {10 + c for c in fidx()}
+}
+fn vfs() -> Set(Int) {
+  (if until { {101} } else { {} }) union (if lt { {102} } else { {} }) union {110 + c for c in fidx()}
+}
+const absent = 999
+fn eopts() -> Set(Set(Int)) { {{absent}} union set.subsets(efs()) }
+fn lists(opts: Set(Set(Int)), k: Int) -> Set(List(Set(Int)))
+  decreases k
+{
+  if k <= 0 { {[]} } else { {[o] + l for o in opts, l in lists(opts, k - 1)} }
+}
+
+state em: Map(Int, Set(Int))   # present pairs -> edge facts
+state vm: Map(Int, Set(Int))   # vertex -> vertex facts
+state initial: Set(Int)
+state phase: Int
+state r_ref_acc: Set(Int)      # the union of today's accepted components
+state r_ref_any: Bool          # today: an accepted or a deferred component
+state r_new_acc: Set(Int)      # the new method: ACC
+state r_new_any: Bool          # the new method: ACC or DEF not empty
+state r_lasso: Bool
+state r_stack: Bool
+state r_trim: Bool
+state r_fold: Bool
+state r_refine: Bool
+state r_root: Bool
+
+init {
+  choose el in lists(eopts(), list.length(pairs())) {
+    choose vl in lists(set.subsets(vfs()), n) {
+      choose i in (if multi_init { {s in set.subsets(nodes()) | s != {}} } else { {{0}} }) {
+        em = {p in {q in list.to_set(pairs()) | el[list.index_of(pairs(), q)] != {absent}} |->
+                      el[list.index_of(pairs(), p)]}
+        vm        = {v in nodes() |-> vl[v]}
+        initial   = i
+        phase     = 0
+        r_ref_acc = {}
+        r_ref_any = False
+        r_new_acc = {}
+        r_new_any = False
+        r_lasso   = True
+        r_stack   = True
+        r_trim    = True
+        r_fold    = True
+        r_refine  = True
+        r_root    = True
+      }
+    }
+  }
+}
+
+action compute {
+  require phase == 0
+  let rch = reach_set()
+  # M8: REF over the vertices reachable in the restricted product (the old reading of the specification M).
+  let rf  = today(if mut == 8 { reach_fix(ed(), initial) } else { rch })
+  let ls  = trim_bits(rch)
+  let m   = new_method(rch, ls, budget)
+  let mb  = new_method(rch, ls, 100)
+  let acc = one_acc(rch) union m.acc
+  next {
+    phase'     = 1
+    r_ref_acc' = union_all(rf.0)
+    r_ref_any' = rf.0 != {} || rf.1 != {}
+    r_new_acc' = acc
+    r_new_any' = acc != {} || one_def(rch) || m.dfr
+    r_lasso'   = acc == {} || lasso_ok(rch, acc, rf.0)
+    r_stack'   = m.ok && mb.ok && m.acc == mb.acc && m.dfr == mb.dfr && m.tr == mb.tr
+    r_trim'    = trim_ok(rch, ls)
+    r_fold'    = fold_ok(rch)
+    r_refine'  = !m.outside
+    r_root'    = m.rok && mb.rok
+  }
+}
+step { compute }
+
+fn union_all(ks: Set(Set(Int))) -> Set(Int) { {v for k in ks, v in k} }
+# G: the restricted product (the edges without fact 3); U: the unrestricted product.
+fn ed() -> Set(Int) { {p in map.keys(em) | 3 notin em[p]} }
+fn edu() -> Set(Int) { map.keys(em) }
+fn hasf(p: Int, f: Int) -> Bool { f in em[p] }
+fn vf(v: Int, f: Int) -> Bool { f in vm[v] }
+fn out_pairs(v: Int) -> List(Int) { [p in pairs() | p in ed() && src(p) == v] }
+fn out_pairs_u(v: Int) -> List(Int) { [p in pairs() | p in edu() && src(p) == v] }
+
+# ---------- Reach (specification step 2) ----------
+fn reach_fix(es: Set(Int), seen: Set(Int)) -> Set(Int)
+  decreases n - set.size(seen)
+{
+  let more = {dst(p) for p in es | src(p) in seen} - seen
+  if more == {} || set.size(seen) >= n { seen } else { reach_fix(es, seen union more) }
+}
+# Reach over the unrestricted product (specification step 2); TODAY runs on the same vertices.
+fn reach_set() -> Set(Int) { reach_fix(edu(), initial) }
+# Breadth-first order and parents. par[v] = the pair that first reached v, -1 at Init.
+fn bfs(queue: List(Int), par: Map(Int, Int), order: List(Int), fuel: Int) -> (
+                                                                               Map(Int, Int),
+                                                                               List(Int)
+                                                                             )
+  decreases fuel
+{
+  if list.is_empty(queue) || fuel <= 0 { (par, order) } else {
+    let v     = list.first(queue)
+    let outs  = [p in out_pairs_u(v) | dst(p) notin map.keys(par)]
+    let fresh = first_hits(outs, map.keys(par), [])
+    bfs(list.rest(queue) + [dst(p) for p in fresh],
+      {k in map.keys(par) union {dst(p) for p in list.to_set(fresh)} |->
+        if k in map.keys(par) { par[k] } else { set.pick({p in list.to_set(fresh) | dst(p) == k}) }},
+      order + [v], fuel - 1)
+  }
+}
+# The first pair to each new target, in pair order.
+fn first_hits(ps: List(Int), seen: Set(Int), acc: List(Int)) -> List(Int)
+  decreases list.length(ps)
+{
+  if list.is_empty(ps) { acc } else {
+    let p = list.first(ps)
+    if dst(p) in seen || dst(p) in {dst(q) for q in list.to_set(acc)} {
+      first_hits(list.rest(ps), seen, acc)
+    } else { first_hits(list.rest(ps), seen, acc + [p]) }
+  }
+}
+fn bfs_all() -> (Map(Int, Int), List(Int)) {
+  let st = set.to_list(initial)
+  bfs(st, {v in initial |-> -1}, [], 20)
+}
+
+# ---------- Today's check, the reference (specification "Today's check") ----------
+fn fw(es: Set(Int), a: Set(Int), front: Set(Int), seen: Set(Int)) -> Set(Int)
+  decreases n - set.size(seen)
+{
+  let more = {dst(p) for p in es | src(p) in front && dst(p) in a} - seen
+  if more == {} || set.size(seen) >= n { seen } else { fw(es, a, more, seen union more) }
+}
+fn bw(es: Set(Int), a: Set(Int), front: Set(Int), seen: Set(Int)) -> Set(Int)
+  decreases n - set.size(seen)
+{
+  let more = {src(p) for p in es | dst(p) in front && src(p) in a} - seen
+  if more == {} || set.size(seen) >= n { seen } else { bw(es, a, more, seen union more) }
+}
+fn sccs(es: Set(Int), a: Set(Int)) -> Set(Set(Int)) {
+  {(fw(es, a, {v}, {v}) intersect bw(es, a, {v}, {v})) for v in a}
+}
+fn internal(k: Set(Int)) -> Set(Int) { {p in ed() | src(p) in k && dst(p) in k} }
+fn cyclic(k: Set(Int)) -> Bool { set.size(k) >= 2 || any p in internal(k) { src(p) == dst(p) } }
+fn has_e(k: Set(Int), f: Int) -> Bool { any p in internal(k) { hasf(p, f) } }
+fn has_v(k: Set(Int), f: Int) -> Bool { any v in k { vf(v, f) } }
+fn all_v(k: Set(Int), f: Int) -> Bool { all v in k { vf(v, f) } }
+fn first_strong_ref(k: Set(Int), todo: List(Int)) -> Int
+  decreases list.length(todo)
+{
+  if list.is_empty(todo) { -1 } else {
+    let c = list.first(todo)
+    if strong(c) && !has_e(k, 10 + c) && has_v(k, 110 + c) { c } else { first_strong_ref(k, list.rest(todo)) }
+  }
+}
+fn scan(queue: Set(Set(Int)), acc: Set(Set(Int)), dfr: Set(Set(Int)), fuel: Int) -> (
+                                                                                      Set(Set(Int)),
+                                                                                      Set(Set(Int))
+                                                                                    )
+  decreases fuel
+{
+  if queue == {} || fuel <= 0 { (acc, dfr) } else {
+    let k    = set.pick(queue)
+    let rest = queue - {k}
+    let un   = lt && !has_e(k, 2)
+    if !cyclic(k) || (rec && !has_e(k, 1)) || (until && !has_v(k, 101)) {
+      scan(rest, acc, dfr, fuel - 1)
+    } else {
+      if un && has_v(k, 102) {
+        scan(rest union sccs(ed(), {v in k | !vf(v, 102)}), acc, dfr, fuel - 1)
+      } else {
+        if any c in fidx() { weak(c) && !has_e(k, 10 + c) && all_v(k, 110 + c) } {
+          scan(rest, acc, dfr, fuel - 1)
+        } else {
+          let c = first_strong_ref(k, set.to_list(fidx()))
+          if c >= 0 {
+            scan(rest union sccs(ed(), {v in k | !vf(v, 110 + c)}), acc, dfr, fuel - 1)
+          } else {
+            if un { scan(rest, acc, dfr union {k}, fuel - 1) } else { scan(rest, acc union {k}, dfr, fuel - 1) }
+          }
+        }
+      }
+    }
+  }
+}
+fn today(a: Set(Int)) -> (Set(Set(Int)), Set(Set(Int))) { scan(sccs(ed(), a), {}, {}, 60) }
+
+# ---------- Folding and the one-vertex pass (specification step 3) ----------
+fn eprime() -> Set(Int) { {p in ed() | src(p) != dst(p)} }
+fn sl(v: Int) -> Bool { (v * 4 + v) in ed() }
+# M5: the self-loops leave the graph but their facts are not folded.
+fn folded(v: Int) -> Set(Int) { if sl(v) && mut != 5 { em[v * 4 + v] } else { {} } }
+fn one_ok(v: Int) -> Bool {
+  let ff = folded(v)
+  sl(v) && mut != 5
+  && (!until || vf(v, 101)) && (!rec || 1 in ff)
+  # M2: the one-vertex pass forgets the weak fairness bits.
+  && all c in fidx() { (mut == 2 && weak(c)) || !vf(v, 110 + c) || (10 + c) in ff }
+  && (!lt || 2 in ff || !vf(v, 102))
+}
+fn one_acc(rch: Set(Int)) -> Set(Int) { {v in rch | one_ok(v) && (!lt || 2 in folded(v))} }
+fn one_def(rch: Set(Int)) -> Bool { any v in rch { one_ok(v) && lt && 2 notin folded(v) } }
+
+# F1 on every vertex set K that is strongly connected in G.
+fn fold_ok(rch: Set(Int)) -> Bool {
+  all k in set.subsets(rch) {
+    let strongly = k != {} && all v in k { fw(ed(), k, {v}, {v}) == k }
+    let int_p    = {p in eprime() | src(p) in k && dst(p) in k}
+    # M9: F1(b) over every vertex set (the old reading of the specification F1).
+    (!strongly && mut != 9) || (
+      cyclic(k) == ((set.size(k) >= 2 && all v in k { fw(eprime(), k, {v}, {v}) == k })
+                    || (set.size(k) == 1 && any v in k { sl(v) && mut != 5 }))
+      && all f in efs() { has_e(k, f) == ((any p in int_p { hasf(p, f) }) || (any v in k { f in folded(v) })) }
+    )
+  }
+}
+
+# ---------- Trimming (specification step 4) ----------
+# M1: trimming counts a self-loop as a predecessor and a successor.
+fn trim_edges() -> Set(Int) { if mut == 1 { ed() } else { eprime() } }
+fn trim_bits(x: Set(Int)) -> Set(Int)
+  decreases set.size(x)
+{
+  let es = trim_edges()
+  let y  = {v in x | (any p in es { dst(p) == v && src(p) in x }) && (any p in es { src(p) == v && dst(p) in x })}
+  if y == x { x } else { trim_bits(y) }
+}
+fn kahn(x: Set(Int), cnt: Map(Int, Int)) -> Set(Int)
+  decreases set.size(x)
+{
+  let z = {v in x | cnt[v] == 0}
+  if z == {} { x } else {
+    let x2 = x - z
+    kahn(x2, {v in x2 |-> if cnt[v] < cap { cnt[v] - set.size({p in trim_edges() | src(p) in z && dst(p) == v}) } else { cnt[v] }})
+  }
+}
+fn trim_count(x: Set(Int)) -> Set(Int) {
+  trim_bits(kahn(x, {v in x |-> min(cap, set.size({p in trim_edges() | dst(p) == v && src(p) in x}))}))
+}
+# T1 and T2: the two forms agree; they give the largest subset in which each vertex has
+# a predecessor and a successor over E'; each removed vertex is a singleton SCC.
+fn trim_ok(rch: Set(Int), ls: Set(Int)) -> Bool {
+  let good = {y in set.subsets(rch) | all v in y {
+    (any p in eprime() { dst(p) == v && src(p) in y }) && (any p in eprime() { src(p) == v && dst(p) in y }) }}
+  let largest = union_all(good)
+  ls == trim_count(rch) && ls == largest
+  && all v in rch - ls { (fw(eprime(), rch, {v}, {v}) intersect bw(eprime(), rch, {v}, {v})) == {v} }
+}
+
+# ---------- Stacks (specification S1): the top `b` entries in RAM, the rest "on disk" ----------
+type Ent {
+  Ent(a: Int, fs: Set(Int), lst: List(Int))
+}
+type Stk {
+  Stk(ram: List(Ent), disk: List(Ent))
+}
+fn s_size(s: Stk) -> Int { list.length(s.ram) + list.length(s.disk) }
+fn s_all(s: Stk) -> List(Ent) { s.disk + s.ram }
+fn s_push(s: Stk, x: Ent, b: Int) -> Stk {
+  let r = s.ram + [x]
+  if list.length(r) > b { Stk(ram: r[1:], disk: s.disk + [r[0]]) } else { Stk(ram: r, disk: s.disk) }
+}
+fn s_load(s: Stk, b: Int) -> Stk {
+  if list.is_empty(s.ram) && !list.is_empty(s.disk) {
+    let k = max(0, list.length(s.disk) - b)
+    Stk(ram: s.disk[k:], disk: s.disk[:k])
+  } else { s }
+}
+fn s_top(s: Stk, b: Int) -> Ent {
+  let t = s_load(s, b)
+  t.ram[list.length(t.ram) - 1]
+}
+fn s_pop(s: Stk, b: Int) -> Stk {
+  let t = s_load(s, b)
+  Stk(ram: t.ram[:(list.length(t.ram) - 1)], disk: t.disk)
+}
+fn s_set(s: Stk, x: Ent, b: Int) -> Stk { s_push(s_pop(s, b), x, b) }
+fn s_trunc(s: Stk, p: Int, b: Int) -> Stk
+  decreases s_size(s)
+{
+  if s_size(s) <= p { s } else { s_trunc(s_pop(s, b), p, b) }
+}
+
+# ---------- The Couvreur search with the root stack (specification step 5) ----------
+type Lvl {
+  Lvl(starts: List(Int), fresh: Int, base: Int, trunc: Int, mem: Set(Int))
+}
+type Mc {
+  Mc(w: Map(Int, Int), vs: Stk, rs: Stk, cs: Stk, lv: List(Lvl), acc: Set(Int), dfr: Bool,
+     tr: List(Int), outside: Bool, ok: Bool, ls: Set(Int), cnt: Set(Int), tp: Map(Int, Int), rok: Bool)
+}
+const dead     = -1
+const accepted = -2
+fn vfacts(v: Int) -> Set(Int) {
+  let ff = folded(v)
+  (if sl(v) && mut != 5 { {0} } else { {} })
+  union {f in ff | f == 1 || f == 2 || (f >= 10 && f < 20)}
+  union {f in vm[v] | f == 101 || f == 102}
+  union {110 + c for c in fidx() | vf(v, 110 + c)}
+  union {120 + c for c in fidx() | !vf(v, 110 + c)}
+}
+fn efacts(p: Int) -> Set(Int) { em[p] union {0} }
+fn succ_l(v: Int, ls: Set(Int)) -> List(Int) { [p in out_pairs(v) | src(p) != dst(p) && dst(p) in ls] }
+fn lvl_top(m: Mc) -> Lvl { m.lv[list.length(m.lv) - 1] }
+fn lvl_set(m: Mc, l: Lvl) -> Mc { Mc(..m, lv: m.lv[:(list.length(m.lv) - 1)] + [l]) }
+
+# t: the tree edge into v (-1 for a start). The visit opens a new frame of v: the edges
+# counted from an earlier frame of v are no longer counted (M6 keeps them: the old
+# reading of the specification C1(b)).
+fn visit(m: Mc, v: Int, t: Int, b: Int) -> Mc {
+  let p = s_size(m.vs)
+  let l = lvl_top(m)
+  Mc(..m,
+    cnt: if mut == 6 { m.cnt } else { {x in m.cnt | src(x) != v} },
+    tp: map.insert(m.tp, v, t),
+    w: map.insert(m.w, v, 2 + p),
+    vs: s_push(m.vs, Ent(a: v, fs: {}, lst: []), b),
+    rs: s_push(m.rs, Ent(a: p, fs: vfacts(v), lst: []), b),
+    cs: s_push(m.cs, Ent(a: v, fs: {}, lst: succ_l(v, m.ls)), b),
+    outside: m.outside || (l.fresh == 1 && v notin l.mem))
+}
+# The merge: pop every root above position pw, OR their bits.
+# M3: the bits of the popped roots are dropped.
+fn merge(rs: Stk, pw: Int, a: Set(Int), b: Int) -> Stk
+  decreases s_size(rs)
+{
+  let t = s_top(rs, b)
+  if s_size(rs) <= 1 || t.a <= pw { s_set(rs, Ent(..t, fs: t.fs union a), b) } else {
+    merge(s_pop(rs, b), pw, if mut == 3 { a } else { a union t.fs }, b)
+  }
+}
+fn first_strong_new(a: Set(Int), todo: List(Int)) -> Int
+  decreases list.length(todo)
+{
+  if list.is_empty(todo) { -1 } else {
+    let c = list.first(todo)
+    if strong(c) && (10 + c) notin a && (110 + c) in a { c } else { first_strong_new(a, list.rest(todo)) }
+  }
+}
+fn mark(w: Map(Int, Int), ms: List(Int), x: Int) -> Map(Int, Int) {
+  {k in map.keys(w) |-> if k in list.to_set(ms) { x } else { w[k] }}
+}
+fn refine(m: Mc, ms: List(Int), rm: Set(Int), p: Int, b: Int) -> Mc {
+  let keep = [v in ms | v notin rm]
+  # M4: the refinement also marks a DEAD vertex outside the component FRESH.
+  let extra = if mut == 4 { {v in map.keys(m.w) | m.w[v] == dead && v notin list.to_set(ms)} } else { {} }
+  # C2 (corrected): every edge of E' from M \ Rm with its target in L leads into M or to a
+  # complete vertex. M7 checks every edge of E' (the old reading of the specification C2).
+  let c2 = all x in eprime() {
+    src(x) notin list.to_set(keep) || (dst(x) notin m.ls && mut != 7)
+    || dst(x) in list.to_set(ms) || m.w[dst(x)] < 0 }
+  let w1 = {k in map.keys(m.w) |->
+                if k in rm { dead } else { if k in list.to_set(keep) || k in extra { 1 } else { m.w[k] } }}
+  Mc(..m, w: w1, outside: m.outside || !c2,
+    lv: m.lv + [Lvl(starts: keep, fresh: 1, base: s_size(m.cs), trunc: p, mem: list.to_set(keep))])
+}
+fn decide(m: Mc, a: Set(Int), p: Int, b: Int) -> Mc {
+  let ms = [e.a for e in s_all(m.vs)[p:]]
+  let m1 = Mc(..m, tr: m.tr + ms + [-1])
+  let ok = 0 in a && (!rec || 1 in a) && (!until || 101 in a)
+  if !ok { Mc(..m1, w: mark(m1.w, ms, dead), vs: s_trunc(m1.vs, p, b)) } else {
+    if lt && 2 notin a && 102 in a {
+      refine(m1, ms, {v in list.to_set(ms) | vf(v, 102)}, p, b)
+    } else {
+      if any c in fidx() { weak(c) && (10 + c) notin a && (120 + c) notin a } {
+        Mc(..m1, w: mark(m1.w, ms, dead), vs: s_trunc(m1.vs, p, b))
+      } else {
+        let c = first_strong_new(a, set.to_list(fidx()))
+        if c >= 0 { refine(m1, ms, {v in list.to_set(ms) | vf(v, 110 + c)}, p, b) } else {
+          if !lt || 2 in a {
+            Mc(..m1, w: mark(m1.w, ms, accepted), vs: s_trunc(m1.vs, p, b), acc: m1.acc union list.to_set(ms))
+          } else {
+            Mc(..m1, w: mark(m1.w, ms, dead), vs: s_trunc(m1.vs, p, b), dfr: True)
+          }
+        }
+      }
+    }
+  }
+}
+# C1 (corrected, the specification 2026-11-14): the root-stack invariant at every step of `run`.
+# A vertex is live when W = 2 + p. Blocks: entry k of RS holds the live vertices at
+# positions p_k .. end_k - 1, where end_k is the next entry's position, the truncation
+# point of a deeper refinement level, or |VS|. COUNTED: an edge examined from the
+# current frame of its live source that ended internal (merge, or the tree edge of a
+# frame popped as a non-root).
+fn live(m: Mc, v: Int) -> Bool { m.w[v] >= 2 }
+fn blk_end(m: Mc, rsl: List(Ent), k: Int) -> Int {
+  let nxt = if k + 1 < list.length(rsl) { rsl[k + 1].a } else { s_size(m.vs) }
+  let ts  = {t for t in list.to_set([l.trunc for l in m.lv]) | t > rsl[k].a}
+  if ts == {} { nxt } else { min(nxt, set.min(ts)) }
+}
+fn blk(m: Mc, rsl: List(Ent), k: Int) -> Set(Int) {
+  let e = blk_end(m, rsl, k)
+  {v in nodes() | live(m, v) && m.w[v] - 2 >= rsl[k].a && m.w[v] - 2 < e}
+}
+fn root_inv(m: Mc) -> Bool {
+  let rsl = s_all(m.rs)
+  let vsl = s_all(m.vs)
+  let ix  = if list.is_empty(rsl) { {} } else { 0..(list.length(rsl) - 1) }
+  let cl  = {x in m.cnt | live(m, src(x))}
+  let onc = {e.a for e in list.to_set(s_all(m.cs))}
+  (all k in ix { (k + 1 >= list.length(rsl) || rsl[k].a < rsl[k + 1].a)
+    && m.w[vsl[rsl[k].a].a] == 2 + rsl[k].a && vsl[rsl[k].a].a in onc })
+  && (all v in nodes() { !live(m, v) || any k in ix { v in blk(m, rsl, k) } })
+  && (all x in cl { any k in ix { src(x) in blk(m, rsl, k) && dst(x) in blk(m, rsl, k) } })
+  && (all k in ix {
+    rsl[k].fs == union_all({vfacts(v) for v in blk(m, rsl, k)})
+    union union_all({efacts(x) for x in cl | src(x) in blk(m, rsl, k)})
+  })
+}
+fn go(m0: Mc, b: Int, fuel: Int) -> Mc
+  decreases fuel
+{
+  let m = Mc(..m0, rok: m0.rok && root_inv(m0))
+  if fuel <= 0 { Mc(..m, ok: False) } else {
+    if list.is_empty(m.lv) { m } else {
+      let l = lvl_top(m)
+      if s_size(m.cs) > l.base {
+        let f = s_top(m.cs, b)
+        if !list.is_empty(f.lst) {
+          let p   = list.first(f.lst)
+          let w   = dst(p)
+          let cs1 = s_set(m.cs, Ent(..f, lst: list.rest(f.lst)), b)
+          let ww  = m.w[w]
+          if ww < 0 { go(Mc(..m, cs: cs1), b, fuel - 1) } else {
+            if ww == l.fresh {
+              go(visit(Mc(..m, cs: s_set(m.cs, Ent(..f, fs: efacts(p), lst: list.rest(f.lst)), b)), w, p, b), b, fuel - 1)
+            } else {
+              go(Mc(..m, cs: cs1, rs: merge(m.rs, ww - 2, efacts(p), b), cnt: m.cnt union {p}), b, fuel - 1)
+            }
+          }
+        } else {
+          let cs1 = s_pop(m.cs, b)
+          let t   = s_top(m.rs, b)
+          if t.a == m.w[f.a] - 2 {
+            go(decide(Mc(..m, cs: cs1, rs: s_pop(m.rs, b)), t.fs, t.a, b), b, fuel - 1)
+          } else {
+            let pend = s_top(cs1, b).fs
+            let tx   = m.tp[f.a]
+            go(Mc(..m, cs: cs1, rs: s_set(m.rs, Ent(..t, fs: t.fs union pend), b),
+                  cnt: if tx >= 0 { m.cnt union {tx} } else { m.cnt }), b, fuel - 1)
+          }
+        }
+      } else {
+        if !list.is_empty(l.starts) {
+          let v  = list.first(l.starts)
+          let m1 = lvl_set(m, Lvl(..l, starts: list.rest(l.starts)))
+          if m.w[v] == l.fresh { go(visit(m1, v, -1, b), b, fuel - 1) } else { go(m1, b, fuel - 1) }
+        } else {
+          let m1 = Mc(..m, lv: m.lv[:(list.length(m.lv) - 1)])
+          if l.trunc >= 0 { go(Mc(..m1, vs: s_trunc(m1.vs, l.trunc, b)), b, fuel - 1) } else { go(m1, b, fuel - 1) }
+        }
+      }
+    }
+  }
+}
+fn new_method(rch: Set(Int), ls: Set(Int), b: Int) -> Mc {
+  let empty = Stk(ram: [], disk: [])
+  # W = 0 on every vertex (the dense word array); only L is searched.
+  let m0 = Mc(w: {v in nodes() |-> 0}, vs: empty, rs: empty, cs: empty,
+                 lv: [Lvl(starts: set.to_list(ls), fresh: 0, base: 0, trunc: -1, mem: ls)],
+                 acc: {}, dfr: False, tr: [], outside: False, ok: True, ls: ls, cnt: {}, tp: {v in nodes() |-> -1}, rok: True)
+  go(m0, b, 400)
+}
+
+# ---------- The lasso (specification "The lasso"; statement LS) ----------
+fn sp_bfs(k: Set(Int), goal: Set(Int), queue: List(Int), par: Map(Int, Int), fuel: Int) -> Map(Int, Int)
+  decreases fuel
+{
+  if list.is_empty(queue) || fuel <= 0 { {x in {-2} |-> -1} } else {
+    let v = list.first(queue)
+    if v in goal && -3 in map.keys(par) {
+      {x in map.keys(par) union {-2} |-> if x == -2 { v } else { par[x] }}
+    } else {
+      let outs  = [p in out_pairs(v) | dst(p) in k && dst(p) notin map.keys(par)]
+      let fresh = first_hits(outs, map.keys(par), [])
+      sp_bfs(k, goal, list.rest(queue) + [dst(p) for p in fresh],
+        {x in map.keys(par) union {dst(p) for p in list.to_set(fresh)} union {-3} |->
+          if x == -3 { 1 } else { if x in map.keys(par) { par[x] } else { set.pick({p in list.to_set(fresh) | dst(p) == x}) } }},
+        fuel - 1)
+    }
+  }
+}
+fn sp_walk(par: Map(Int, Int), v: Int, start: Int, fuel: Int) -> List(Int)
+  decreases fuel
+{
+  if fuel <= 0 || (v == start && par[v] < 0) { [] } else {
+    if par[v] < 0 { [] } else { sp_walk(par, src(par[v]), start, fuel - 1) + [par[v]] }
+  }
+}
+# A path of at least zero edges inside k from cur to a goal vertex; -1 when none.
+fn path_to(k: Set(Int), cur: Int, goal: Set(Int)) -> List(Int) {
+  if cur in goal { [] } else {
+    let par = sp_bfs(k, goal, [cur], {x in {cur} |-> -1}, 20)
+    if par[-2] < 0 { [-1] } else { sp_walk(par, par[-2], cur, 20) }
+  }
+}
+fn pend(cur: Int, path: List(Int)) -> Int { if list.is_empty(path) { cur } else { dst(path[list.length(path) - 1]) } }
+# A path that ends with an internal edge that has fact f.
+fn path_edge(k: Set(Int), cur: Int, f: Int) -> List(Int) {
+  let es = {p in internal(k) | hasf(p, f)}
+  if es == {} { [-1] } else {
+    let path = path_to(k, cur, {src(p) for p in es})
+    let at   = pend(cur, path)
+    path + [set.min({p in es | src(p) == at})]
+  }
+}
+fn walk(k: Set(Int), items: List(Int), cur: Int, cyc: List(Int)) -> List(Int)
+  decreases list.length(items)
+{
+  if list.is_empty(items) { cyc } else {
+    let it = list.first(items)
+    let pa = if it == 101 { path_to(k, cur, {v in k | vf(v, 101)}) } else {
+      if it < 100 {
+        if (it >= 10 && it < 20) && !has_e(k, it) {
+          if weak(it - 10) { path_to(k, cur, {v in k | !vf(v, 110 + it - 10)}) } else { [] }
+        } else { path_edge(k, cur, it) }
+      } else { [] } }
+    walk(k, list.rest(items), pend(cur, pa), cyc + pa)
+  }
+}
+fn lasso_cycle(k: Set(Int), start: Int) -> List(Int) {
+  # M10: the walk of the specification before 2026-11-14, with no step to an answer edge (finding 5).
+  let items = (if until { [101] } else { [] }) + (if rec { [1] } else { [] })
+  + (if lt && mut != 10 { [2] } else { [] })
+  + [10 + c for c in set.to_list(fidx())]
+  let cyc  = walk(k, items, start, [])
+  let back = path_to(k, pend(start, cyc), {start})
+  let all1 = cyc + back
+  if !list.is_empty(all1) { all1 } else {
+    if sl(start) { [start * 4 + start] } else {
+      let e = set.min({p in internal(k) | src(p) == start})
+      [e] + path_to(k, dst(e), {start})
+    }
+  }
+}
+fn chain(es: List(Int)) -> Bool { all i in 0..(list.length(es) - 2) { dst(es[i]) == src(es[i + 1]) } }
+fn prefix_of(par: Map(Int, Int), v: Int, fuel: Int) -> List(Int)
+  decreases fuel
+{
+  if fuel <= 0 || par[v] < 0 { [] } else { prefix_of(par, src(par[v]), fuel - 1) + [par[v]] }
+}
+fn lasso_ok(rch: Set(Int), acc: Set(Int), ref_acc: Set(Set(Int))) -> Bool {
+  let bo    = bfs_all()
+  let start = set.pick({v in acc | list.index_of(bo.1, v) == set.min({list.index_of(bo.1, x) for x in acc})})
+  let comp  = fw(ed(), acc, {start}, {start}) intersect bw(ed(), acc, {start}, {start})
+  let pre   = prefix_of(bo.0, start, 20)
+  let cyc   = lasso_cycle(comp, start)
+  let cv    = {src(p) for p in list.to_set(cyc)}
+  !list.is_empty(cyc) && (-1 notin list.to_set(cyc))
+  && list.to_set(pre) subseteq edu() && list.to_set(cyc) subseteq ed()
+  && chain(pre) && chain(cyc)
+  && (if list.is_empty(pre) { start in initial } else { src(pre[0]) in initial && dst(pre[list.length(pre) - 1]) == start })
+  && src(cyc[0]) == start && dst(cyc[list.length(cyc) - 1]) == start
+  && (any k in ref_acc { cv subseteq k })
+  && (!until || any v in cv { vf(v, 101) })
+  && (!rec || any p in list.to_set(cyc) { hasf(p, 1) })
+  && (!lt || any p in list.to_set(cyc) { hasf(p, 2) })
+  && all c in fidx() {
+    (any p in list.to_set(cyc) { hasf(p, 10 + c) })
+    || (weak(c) && any v in cv { !vf(v, 110 + c) })
+    || (strong(c) && !any v in cv { vf(v, 110 + c) })
+  }
+}
+
+# ---------- Properties ----------
+invariant b_agrees { phase == 0 || (r_new_acc == r_ref_acc && r_new_any == r_ref_any) }
+invariant b_lasso  { phase == 0 || r_lasso }
+invariant b_stack  { phase == 0 || r_stack }
+invariant b_trim   { phase == 0 || r_trim }
+invariant b_fold   { phase == 0 || r_fold }
+invariant b_refine { phase == 0 || r_refine }
+invariant b_root   { phase == 0 || r_root }
+reach both_verdicts_accept { phase == 1 && r_ref_acc != {} }
+reach both_verdicts_none   { phase == 1 && !r_ref_any }
+
+spec algorithm_b_spec {
+  check b_agrees, b_lasso, b_stack, b_trim, b_fold, b_refine, b_root
+  check both_verdicts_accept, both_verdicts_none
+  allow Deadlock
+}
+
+scenario n2_tiny {
+  n          = 2
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 0
+  only       = {}
+  unres      = False
+}
+
+scenario n3_plain {
+  n          = 3
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 0
+  only       = {}
+  unres      = False
+}
+
+scenario n4_plain {
+  n          = 4
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = False
+  budget     = 2
+  cap        = 1
+  mut        = 0
+  only       = {}
+  unres      = False
+}
+
+scenario n2_ws {
+  n          = 2
+  fairs      = [1, 2]
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = True
+  budget     = 1
+  cap        = 2
+  mut        = 0
+  only       = {}
+  unres      = False
+}
+
+scenario n2_lt_w {
+  n          = 2
+  fairs      = [1]
+  until      = False
+  rec        = False
+  lt         = True
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 0
+  only       = {}
+  unres      = False
+}
+
+scenario n2_rec_until_s {
+  n          = 2
+  fairs      = [2]
+  until      = True
+  rec        = True
+  lt         = False
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 0
+  only       = {}
+  unres      = False
+}
+
+scenario n3_strong {
+  n          = 3
+  fairs      = [2]
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = False
+  budget     = 1
+  cap        = 1
+  mut        = 0
+  only       = {}
+  unres      = False
+}
+
+scenario n3_weak {
+  n          = 3
+  fairs      = [1]
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = False
+  budget     = 2
+  cap        = 2
+  mut        = 0
+  only       = {}
+  unres      = False
+}
+
+scenario n3_lt {
+  n          = 3
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = True
+  multi_init = False
+  budget     = 1
+  cap        = 1
+  mut        = 0
+  only       = {}
+  unres      = False
+}
+
+# Mutations: each must be caught (exit 1).
+
+scenario m1 {
+  n          = 2
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 1
+  only       = {}
+  unres      = False
+}
+
+scenario m2 {
+  n          = 2
+  fairs      = [1]
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 2
+  only       = {}
+  unres      = False
+}
+
+scenario m3 {
+  n          = 2
+  fairs      = [2]
+  until      = True
+  rec        = True
+  lt         = False
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 3
+  only       = {}
+  unres      = False
+}
+
+scenario m4 {
+  n          = 3
+  fairs      = [2]
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = False
+  budget     = 1
+  cap        = 1
+  mut        = 4
+  only       = {}
+  unres      = False
+}
+
+scenario m5 {
+  n          = 2
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 5
+  only       = {}
+  unres      = False
+}
+
+# Two components K = {0, 1} and D = {2, 3}, edge 1 -> 2: pairs 0->1, 1->0, 1->2, 2->3, 3->2.
+
+scenario n4_two_s {
+  n          = 4
+  fairs      = [2]
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = False
+  budget     = 1
+  cap        = 1
+  mut        = 0
+  only       = {1, 4, 6, 11, 14}
+  unres      = False
+}
+
+scenario n4_two_lt {
+  n          = 4
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = True
+  multi_init = False
+  budget     = 1
+  cap        = 1
+  mut        = 0
+  only       = {1, 4, 6, 11, 14}
+  unres      = False
+}
+
+scenario m4_two_s {
+  n          = 4
+  fairs      = [2]
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = False
+  budget     = 1
+  cap        = 1
+  mut        = 4
+  only       = {1, 4, 6, 11, 14}
+  unres      = False
+}
+
+scenario m4_two_lt {
+  n          = 4
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = True
+  multi_init = False
+  budget     = 1
+  cap        = 1
+  mut        = 4
+  only       = {1, 4, 6, 11, 14}
+  unres      = False
+}
+
+# The findings of the Lean job (2026-11-14): the restricted and the unrestricted product.
+
+scenario n2_unres {
+  n          = 2
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 0
+  only       = {}
+  unres      = True
+}
+
+scenario n2_unres_s {
+  n          = 2
+  fairs      = [2]
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 0
+  only       = {}
+  unres      = True
+}
+
+scenario n3_unres {
+  n          = 3
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = False
+  budget     = 1
+  cap        = 1
+  mut        = 0
+  only       = {}
+  unres      = True
+}
+
+# Old readings of the specification, each must fail: F1(b) (m9), C1(b) (m6), C2 (m7), M (m8).
+
+scenario m6 {
+  n          = 2
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = True
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 6
+  only       = {}
+  unres      = False
+}
+
+scenario m7 {
+  n          = 3
+  fairs      = [2]
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = False
+  budget     = 1
+  cap        = 1
+  mut        = 7
+  only       = {}
+  unres      = False
+}
+
+scenario m8 {
+  n          = 2
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 8
+  only       = {}
+  unres      = True
+}
+
+scenario m9 {
+  n          = 2
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = False
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 9
+  only       = {}
+  unres      = False
+}
+
+scenario m10 {
+  n          = 2
+  fairs      = []
+  until      = False
+  rec        = False
+  lt         = True
+  multi_init = True
+  budget     = 1
+  cap        = 1
+  mut        = 10
+  only       = {}
+  unres      = False
+}

@@ -1,0 +1,18 @@
+# The index is an enum: the error names the failing value Green on every engine.
+use cell
+
+type Color {
+  Red
+  Green
+}
+
+inst lights[c in Color] = cell(limit = if c == Green { 0 } else { 1 })
+
+step {
+  choose {
+    choose c in Color { lights[c].inc }
+    next {}
+  }
+}
+
+spec main {}

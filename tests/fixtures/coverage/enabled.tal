@@ -1,0 +1,39 @@
+# `enabled` of an action, of an action with an argument, and of a choice of actions.
+state n: 0..3
+
+init { n = 0 }
+
+action inc {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+action set_to(value: Int) {
+  require value > n
+  next { n' = value }
+}
+
+action either {
+  choose {
+    inc
+    set_to(3)
+  }
+}
+
+step { inc }
+
+invariant enabled_matches_guard { enabled inc <=> n < 2 }
+
+invariant enabled_with_argument { enabled set_to(3) <=> n < 3 }
+
+invariant enabled_choice { enabled either <=> n < 3 }
+
+invariant always_enabled { enabled inc }
+
+spec main {
+  allow Deadlock
+  expect Holds for enabled_matches_guard
+  expect Holds for enabled_with_argument
+  expect Holds for enabled_choice
+  expect Counterexample for always_enabled
+}

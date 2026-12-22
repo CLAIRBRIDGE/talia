@@ -1,0 +1,34 @@
+# Deadlock at depth 1; the assert fails at depth 3.
+state x: Int
+
+init { x = 0 }
+
+action dead_end {
+  require x == 0
+  next { x' = 1 }
+}
+
+action longer {
+  require x == 0 || (x >= 10 && x < 12)
+  assert not_eleven { x != 10 }
+  next { x' = if x == 0 { 10 } else { x + 1 } }
+}
+
+action stay {
+  require x == 12
+  next {}
+}
+
+step {
+  choose {
+    dead_end
+    longer
+    stay
+  }
+}
+
+invariant bounded { x < 100 }
+
+spec main {
+  expect Deadlock for bounded, not_eleven
+}

@@ -1,0 +1,1978 @@
+# HISTORICAL design model (2026-11-21); it differs from the code in: since 2026-11-14 a plain liveness job does
+# not begin with the product in memory and `accepting_component_with_conditions`. It runs the implicit product and
+# the cycle search first (`liveness/checking.rs:354-361`, `cycle_search.rs`). The functions that this model names still
+# run for symmetric graphs, indexed properties, the TLC view rule and `--disable-opt liveness-search`, and for the
+# product and the lasso after the cycle search finds a component. The model takes a finished graph as its state; the
+# graph now comes from the worker route (`worker_live.rs`, `seen_edges.rs`), which no model here covers.
+# The default native liveness path against the definition.
+# Source revision: see NOTES.md, with the table of modeled Rust functions.
+# The graph and labels are the model state. init chooses them. compute runs the
+# pure functions once. The invariants read the stored results.
+param n: Int           # 2 or 3 graph states
+param fairs: List(Int) # fair actions a0, a1, a2 in spec order: 1 = fair (WF), 2 = strong fair (SF)
+param part: Bool       # True: a1 is the raw edges outside a0 (two actions, a smaller bound)
+param group: Int       # the set of property shapes, see shapes()
+param multi_init: Bool # False: initial = {0}; True: every nonempty set
+param disjoint: Bool   # True: each clause has p and q disjoint (see NOTES.md)
+param memo: Bool       # False: --disable-opt tableau-memo
+param rev: Bool        # True: the product BFS queue takes new vertices downward
+param cover: Int       # 1: the scenario must reach each rule
+param quiet2: Bool    # True: labels p and q stay off state 2 (a smaller bound)
+param act_all: Bool   # True: the action is every raw edge (a smaller bound)
+param mut: Int         # 0 = the code; else one seeded bug, see NOTES.md
+
+# Edge id = u * 3 + v. A stutter is u * 4. One edge per ordered pair of states.
+fn nodes() -> Set(Int) { 0..(n - 1) }
+fn src(e: Int) -> Int { e // 3 }
+fn dst(e: Int) -> Int { e % 3 }
+fn raw_ids() -> Set(Int) { {u * 3 + v for u in nodes(), v in nodes()} - stutters() }
+fn stutters() -> Set(Int) { {u * 4 for u in nodes()} }
+
+state raw: Set(Int)
+state act: Set(Int)    # the edges of fair action a0; the step atoms read it
+state act1: Set(Int)   # the edges of fair action a1
+state act2: Set(Int)   # the edges of fair action a2
+state p1: Set(Int)
+state q1: Set(Int)
+state p2: Set(Int)
+state q2: Set(Int)
+state rr: Set(Int)
+state initial: Set(Int)
+state shape: Int
+state phase: Int
+state res_def: Bool
+state res_a: List(List(Int))
+state res_l: List(List(Int))
+state res_t: List(List(Int))
+
+# ---------- Property shapes: the DNF of the negated property ----------
+# Formula ids (formula.rs:build with negate = True; acceptance_conditions.rs):
+# 0 True, 1 False. Literals 10 + 2x (positive), 11 + 2x (negative) with labels
+# x: 0 p1, 1 q1, 2 p2, 3 q2, 4 r. Steps (formula.rs:step_recurrence): 20 <<a>>,
+# 21 ~<<a>>, 22 <<~a>>. 100 + x = <>x, 200 + x = []x, 300 + x = []<>x,
+# 400 + x = <>[]x, 2000 + np * 32 + q = [](np or <>q), 1000 + np * 32 + q =
+# (np or <>q), 500 = <>(p1 && []~q1), 501 = p1 && []~q1, 10000 + f = Next(f).
+const lp1  = 10
+const lnp1 = 11
+const lq1  = 12
+const lnq1 = 13
+const lnp2 = 15
+const lq2  = 16
+const lnr  = 19
+fn fev(x: Int) -> Int { 100 + x }
+fn gal(x: Int) -> Int { 200 + x }
+fn gf(x: Int) -> Int { 300 + x }
+fn fg(x: Int) -> Int { 400 + x }
+fn lt(np: Int, q: Int) -> Int { 2000 + np * 32 + q }
+const l1 = lt(lnp1, lq1)
+const l2 = lt(lnp2, lq2)
+fn dnf(sh: Int) -> Set(Set(Int)) {
+  if sh == 0 { {{fg(lnp1)}} } else {
+    if sh == 1 { {{gf(lnp1)}} } else {
+      if sh == 2 { {{fg(21)}} } else {
+        if sh == 3 { {{gf(22)}} } else {
+          if sh == 4 { {{fev(lnp1)}} } else {
+            if sh == 5 { {{gal(lnp1)}} } else {
+              if sh == 6 { {{fg(lnp1)}, {gf(lnq1)}} } else {
+                if sh == 7 { {{fg(lnp1), gf(lnq1)}} } else {
+                  if sh == 8 { {{gf(lnp1), gf(lnq1)}} } else {
+                    if sh == 9 { {{fg(lnp1), fg(lnq1)}} } else {
+                      if sh == 10 { {{fg(21), gal(lnp1)}} } else {
+                        if sh == 11 { {{gf(lnp1), fev(lnq1)}} } else {
+                          if sh == 12 { {{gf(22), fg(lnp1)}} } else {
+                            if sh == 20 { {{l1, fg(lnr)}} } else {
+                              if sh == 21 { {{l1, gf(lnr)}} } else {
+                                if sh == 22 { {{l1, gal(lnr)}} } else {
+                                  if sh == 23 { {{l1, fev(lnr)}} } else {
+                                    if sh == 24 { {{500}} } else {
+                                      if sh == 25 { {{lt(lnp1, 20), fg(lnr)}} } else {
+                                        if sh == 26 { {{l1, fg(lnr)}, {l1, gf(lnr)}} } else {
+                                          if sh == 27 { {{l1}} } else {
+                                            if sh == 30 { {{l1, l2}} } else {
+                                              if sh == 31 { {{l1, l2, gal(lnr)}} } else {
+                                                if sh == 32 { {{l1, l2, fg(lnr)}} } else {
+                                                  if sh == 33 { {{l1, lt(lnp2, 20)}} } else { {{}} }
+                                                } } } } } } } } } } } } } } } } } } } } } } } }
+}
+const all_shapes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33]
+fn shapes() -> Set(Int) {
+  if group == 0 { {0, 1, 2, 3, 4, 5} } else {
+    if group == 1 { {6, 7, 8, 9, 10, 11, 12} } else {
+      if group == 2 { {20, 21, 22, 23, 24, 25, 26, 27} } else {
+        if group == 3 { {30, 31, 32, 33} } else {
+          if group == 4 { {27, 24, 25} } else {
+            if group == 5 { {30, 33} } else {
+              if group == 6 { {20, 21} } else {
+                if group == 7 { {22, 23, 26} } else {
+                  if group == 8 { {30} } else { {group - 100} } } } } } } } } }
+}
+# The label sets that a shape reads; the others stay empty.
+fn reads(sh: Int, x: Int) -> Bool {
+  if x == 0 { True } else {
+    if x == 1 { sh >= 6 && sh != 10 && sh != 12 && sh != 25 } else {
+      if x == 2 || x == 3 { sh >= 30 && !(x == 3 && sh == 33) } else {
+        (sh >= 20 && sh <= 23) || sh == 25 || sh == 26 || sh == 31 || sh == 32 } }
+  }
+}
+fn uses_act(sh: Int) -> Bool { !list.is_empty(fairs) || sh == 2 || sh == 3 || sh == 10 || sh == 12 || sh == 25 || sh == 33 }
+fn labs(sh: Int, x: Int) -> Set(Set(Int)) {
+  if reads(sh, x) { set.subsets({v in nodes() | !quiet2 || x == 4 || v < 2}) } else { {{}} }
+}
+
+init {
+  choose sh in shapes() {
+    choose g in set.subsets(raw_ids()) {
+      choose a in (if uses_act(sh) { if act_all { {g} } else { set.subsets(g) } } else { {{}} }) {
+       choose b1 in (if list.length(fairs) >= 2 { if part { {g - a} } else { set.subsets(g) } } else { {{}} }) {
+        choose b2 in (if list.length(fairs) >= 3 { set.subsets(g) } else { {{}} }) {
+        choose a0 in labs(sh, 0) {
+          choose a1 in {x in labs(sh, 1) | !disjoint || !reads(sh, 1) || (x intersect a0) == {}} {
+            choose a2 in labs(sh, 2) {
+              choose a3 in {x in labs(sh, 3) | !disjoint || (x intersect a2) == {}} {
+                choose a4 in labs(sh, 4) {
+                  choose i in (if multi_init { {s in set.subsets(nodes()) | s != {}} } else { {{0}} }) {
+                    shape   = sh
+                    raw     = g
+                    act     = a
+                    act1    = b1
+                    act2    = b2
+                    p1      = a0
+                    q1      = a1
+                    p2      = a2
+                    q2      = a3
+                    rr      = a4
+                    initial = i
+                    phase   = 0
+                    res_def = True
+                    res_a   = []
+                    res_l   = []
+                    res_t   = []
+                  }
+                }
+              }
+            }
+          }
+        }
+        }
+       }
+      }
+    }
+  }
+}
+action compute {
+  require phase == 0
+  next {
+    phase'   = 1
+    res_def' = definition()
+    res_a'   = verdict(0)
+    res_l'   = verdict(1)
+    res_t'   = verdict(2)
+  }
+}
+step { compute }
+
+# ---------- Labels ----------
+# search_setup.rs:finish adds a stutter at every state.
+fn edges() -> Set(Int) { raw union stutters() }
+fn aset(i: Int) -> Set(Int) { if i == 0 { act } else { if i == 1 { act1 } else { act2 } } }
+fn fidx() -> Set(Int) { if list.is_empty(fairs) { {} } else { 0..(list.length(fairs) - 1) } }
+# components.rs:edge_matches: an edge of fair action i that changes the state.
+fn fair_edge(i: Int, e: Int) -> Bool { e in aset(i) && src(e) != dst(e) }
+fn taken_edge(e: Int) -> Bool { fair_edge(0, e) }
+# components.rs:enabled, on the original graph.
+fn en_s(i: Int, s: Int) -> Bool { any e in raw { src(e) == s && fair_edge(i, e) } }
+fn label(x: Int) -> Set(Int) {
+  if x == 0 { p1 } else { if x == 1 { q1 } else { if x == 2 { p2 } else { if x == 3 { q2 } else { rr } } } }
+}
+fn lit_at(x: Int, s: Int) -> Bool {
+  (s in label((x - 10) // 2)) == (x % 2 == 0)
+}
+# The meaning of an atom on an edge, for the definition and the lasso reader. A
+# step atom is False on a stutter, so 21 holds on a stutter and 20, 22 do not.
+fn hold(x: Int, e: Int) -> Bool {
+  if x == 0 { True } else {
+    if x == 1 { False } else {
+      if x < 20 { lit_at(x, src(e)) } else {
+        if x == 20 { taken_edge(e) } else {
+          if x == 21 { !taken_edge(e) } else { src(e) != dst(e) && e notin act } } } } }
+}
+# acceptance_conditions.rs:holds, product.rs (atoms.rs:StepValues, after = None
+# on a stutter): the code's value of an atom. M16: a stutter is a <<a>> step.
+fn hold_a(x: Int, e: Int) -> Bool { (mut == 16 && x == 20 && src(e) == dst(e)) || hold(x, e) }
+fn trig_of(cl: Int) -> Set(Int) { label((((cl - 2000) // 32) - 11) // 2) }
+fn ans_of(cl: Int) -> Int { (cl - 2000) % 32 }
+
+# ---------- Definition: brute force over all lassos ----------
+# A lasso is a walk from an initial state and a recurrent edge set es. The walk
+# summary is one bit per clause that reads the prefix; NOTES.md shows why this
+# is exact. Two states: one edge is a simple path. Three: at most two edges.
+fn direct(es: Set(Int), u: Int, v: Int) -> Bool { any e in es { src(e) == u && dst(e) == v } }
+fn reaches(es: Set(Int), u: Int, v: Int) -> Bool {
+  u == v || direct(es, u, v) || any w in nodes() { direct(es, u, w) && direct(es, w, v) }
+}
+fn verts(es: Set(Int)) -> Set(Int) { {v in nodes() | any e in es { src(e) == v || dst(e) == v }} }
+fn recurrent(es: Set(Int)) -> Bool {
+  es != {} && all u in verts(es), v in verts(es) { reaches(es, u, v) }
+}
+# WF and SF of each fair action on the edges that the cycle takes infinitely often.
+fn def_fair(es: Set(Int)) -> Bool {
+  all i in fidx() {
+    let hit = any e in es { fair_edge(i, e) }
+    if fairs[i] == 1 { hit || !(all v in verts(es) { en_s(i, v) }) } else { hit || !(any v in verts(es) { en_s(i, v) }) }
+  }
+}
+fn prefix_clause(cl: Int) -> Bool { (cl >= 100 && cl < 300) || cl == 500 || cl >= 2000 }
+fn cl_q(cl: Int, e: Int) -> Bool { if cl == 500 { hold(lq1, e) } else { hold(ans_of(cl), e) } }
+fn cl_p(cl: Int, s: Int) -> Bool { if cl == 500 { s in p1 } else { s in trig_of(cl) } }
+# One walk step. A violated []x has no successor.
+fn def_next(deps: Set(Int), nd: Set(Int), e: Int) -> Set(Int) {
+  {1000 + dst(e)} union {c in deps |
+    if c < 200 { c in nd || hold(c - 100, e) } else {
+      if c < 300 { False } else { !cl_q(c, e) && (c in nd || cl_p(c, src(e))) }
+    }
+  }
+}
+fn def_step_ok(deps: Set(Int), e: Int) -> Bool {
+  all c in deps { c < 200 || c >= 300 || hold(c - 200, e) }
+}
+fn def_close(deps: Set(Int), seen: Set(Set(Int))) -> Set(Set(Int))
+  decreases 100000 - set.size(seen)
+{
+  let more = {def_next(deps, nd, e) for nd in seen, e in edges()}
+  let good = {nx in more | any nd in seen, e in edges() {
+    (1000 + src(e)) in nd && def_step_ok(deps, e) && def_next(deps, nd, e) == nx
+  }}
+  if good subseteq seen { seen } else { def_close(deps, seen union good) }
+}
+fn def_final(cl: Int, nd: Set(Int), es: Set(Int)) -> Bool {
+  if cl < 200 { cl in nd || any e in es { hold(cl - 100, e) } } else {
+    if cl < 300 { all e in es { hold(cl - 200, e) } } else {
+      if cl < 400 { any e in es { hold(cl - 300, e) } } else {
+        if cl < 500 { all e in es { hold(cl - 400, e) } } else {
+          let hasq = any e in es { cl_q(cl, e) }
+          let hasp = any e in es { cl_p(cl, src(e)) }
+          if cl == 500 { !hasq && (cl in nd || hasp) } else { hasq || (cl notin nd && !hasp) }
+        } } } }
+}
+fn rec_sets() -> Set(Set(Int)) {
+  {es in set.subsets(edges()) | recurrent(es)}
+}
+fn def_violates(d: Set(Int)) -> Bool {
+  let deps  = {c in d | prefix_clause(c)}
+  let start = {{1000 + i} for i in initial}
+  let seen  = def_close(deps, start)
+  any es in rec_sets() {
+    def_fair(es) && any nd in seen {
+      (set.max(nd) >= 1000) && (set.max({x in nd | x >= 1000 && x < 2000}) - 1000) in verts(es)
+      && all c in d { def_final(c, nd, es) }
+    }
+  }
+}
+fn definition() -> Bool { !any d in dnf(shape) { def_violates(d) } }
+
+# ---------- Tableau: tableau.rs ----------
+fn kind(f: Int) -> Int {
+  # 0 True, 1 False, 2 Literal, 3 Step, 4 And, 5 Or, 6 Next, 7 Until, 8 Release
+  if f <= 1 { f } else {
+    if f < 20 { 2 } else {
+      if f < 100 { 3 } else {
+        if f < 200 { 7 } else {
+          if f < 400 { 8 } else {
+            if f < 500 { 7 } else {
+              if f == 500 { 7 } else {
+                if f == 501 { 4 } else {
+                  if f < 2000 { 5 } else {
+                    if f < 10000 { 8 } else { 6 } } } } } } } } } }
+}
+fn left_of(f: Int) -> Int {
+  if f == 501 { lp1 } else {
+    if f >= 1000 && f < 2000 { (f - 1000) // 32 } else {
+      if kind(f) == 7 { 0 } else { 1 } }
+  }
+}
+fn right_of(f: Int) -> Int {
+  if f == 500 { 501 } else {
+    if f == 501 { gal(lnq1) } else {
+      if f < 200 { f - 100 } else {
+        if f < 300 { f - 200 } else {
+          if f < 400 { fev(f - 300) } else {
+            if f < 500 { gal(f - 400) } else {
+              if f < 2000 { fev((f - 1000) % 32) } else { f - 1000 } } } } } } }
+}
+const nxt_base = 1000000
+fn expand(pend: Set(Int), olds: Set(Int), nxt: Set(Int)) -> Set(Set(Int))
+  decreases (60 - set.size(olds)) * 100 + set.size(pend)
+{
+  if pend == {} { {olds union {nxt_base + m for m in nxt}} } else {
+    let c    = set.max(pend)
+    let rest = pend - {c}
+    let o    = olds union {c}
+    let k    = kind(c)
+    if c in olds { expand(rest, olds, nxt) } else {
+      if k == 1 { {} } else {
+        if k == 0 { expand(rest, o, nxt) } else {
+          if k == 2 {
+            let other = if c % 2 == 0 { c + 1 } else { c - 1 }
+            if other in olds { {} } else { expand(rest, o, nxt) }
+          } else {
+            if k == 3 {
+              if (c == 20 && 21 in olds) || (c == 21 && 20 in olds) { {} } else { expand(rest, o, nxt) }
+            } else {
+              if k == 4 { expand(rest union {left_of(c), right_of(c)}, o, nxt) } else {
+                if k == 5 { expand(rest union {left_of(c)}, o, nxt) union expand(rest union {right_of(c)}, o, nxt) } else {
+                  if k == 6 { expand(rest, o, nxt union {c - 10000}) } else {
+                    if k == 7 {
+                      expand(rest union {right_of(c)}, o, nxt) union expand(rest union {left_of(c), 10000 + c}, o, nxt)
+                    } else {
+                      expand(rest union {right_of(c), left_of(c)}, o, nxt) union expand(rest union {right_of(c), 10000 + c}, o, nxt)
+                    } } } } } } } } }
+  }
+}
+fn key_old(k: Set(Int)) -> Set(Int) { {m in k | m < nxt_base} }
+fn key_next(k: Set(Int)) -> Set(Int) { {m - nxt_base for m in {x in k | x >= nxt_base}} }
+# tableau.rs:reduce. Mutation 11: an until is always dropped from old.
+fn reduce_key(k: Set(Int)) -> Set(Int) {
+  {m in k | m >= nxt_base || kind(m) == 2 || kind(m) == 3 || (kind(m) == 7 && mut != 11 && right_of(m) notin k)}
+}
+# tableau.rs:prune. Mutation 10: drop the key with the SMALLER old instead.
+fn prune(ks: Set(Set(Int))) -> Set(Set(Int)) {
+  {k in ks | !any o in ks {
+    key_next(o) == key_next(k)
+    && (if mut == 10 {
+      set.size(key_old(o)) > set.size(key_old(k)) && key_old(k) subseteq key_old(o)
+    } else {
+      set.size(key_old(o)) < set.size(key_old(k)) && key_old(o) subseteq key_old(k)
+    })
+  }}
+}
+fn clean(use_memo: Bool, ks: Set(Set(Int))) -> Set(Set(Int)) {
+  if use_memo { prune({reduce_key(k) for k in ks}) } else { ks }
+}
+fn sl(ks: Set(Set(Int))) -> List(Set(Int)) {
+  if ks == {} { [] } else {
+    let k = set.pick(ks)
+    [k] + sl(ks - {k})
+  }
+}
+fn t_succs(use_memo: Bool, k: Set(Int)) -> Set(Set(Int)) { clean(use_memo, expand(key_next(k), {}, {})) }
+fn t_init_keys(use_memo: Bool, root: Set(Int)) -> Set(Set(Int)) {
+  clean(use_memo, expand(if root == {} { {0} } else { root }, {}, {}))
+}
+fn t_gather(use_memo: Bool, todo: List(Set(Int)), acc: Set(Set(Int))) -> Set(Set(Int))
+  decreases list.length(todo)
+{
+  if list.is_empty(todo) { acc } else {
+    t_gather(use_memo, list.rest(todo), acc union t_succs(use_memo, list.first(todo)))
+  }
+}
+fn t_close(use_memo: Bool, ks: Set(Set(Int))) -> Set(Set(Int))
+  decreases 100000 - set.size(ks)
+{
+  let more = ks union t_gather(use_memo, sl(ks), {})
+  if more == ks { ks } else { t_close(use_memo, more) }
+}
+fn gather_roots(todo: List(Int), acc: Set(Set(Int))) -> Set(Set(Int))
+  decreases list.length(todo)
+{
+  if list.is_empty(todo) { acc } else {
+    let head = dnf(list.first(todo))
+    let more = {root_of(d, p) for d in head, p in {0, 1, 2}}
+    gather_roots(list.rest(todo), acc union more)
+  }
+}
+fn fair_clause(c: Int) -> Bool { c >= 300 && c < 500 }
+fn resp_clause(c: Int) -> Bool { c >= 2000 }
+# acceptance_conditions.rs:acceptance_disjuncts. Path 0: the default. Path 1:
+# Disjunct::without_responses, the fallback. Path 2:
+# --disable-opt liveness-acceptance: all clauses in the tableau.
+fn root_of(d: Set(Int), path: Int) -> Set(Int) {
+  if path == 0 { {c in d | !fair_clause(c) && !resp_clause(c)} } else {
+    if path == 1 { {c in d | !fair_clause(c)} } else { d }
+  }
+}
+const root_keys = gather_roots(all_shapes, {})
+const t_lists   = {r in root_keys |-> sl(t_close(memo, t_init_keys(memo, r)))}
+fn t_index(r: Set(Int), k: Set(Int)) -> Int { list.index_of(t_lists[r], k) }
+const t_old  = {r in root_keys |-> {i in 0..(list.length(t_lists[r]) - 1) |-> key_old(t_lists[r][i])}}
+const t_succ = {r in root_keys |-> {i in 0..(list.length(t_lists[r]) - 1) |->
+  {t_index(r, k) for k in t_succs(memo, t_lists[r][i])}}}
+const t_start = {r in root_keys |-> {t_index(r, k) for k in t_init_keys(memo, r)}}
+# Only untils in some old count: checking.rs:residual_product (retain).
+const t_untils = {r in root_keys |-> {u in {m for m in ({x in 100..599 | any i in map.keys(t_old[r]) { x in t_old[r][i] }})} | kind(u) == 7}}
+
+# ---------- Product: product.rs ----------
+# A vertex is auto * 3 + state. An edge is v * 10000 + w * 10 + system edge.
+fn vs(v: Int) -> Int { v % 3 }
+fn va(v: Int) -> Int { v // 3 }
+fn pe(v: Int, w: Int) -> Int { v * 10000 + w * 10 + vs(v) * 3 + vs(w) }
+fn ps(x: Int) -> Int { x // 10000 }
+fn pw(x: Int) -> Int { (x // 10) % 1000 }
+fn pv(x: Int) -> Int { x % 10 }
+fn atom_ok(r: Set(Int), a: Int, s: Int) -> Bool {
+  all x in t_old[r][a] { kind(x) != 2 || lit_at(x, s) }
+}
+fn step_ok(r: Set(Int), a: Int, e: Int) -> Bool {
+  all x in t_old[r][a] { kind(x) != 3 || hold_a(x, e) }
+}
+fn p_targets(r: Set(Int), v: Int) -> Set(Int) {
+  {w in {j * 3 + t for j in t_succ[r][va(v)], t in nodes()} |
+    (vs(v) * 3 + vs(w)) in edges() && step_ok(r, va(v), vs(v) * 3 + vs(w)) && atom_ok(r, va(w), vs(w))}
+}
+fn rev_list(xs: List(Int)) -> List(Int)
+  decreases list.length(xs)
+{
+  if list.is_empty(xs) { [] } else { rev_list(list.rest(xs)) + [list.first(xs)] }
+}
+fn order(s: Set(Int)) -> List(Int) { if rev { rev_list(set.to_list(s)) } else { set.to_list(s) } }
+# product.rs:product, the BFS. parent[v] = the BFS tree edge, -1 at an initial vertex.
+fn p_bfs(r: Set(Int), queue: List(Int), parent: Map(Int, Int), fuel: Int) -> Map(Int, Int)
+  decreases fuel
+{
+  if list.is_empty(queue) || fuel <= 0 { parent } else {
+    let v     = list.first(queue)
+    let fresh = p_targets(r, v) - map.keys(parent)
+    p_bfs(r, list.rest(queue) + order(fresh),
+      {k in map.keys(parent) union fresh |-> if k in fresh { pe(v, k) } else { parent[k] }}, fuel - 1)
+  }
+}
+fn p_parents(r: Set(Int)) -> Map(Int, Int) {
+  let st = {w in {j * 3 + s for j in t_start[r], s in initial} | atom_ok(r, va(w), vs(w))}
+  p_bfs(r, order(st), {k in st |-> -1}, 200)
+}
+fn tree_path(parent: Map(Int, Int), v: Int, fuel: Int) -> List(Int)
+  decreases fuel
+{
+  if fuel <= 0 || parent[v] < 0 { [] } else {
+    tree_path(parent, ps(parent[v]), fuel - 1) + [parent[v]]
+  }
+}
+fn dist(parent: Map(Int, Int), v: Int) -> Int { list.length(tree_path(parent, v, 200)) }
+
+# ---------- Components: components.rs:strongly_connected ----------
+fn fw(adj: Map(Int, Set(Int)), allowed: Set(Int), front: Set(Int), seen: Set(Int)) -> Set(Int)
+  decreases set.size(allowed) - set.size(seen)
+{
+  let more = {y in allowed | y notin seen && any x in front { any p in adj[x] { pw(p) == y } }}
+  if more == {} { seen } else { fw(adj, allowed, more, seen union more) }
+}
+fn bw(adj: Map(Int, Set(Int)), allowed: Set(Int), front: Set(Int), seen: Set(Int)) -> Set(Int)
+  decreases set.size(allowed) - set.size(seen)
+{
+  let more = {y in allowed | y notin seen && any p in adj[y] { pw(p) in front }}
+  if more == {} { seen } else { bw(adj, allowed, more, seen union more) }
+}
+fn comps(adj: Map(Int, Set(Int)), allowed: Set(Int)) -> Set(Set(Int)) {
+  {(fw(adj, allowed, {v}, {v}) intersect bw(adj, allowed, {v}, {v})) for v in allowed}
+}
+fn inside(adj: Map(Int, Set(Int)), c: Set(Int)) -> Set(Int) {
+  {x in {pe(v, w) for v in c, w in c} | x in adj[ps(x)]}
+}
+# M8: enablement on the restricted graph instead of the original one.
+fn en_v(adj: Map(Int, Set(Int)), v: Int, i: Int) -> Bool {
+  if mut == 8 { any x in adj[v] { fair_edge(i, pv(x)) } } else { en_s(i, vs(v)) }
+}
+# The strength of fair action i. M24: a strong fair action is read as fair.
+fn strength(i: Int) -> Int { if mut == 24 { 1 } else { fairs[i] } }
+# The fair actions that acceptance reads. M23: only the first one.
+fn checked_fair() -> Set(Int) { if mut == 23 { {x in fidx() | x == 0} } else { fidx() } }
+# acceptance.rs: `taken`. M7: the fair edge may leave the component (the wrong SCC).
+fn fair_hit(adj: Map(Int, Set(Int)), c: Set(Int), ins: Set(Int), i: Int) -> Bool {
+  if mut == 7 { any v in c { any y in adj[v] { fair_edge(i, pv(y)) } } } else { any y in ins { fair_edge(i, pv(y)) } }
+}
+# acceptance.rs: strong_failed is the first strong fair action, in spec order,
+# that the component does not take and that is enabled at one of its vertices.
+fn first_strong(adj: Map(Int, Set(Int)), c: Set(Int), ins: Set(Int), todo: List(Int)) -> Int
+  decreases list.length(todo)
+{
+  if list.is_empty(todo) { -1 } else {
+    let i = list.first(todo)
+    if strength(i) == 2 && !fair_hit(adj, c, ins, i) && any v in c { en_v(adj, v, i) } { i } else {
+      first_strong(adj, c, ins, list.rest(todo))
+    }
+  }
+}
+
+# ---------- Acceptance: acceptance.rs:accepting_component_with_conditions ----------
+fn unanswered(c: Set(Int), ins: Set(Int), resp: Set(Int)) -> Set(Int) {
+  {cl in resp | !any x in ins { hold_a(ans_of(cl), pv(x)) }}
+}
+# prefix.rs:monitor. M9: a q at the same position does not answer the p.
+fn mon(cl: Int, pending: Bool, x: Int) -> Bool {
+  if mut == 9 {
+    let on = pending || vs(ps(x)) in trig_of(cl)
+    if on { !(pending && hold_a(ans_of(cl), pv(x))) } else { False }
+  } else {
+    if hold_a(ans_of(cl), pv(x)) { False } else { pending || vs(ps(x)) in trig_of(cl) }
+  }
+}
+fn pending_after(cl: Int, pending: Bool, path: List(Int)) -> Bool
+  decreases list.length(path)
+{
+  if list.is_empty(path) { pending } else { pending_after(cl, mon(cl, pending, list.first(path)), list.rest(path)) }
+}
+fn canon_start(parent: Map(Int, Int), c: Set(Int)) -> Int {
+  let best = set.min({dist(parent, v) for v in c})
+  set.min({v in c | dist(parent, v) == best})
+}
+# prefix.rs:prefix_answers
+fn prefix_answers(parent: Map(Int, Int), c: Set(Int), un: Set(Int)) -> Bool {
+  let path = tree_path(parent, canon_start(parent, c), 200)
+  mut == 15 || all cl in un { !pending_after(cl, False, path) }
+}
+# The queue of accepting_component_with_conditions. A deferred component holds -1.
+fn scan(adj: Map(Int, Set(Int)), parent: Map(Int, Int), r: Set(Int), rec: Set(Int), resp: Set(Int),
+  queue: Set(Set(Int)), out: Set(Set(Int)), fuel: Int) -> Set(Set(Int))
+  decreases fuel
+{
+  if queue == {} || fuel <= 0 { out } else {
+    let c        = set.pick(queue)
+    let rest     = queue - {c}
+    let ins      = inside(adj, c)
+    let rec_ok   = all x in rec { any y in ins { hold_a(x, pv(y)) } }
+    let until_ok = all u in t_untils[r] { any v in c { u notin t_old[r][va(v)] || right_of(u) in t_old[r][va(v)] } }
+    if c == {} || ins == {} || !rec_ok || !until_ok { scan(adj, parent, r, rec, resp, rest, out, fuel - 1) } else {
+      let un = unanswered(c, ins, resp)
+      if any cl in un { any v in c { vs(v) in trig_of(cl) } } {
+        if mut == 13 { scan(adj, parent, r, rec, resp, rest, out, fuel - 1) } else {
+          let left = {v in c | !any cl in un { vs(v) in trig_of(cl) }}
+          scan(adj, parent, r, rec, resp, rest union comps(adj, left), out, fuel - 1)
+        }
+      } else {
+        let weak_failed = any i in checked_fair() {
+          strength(i) == 1 && !fair_hit(adj, c, ins, i) && all v in c { en_v(adj, v, i) }
+        }
+        let sf = first_strong(adj, c, ins, set.to_list(checked_fair()))
+        if weak_failed { scan(adj, parent, r, rec, resp, rest, out, fuel - 1) } else {
+          if sf >= 0 {
+            # M21: no second decomposition without the enabled vertices. M27: the
+            # decomposition reads the first fair action, not the one that failed.
+            let k    = if mut == 27 { 0 } else { sf }
+            let left = if mut == 21 { {} } else { {v in c | !en_v(adj, v, k)} }
+            scan(adj, parent, r, rec, resp, rest union comps(adj, left), out, fuel - 1)
+          } else {
+            if un == {} || prefix_answers(parent, c, un) {
+              scan(adj, parent, r, rec, resp, rest, out union {c}, fuel - 1)
+            } else {
+              scan(adj, parent, r, rec, resp, rest, out union {c union {-1}}, fuel - 1)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# ---------- Rules (2) and (3): acceptance/prefix.rs ----------
+# Monitor BFS. key = v * 2 + pending. par[key] = [previous key, edge]; par[-2] =
+# [goal key] when the BFS stops at a goal (clearing_path).
+fn mon_bfs(adj: Map(Int, Set(Int)), cl: Int, goal: Set(Int), queue: List(Int), par: Map(Int, List(Int)), fuel: Int) -> Map(Int, List(Int))
+  decreases fuel
+{
+  if list.is_empty(queue) || fuel <= 0 { par } else {
+    let k = list.first(queue)
+    if (k % 2 == 0) && (k // 2) in goal {
+      {m in map.keys(par) union {-2} |-> if m == -2 { [k] } else { par[m] }}
+    } else {
+      let nexts = {(pw(x) * 2 + (if mon(cl, k % 2 == 1, x) { 1 } else { 0 })) for x in adj[k // 2]}
+      let fresh = nexts - map.keys(par)
+      let via   = {m in fresh |-> set.pick({x in adj[k // 2] | (pw(x) * 2 + (if mon(cl, k % 2 == 1, x) { 1 } else { 0 })) == m})}
+      mon_bfs(adj, cl, goal, list.rest(queue) + set.to_list(fresh),
+        {m in map.keys(par) union fresh |-> if m in fresh { [k, via[m]] } else { par[m] }}, fuel - 1)
+    }
+  }
+}
+fn mon_path(par: Map(Int, List(Int)), k: Int, fuel: Int) -> List(Int)
+  decreases fuel
+{
+  if fuel <= 0 || list.is_empty(par[k]) { [] } else {
+    mon_path(par, par[k][0], fuel - 1) + [par[k][1]]
+  }
+}
+# prefix.rs:clear_reach. M4: on the restricted product instead of the full one.
+fn clear_reach(adj: Map(Int, Set(Int)), parent: Map(Int, Int), cl: Int) -> Map(Int, List(Int)) {
+  # M18: wrong rejection, the monitor starts pending.
+  let st = {v * 2 + (if mut == 18 { 1 } else { 0 }) for v in {u in map.keys(parent) | parent[u] < 0}}
+  mon_bfs(adj, cl, {}, set.to_list(st), {k in st |-> []}, 400)
+}
+fn clear_at(rm: Map(Int, List(Int)), c: Set(Int)) -> Set(Int) { {v in c | (v * 2) in map.keys(rm)} }
+# prefix.rs:clearing_path. M6: the goal is any vertex, not a vertex of C.
+fn clearing_path(full: Map(Int, Set(Int)), c: Set(Int), cl: Int, start: Int) -> List(Int) {
+  let k0  = start * 2 + 1
+  let par = mon_bfs(full, cl, if mut == 6 { map.keys(full) } else { c }, [k0], {m in {k0} |-> []}, 400)
+  if -2 in map.keys(par) { [1] + mon_path(par, par[-2][0], 400) } else { [] }
+}
+fn first_pending(un: List(Int), path: List(Int)) -> Int
+  decreases list.length(un)
+{
+  if list.is_empty(un) { -1 } else {
+    if pending_after(list.first(un), False, path) { list.first(un) } else { first_pending(list.rest(un), path) }
+  }
+}
+# prefix.rs:joined_prefix, one base. The result is [end vertex] + path, or [].
+fn join_steps(full: Map(Int, Set(Int)), parent: Map(Int, Int), c: Set(Int), un: List(Int), cur: Int, path: List(Int), fuel: Int) -> List(Int)
+  decreases fuel
+{
+  if fuel <= 0 { [] } else {
+    # M19: the join tests only the first clause.
+    let cl = first_pending(if mut == 19 { un[:1] } else { un }, path)
+    if cl == -1 {
+      if list.is_empty(path) || parent[pw(path[0])] == path[0] || mut == 17 { [cur] + path } else { [] }
+    } else {
+      let seg = clearing_path(full, c, cl, cur)
+      if list.is_empty(seg) { [] } else {
+        let more = seg[1:]
+        join_steps(full, parent, c, un, pw(more[list.length(more) - 1]), path + more, fuel - 1)
+      }
+    }
+  }
+}
+fn join_bases(full: Map(Int, Set(Int)), parent: Map(Int, Int), c: Set(Int), un: List(Int), bases: List(List(Int))) -> List(Int)
+  decreases list.length(bases)
+{
+  if list.is_empty(bases) { [] } else {
+    let b   = list.first(bases)
+    let got = join_steps(full, parent, c, un, b[0], b[1:], 2 * list.length(un) + 1)
+    if list.is_empty(got) { join_bases(full, parent, c, un, list.rest(bases)) } else { got }
+  }
+}
+fn witness_base(rm: Map(Int, List(Int)), c: Set(Int)) -> List(Int) {
+  let end = set.min(clear_at(rm, c))
+  [end] + mon_path(rm, end * 2, 400)
+}
+fn gather_bases(full: Map(Int, Set(Int)), parent: Map(Int, Int), c: Set(Int), un: List(Int)) -> List(List(Int))
+  decreases list.length(un)
+{
+  if list.is_empty(un) { [] } else {
+    [witness_base(clear_reach(full, parent, list.first(un)), c)] + gather_bases(full, parent, c, list.rest(un))
+  }
+}
+fn joined_prefix(full: Map(Int, Set(Int)), parent: Map(Int, Int), c: Set(Int), un: List(Int)) -> List(Int) {
+  let s = canon_start(parent, c)
+  join_bases(full, parent, c, un, [[s] + tree_path(parent, s, 200)] + gather_bases(full, parent, c, un))
+}
+
+# ---------- Lasso: lasso.rs:lasso_edges_with_conditions ----------
+# Shortest path inside C from cur to a goal vertex (edges, in order).
+fn sp_bfs(adj: Map(Int, Set(Int)), c: Set(Int), goal: Set(Int), queue: List(Int), par: Map(Int, Int), fuel: Int) -> Map(Int, Int)
+  decreases fuel
+{
+  if list.is_empty(queue) || fuel <= 0 { {k in {-2} |-> -1} } else {
+    let v = list.first(queue)
+    if v in goal { {m in map.keys(par) union {-2} |-> if m == -2 { v } else { par[m] }} } else {
+      let fresh = {w in c | w notin map.keys(par) && pe(v, w) in adj[v]}
+      sp_bfs(adj, c, goal, list.rest(queue) + set.to_list(fresh),
+        {m in map.keys(par) union fresh |-> if m in fresh { pe(v, m) } else { par[m] }}, fuel - 1)
+    }
+  }
+}
+fn sp_walk(par: Map(Int, Int), v: Int, fuel: Int) -> List(Int)
+  decreases fuel
+{
+  if fuel <= 0 || par[v] < 0 { [] } else { sp_walk(par, ps(par[v]), fuel - 1) + [par[v]] }
+}
+fn shortest(adj: Map(Int, Set(Int)), c: Set(Int), cur: Int, goal: Set(Int)) -> List(Int) {
+  let par = sp_bfs(adj, c, goal, [cur], {k in {cur} |-> -1}, 200)
+  if par[-2] < 0 { [] } else { sp_walk(par, par[-2], 200) }
+}
+fn path_end(cur: Int, path: List(Int)) -> Int {
+  if list.is_empty(path) { cur } else { pw(path[list.length(path) - 1]) }
+}
+# Items: 1000000 + until, 2000000 + atom, 3000000 + i = fair action i.
+fn walk(adj: Map(Int, Set(Int)), r: Set(Int), c: Set(Int), items: List(Int), cur: Int, cyc: List(Int)) -> List(Int)
+  decreases list.length(items)
+{
+  if list.is_empty(items) { [cur] + cyc } else {
+    let it   = list.first(items)
+    let tail = list.rest(items)
+    if it < 2000000 {
+      let u    = it - 1000000
+      let path = shortest(adj, c, cur, {v in c | u notin t_old[r][va(v)] || right_of(u) in t_old[r][va(v)]})
+      walk(adj, r, c, tail, path_end(cur, path), cyc + path)
+    } else {
+      let ins      = inside(adj, c)
+      let fi       = it - 3000000
+      let matching = if it >= 3000000 { {x in ins | fair_edge(fi, pv(x))} } else { {x in ins | hold_a(it - 2000000, pv(x))} }
+      if matching == {} {
+        # lasso.rs: a fair condition with no internal edge. WF goes to a disabled vertex.
+        let weak = if it >= 3000000 { fairs[fi] == 1 } else { False }
+        if weak {
+          let path = shortest(adj, c, cur, {v in c | !en_s(fi, vs(v))})
+          walk(adj, r, c, tail, path_end(cur, path), cyc + path)
+        } else { walk(adj, r, c, tail, cur, cyc) }
+      } else {
+        let path = shortest(adj, c, cur, {ps(x) for x in matching})
+        let at   = path_end(cur, path)
+        let e    = set.min({x in matching | ps(x) == at})
+        walk(adj, r, c, tail, pw(e), cyc + path + [e])
+      }
+    }
+  }
+}
+fn lasso_cycle(adj: Map(Int, Set(Int)), r: Set(Int), c: Set(Int), rec: Set(Int), start: Int) -> List(Int) {
+  let items = [1000000 + u for u in set.to_list(t_untils[r])]
+  + [2000000 + x for x in set.to_list(rec)]
+  # M26: the lasso visits only the first fair action.
+  + [3000000 + i for i in set.to_list({x in fidx() | mut != 26 || x == 0})]
+  let w    = walk(adj, r, c, items, start, [])
+  let back = shortest(adj, c, w[0], {start})
+  let cyc  = w[1:] + back
+  if list.is_empty(cyc) {
+    # lasso.rs: prefer a self-loop, else an edge into C.
+    let e = if pe(start, start) in adj[start] { pe(start, start) } else { set.min({x in inside(adj, c) | ps(x) == start}) }
+    [e] + shortest(adj, c, pw(e), {start})
+  } else { cyc }
+}
+
+# ---------- One disjunct: checking.rs:check_disjunct ----------
+# The result is [flags] when no component is accepted, else [flags, length of
+# prefix] + prefix + cycle (system edges). flags: 1 rule (2) rejected, 2 a joined
+# prefix accepted, 4 the fallback is needed, 8 a canonical prefix failed.
+fn sys(path: List(Int)) -> List(Int) { [pv(x) for x in path] }
+fn with_flags(flags: Int, pre: List(Int), cyc: List(Int)) -> List(Int) {
+  [flags, list.length(pre)] + sys(pre) + sys(cyc)
+}
+fn pick_best(parent: Map(Int, Int), cs: List(Set(Int))) -> Set(Int)
+  decreases list.length(cs)
+{
+  if list.length(cs) == 1 { cs[0] } else {
+    let a = list.first(cs)
+    let b = pick_best(parent, list.rest(cs))
+    if dist(parent, canon_start(parent, a)) <= dist(parent, canon_start(parent, b)) { a } else { b }
+  }
+}
+fn p_full(r: Set(Int), parent: Map(Int, Int)) -> Map(Int, Set(Int)) {
+  {v in map.keys(parent) |-> {pe(v, w) for w in p_targets(r, v)}}
+}
+fn p_restrict(full: Map(Int, Set(Int)), per: Set(Int)) -> Map(Int, Set(Int)) {
+  {v in map.keys(full) |-> {x in full[v] | all y in per { hold_a(y, pv(x)) }}}
+}
+fn dj(r: Set(Int), rec: Set(Int), per: Set(Int), resp: Set(Int)) -> List(Int) {
+  let parent = p_parents(r)
+  if map.keys(parent) == {} { [0] } else {
+    let full = p_full(r, parent)
+    let adj  = p_restrict(full, per)
+    let out  = scan(adj, parent, r, rec, resp, comps(adj, map.keys(adj)), {}, 400)
+    let good = {c in out | -1 notin c}
+    if good != {} { dj_lasso(full, adj, parent, r, rec, resp, pick_best(parent, sl(good)), [], 0) } else {
+      let deferred = {c - {-1} for c in out}
+      # M20: a component that fails the canonical prefix is rejected at once.
+      if deferred == {} || mut == 20 { [0] } else { dj_deferred(full, adj, parent, r, rec, resp, deferred) }
+    }
+  }
+}
+fn dj_lasso(full: Map(Int, Set(Int)), adj: Map(Int, Set(Int)), parent: Map(Int, Int), r: Set(Int), rec: Set(Int), resp: Set(Int),
+  c: Set(Int), entry: List(Int), flags: Int) -> List(Int) {
+    let ins = inside(adj, c)
+    # checking.rs: the cycle must hold a q for each clause that C answers. M14: it need not.
+    let ans   = {ans_of(cl) for cl in {k in resp | mut != 14 && any x in ins { hold_a(ans_of(k), pv(x)) }}}
+    let start = if list.is_empty(entry) { canon_start(parent, c) } else { entry[0] }
+    let pre   = if list.is_empty(entry) { tree_path(parent, start, 200) } else { entry[1:] }
+    with_flags(flags, pre, lasso_cycle(adj, r, c, rec union ans, start))
+  }
+fn dj_deferred(full: Map(Int, Set(Int)), adj: Map(Int, Set(Int)), parent: Map(Int, Int), r: Set(Int), rec: Set(Int), resp: Set(Int),
+  deferred: Set(Set(Int))) -> List(Int) {
+    # Rule (2). unanswered clauses of each C; M4 runs the monitor on the restricted product.
+    let graph_for_reach = if mut == 4 { adj } else { full }
+    # M22: every vertex of C must be clear, not one vertex. An equivalent
+    # mutant: C has no p, so clear spreads to all of C (see NOTES.md).
+    let open = {c in deferred | all cl in unanswered(c, inside(adj, c), resp) {
+      if mut == 22 { clear_at(clear_reach(graph_for_reach, parent, cl), c) == c } else {
+        clear_at(clear_reach(graph_for_reach, parent, cl), c) != {} }
+    }}
+    let f1     = 8 + (if open != deferred { 1 } else { 0 })
+    let joined = {c in open |
+    !list.is_empty(joined_prefix(full, parent, c, set.to_list(unanswered(c, inside(adj, c), resp))))}
+    let f2 = f1 + (if joined != {} { 2 } else { 0 }) + (if joined != open { 4 } else { 0 })
+    if joined != {} {
+    let c = pick_best(parent, sl(joined))
+    dj_lasso(full, adj, parent, r, rec, resp, c, joined_prefix(full, parent, c, set.to_list(unanswered(c, inside(adj, c), resp))), f2)
+  } else { [f2] }
+  }
+fn atoms_of(d: Set(Int), lo: Int) -> Set(Int) { {c - lo for c in {m in d | m >= lo && m < lo + 100}} }
+# checking.rs:check, one disjunct. M1: drops the <>[] clauses. M2: drops the
+# []<> clauses. M3: drops the leads-to clauses. M5: no fallback (a Holds stays).
+fn disjunct(d: Set(Int), path: Int) -> List(Int) {
+  let rec  = if path == 2 || mut == 2 { {} } else { atoms_of(d, 300) }
+  let per  = if path == 2 || mut == 1 { {} } else { atoms_of(d, 400) }
+  let resp = if path != 0 || mut == 3 { {} } else { {c in d | resp_clause(c)} }
+  let res  = dj(root_of(d, path), rec, per, resp)
+  if path == 0 && list.length(res) == 1 && (res[0] // 4) % 2 == 1 && mut != 5 {
+    let fb = dj(root_of(d, 1), rec, per, {})
+    [fb[0] + res[0]] + fb[1:]
+  } else { res }
+}
+fn verdict(path: Int) -> List(List(Int)) {
+  [disjunct(d, path) for d in sl(dnf(shape))]
+}
+fn holds_of(res: List(List(Int))) -> Bool { all x in res { list.length(x) == 1 } }
+fn flag_seen(res: List(List(Int)), bit: Int) -> Bool {
+  any x in res { (x[0] // bit) % 2 == 1 }
+}
+
+# ---------- The lasso, read literally ----------
+fn chain(es: List(Int)) -> Bool {
+  all i in 0..(list.length(es) - 2) { dst(es[i]) == src(es[i + 1]) }
+}
+fn lit_clause(cl: Int, pre: List(Int), cyc: List(Int)) -> Bool {
+  let walk_es = pre + cyc
+  let m       = list.length(walk_es)
+  if cl < 200 { any i in 0..(m - 1) { hold(cl - 100, walk_es[i]) } } else {
+    if cl < 300 { all i in 0..(m - 1) { hold(cl - 200, walk_es[i]) } } else {
+      if cl < 400 { any e in list.to_set(cyc) { hold(cl - 300, e) } } else {
+        if cl < 500 { all e in list.to_set(cyc) { hold(cl - 400, e) } } else {
+          let leads = all i in 0..(m - 1) {
+            !cl_p(cl, src(walk_es[i])) || any e in list.to_set(cyc) { cl_q(cl, e) }
+            || any j in i..(m - 1) { cl_q(cl, walk_es[j]) }
+          }
+          if cl == 500 { !leads } else { leads }
+        } } } }
+}
+fn lasso_real(x: List(Int)) -> Bool {
+  let k      = x[1]
+  let pre    = x[2:(2 + k)]
+  let cyc    = x[(2 + k):]
+  let all_es = pre + cyc
+  list.length(cyc) > 0
+  && list.to_set(all_es) subseteq edges()
+  && chain(all_es) && dst(cyc[list.length(cyc) - 1]) == src(cyc[0])
+  && src(all_es[0]) in initial
+  && recurrent(list.to_set(cyc)) && def_fair(list.to_set(cyc))
+  && any d in dnf(shape) { all c in d { lit_clause(c, pre, cyc) } }
+}
+
+# ---------- Properties ----------
+invariant a_agrees { phase == 0 || holds_of(res_a) == res_def }
+invariant a_lasso { phase == 0 || all x in res_a { list.length(x) == 1 || lasso_real(x) } }
+invariant paths_agree {
+  phase == 0 || (holds_of(res_a) == holds_of(res_l) && holds_of(res_a) == holds_of(res_t))
+}
+invariant other_lassos {
+  phase == 0 || all x in res_l + res_t { list.length(x) == 1 || lasso_real(x) }
+}
+reach both_verdicts_hold { phase == 1 && res_def }
+reach both_verdicts_fail { phase == 1 && !res_def }
+# Coverage: a scenario with cover = 2 must see the fallback find a counterexample.
+reach cover_fallback_finds { phase == 1 && (cover != 2 || any x in res_a { list.length(x) > 1 && (x[0] // 4) % 2 == 1 }) }
+# Coverage: a scenario with cover = 2 must also see the fallback give Holds.
+reach cover_fallback_holds { phase == 1 && (cover != 2 || (holds_of(res_a) && flag_seen(res_a, 4))) }
+# Coverage: a scenario with cover = 1 must use each rule.
+reach cover_rule2_reject { phase == 1 && (cover != 1 || flag_seen(res_a, 1)) }
+reach cover_joined { phase == 1 && (cover != 1 || flag_seen(res_a, 2)) }
+reach cover_fallback { phase == 1 && (cover != 1 || flag_seen(res_a, 4)) }
+reach cover_canonical_failed { phase == 1 && (cover != 1 || flag_seen(res_a, 8)) }
+
+spec algorithm_a_spec {
+  check a_agrees, a_lasso, paths_agree, other_lassos
+  check both_verdicts_hold, both_verdicts_fail
+  check cover_fallback_finds, cover_fallback_holds, cover_rule2_reject, cover_joined, cover_fallback, cover_canonical_failed
+  allow Deadlock
+}
+scenario two_g0_none {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g0_wf {
+  n          = 2
+  fairs      = [1]
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g0_sf {
+  n          = 2
+  fairs      = [2]
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g1_none {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 1
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g1_wf {
+  n          = 2
+  fairs      = [1]
+  part       = False
+  group      = 1
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g1_sf {
+  n          = 2
+  fairs      = [2]
+  part       = False
+  group      = 1
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g2_none {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 2
+  multi_init = False
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g2_wf {
+  n          = 2
+  fairs      = [1]
+  part       = False
+  group      = 2
+  multi_init = False
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g2_sf {
+  n          = 2
+  fairs      = [2]
+  part       = False
+  group      = 2
+  multi_init = False
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g5_wf {
+  n          = 2
+  fairs      = [1]
+  part       = False
+  group      = 5
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g5_sf {
+  n          = 2
+  fairs      = [2]
+  part       = False
+  group      = 5
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g3_none {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 3
+  multi_init = False
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g3_wf_dj {
+  n          = 2
+  fairs      = [1]
+  part       = False
+  group      = 3
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g3_sf_dj {
+  n          = 2
+  fairs      = [2]
+  part       = False
+  group      = 3
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g1_nomemo {
+  n          = 2
+  fairs      = [1]
+  part       = False
+  group      = 1
+  multi_init = True
+  disjoint   = False
+  memo       = False
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g2_nomemo {
+  n          = 2
+  fairs      = [1]
+  part       = False
+  group      = 2
+  multi_init = False
+  disjoint   = False
+  memo       = False
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g3_nomemo {
+  n          = 2
+  fairs      = [1]
+  part       = False
+  group      = 3
+  multi_init = False
+  disjoint   = True
+  memo       = False
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g5_rev {
+  n          = 2
+  fairs      = [2]
+  part       = False
+  group      = 5
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = True
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_g2_rev {
+  n          = 2
+  fairs      = [2]
+  part       = False
+  group      = 2
+  multi_init = False
+  disjoint   = False
+  memo       = True
+  rev        = True
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario three_g0_wf_actall {
+  n          = 3
+  fairs      = [1]
+  part       = False
+  group      = 0
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = True
+  mut        = 0
+}
+scenario three_s27_sf_actall {
+  n          = 3
+  fairs      = [2]
+  part       = False
+  group      = 127
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = True
+  mut        = 0
+}
+scenario three_s30_quiet {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = False
+  mut        = 0
+}
+scenario three_g0_none {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 0
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario three_g0_wf {
+  n          = 3
+  fairs      = [1]
+  part       = False
+  group      = 0
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario three_g0_sf {
+  n          = 3
+  fairs      = [2]
+  part       = False
+  group      = 0
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario three_g1_none {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 1
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario three_s27_wf {
+  n          = 3
+  fairs      = [1]
+  part       = False
+  group      = 127
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario three_s27_sf {
+  n          = 3
+  fairs      = [2]
+  part       = False
+  group      = 127
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario three_s24_wf {
+  n          = 3
+  fairs      = [1]
+  part       = False
+  group      = 124
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario three_s20_21_none {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 6
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = False
+  mut        = 0
+}
+scenario three_s22_23_26_none {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 7
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = False
+  mut        = 0
+}
+scenario three_s30_none {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 1
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario three_s30_wf_actall {
+  n          = 3
+  fairs      = [1]
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 1
+  quiet2     = True
+  act_all    = True
+  mut        = 0
+}
+scenario three_s30_sf_actall {
+  n          = 3
+  fairs      = [2]
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = True
+  mut        = 0
+}
+scenario three_s33_none_actall {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 133
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = True
+  mut        = 0
+}
+scenario m1 {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 1
+}
+scenario m2 {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 2
+}
+scenario m3 {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 6
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 3
+}
+scenario m4 {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 120
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = False
+  mut        = 4
+}
+scenario m5 {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = False
+  mut        = 5
+}
+scenario m6 {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = False
+  mut        = 6
+}
+scenario m7 {
+  n          = 2
+  fairs      = [1]
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 7
+}
+scenario m8 {
+  n          = 2
+  fairs      = [1]
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 8
+}
+scenario m9 {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 4
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 9
+}
+scenario m10 {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 7
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 10
+}
+scenario m11 {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 11
+}
+scenario m13 {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 6
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 13
+}
+scenario m14 {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 6
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 14
+}
+scenario m15 {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 6
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 15
+}
+scenario m16 {
+  n          = 2
+  fairs      = []
+  part       = False
+  group      = 125
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 16
+}
+scenario m17 {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = False
+  mut        = 17
+}
+scenario m18 {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = False
+  mut        = 18
+}
+scenario m19 {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = False
+  mut        = 19
+}
+scenario m21 {
+  n          = 2
+  fairs      = [2]
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 21
+}
+scenario three_s30_mi_wf_actall {
+  n          = 3
+  fairs      = [1]
+  part       = False
+  group      = 8
+  multi_init = True
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 2
+  quiet2     = True
+  act_all    = True
+  mut        = 0
+}
+scenario m5b {
+  n          = 3
+  fairs      = [1]
+  part       = False
+  group      = 8
+  multi_init = True
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = True
+  mut        = 5
+}
+scenario m6b {
+  n          = 3
+  fairs      = [1]
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = True
+  mut        = 6
+}
+scenario m17b {
+  n          = 3
+  fairs      = [1]
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = True
+  mut        = 17
+}
+scenario m19b {
+  n          = 3
+  fairs      = [1]
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = True
+  mut        = 19
+}
+scenario m6c {
+  n          = 3
+  fairs      = []
+  part       = False
+  group      = 120
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = False
+  mut        = 6
+}
+scenario m18b {
+  n          = 3
+  fairs      = [1]
+  part       = False
+  group      = 127
+  multi_init = True
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = True
+  mut        = 18
+}
+scenario m9b {
+  n          = 2
+  fairs      = [1]
+  part       = False
+  group      = 127
+  multi_init = False
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 9
+}
+scenario m20b {
+  n          = 3
+  fairs      = [1]
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = True
+  mut        = 20
+}
+scenario m22b {
+  n          = 3
+  fairs      = [1]
+  part       = False
+  group      = 8
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = True
+  act_all    = True
+  mut        = 22
+}
+# ---------- Several fair actions ----------
+scenario two_mf_ww {
+  n          = 2
+  fairs      = [1, 1]
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_mf_ws {
+  n          = 2
+  fairs      = [1, 2]
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_mf_sw {
+  n          = 2
+  fairs      = [2, 1]
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_mf_sws {
+  n          = 2
+  fairs      = [2, 1, 2]
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_mf_ws_g1 {
+  n          = 2
+  fairs      = [1, 2]
+  part       = False
+  group      = 1
+  multi_init = False
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario two_mf_sw_g2 {
+  n          = 2
+  fairs      = [2, 1]
+  part       = False
+  group      = 2
+  multi_init = False
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario three_mf_ws_part {
+  n          = 3
+  fairs      = [1, 2]
+  part       = True
+  group      = 0
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario three_mf_sw_part {
+  n          = 3
+  fairs      = [2, 1]
+  part       = True
+  group      = 0
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+scenario three_mf_ss_s27_part {
+  n          = 3
+  fairs      = [2, 2]
+  part       = True
+  group      = 127
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 0
+}
+# ---------- The fallback with both verdicts ----------
+scenario three_s30_mi_sf_actall {
+  n          = 3
+  fairs      = [2]
+  part       = False
+  group      = 8
+  multi_init = True
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 2
+  quiet2     = True
+  act_all    = True
+  mut        = 0
+}
+# ---------- Mutations of the second liveness self-model ----------
+scenario m21b {
+  n          = 3
+  fairs      = [2]
+  part       = False
+  group      = 100
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 21
+}
+scenario m23 {
+  n          = 2
+  fairs      = [1, 1]
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 23
+}
+scenario m24 {
+  n          = 3
+  fairs      = [1, 2]
+  part       = True
+  group      = 0
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 24
+}
+scenario m26 {
+  n          = 2
+  fairs      = [1, 1]
+  part       = False
+  group      = 0
+  multi_init = True
+  disjoint   = False
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 26
+}
+scenario m27 {
+  n          = 3
+  fairs      = [1, 2]
+  part       = True
+  group      = 0
+  multi_init = False
+  disjoint   = True
+  memo       = True
+  rev        = False
+  cover      = 0
+  quiet2     = False
+  act_all    = False
+  mut        = 27
+}

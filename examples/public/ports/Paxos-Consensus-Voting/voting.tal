@@ -1,0 +1,72 @@
+# Port of tlaplus/Examples specifications/Paxos/Voting.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Use this module with `inst`. The definitions are in voting_defs.tal. `Ballot`
+# (Nat in Voting.tla) is the parameter `ballots`, which MCVoting.cfg overrides
+# with MCBallot.
+
+use types *
+use voting_defs
+
+param values: Set(Value)
+param acceptors: Set(Acceptor)
+param quorums: Set(Set(Acceptor))
+param ballots: Set(Int)
+
+assume quorum_assumption {
+  all q in quorums { q subseteq acceptors } &&
+    all q1, q2 in quorums { (q1 intersect q2).size != 0 }
+}
+
+# votes[a] is the set of votes cast by acceptor a. max_bal[a] is a ballot number;
+# acceptor a will cast further votes only in ballots numbered >= max_bal[a].
+pub state votes[acceptors]: Set((Int, Value))
+pub state max_bal[acceptors]: Int
+
+init {
+  votes   = {a in acceptors |-> set.empty()}
+  max_bal = {a in acceptors |-> -1}
+}
+
+pub derived chosen = voting_defs.chosen(votes, quorums, values, ballots)
+
+pub derived inv = voting_defs.inv(votes, max_bal, acceptors, quorums, values, ballots)
+
+# The triples <<Q, b, v>> with ShowsSafeAt(Q, b, v). Paxos.tla Inv3 reads V!ShowsSafeAt
+# under the refinement mapping; model.tal reads this through its mapped instance.
+pub derived shows_safe = {(q, b, v) for q in quorums,
+                                        b in ballots,
+                                        v in values | voting_defs.shows_safe_at(votes, max_bal, values, q, b, v)}
+
+action increase_max_bal(a: Acceptor, b: Int) {
+  require b > max_bal[a]
+  next { max_bal'[a] = b }
+}
+
+action vote_for(a: Acceptor, b: Int, v: Value) {
+  require max_bal[a] <= b
+  require all vt in votes[a] { vt.0 != b }
+  require all c in (acceptors - {a}), vt in votes[c] { vt.0 == b => vt.1 == v }
+  require any q in quorums { voting_defs.shows_safe_at(votes, max_bal, values, q, b, v) }
+  next {
+    votes'[a]   = votes[a] union {(b, v)}
+    max_bal'[a] = b
+  }
+}
+
+# Next
+pub action next_step {
+  choose a in acceptors {
+    choose b in ballots {
+      choose {
+        increase_max_bal(a, b)
+        choose v in values { vote_for(a, b, v) }
+      }
+    }
+  }
+}
+
+# Spec == Init /\ [][Next]_<<votes, maxBal>>: the abstract spec of model.tal's voting_bar.
+step { next_step }
+
+spec voting_spec {}

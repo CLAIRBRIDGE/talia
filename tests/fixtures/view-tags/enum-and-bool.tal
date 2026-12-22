@@ -1,0 +1,29 @@
+type Phase {
+  Idle
+  Busy
+}
+
+state phase: Phase
+state flag: Bool
+
+init {
+  phase = Idle
+  flag  = False
+}
+
+action go {
+  require phase == Idle
+  next {
+    phase' = Busy
+    flag'  = True
+  }
+}
+
+step { go }
+
+invariant fine { flag || !flag }
+
+spec main {
+  check fine
+  allow Deadlock
+}

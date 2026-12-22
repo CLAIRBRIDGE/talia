@@ -1,0 +1,5 @@
+state count: Int
+init { count = 0 }
+pub action inc { next { count' = count + 1 } }
+step { inc }
+spec main { allow Deadlock }

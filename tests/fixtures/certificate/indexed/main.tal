@@ -1,0 +1,12 @@
+# The certificate of a counterexample: an indexed instance.
+# The report holds the states of cs as one map state (cs.n, with a change path
+# cs.n[1]); the test certificate::reference::tool_lean::corrupt changes its trace.
+use cell
+
+inst cs[i in 1..2] = cell()
+
+step { choose k in 1..2 { cs[k].go } }
+
+spec main {
+  expect Counterexample for cs.small
+}

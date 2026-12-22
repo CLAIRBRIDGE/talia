@@ -1,0 +1,221 @@
+# A direct RAM join from search.tal, narrowed to exact claims and fresh states.
+# In the race, worker 0 can claim A, then lose it to worker 1 after B is queued.
+# Under pressure, three workers have already begun distinct successors on
+# different shards. Only one representable ID remains. Scale MAX_IDS down to 4.
+param pressure: Bool
+param early: Bool
+param cap: Int
+const ceiling = 4
+const start   = if pressure { 3 } else { 2 }
+const workers = 0..start - 1
+const paths   = if pressure { {0: [0], 1: [1], 2: [2]} } else { {0: [0], 1: [1, 0]} }
+
+type Pc {
+  Lookup
+  Reserve
+  Take
+  Validate
+  Report
+  Done
+}
+
+state pc[workers]: Pc
+state cursor[workers]: Int
+state claimed[workers]: Bool
+state reserved[workers]: Bool
+state id[workers]: Int
+state shard[workers]: Int
+state ticket[workers]: Int
+state part[workers]: List(Int)
+state next_id: Int
+state failed[workers]: Bool
+state capped[workers]: Bool
+state joined: Bool
+state frontier: List(Int)
+
+init {
+  pc       = {w in workers |-> Lookup}
+  cursor   = {w in workers |-> 0}
+  claimed  = {s in workers |-> False}
+  reserved = {s in workers |-> False}
+  id       = {s in workers |-> -1}
+  shard    = {w in workers |-> -1}
+  ticket   = {w in workers |-> -1}
+  part     = {w in workers |-> []}
+  next_id  = start
+  failed   = {w in workers |-> False}
+  capped   = {w in workers |-> False}
+  joined   = False
+  frontier = []
+}
+
+fn target(w) { paths[w][cursor[w]] }
+fn advance(w) { if cursor[w] + 1 == list.length(paths[w]) { Done } else { Lookup } }
+
+# visited/claims.rs. A fresh early ID is taken under the shard lock. The
+# existing entry is visible to other workers before the winner reserves it.
+action lookup(w) {
+  require pc[w] == Lookup
+  let s = target(w)
+  require all v in workers { shard[v] != s }
+  when early && !claimed[s] {
+    next { shard'[w] = s
+      pc'[w] = Take }
+  } else {
+    next { claimed'[s] = True
+      pc'[w] = Reserve }
+  }
+}
+# SeenEntry::reserve, then worker_store.rs Search::store for the winner.
+action reserve(w) {
+  require pc[w] == Reserve
+  let s = target(w)
+  when !early && !reserved[s] {
+    next { reserved'[s] = True
+      pc'[w] = Take }
+  } else {
+    next { part'[w] = if reserved[s] { part[w] } else { list.append(part[w], id[s]) }
+      reserved'[s] = True
+      pc'[w]       = advance(w)
+      cursor'[w]   = cursor[w] + 1 }
+  }
+}
+# Search::take_claim_id or Search::store. The user cap guards the atomic
+# increment. A cap above all three attempts also represents uncapped fetch_add.
+action take(w) {
+  require pc[w] == Take
+  when next_id >= cap {
+    next { shard'[w] = -1
+      capped'[w] = True
+      pc'[w]     = Done }
+  } else {
+    next { ticket'[w] = next_id
+      next_id' = next_id + 1
+      pc'[w]   = Validate }
+  }
+}
+# Search::check_taken_id. Keep increments and returns separate so both
+# invalid tickets can be outstanding and returned in either order. Once the
+# fixed ceiling is reached, the excess counts only unreturned invalid tickets.
+# Returning one cannot free a valid ID.
+action validate(w) {
+  require pc[w] == Validate
+  let s = target(w)
+  when ticket[w] >= ceiling {
+    next { next_id' = next_id - 1
+      shard'[w] = -1
+      pc'[w]    = Report }
+  } else {
+    next { id'[s] = ticket[w]
+      claimed'[s] = True
+      part'[w]    = if early { part[w] } else { list.append(part[w], ticket[w]) }
+      shard'[w]   = -1
+      pc'[w]      = if early { Reserve } else { advance(w) }
+      cursor'[w]  = if early { cursor[w] } else { cursor[w] + 1 } }
+  }
+}
+# Search::with_claim_id reports through shared after the callback returns.
+action report(w) {
+  require pc[w] == Report
+  next { failed'[w] = True
+    pc'[w] = Done }
+}
+
+fn contributors() { {w in workers | part[w] != []} }
+fn rows() { part[0] + part[1] + (if pressure { part[2] } else { [] }) }
+fn assigned() { {s in workers | id[s] >= 0} }
+fn in_flight() { {w in workers | pc[w] == Validate} }
+# worker_store_level.rs next_level. A sole nonempty part is sorted in place.
+# Multiple parts scatter into slots in assigned-ID order.
+action join_parts {
+  require !joined && all w in workers { pc[w] == Done }
+  let single  = set.size(contributors()) == 1
+  let ordered = if single { set.to_list(list.to_set(rows())) } else {
+    [i in [2, 3] | list.contains(rows(), i)] }
+  next { frontier' = ordered
+    joined' = True }
+}
+action finish {
+  require joined
+  next {}
+}
+step {
+  choose {
+    choose w in workers { lookup(w) }
+    choose w in workers { reserve(w) }
+    choose w in workers { take(w) }
+    choose w in workers { validate(w) }
+    choose w in workers { report(w) }
+    join_parts
+    finish
+  }
+}
+
+invariant tickets_accounted {
+  next_id == start + set.size(assigned()) + set.size(in_flight()) && next_id <= cap
+}
+invariant valid_ids_unique {
+  all s in assigned() { id[s] >= start && id[s] < ceiling } &&
+  set.size({id[s] for s in assigned()}) == set.size(assigned())
+}
+invariant no_shard_when_reporting {
+  all w in workers { (pc[w] == Report || failed[w]) => shard[w] == -1 }
+}
+invariant joined_prefix {
+  joined => next_id == ceiling && list.length(rows()) == ceiling - start &&
+    list.to_set(rows()) == (start..ceiling - 1) && list.length(frontier) == list.length(rows())
+}
+invariant frontier_in_id_order {
+  joined => all i in 0..list.length(frontier) - 1 { frontier[i] == start + i }
+}
+invariant rejection_reported {
+  joined => all w in workers { (ticket[w] >= ceiling) == failed[w] }
+}
+invariant cap_and_error {
+  joined && pressure => ((any w in workers { failed[w] }) == (cap > ceiling))
+}
+reach single_inversion { joined && part[0] == [] && part[1] == [3, 2] && frontier == [2, 3] }
+reach overlap { next_id == ceiling + 2 }
+reach rejected_pair { joined && set.size({w in workers | failed[w]}) == 2 }
+reach cap_preempts {
+  joined && set.size({w in workers | capped[w]}) == 2 && all w in workers { !failed[w] }
+}
+reach cap_during_rejection {
+  joined && (any w in workers { failed[w] }) && (any w in workers { capped[w] })
+}
+spec join_safety {
+  check tickets_accounted, valid_ids_unique, no_shard_when_reporting, joined_prefix,
+    frontier_in_id_order, rejection_reported, cap_and_error
+  run claim_race, early_pressure, late_pressure, capped_pressure, near_cap
+}
+spec sole_part {
+  check single_inversion
+  run claim_race
+}
+spec simultaneous_rejections {
+  check overlap, rejected_pair
+  run early_pressure, late_pressure
+}
+spec user_limit {
+  check cap_preempts
+  run capped_pressure
+}
+spec transient_limit {
+  check cap_during_rejection
+  run near_cap
+}
+scenario claim_race { pressure = False
+  early = True
+  cap   = 7 }
+scenario early_pressure { pressure = True
+  early = True
+  cap   = 7 }
+scenario late_pressure { pressure = True
+  early = False
+  cap   = 7 }
+scenario capped_pressure { pressure = True
+  early = True
+  cap   = 4 }
+scenario near_cap { pressure = True
+  early = False
+  cap   = 5 }

@@ -1,0 +1,39 @@
+# The twin of constrained.tal: the constraint stops the state that a reaches, so
+# b reaches 2 and c reaches 3.
+state x: Int
+
+init { x = 0 }
+
+action a {
+  require x == 0
+  next { x' = 1 }
+}
+
+action b {
+  require x == 0
+  next { x' = 2 }
+}
+
+action c {
+  require x == 2
+  next { x' = 3 }
+}
+
+step {
+  choose {
+    a
+    b
+    c
+  }
+}
+
+invariant not_one { x' != 1 }
+
+invariant never_three { x != 3 }
+
+spec main {
+  action constraint not_one
+  allow Deadlock
+  check never_three
+  expect Counterexample for never_three
+}

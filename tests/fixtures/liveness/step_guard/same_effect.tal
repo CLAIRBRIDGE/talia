@@ -1,0 +1,39 @@
+# The step never calls t, but `other` has the effect of t under the same guard, so
+# where the own guard of t holds, the step takes t by the same effect. The guard g
+# toggles, so `fair t` does not bind: the run that only flips g is a counterexample,
+# and its diagnosis has no line that says the step cannot take t.
+state v: Int
+state g: Bool
+
+init {
+  v = 0
+  g = False
+}
+
+action t {
+  require g
+  require v < 1
+  next { v' = 1 }
+}
+
+action other {
+  require g
+  require v < 1
+  next { v' = 1 }
+}
+
+action flip { next { g' = !g } }
+
+step {
+  choose {
+    other
+    flip
+  }
+}
+
+temporal reaches { eventually { v == 1 } }
+
+spec main {
+  fair t
+  fair flip
+}

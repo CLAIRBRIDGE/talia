@@ -1,0 +1,14 @@
+use cell
+
+inst c = cell(limit = 2)
+
+step {
+  choose {
+    c.inc
+    next {}
+  }
+}
+
+invariant bounded { c.count <= 2 }
+
+spec main {}

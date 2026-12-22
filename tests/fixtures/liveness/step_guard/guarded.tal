@@ -1,0 +1,44 @@
+# Twin of tests/fixtures/tla-input/fairguard/FairGuard.tla, SpecUp with Live:
+# a has its own guard x >= 2; the step calls a only behind the guard x < 2,
+# so the step never takes a. TLC on the .tla (WF of A alone): Live holds.
+# Talia: `fair a` is fairness of the steps of a that the step can take,
+# so the run that stays at x = 2 is a counterexample, and the diagnosis says why.
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+action a {
+  require x >= 2
+  next { x' = x + 1 }
+}
+
+action guarded {
+  require x < 2
+  a
+}
+
+action idle { next {} }
+
+step {
+  choose {
+    up
+    guarded
+    idle
+  }
+}
+
+temporal live { eventually { x == 3 } }
+
+spec main {
+  fair a on (x)
+  fair up
+}

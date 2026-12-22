@@ -1,0 +1,58 @@
+type Gate {
+  Closed
+  Open
+}
+
+type Item {
+  Waiting
+  Taken
+}
+
+state gate: Gate
+state item: Item
+
+init {
+  gate = Closed
+  item = Waiting
+}
+
+env action toggle {
+  when gate == Closed {
+    next { gate' = Open }
+  } else {
+    next { gate' = Closed }
+  }
+}
+
+action take {
+  require gate == Open && item == Waiting
+  next { item' = Taken }
+}
+
+step {
+  choose {
+    toggle
+    take
+  }
+}
+
+temporal eventually_taken {
+  eventually { item == Taken }
+}
+
+spec weak {
+  fair take
+  expect Counterexample for eventually_taken
+}
+
+spec intermittent {
+  fair toggle
+  fair take
+  expect Counterexample for eventually_taken
+}
+
+spec strong {
+  fair toggle
+  strong fair take
+  expect Holds for eventually_taken
+}

@@ -1,0 +1,405 @@
+# STATUS (2026-11-21): the PROPERTIES of this model are still requirements and its cargo test still runs
+# (tests/it/native/edge_facts_model.rs). Its STEPS are not the steps of the code since the change "Run
+# liveness, --graph and view-witness runs on the worker loop". Here a worker reserves a new target at the claim
+# (`take`, `assign`: the state gets its ID at once) and a fact waits in `pending` for that ID. The code pushes an edge
+# row (source ID, t, target fingerprint, in exact mode the key) at each transition with no ID for the target
+# (`EdgeBuffers::push`, seen_edges.rs); at the end of the level, after phase B, `resolve_edges_with` or
+# `resolve_edges_ram` give each row the ID of its target by a lookup, and the rows reach the readers in (source, t)
+# order. For those steps see seen_files/edge_spool.tal (the spool) and seen_files/edge_target.tal (the lookup).
+# Worker graph production refinement; claims/rows are expanded in search.tal.
+# No acceptance algorithm is modeled here. Every successful authored edge has an ordinal.
+# The producer is checked on a bounded graph; liveness acceptance is separate.
+param worker_count: Int
+param may_stop: Bool
+param mutation: Int
+const nodes   = 0..5
+const workers = 0..worker_count - 1
+# source, target identity, label identity, taken flags, step bits
+const authored = [(0, 0, 10, 0, 0), (0, 2, 11, 1, 1), (0, 2, 12, 2, 2),
+                  (0, 2, 11, 4, 3), (0, 3, 13, 1, 1), (1, 2, 14, 8, 2),
+                  (1, 0, 15, 1, 1), (2, 2, 16, 0, 0), (3, 2, 17, 2, 3),
+                  (0, 5, 18, 16, 1), (2, 4, 19, 32, 2)]
+# 10 fails its assertion. Only successful attempts are taken system edges.
+const ordinals       = 0..9
+const failed_ordinal = 10
+const attempt_order  = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+const stopped_nodes  = {5}
+# Independent literal oracles: no producer helper/filter builds either side.
+# Semantic fields: ordinal, source state, target state, label, taken flags, steps.
+const reference_facts = {(0, 0, 0, 10, 0, 0), (1, 0, 2, 11, 1, 1),
+  (2, 0, 2, 12, 2, 2), (3, 0, 2, 11, 4, 3), (4, 0, 3, 13, 1, 1),
+  (9, 0, 5, 18, 16, 1), (5, 1, 2, 14, 8, 2), (6, 1, 0, 15, 1, 1),
+  (7, 2, 2, 16, 0, 0), (8, 3, 2, 17, 2, 3)}
+const reference_states  = [0, 1, 2, 3, 5, 4]
+const reference_parents = {0: -1, 1: -1, 2: 0, 3: 0, 4: -1, 5: 0}
+# Exact serial rows use numeric IDs and global label indices, written literally.
+const reference_rows = [(0, 0, 0, 0, 0, 0), (1, 0, 2, 1, 1, 1),
+  (2, 0, 2, 2, 2, 2), (3, 0, 2, 1, 4, 3), (4, 0, 3, 3, 1, 1),
+  (9, 0, 4, 4, 16, 1), (5, 1, 2, 5, 8, 2), (6, 1, 0, 6, 1, 1),
+  (7, 2, 2, 7, 0, 0), (8, 3, 2, 8, 2, 3)]
+const reference_order = {0: [0, 1, 2, 3, 4, 9], 1: [5, 6],
+  2: [7], 3: [8], 4: [], 5: []}
+const fairness_values = {50}
+const waiting_values  = {60}
+fn outgoing(s) { [i in attempt_order | authored[i].0 == s] }
+fn occurrences(xs: List(Int), i: Int) { list.length([x in xs | x == i]) }
+fn state_of(id: Int, table: Map(Int, Int)) -> Int {
+  let matches = {s in nodes | id >= 0 && table[s] == id}
+  if matches == {} { -1 } else { set.min(matches) }
+}
+state frontier: List(Int)
+state waiting: List(Int)
+state disk_suffix: List(Int)
+state disk_waiting: List(Int)
+state cursor: Int
+state level: Int
+state pc: Map(Int, Int)
+state source: Map(Int, Int)
+state offset: Map(Int, Int)
+state reserved: Map(Int, Int)
+# -1 absent, -2 reserved without ID; otherwise assigned ID.
+state ids: Map(Int, Int)
+state parents: Map(Int, Int)
+state winner: Map(Int, Int)
+state next_id: Int
+state rows: Set(Int)
+state roots: Set(Int)
+state done: Set(Int)
+state sealed: Set(Int)
+state taken: List(Int)
+# ordinal and originating worker; symbolic target identity survives until join.
+state pending: List((Int, Int))
+# ordinal, source ID, target ID, global label index, taken flags, step bits
+state facts: List((Int, Int, Int, Int, Int, Int))
+state labels: List(Int)
+# Stutters have no authored ordinal; keep their records out of worker edge facts.
+# Each synthetic record is (source ID, taken flags).
+state worker_stutters: List((Int, Int))
+state stutters: List((Int, Int))
+state finalized: Bool
+state failed: Bool
+# The unique fair condition with flag 16 occurs only on the edge into node 5.
+state enabled_sources: Set(Int)
+state product_ordinals: Set(Int)
+state stopped: Int
+state complete: Bool
+state holds: Bool
+state collected: Bool
+state moved: Bool
+state move_ok: Bool
+state alive: Set(Int)
+state required: Set(Int)
+init {
+  frontier         = [0, 1]
+  waiting          = []
+  disk_suffix      = []
+  disk_waiting     = []
+  cursor           = 0
+  level            = 0
+  pc               = {w in workers |-> 0}
+  source           = {w in workers |-> -1}
+  offset           = {w in workers |-> 0}
+  reserved         = {w in workers |-> -1}
+  ids              = {s in nodes |-> if s < 2 { s } else { -1 }}
+  parents          = {s in nodes |-> -1}
+  winner           = {s in nodes |-> 0}
+  next_id          = 2
+  rows             = {0, 1}
+  roots            = {0, 1}
+  done             = {}
+  sealed           = {}
+  taken            = []
+  pending          = []
+  facts            = []
+  labels           = []
+  worker_stutters  = []
+  stutters         = []
+  finalized        = False
+  failed           = False
+  enabled_sources  = {}
+  product_ordinals = {}
+  stopped          = 0
+  complete         = False
+  holds            = False
+  collected        = False
+  moved            = False
+  move_ok          = True
+  alive            = {10, 11, 12, 13, 14, 15, 16, 17, 18, 50, 60}
+  required         = {50, 60}
+}
+# worker_levels.rs fetch: one source has exactly one owner.
+action fetch(w) {
+  require stopped == 0 && !complete && pc[w] == 0 && cursor < list.length(frontier)
+  next { source'[w] = if moved && level == 0 { disk_suffix[0] } else { frontier[cursor] }
+    disk_suffix' = if moved && level == 0 { disk_suffix[1:list.length(disk_suffix)] } else { disk_suffix }
+    cursor'      = cursor + 1
+    offset'[w]   = 0
+    pc'[w]       = 1
+    collected'   = False }
+}
+# worker_search.rs:362-427: facts are independent of state-claim success and counts.
+action take(w) {
+  require stopped == 0 && pc[w] == 1
+  let es = outgoing(source[w])
+  require offset[w] < list.length(es)
+  let i = es[offset[w]]
+  require i != failed_ordinal
+  let e     = authored[i]
+  let fresh = ids[e.1] == -1
+  let drop  = (mutation == 1 && ids[e.1] >= 0)
+    || (mutation == 2 && ids[e.1] == -2)
+    || (mutation == 3 && e.0 == e.1)
+    || (mutation == 24 && e.1 in stopped_nodes)
+    || (mutation == 5 && any p in list.to_set(pending) {
+      authored[p.0].0 == e.0 && authored[p.0].1 == e.1 })
+  next {
+    taken'    = list.append(taken, i)
+    required' = required union {e.2}
+    alive'    = alive union {e.2}
+    pending'  = if drop { pending } else {
+      pending + (if mutation == 4 { [(i, w), (i, w)] } else { [(i, w)] }) }
+    ids'[e.1]    = if fresh { -2 } else { ids[e.1] }
+    reserved'[w] = if fresh { e.1 } else { -1 }
+    winner'[e.1] = if fresh { i } else { winner[e.1] }
+    pc'[w]       = if fresh { 2 } else { 1 }
+    offset'[w]   = offset[w] + 1
+  }
+}
+# worker_store.rs:24-87: a loser can already have queued a symbolic target.
+action assign(w) {
+  require stopped == 0 && pc[w] == 2
+  let s = reserved[w]
+  next { ids'[s] = next_id
+    next_id'      = next_id + 1
+    parents'[s]   = ids[source[w]]
+    rows'         = rows union {s}
+    waiting'      = if moved || s in stopped_nodes { waiting } else { list.append(waiting, s) }
+    disk_waiting' = if moved && s notin stopped_nodes { list.append(disk_waiting, s) } else { disk_waiting }
+    pc'[w]        = 1 }
+}
+# Only the explicit failing attempt reaches node 4. The ordered path creates its
+# row and witness, then skips BOTH the edge and parent (ordered_publish.rs:128-159).
+# Its later empty expansion is collapsed; assertion reporting is outside this model.
+action fail_assertion(w) {
+  require stopped == 0 && pc[w] == 1
+  let es = outgoing(source[w])
+  require offset[w] < list.length(es)
+  let i = es[offset[w]]
+  require i == failed_ordinal && !failed
+  next { failed' = True
+    ids'[4]    = next_id
+    next_id'   = next_id + 1
+    rows'      = rows union {4}
+    roots'     = if mutation == 12 { roots union {4} } else { roots }
+    pending'   = if mutation == 26 { list.append(pending, (i, w)) } else { pending }
+    offset'[w] = offset[w] + 1 }
+}
+action finish_source(w) {
+  require stopped == 0 && pc[w] == 1 && offset[w] == list.length(outgoing(source[w]))
+  next { pc'[w] = 0
+    done'            = done union {source[w]}
+    worker_stutters' = if mutation == 20 {
+      list.append(worker_stutters, (ids[source[w]], 0)) } else { worker_stutters }
+    parents'[2] = if mutation == 18 && source[w] == 1 { ids[1] } else { parents[2] }
+  }
+}
+# Join and remap EVERY local edge label, even when no new state was stored.
+action publish {
+  require stopped == 0 && all w in workers { pc[w] == 0 }
+  require list.length(pending) > 0
+  let pos   = if mutation == 17 { list.length(pending) - 1 } else { 0 }
+  let p     = pending[pos]
+  let i     = p.0
+  let e     = authored[i]
+  let from  = if mutation == 6 { authored[winner[e.1]] } else { e }
+  let label = if list.contains(labels, from.2) { list.index_of(labels, from.2) } else { list.length(labels) }
+  next {
+    labels' = if list.contains(labels, from.2) { labels } else { list.append(labels, from.2) }
+    facts'  = list.append(facts, (i, ids[e.0], if mutation == 9 { -1 } else { ids[e.1] },
+      if mutation == 7 { 0 } else { label }, from.3, if mutation == 19 { 99 } else { from.4 }))
+    enabled_sources' = if e.3 == 16 && mutation != 22 {
+      enabled_sources union {e.0} } else { enabled_sources }
+    product_ordinals' = if e.1 notin stopped_nodes || mutation == 23 {
+      product_ordinals union {i} } else { product_ordinals }
+    pending' = if mutation == 17 { pending[:pos] } else { pending[1:list.length(pending)] }
+  }
+}
+# Quiescent move inside a level: no decoded source survives; encoded waiting records do.
+action move_to_disk {
+  require stopped == 0 && !moved && level == 0 && cursor > 0 && cursor < list.length(frontier)
+  require all w in workers { pc[w] == 0 }
+  let after = if mutation == 16 { [] } else { pending }
+  next { moved' = True
+    disk_suffix'  = frontier[cursor:list.length(frontier)]
+    disk_waiting' = waiting
+    waiting'      = []
+    pending'      = after
+    move_ok'      = move_ok && after == pending }
+}
+# value_gc.rs:95-102: separate label/fact, fairness-only and waiting-state roots.
+# All values are opaque handles; tracing nested values is abstracted by these tokens.
+action collect {
+  require stopped == 0 && !collected && cursor > 0 && all w in workers { pc[w] == 0 }
+  let fact_values = {authored[i].2 for i in list.to_set(taken)}
+  let needed      = fact_values union fairness_values union waiting_values
+  next { alive' = (if mutation == 13 { {} } else { fact_values })
+      union (if mutation == 14 { {} } else { fairness_values })
+      union (if mutation == 15 { {} } else { waiting_values })
+    required'  = needed
+    collected' = True }
+}
+# Seal a SOURCE range, never a partial source/chunk or an enlarged target range.
+action seal {
+  require stopped == 0 && !complete && collected
+  require (cursor == list.length(frontier) && all w in workers { pc[w] == 0 }
+    && list.length(pending) == 0) || mutation == 8
+  next { sealed' = sealed union list.to_set(frontier)
+    frontier'     = [s in [2, 3] | list.contains(waiting + disk_waiting, s)]
+    waiting'      = []
+    disk_waiting' = []
+    disk_suffix'  = []
+    cursor'       = 0
+    level'        = level + 1
+    collected'    = False
+    complete'     = list.length(waiting + disk_waiting) == 0 }
+}
+# A stop may cut a reservation, source, join, move, or final pending publication.
+# 1 timeout, 2 budget, 3 memory, 4 disk, 5 interrupt.
+action stop(kind) {
+  require may_stop && stopped == 0 && !complete
+  next { stopped' = kind
+    complete' = mutation == 10 }
+}
+action finish_graph {
+  require !finalized && (complete || (mutation == 11 && stopped != 0))
+  let nonstopped = [s in reference_states | s in rows && s notin stopped_nodes]
+  next { finalized' = True
+    stutters' = [(ids[s], if mutation == 21 { 1 } else { 0 }) for s in nonstopped]
+    holds'    = True }
+}
+action returned {
+  require complete || stopped != 0
+  next {}
+}
+step { choose { choose w in workers { choose {
+    fetch(w)
+    take(w)
+    assign(w)
+    fail_assertion(w)
+    finish_source(w) } }
+  publish
+  move_to_disk
+  collect
+  seal
+  choose kind in 1..5 { stop(kind) }
+  finish_graph
+  returned } }
+# a: successful authored transitions, including self-loops, never synthetic stutters.
+invariant a_every_taken_edge {
+  all i in ordinals { occurrences(taken, i) <= 1 && occurrences(taken, i) ==
+    list.length([p in pending | p.0 == i]) + list.length([f in facts | f.0 == i]) }
+}
+invariant a_stutters_only_at_finish {
+  list.length(worker_stutters) == 0 && (!finalized => list.length(stutters) == 0)
+    && all t in list.to_set(stutters) { t.1 == 0 }
+    && (finalized => {t.0 for t in list.to_set(stutters)} ==
+      {ids[s] for s in rows - stopped_nodes}
+      && list.length(stutters) == set.size(rows - stopped_nodes))
+}
+# b: at a seal all three 0->2 transitions survive, including same-label/different-flags.
+invariant b_parallel_edges {
+  0 in sealed => all i in 1..3 { list.length([f in facts | f.0 == i]) == 1 }
+}
+invariant c_transition_metadata {
+  all f in list.to_set(facts) { let e = authored[f.0]
+    f.3 >= 0 && f.3 < list.length(labels) && labels[f.3] == e.2 && f.4 == e.3 && f.5 == e.4 }
+}
+invariant d_seal_complete {
+  sealed subseteq done && {r.0 for r in reference_facts | r.1 in sealed} ==
+    {f.0 for f in list.to_set(facts) | authored[f.0].0 in sealed}
+    && all f in list.to_set(facts) { authored[f.0].0 in sealed =>
+      authored[f.0].1 in rows && f.2 >= 0 && f.2 == ids[authored[f.0].1] }
+}
+invariant d_stopped_targets {
+  (0 in sealed => list.length([f in facts | f.0 == 9]) == 1
+    && enabled_sources == {0} && 5 in rows)
+    && 9 notin product_ordinals && 5 notin done
+    && !list.contains(frontier + waiting + disk_waiting, 5)
+}
+invariant e_stop_never_holds {
+  (stopped != 0 => !complete && !holds) && (holds => complete && finalized)
+}
+invariant f_only_initial_roots {
+  roots == {0, 1} && parents[4] == -1
+    && all p in list.to_set(pending) { p.0 != failed_ordinal }
+    && all f in list.to_set(facts) { f.0 != failed_ordinal }
+    && (failed => 4 in rows && ids[4] >= 0 && 4 notin roots)
+}
+invariant g_live_values { required subseteq alive }
+invariant h_move_preserves_facts { move_ok }
+# i: literal serial rows; decode IDs to states before comparing to the constant
+# semantic graph at each seal. Ordinals and counts preserve occurrence multiplicity.
+invariant i_serial_order {
+  worker_count == 1 =>
+    (all s in nodes { ids[s] >= 0 => ids[s] == list.index_of(reference_states, s)
+      && parents[s] == reference_parents[s] }) &&
+    facts == reference_rows[:list.length(facts)]
+}
+invariant i_schedule_edge_set {
+  all s in sealed {
+    let oracle  = {r in reference_facts | r.1 == s}
+    let actual  = [f in facts | state_of(f.1, ids) == s]
+    let decoded = {(
+                     f.0,
+                     state_of(f.1, ids),
+                     state_of(f.2, ids),
+                     labels[f.3],
+                     f.4,
+                     f.5
+                   ) for f in list.to_set(actual)}
+    decoded == oracle && list.length(actual) == set.size(oracle)
+  }
+}
+invariant i_source_order {
+  all s in nodes {
+    let actual   = [f in facts | state_of(f.1, ids) == s]
+    let observed = [f.0 for f in actual]
+    observed == reference_order[s][:list.length(observed)]
+  }
+}
+# Separate existential checks keep optional move, reservation race and stops nonvacuous.
+reach reserved_target_edge {
+  any p in list.to_set(pending) { ids[authored[p.0].1] == -2 &&
+    any q in list.to_set(pending) { q.0 != p.0 && authored[q.0].1 == authored[p.0].1 } }
+}
+reach moved_inside_level { moved && level == 0 }
+reach swept_pending_edges { collected && list.length(pending) > 0 }
+reach assertion_row_not_root { failed && 4 in rows && 4 notin roots && parents[4] == -1 }
+reach stopped_edge_enabled { 0 in sealed && 5 in rows && 0 in enabled_sources && 9 notin product_ordinals }
+reach final_stutters { finalized && list.length(stutters) == 5 && holds }
+reach finished { complete && stopped == 0 }
+reach timeout_stop { stopped == 1 }
+reach budget_stop { stopped == 2 }
+reach memory_stop { stopped == 3 }
+reach disk_stop { stopped == 4 }
+reach interrupt_stop { stopped == 5 }
+spec edge_safety {
+  check a_every_taken_edge, a_stutters_only_at_finish,
+    b_parallel_edges, c_transition_metadata, d_seal_complete, d_stopped_targets,
+    e_stop_never_holds, f_only_initial_roots, g_live_values, h_move_preserves_facts,
+    i_serial_order, i_schedule_edge_set, i_source_order
+  run one, two
+}
+spec edge_witnesses {
+  check reserved_target_edge, moved_inside_level, swept_pending_edges,
+    assertion_row_not_root, stopped_edge_enabled, final_stutters,
+    finished, timeout_stop, budget_stop, memory_stop,
+    disk_stop, interrupt_stop
+  run two
+}
+scenario one { worker_count = 1
+  may_stop = True
+  mutation = 0 }
+scenario two { worker_count = 2
+  may_stop = True
+  mutation = 0 }

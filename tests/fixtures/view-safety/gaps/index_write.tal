@@ -1,0 +1,22 @@
+# Gap test: a write through an index (h'[0] = 1). h starts
+# as one value; if the rule missed the write it would count h as constant and shown.
+state x: 0..1
+state h: Map(Int, Int)
+
+init {
+  x = 0
+  h = {0: 0}
+}
+
+derived v = x
+
+action poke {
+  require x == 0
+  next { h'[0] = 1 }
+}
+
+step { poke }
+
+invariant h_zero { h[0] == 0 }
+
+spec main { view v }

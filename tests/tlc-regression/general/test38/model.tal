@@ -1,0 +1,17 @@
+# Port of tlaplus/tlaplus general/tests/test38.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+type ModelValue { C }
+param c: ModelValue
+state x: ModelValue
+init {
+  x = c }
+step {
+  next {
+  x' = c } }
+# Both branches of upstream Inv return Print(_, TRUE).
+invariant inv { if x == c { True } else { True } }
+scenario regression {
+  c = C }
+spec regression_spec {
+  run regression
+  expect Holds for inv }

@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github604.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github604.tla",
+  "manifest_result": "success",
+  "manifest_distinct_states": 4,
+  "comparison_property": "Prop01,Prop02,Prop03,Prop04,Prop05,Prop06,Prop07,Prop08,Prop09,Prop10,Prop11,Prop12,Prop13,Prop14,Prop15,Prop16,Prop17,Prop18,Prop19,Prop20",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github604Test.java",
+    "model": "Github604",
+    "subdirectory": null,
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"Github604\", new String[] { \"-config\", \"Github604.tla\"}",
+    "inherited_driver": null,
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [
+      4
+    ],
+    "stats": [
+      {
+        "generated": 17,
+        "distinct": 4,
+        "queue": 0,
+        "line": 52
+      }
+    ],
+    "config": "Github604.tla",
+    "arguments": ", new String[] { \"-config\", \"Github604.tla\"}",
+    "check_deadlock": false
+  },
+  "notes": "All twenty configured temporal formulas retained, including vacuous leads-to and nested temporal tautologies. ~> is expanded to always(P => eventually(Q)) with TLA conjunction precedence preserved. Same four-state graph.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github604.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github604.tla",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 4,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github604Test.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github604Test.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "Prop01": "prop01",
+    "Prop02": "prop02",
+    "Prop03": "prop03",
+    "Prop04": "prop04",
+    "Prop05": "prop05",
+    "Prop06": "prop06",
+    "Prop07": "prop07",
+    "Prop08": "prop08",
+    "Prop09": "prop09",
+    "Prop10": "prop10",
+    "Prop11": "prop11",
+    "Prop12": "prop12",
+    "Prop13": "prop13",
+    "Prop14": "prop14",
+    "Prop15": "prop15",
+    "Prop16": "prop16",
+    "Prop17": "prop17",
+    "Prop18": "prop18",
+    "Prop19": "prop19",
+    "Prop20": "prop20"
+  }
+}

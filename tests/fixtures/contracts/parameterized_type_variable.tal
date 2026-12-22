@@ -1,0 +1,57 @@
+type Box(v) {
+  Box(x: v)
+}
+
+type M(v) {
+  Mk(b: Box(v))
+}
+
+type Maybe(v) {
+  Maybe(optional: Option(v))
+}
+
+type Operation(k, v) {
+  Operation(key: k, value: v)
+}
+
+fn apply_operation(values: Map(k, v), op: Operation(k, v)) -> Map(k, v) {
+  {..values, op.key: op.value}
+}
+
+fn apply_one(
+  op: fn(Map(k, v), Operation(k, v)) -> Map(k, v),
+  values: Map(k, v),
+  operation: Operation(k, v),
+) -> Map(k, v) {
+  op(values, operation)
+}
+
+fn effects(values: Map(k, v), operations: List(Operation(k, v))) -> Map(k, v) {
+  apply_one(apply_operation, values, list.first(operations))
+}
+
+fn project_one(
+  op: fn(v, Operation(k, v)) -> v,
+  operations: List(Operation(k, v)),
+  fallback: v,
+) -> v {
+  op(fallback, list.first(operations))
+}
+
+fn last_value(operations: List(Operation(k, v)), fallback: v) -> v {
+  project_one(fn(value, operation) { operation.value }, operations, fallback)
+}
+
+state s: M(Int)
+state maybe: Maybe(Int)
+state values: Map(Int, Bool)
+state last: Bool
+
+init {
+  s      = Mk(b: Box(x: 1))
+  maybe  = Maybe(optional: Some(1))
+  values = effects({1: False}, [Operation(key: 1, value: True)])
+  last   = last_value([Operation(key: 1, value: True)], False)
+}
+
+step { next {} }

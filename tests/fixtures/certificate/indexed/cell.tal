@@ -1,0 +1,10 @@
+state n: Int
+
+init { n = 0 }
+
+action go {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+invariant small { n < 2 }

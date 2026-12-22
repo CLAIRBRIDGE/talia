@@ -1,0 +1,7 @@
+# A constant empty choice is an error, also where a deadlock is allowed.
+state value
+init { value = False }
+step { choose id in set.of() { next { value' = id } } }
+spec main {
+  allow Deadlock
+}

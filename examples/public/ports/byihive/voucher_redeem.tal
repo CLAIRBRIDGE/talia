@@ -1,0 +1,276 @@
+# Port of tlaplus/Examples specifications/byihive/VoucherRedeem.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+#
+# Copyright (c) 2018, Backyard Innovations Pte. Ltd., Singapore.
+# Released under the terms of the Apache License 2.0 (text: ../../upstream/LICENSE.byihive-Apache-2.0).
+# This file is a modified port of that work: it is translated from TLA+ to Talia.
+# This file contains Intellectual Property that belongs to Backyard Innovations Pte Ltd., Singapore.
+# Authors of the upstream file: Santhosh Raju, Cherry G. Mathew, Fransisca Andriani.
+#
+# VoucherRedeem.cfg: CONSTANTS V, H, C; SPECIFICATION VTPSpec;
+# INVARIANTS VTPTypeOK VTPConsistent; CHECK_DEADLOCK FALSE (the PROPERTY VSpec line is
+# commented out in the .cfg, so the INSTANCE VoucherLifeCycle refinement is not checked).
+# Two-phase commit: the VTP redeems the vouchers once every holder and collector has prepared.
+
+use voucher *
+
+type Holder {
+  Holder1
+  Holder2
+  Holder3
+}
+
+type Collector {
+  Collector1
+  Collector2
+  Collector3
+}
+
+# An element of H \cup C.
+type Party {
+  PartyHolder(holder: Holder)
+  PartyCollector(collector: Collector)
+}
+
+# Messages == [type : {"Prepared"}, vh : H] \cup [type : {"Prepared"}, vc : C]
+#             \cup [type : {"Redeem", "Abort"}]
+type Message {
+  PreparedHolder(vh: Holder)
+  PreparedCollector(vc: Collector)
+  Redeem
+  Abort
+}
+
+param vouchers: Set(Voucher)
+param holders: Set(Holder)
+param collectors: Set(Collector)
+
+# H \cup C
+const parties = {PartyHolder(h) for h in holders} union {PartyCollector(c) for c in collectors}
+
+# vState[v] is the state of voucher v.
+state v_state[vouchers]: String
+# vlcState[v] is the state of the voucher life cycle machine.
+state vlc_state[vouchers]: String
+# hState[h] is the state of voucher holder h.
+state h_state[holders]: String
+# cState[c] is the state of voucher collector c.
+state c_state[collectors]: String
+# The state of the voucher transaction provider.
+state vtp_state: String
+# The set of Hs and Cs from which the VTP has received "Prepared for Voucher Redeem" messages.
+state vtp_r_prepared: Set(Party)
+# The set of all messages that have been sent.
+state msgs: Set(Message)
+
+# VTPTypeOK
+invariant vtp_type_ok {
+  all v in vouchers { v_state[v] in {"valid", "redeemed"} } &&
+    all v in vouchers { vlc_state[v] in {"working", "done"} } &&
+    all h in holders { h_state[h] in {"holding", "prepared", "redeemed", "aborted"} } &&
+    all c in collectors { c_state[c] in {"waiting", "prepared", "redeemed", "aborted"} } &&
+    vtp_state in {"init", "done"} &&
+    vtp_r_prepared subseteq parties &&
+    all PreparedHolder(vh: h) in msgs { h in holders } &&
+    all PreparedCollector(vc: c) in msgs { c in collectors }
+}
+
+# VTPInit
+init {
+  v_state        = {v in vouchers |-> "valid"}
+  vlc_state      = {v in vouchers |-> "working"}
+  h_state        = {h in holders |-> "holding"}
+  c_state        = {c in collectors |-> "waiting"}
+  vtp_state      = "init"
+  vtp_r_prepared = {}
+  msgs           = {}
+}
+
+# vState = [v \in V |-> "valid"]
+derived all_valid = all v in vouchers { v_state[v] == "valid" }
+# vlcState = [v \in V |-> "working"]
+derived all_working = all v in vouchers { vlc_state[v] == "working" }
+# vState in a function from V to {"valid", "redeemed"}
+derived all_valid_or_redeemed = all v in vouchers { v_state[v] in {"valid", "redeemed"} }
+# vlcState in a function from V to {"working", "done"}
+derived all_working_or_done = all v in vouchers { vlc_state[v] in {"working", "done"} }
+
+# [type |-> "Prepared", vh |-> h] \in msgs, for h in H \cup C; false for a collector.
+fn holder_prepared(party: Party) -> Bool {
+  case party {
+    PartyHolder(holder: h) -> { PreparedHolder(vh: h) in msgs }
+    PartyCollector(..)     -> { False }
+  }
+}
+
+# [type |-> "Prepared", vc |-> c] \in msgs, for c in H \cup C; false for a holder.
+fn collector_prepared(party: Party) -> Bool {
+  case party {
+    PartyHolder(..)              -> { False }
+    PartyCollector(collector: c) -> { PreparedCollector(vc: c) in msgs }
+  }
+}
+
+# The VTP receives a "Prepared" message from Voucher Holder h and the Voucher Collector c.
+action vtp_rcv_prepared(h: Party, c: Party) {
+  require all_valid
+  require all_working
+  require vtp_state == "init"
+  require holder_prepared(h)
+  require collector_prepared(c)
+  next { vtp_r_prepared' = vtp_r_prepared union {h, c} }
+}
+
+# The VTP Redeems the voucher; enabled iff the VTP is in its initial state and every H and C
+# has sent a "Prepared" message.
+action vtp_redeem(v: Voucher) {
+  require v_state[v] == "valid"
+  require vlc_state[v] == "working"
+  require vtp_state == "init"
+  require vtp_r_prepared == parties
+  next {
+    vtp_state'    = "done"
+    v_state'[v]   = "redeemed"
+    vlc_state'[v] = "done"
+    msgs'         = msgs union {Redeem}
+  }
+}
+
+# The VTP spontaneously aborts the transaction.
+action vtp_abort(v: Voucher) {
+  require v_state[v] == "valid"
+  require vlc_state[v] == "working"
+  require vtp_state == "init"
+  next {
+    vtp_state' = "done"
+    msgs'      = msgs union {Abort}
+  }
+}
+
+# Voucher holder h prepares.
+action h_prepare(h: Holder) {
+  require all_valid
+  require all_working
+  require h_state[h] == "holding"
+  next {
+    h_state'[h] = "prepared"
+    msgs'       = msgs union {PreparedHolder(vh: h)}
+  }
+}
+
+# Voucher holder h spontaneously decides to abort; no message is sent.
+action h_choose_to_abort(h: Holder) {
+  require all_valid
+  require all_working
+  require h_state[h] == "holding"
+  next { h_state'[h] = "aborted" }
+}
+
+# Voucher holder h is told by the VTP to Redeem.
+action h_rcv_redeem_msg(h: Holder) {
+  require all_valid_or_redeemed
+  require all_working_or_done
+  require h_state[h] == "holding"
+  require Redeem in msgs
+  next { h_state'[h] = "redeemed" }
+}
+
+# Voucher holder h is told by the VTP to abort.
+action h_rcv_abort_msg(h: Holder) {
+  require all_valid
+  require all_working
+  require h_state[h] == "holding"
+  require Abort in msgs
+  next { h_state'[h] = "aborted" }
+}
+
+# Voucher collector c prepares.
+action c_prepare(c: Collector) {
+  require all_valid
+  require all_working
+  require c_state[c] == "waiting"
+  next {
+    c_state'[c] = "prepared"
+    msgs'       = msgs union {PreparedCollector(vc: c)}
+  }
+}
+
+# Voucher collector c spontaneously decides to abort; no message is sent.
+action c_choose_to_abort(c: Collector) {
+  require all_valid
+  require all_working
+  require c_state[c] == "waiting"
+  next { c_state'[c] = "aborted" }
+}
+
+# Voucher collector c is told by the VTP to Redeem.
+action c_rcv_redeem_msg(c: Collector) {
+  require all_valid_or_redeemed
+  require all_working_or_done
+  require c_state[c] == "waiting"
+  require Redeem in msgs
+  next { c_state'[c] = "redeemed" }
+}
+
+# Voucher collector c is told by the VTP to abort.
+action c_rcv_abort_msg(c: Collector) {
+  require all_valid
+  require all_working
+  require c_state[c] == "waiting"
+  require Abort in msgs
+  next { c_state'[c] = "aborted" }
+}
+
+# VTPNext
+step {
+  choose {
+    choose v in vouchers {
+      choose {
+        vtp_redeem(v)
+        vtp_abort(v)
+      }
+    }
+    choose h in parties {
+      choose c in parties { vtp_rcv_prepared(h, c) }
+    }
+    choose h in holders {
+      choose {
+        h_prepare(h)
+        h_choose_to_abort(h)
+        h_rcv_abort_msg(h)
+        h_rcv_redeem_msg(h)
+      }
+    }
+    choose c in collectors {
+      choose {
+        c_prepare(c)
+        c_choose_to_abort(c)
+        c_rcv_abort_msg(c)
+        c_rcv_redeem_msg(c)
+      }
+    }
+  }
+}
+
+# VTPConsistent: a holder and a collector have not reached conflicting decisions.
+invariant vtp_consistent {
+  all h in holders {
+    all c in collectors {
+      !(h_state[h] == "redeemed" && c_state[c] == "aborted") &&
+        !(h_state[h] == "aborted" && c_state[c] == "redeemed")
+    }
+  }
+}
+
+scenario voucher_redeem {
+  vouchers   = {V1, V2, V3}
+  holders    = {Holder1, Holder2, Holder3}
+  collectors = {Collector1, Collector2, Collector3}
+}
+
+# VTPSpec == VTPInit /\ [][VTPNext]_VTPVars; CHECK_DEADLOCK FALSE
+spec main {
+  allow Deadlock
+  expect Holds for vtp_type_ok, vtp_consistent
+  run voucher_redeem
+}

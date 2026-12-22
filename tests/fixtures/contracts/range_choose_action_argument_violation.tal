@@ -1,0 +1,12 @@
+# A choose binder whose domain leaves the range of the action parameter.
+state n: Int
+init { n = 0 }
+action bump(x: 0..1) { next { n' = n + x } }
+step {
+  require n < 3
+  choose k in 0..2 { bump(k) }
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

@@ -1,0 +1,12 @@
+state v: Int
+
+init { v = 0 }
+
+action inc {
+  require v < 2
+  next { v' = v + 1 }
+}
+
+step { inc }
+
+spec abs_spec { fair inc }

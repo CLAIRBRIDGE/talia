@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/YoYo/MCYoYoNoPruning.tla",
+  "upstream_config": "specifications/YoYo/MCYoYoNoPruning.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 60,
+  "comparison_property": "inv",
+  "sources": [
+    "model.tal",
+    "yo_yo_pruning.tal",
+    "yo_yo_all_graphs.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/YoYo/MCYoYoNoPruning.tla",
+      "upstream_config": "specifications/YoYo/MCYoYoNoPruning.cfg",
+      "scenario": "mc_yoyo_no_pruning",
+      "entry": "model.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 60,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 60,
+        "seconds": 2.0,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/YoYo/MCYoYoPruning.tla",
+      "upstream_config": "specifications/YoYo/MCYoYoPruning.cfg",
+      "scenario": "mc_yoyo_pruning",
+      "entry": "yo_yo_pruning.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 102,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 102,
+        "seconds": 1.7,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/YoYo/YoYoAllGraphs.tla",
+      "upstream_config": "specifications/YoYo/YoYoAllGraphs.cfg",
+      "scenario": "all_graphs",
+      "entry": "yo_yo_all_graphs.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 26731,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: TLC encountered a non-enumerable quantifier bound Error: The error occurred when TLC was evaluating the nested; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "holds",
+        "distinct_states": 26731,
+        "seconds": 7.381,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

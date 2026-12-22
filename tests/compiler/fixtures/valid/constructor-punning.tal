@@ -1,0 +1,29 @@
+type Acceptor {
+  A1
+}
+
+type Value {
+  V1
+}
+
+type Message {
+  Accepted(acceptor: Acceptor, ballot: Int, value: Value)
+}
+
+type Snapshot {
+  Snapshot(acceptor: Acceptor, ballot: Int, value: Value)
+}
+
+const acceptor = A1
+const ballot   = 1
+const value    = V1
+const all_bare = Accepted(acceptor, ballot, value)
+const mixed    = Accepted(value, acceptor: acceptor, ballot)
+const snapshot = Snapshot(acceptor, ballot, value)
+const copied   = Snapshot(..snapshot, ballot)
+
+state message: Message
+init { message = all_bare }
+step { next {} }
+
+spec main {}

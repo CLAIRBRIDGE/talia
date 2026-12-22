@@ -1,0 +1,15 @@
+use sub
+
+pub state n: Int
+
+init { n = 0 }
+
+inst e = sub() maps { m = n }
+
+pub action up {
+  require n == 0
+  assert mid_ok { n == 0 }
+  next { n' = 1 }
+}
+
+step { up }

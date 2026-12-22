@@ -1,0 +1,14 @@
+const floor = 0
+
+fn bits(m: Int) -> Int
+  requires m >= floor
+  decreases m - floor
+{
+  if m <= 1 { m } else { bits(int.mod(m, 2)) }
+}
+
+state result: Int
+init { result = bits(7) }
+step { next {} }
+invariant bounded { result <= 1 }
+spec main {}

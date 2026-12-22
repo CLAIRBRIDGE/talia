@@ -1,0 +1,5 @@
+# A step writes a state outside its declared range.
+state x: 0..1
+init { x = 0 }
+step { next { x' = x + 2 } }
+spec main {}

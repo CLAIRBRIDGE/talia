@@ -1,0 +1,12 @@
+# A ranged parameter whose upper end 10 - k falls as k grows: the bound is that end at k = 0.
+param k: Int
+fn count(n: 0..(10 - k)) -> Int {
+  if n <= 0 { 0 } else { 1 + count(n - 1) }
+}
+state result: Int
+init { result = count(10 - k) }
+step { next {} }
+invariant p { result == 10 - k }
+scenario low { k = 0 }
+scenario high { k = 5 }
+spec main { run low, high }

@@ -1,0 +1,103 @@
+# Port of tlaplus/Examples specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_1/MC.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+param n: Int
+param p: Int
+
+fn sum(f: Map(Int, Int), s: Set(Int)) -> Int
+  decreases set.size(s)
+{
+  if s == {} {
+    0
+  } else {
+    let x = pick s
+    f[x] + sum(f, s - {x})
+  }
+}
+
+fn functions(dom: Set(Int), ran: Set(Int)) -> Set(Map(Int, Int))
+  decreases set.size(dom)
+{
+  if dom == {} {
+    {{:}}
+  } else {
+    let x = pick dom
+    {map.insert(f, x, v) for f in functions(dom - {x}, ran), v in ran}
+  }
+}
+
+derived break_set = {b in functions(1..p, 1..n) | sum(b, 1..p) == n && all i in 1..p { all j in (i + 1)..p { b[i] <= b[j] } }}
+
+fn is_representation(w: Int, b: Map(Int, Int), s: Set(Int), t: Set(Int)) -> Bool {
+  (s intersect t) == {} && w + sum(b, s) == sum(b, t)
+}
+
+fn is_solution(b: Map(Int, Int)) -> Bool {
+  all w in 1..n {
+    any s in set.subsets(1..p) {
+      any t in set.subsets(1..p) { is_representation(w, b, s, t) }
+    }
+  }
+}
+
+derived all_solutions = {b in break_set | is_solution(b)}
+
+fn image(s: Set(Int), b: Map(Int, Int)) -> Set(Int) {
+  {b[x] for x in s}
+}
+
+fn pieces_for(w: Int, b: Map(Int, Int)) -> (Set(Int), Set(Int)) {
+  pick {st in {(s, t) for s in set.subsets(1..p),
+                          t in set.subsets(1..p) } | is_representation(w, b, st.0, st.1)}
+}
+
+fn solution_for(w: Int, b: Map(Int, Int)) -> (Int, Set(Int), Set(Int)) {
+  (w, image(pieces_for(w, b).0, b), image(pieces_for(w, b).1, b))
+}
+
+derived expand_solutions = {{w in 1..n |-> solution_for(w, b)} for b in all_solutions}
+
+# The upstream module has no variables, Init or Next, and the models check no
+# behavior. Talia requires one init and one step, so this single constant
+# state with a stuttering step stands in for "no behavior".
+state idle: Bool
+
+init {
+  idle = True
+}
+
+step {
+  next {}
+}
+
+# Model_1 prints this expression, <<3^5 - 1, 40 + 3^4>>.
+const printed = (3 * 3 * 3 * 3 * 3 - 1, 40 + 3 * 3 * 3 * 3)
+
+# The upstream models check no behavior. Evaluate `printed` or `all_solutions`
+# with `talia eval`; compared jobs check only the placeholder state.
+scenario model_1 {
+  n = 40
+  p = 4
+}
+
+scenario model_2 {
+  n = 15
+  p = 4
+}
+
+scenario model_3 {
+  n = 121
+  p = 5
+}
+
+spec eval_model_1 {
+  run model_1
+}
+
+spec eval_model_2 {
+  run model_2
+}
+
+spec eval_model_3 {
+  run model_3
+}

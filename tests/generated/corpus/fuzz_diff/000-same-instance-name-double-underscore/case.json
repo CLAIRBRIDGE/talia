@@ -1,0 +1,19 @@
+{
+  "engines": [
+    "native"
+  ],
+  "failure_mode": "backend-rejects-valid",
+  "fixed_in": "1.0.0-beta.1",
+  "form": "model",
+  "id": "fuzz_diff/000-same-instance-name-double-underscore",
+  "note": "A valid model is refused: the same instance name at two nested levels under maps gives a name with `__`. Repaired by the nested-instance repairs of an earlier build.",
+  "replay": {
+    "length": 5,
+    "run": "new native",
+    "timeout": 60
+  },
+  "root": "same-instance-name-double-underscore",
+  "signature": "refused, names a hidden name: <loc> user-declared name X__X cannot contain `__`; it is reserved for generated names",
+  "status": "fixed",
+  "test": "fuzz_diff"
+}

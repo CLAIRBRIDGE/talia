@@ -1,0 +1,6 @@
+use counter
+state x: Int
+init { x = 1 }
+inst a = counter() maps { v = (6 // x) * 0 }
+step { next { x' = 0 } }
+spec main { refines a }

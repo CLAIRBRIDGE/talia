@@ -1,0 +1,13 @@
+state flags[0..0]
+init { flags |-> False }
+step {
+  choose {
+    action {
+      require False
+      next { flags'[1] = True }
+    }
+    next {}
+  }
+}
+
+spec main {}

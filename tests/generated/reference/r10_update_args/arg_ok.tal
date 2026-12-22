@@ -1,0 +1,21 @@
+# THE RULE: as arg_fault.tal. The twin that holds: each argument is evaluated at the call and
+# is fine (`10 // (n + 1)` divides by 1 and 2; `3` is in `0..3`).
+state n: Int
+
+init { n = 0 }
+
+update tick(v: Int) { n' = n + 1 }
+
+update tock(v: 0..3) { n' = n + 1 }
+
+step {
+  require n < 2
+  choose {
+    next { tick(10 // (n + 1)) }
+    next { tock(3) }
+  }
+}
+
+invariant p { n >= 0 }
+
+spec main { allow Deadlock }

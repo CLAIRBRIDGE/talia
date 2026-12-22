@@ -1,0 +1,94 @@
+name: Set up Talia
+description: Rust 1.99.1, cargo-nextest 0.9.150 and, on request, Java 21, the pinned TLC jar and the pinned Apalache.
+
+inputs:
+  nextest-asset:
+    description: Name of the cargo-nextest 0.9.150 release asset for this platform
+    required: true
+  nextest-sha256:
+    description: SHA-256 of that asset
+    required: true
+  tools:
+    description: Install Java 21, the pinned TLC jar and the pinned Apalache ("true" or "false")
+    required: false
+    default: "false"
+  skip-cache:
+    description: Disable all Cargo cache reads and writes for a same-run Z3 consumer
+    required: false
+    default: "false"
+  z3-cache:
+    description: Keep Z3 separate from the Cargo cache for CI/gate ("true" or "false")
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Rust 1.99.1
+      shell: bash
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.99.1 --profile minimal --component rustfmt
+        rustup default 1.99.1
+        rustc --version
+        cargo --version
+
+    - name: Identify the pinned Z3 source
+      id: z3-source
+      shell: bash
+      run: echo "revision=$(git rev-parse HEAD:vendor/z3)" >> "$GITHUB_OUTPUT"
+
+    - name: Cargo downloads only
+      if: inputs.skip-cache != 'true' && inputs.z3-cache != 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+        key: talia-downloads-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.z3-source.outputs.revision }}-${{ hashFiles('Cargo.lock') }}-${{ github.job }}
+        restore-keys: |
+          talia-downloads-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.z3-source.outputs.revision }}-${{ hashFiles('Cargo.lock') }}-
+          talia-downloads-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.z3-source.outputs.revision }}-
+
+    # Archiving target itself can include excluded descendants in the tarball.
+    # Select the build directories individually and keep the Z3 cache outside it.
+    - name: Cargo registry and build directory (without Z3 build artifacts)
+      if: inputs.skip-cache != 'true' && inputs.z3-cache == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+          target/*/deps
+          target/*/.fingerprint
+          target/*/build/*
+          !target/**/build/z3-sys-*
+        key: talia-noz3-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.z3-source.outputs.revision }}-${{ hashFiles('Cargo.lock') }}-${{ github.job }}
+        restore-keys: |
+          talia-noz3-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.z3-source.outputs.revision }}-${{ hashFiles('Cargo.lock') }}-
+          talia-noz3-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.z3-source.outputs.revision }}-
+
+    - name: Use a fresh job-local Z3 directory
+      if: inputs.z3-cache == 'true'
+      shell: bash
+      run: echo "TALIA_PREBUILT_Z3_DIR=$(mktemp -d "$RUNNER_TEMP/talia-z3.XXXXXXXX")" >> "$GITHUB_ENV"
+
+    - name: cargo-nextest 0.9.150
+      shell: bash
+      env:
+        ASSET: ${{ inputs.nextest-asset }}
+        SHA256: ${{ inputs.nextest-sha256 }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$HOME/.cargo/bin" "$RUNNER_TEMP/nextest"
+        url="https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.150/$ASSET"
+        curl -fsSL --retry 3 --max-time 300 -o "$RUNNER_TEMP/nextest/$ASSET" "$url"
+        echo "$SHA256  $RUNNER_TEMP/nextest/$ASSET" | shasum -a 256 -c -
+        tar -xzf "$RUNNER_TEMP/nextest/$ASSET" -C "$HOME/.cargo/bin"
+        echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+        "$HOME/.cargo/bin/cargo-nextest" nextest --version
+
+    - uses: ./.github/actions/setup-jvm
+      if: inputs.tools == 'true'

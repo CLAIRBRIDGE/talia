@@ -1,0 +1,17 @@
+type Node {
+  N1
+  N2
+  N3
+}
+const nodes = {N1, N2, N3}
+state owner: Node
+state n: 0..4
+init { choose o in nodes { owner = o
+  n = 0 } }
+action up { require n < 4
+  next { n' = n + 1 } }
+step { up }
+invariant inv_three { n < 3 }
+temporal alw_small { always { n < 2 } }
+spec main { symmetric nodes
+  allow Deadlock }

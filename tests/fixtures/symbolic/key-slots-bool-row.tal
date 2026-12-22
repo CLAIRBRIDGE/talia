@@ -1,0 +1,22 @@
+state done: Bool
+state m: Map(Bool, Map(Int, Int))
+state ints[1..1]: Map(Int, Int)
+
+init {
+  done = False
+  m    = {b in {True, False} |-> {k in 3..3 |-> 0}}
+  ints = {i in 1..1 |-> {k in 3..3 |-> 0}}
+}
+
+step {
+  require !done
+  next {
+    m'[False][4] = 7
+    done'        = True
+  }
+}
+
+invariant written { !done || m[False] == {3: 0, 4: 7} }
+invariant wrong_value { !done || m[False] == {3: 0, 4: 8} }
+
+spec main { allow Deadlock }

@@ -1,0 +1,94 @@
+# Port of tlaplus/Examples specifications/ewd998/AsyncTerminationDetection.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module AsyncTerminationDetection (CONSTANT N): an abstract specification of termination
+# detection in a ring with asynchronous communication. model.tal instantiates it for
+# AsyncTerminationDetection.cfg; ewd998.tal refines it (TD == INSTANCE AsyncTerminationDetection).
+# StateConstraint is the derived value state_constraint; entries name it in `constraint`.
+
+# N, ASSUME NAssumption == N \in Nat \ {0}
+param n: Int
+
+assume n_assumption { n >= 1 }
+
+# Node == 0 .. N-1
+pub const nodes = 0..(n - 1)
+
+# StateConstraint == \A n \in Node : pending[n] <= 3
+pub derived state_constraint = all i in nodes { pending[i] <= 3 }
+
+# activation status of nodes
+pub state active[nodes]: Bool
+# number of messages pending at a node
+pub state pending[nodes]: Int
+# has termination been detected?
+pub state termination_detected: Bool
+
+pub derived terminated = all i in nodes { !active[i] && pending[i] == 0 }
+
+# Initial condition: the nodes can be active or inactive, no pending messages. Termination
+# may (but need not) be detected immediately if all nodes are inactive.
+init {
+  choose awake in set.subsets(nodes) {
+    choose detected in {False, awake == {}} {
+      active               = {i in nodes |-> i in awake}
+      pending              = {i in nodes |-> 0}
+      termination_detected = detected
+    }
+  }
+}
+
+# node i terminates
+pub action terminate(i: Int) {
+  require active[i]
+  # terminated' of this step: i is inactive, pending is unchanged
+  let terminated_next = (all j in nodes { j == i || !active[j] }) && all j in nodes { pending[j] == 0 }
+  # possibly (but not necessarily) detect termination if all nodes are inactive
+  choose detected in {termination_detected, terminated_next} {
+    next {
+      active'[i]            = False
+      termination_detected' = detected
+    }
+  }
+}
+
+# node i sends a message to node j
+pub action send_msg(i: Int, j: Int) {
+  require active[i]
+  next { pending'[j] = pending[j] + 1 }
+}
+
+# node i receives a pending message
+pub action rcv_msg(i: Int) {
+  require pending[i] > 0
+  next {
+    active'[i]  = True
+    pending'[i] = pending[i] - 1
+  }
+}
+
+pub action detect_termination {
+  require terminated
+  next { termination_detected' = True }
+}
+
+step {
+  choose {
+    choose i in nodes {
+      choose {
+        rcv_msg(i)
+        terminate(i)
+      }
+    }
+    choose i, j in nodes { send_msg(i, j) }
+    detect_termination
+  }
+}
+
+# Correctness properties: Safe, as a state predicate for the entries that name it.
+pub derived safe = termination_detected => terminated
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(DetectTermination)
+spec main {
+  fair detect_termination
+}

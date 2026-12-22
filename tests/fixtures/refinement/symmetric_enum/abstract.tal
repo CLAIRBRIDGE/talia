@@ -1,0 +1,20 @@
+use types *
+
+param nodes: Set(Node)
+
+state current: Node
+
+init {
+  current = NoNode
+}
+
+action take(node: Node) {
+  require current == NoNode
+  next { current' = node }
+}
+
+step {
+  choose node in nodes { take(node) }
+}
+
+spec behavior {}

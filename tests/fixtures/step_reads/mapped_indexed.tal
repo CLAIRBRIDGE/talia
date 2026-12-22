@@ -1,0 +1,30 @@
+# An indexed instance: a[i].up_one is framed per index. inc(0) leaves xs[1] as it
+# is, so a[1].up_one is true there: each and first hold. mapped_indexed_twin.tal
+# has a step that adds two to xs[1].
+use absn
+
+state xs[0..1]: Int
+
+inst a[i in 0..1] = absn() maps {
+  n = xs[i]
+}
+
+init { xs |-> 0 }
+
+action inc(i: Int) {
+  require xs[i] < 2
+  next { xs'[i] = xs[i] + 1 }
+}
+
+step {
+  choose i in 0..1 { inc(i) }
+}
+
+invariant each { all i in 0..1 { a[i].up_one } }
+
+invariant first { a[1].up_one }
+
+spec main {
+  allow Deadlock
+  expect Holds for a.up_one, each, first
+}

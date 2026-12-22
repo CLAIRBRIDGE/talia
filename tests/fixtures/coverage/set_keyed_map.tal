@@ -1,0 +1,24 @@
+# A map keyed by sets. Only add({1, 2}) makes `below` fail. Before the fix, Z3 named that
+# step and showed no state change, so the replay of the trace refused it. Every engine: Counterexample.
+param keys: Set(Set(Int))
+
+state total: Map(Set(Int), Int)
+
+init { total = {k in keys |-> 0} }
+
+action add(k: Set(Int)) {
+  require total[k] == 0
+  next { total'[k] = if 2 in k { 2 } else { 1 } }
+}
+
+step {
+  choose k in keys {
+    add(k)
+  }
+}
+
+invariant below { all k in keys { total[k] <= 1 } }
+
+spec main { run two }
+
+scenario two { keys = set.of(set.of(1), set.of(1, 2)) }

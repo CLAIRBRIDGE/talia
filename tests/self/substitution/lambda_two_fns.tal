@@ -1,0 +1,20 @@
+# A lambda that reads a quantifier binder, passed through two functions with no
+# recursion. `twice` calls `apply` two times with the same lambda; the result of
+# a call of `apply` is cached by its arguments, so two lambdas that read other
+# values of `k` must not share a cached result.
+# Expected: `ok` holds, `bad` fails.
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn apply(op: fn(Int) -> Int, v: Int) -> Int { op(v) }
+
+fn twice(op: fn(Int) -> Int, v: Int) -> Int { apply(op, apply(op, v)) }
+
+invariant ok { all k in 1..3 { twice(fn(y) { y + k }, s) == s + 2 * k } }
+
+invariant bad { all k in 1..3 { twice(fn(y) { y + k }, s) == s + 2 } }
+
+spec main {}

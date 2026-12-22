@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/CodePlexBug08/EWD840MC2.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/CodePlexBug08/EWD840MC2.cfg",
+  "manifest_result": "temporal",
+  "manifest_distinct_states": 1566,
+  "comparison_property": "FalseLiveness2",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/CodePlexBug08EWD840FL2Test.java",
+    "model": "EWD840MC2",
+    "subdirectory": "CodePlexBug08",
+    "exit_status": "VIOLATION_LIVENESS",
+    "constructor_exit_status": "VIOLATION_LIVENESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"EWD840MC2\", \"CodePlexBug08\", ExitStatus.VIOLATION_LIVENESS",
+    "inherited_driver": null,
+    "asserted_verdict": "temporal",
+    "ignored": false,
+    "distinct_states": [
+      1566
+    ],
+    "stats": [
+      {
+        "generated": 15986,
+        "distinct": 1566,
+        "queue": 0,
+        "line": 53
+      }
+    ],
+    "config": null,
+    "arguments": ", \"CodePlexBug08\", ExitStatus.VIOLATION_LIVENESS",
+    "check_deadlock": false
+  },
+  "notes": "Exact four variables, all initial Boolean/color maps and token positions retained. N=4 and the selected nested temporal property match the cfg. Spec2's per-node weak fairness is spelled as its four concrete Deactivate instances. Java asserts 1566 distinct states.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/CodePlexBug08/EWD840MC2.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/CodePlexBug08/EWD840MC2.cfg",
+      "scenario": "regression",
+      "manifest_result": "temporal",
+      "manifest_distinct_states": 1566,
+      "expected": {
+        "verdict": "temporal",
+        "distinct_states": 1566,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/CodePlexBug08EWD840FL2Test.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_LIVENESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/CodePlexBug08EWD840FL2Test.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [
+    "tlatools/org.lamport.tlatools/test-model/CodePlexBug08/EWD840.tla"
+  ],
+  "property_renames": {
+    "N": "n",
+    "Nodes": "nodes",
+    "NAssumption": "n_assumption",
+    "InitiateProbe": "initiate_probe",
+    "PassToken": "pass_token",
+    "System": "system",
+    "SendMsg": "send_msg",
+    "Deactivate": "deactivate",
+    "Environment": "environment",
+    "Next": "next_value",
+    "terminationDetected": "termination_detected",
+    "FalseLiveness2": "false_liveness2"
+  }
+}

@@ -1,0 +1,43 @@
+# Strong fairness on the symmetry path. A worker k jumps from 0 to 2 and stays.
+# The run that stays at 2 keeps `t` enabled and never takes it: `strong fair t`
+# fails. Expected: `a.fairness` fails, with and without `symmetric workers`.
+# With `fair jump` the run must leave 0; the trace must be a fair run.
+use abs
+
+type Worker {
+  W1
+  W2
+}
+
+const workers = Worker
+
+state x: Int
+state who: Worker
+
+inst a = abs() maps {
+  a = x
+}
+
+init {
+  x = 0
+  choose v in workers { who = v }
+}
+
+action jump(k: Worker) {
+  require x == 0
+  next {
+    x'   = 2
+    who' = k
+  }
+}
+
+step {
+  choose k in workers { jump(k) }
+}
+
+spec main {
+  fair jump
+  refines a
+  symmetric workers
+  allow Deadlock
+}

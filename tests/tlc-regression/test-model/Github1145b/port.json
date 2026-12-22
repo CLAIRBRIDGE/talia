@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github1145b.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github1145b.cfg",
+  "manifest_result": "invariant",
+  "manifest_distinct_states": null,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github1145bTest.java",
+    "model": "Github1145b",
+    "subdirectory": null,
+    "exit_status": "VIOLATION_SAFETY",
+    "constructor_exit_status": "VIOLATION_SAFETY",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"Github1145b\", ExitStatus.VIOLATION_SAFETY",
+    "inherited_driver": null,
+    "asserted_verdict": "invariant",
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": ", ExitStatus.VIOLATION_SAFETY",
+    "check_deadlock": false
+  },
+  "notes": "Original one-based SubSeq(map,2,2) represented as its one-based finite map result. No tuple/function cross-type equality is used in this selected model.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github1145b.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github1145b.cfg",
+      "scenario": "regression",
+      "manifest_result": "invariant",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "invariant",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github1145bTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_SAFETY"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github1145bTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "F": "f",
+    "Inv": "inv"
+  }
+}

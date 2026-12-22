@@ -1,0 +1,9 @@
+state progress: Bool
+state noise: Bool
+init {
+  progress = False
+  noise    = False
+}
+action distract { next { noise' = !noise } }
+step { distract }
+spec main { fair distract on (progress) }

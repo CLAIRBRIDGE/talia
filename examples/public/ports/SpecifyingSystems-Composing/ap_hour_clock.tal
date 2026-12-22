@@ -1,0 +1,27 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/Composing/APHourClock.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers HourClock.tla (APHourClock INSTANCEs it) from the same directory.
+
+state hr: 1..12
+
+invariant hc_ini {
+  hr in 1..12
+}
+
+init {
+  choose h in 1..12 {
+    hr = h
+  }
+}
+
+action hc_nxt {
+  next { hr' = if hr != 12 { hr + 1 } else { 1 } }
+}
+
+step { hc_nxt }
+
+scenario ap_hour_clock {}
+
+spec main {
+  expect Holds for hc_ini
+}

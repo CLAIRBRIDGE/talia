@@ -1,0 +1,15 @@
+type M {
+  A(v: Int)
+  B
+}
+state x: Int
+init { x = 1 }
+step { next { x' = x } }
+invariant ok {
+  set.max({case m {
+    A(v: v) -> v
+    B       -> 0
+  } for m in {A(v: x), B}}) == 1
+}
+
+spec main {}

@@ -1,0 +1,9 @@
+state n: Int
+
+init { n = 0 }
+
+action stay { next { n' = n } }
+
+step { stay }
+
+spec abstract_spec {}

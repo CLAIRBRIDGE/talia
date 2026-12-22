@@ -1,0 +1,9 @@
+# A zero divisor in a filter predicate of the step is an error.
+state x: Int
+init { x = 0 }
+step {
+  choose v in set.filter(set.of(1, 2), fn(i) { i + 6 // x > 0 }) {
+    next { x' = v }
+  }
+}
+spec main {}

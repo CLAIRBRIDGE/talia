@@ -1,0 +1,110 @@
+# Growth suite, item A9: a one-entry write copies the whole map
+# (`updates.rs`: the value slice is copied and interned once per write). Cost
+# measured per transition on a map of k entries, k = 8 .. 128 (scenarios kE_mM,
+# k = 2^E, E = 3..7): mode 0 one indexed write `m'[j] = ..`, mode 1 a whole-map
+# comprehension, mode 2 the map rebuilt one entry at a time by recursion (k
+# one-entry copies of the map). Encoding the successor is O(k) already, so O(k) per
+# write is the floor; mode 2 is O(k^2) by its form. No engine count measures
+# the copies: instruction count only.
+param k: Int
+param mode: Int
+state t: Int
+state m: Map(Int, Int)
+init {
+  t = 0
+  m = {p in 0..k - 1 |-> 0}
+}
+fn built(i: Int, acc: Map(Int, Int), v: Int) -> Map(Int, Int)
+  decreases i + 1
+{
+  if i < 0 { acc } else { built(i - 1, {..acc, i: v}, v) }
+}
+action one {
+  require mode == 0 && t < 2000
+  next {
+    t'        = t + 1
+    m'[t % k] = t
+  }
+}
+action whole {
+  require mode == 1 && t < 2000
+  next {
+    t' = t + 1
+    m' = {p in 0..k - 1 |-> if p == t % k { t } else { m[p] }}
+  }
+}
+action rebuilt {
+  require mode == 2 && t < 2000
+  next {
+    t' = t + 1
+    m' = built(k - 1, m, t)
+  }
+}
+step {
+  choose {
+    one
+    whole
+    rebuilt
+  }
+}
+spec bench { allow Deadlock }
+scenario k3_m0 {
+  k    = 8
+  mode = 0
+}
+scenario k3_m1 {
+  k    = 8
+  mode = 1
+}
+scenario k3_m2 {
+  k    = 8
+  mode = 2
+}
+scenario k4_m0 {
+  k    = 16
+  mode = 0
+}
+scenario k4_m1 {
+  k    = 16
+  mode = 1
+}
+scenario k4_m2 {
+  k    = 16
+  mode = 2
+}
+scenario k5_m0 {
+  k    = 32
+  mode = 0
+}
+scenario k5_m1 {
+  k    = 32
+  mode = 1
+}
+scenario k5_m2 {
+  k    = 32
+  mode = 2
+}
+scenario k6_m0 {
+  k    = 64
+  mode = 0
+}
+scenario k6_m1 {
+  k    = 64
+  mode = 1
+}
+scenario k6_m2 {
+  k    = 64
+  mode = 2
+}
+scenario k7_m0 {
+  k    = 128
+  mode = 0
+}
+scenario k7_m1 {
+  k    = 128
+  mode = 1
+}
+scenario k7_m2 {
+  k    = 128
+  mode = 2
+}

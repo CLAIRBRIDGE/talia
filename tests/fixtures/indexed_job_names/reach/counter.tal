@@ -1,0 +1,7 @@
+pub state count: 0..4
+init { count = 0 }
+pub action tick {
+  require count < 4
+  next { count' = count + 1 }
+}
+pub reach three { count == 4 }

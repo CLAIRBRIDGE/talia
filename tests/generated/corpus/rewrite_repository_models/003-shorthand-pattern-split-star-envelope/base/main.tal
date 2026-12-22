@@ -1,0 +1,82 @@
+type Node {
+  N1
+  N2
+  N3
+}
+
+type Point {
+  Point(x: Int, y: Int)
+}
+
+type Envelope {
+  Envelope(id: Int, edge: (Node, Node), point: Point, flags: (Bool, Int))
+}
+
+param seed: (Node, Bool)
+param configured: Envelope
+
+const edges      = {(N1, N2), (N2, N3)}
+const candidates = {
+  Envelope(id: 1, edge: (N1, N2), point: Point(x: 3, y: 4), flags: (True, 0)),
+  Envelope(id: 2, edge: (N2, N3), point: Point(x: 5, y: 6), flags: (False, 1)),
+}
+
+state current: Envelope
+state cursor: (Node, Node)
+state accepted: Set(Envelope)
+state by_edge[edges]: Envelope
+state by_record[candidates]: (Int, Bool)
+
+init {
+  current   = configured
+  cursor    = (seed.0, N2)
+  accepted  = candidates
+  by_edge   |-> configured
+  by_record |-> (0, seed.1)
+}
+
+action install(candidate: Envelope, edge: (Node, Node)) {
+  require candidate in accepted
+  next {
+    current' = Envelope(
+      ..candidate,
+      point: Point(..candidate.point, x: candidate.point.x + 1),
+    )
+    cursor'   = edge
+    accepted' = accepted union {candidate}
+  }
+}
+
+step {
+  choose Envelope(id, edge, point, flags) in accepted {
+    install(Envelope(id, edge, point, flags), edge)
+  }
+}
+
+invariant records_and_tuples_hold {
+  current == current &&
+    current.edge.0 in {N1, N2} &&
+    current.edge.1 in {N2, N3} &&
+    by_edge[(N1, N2)] == configured &&
+    by_record[configured].0 == 0 &&
+    all Envelope(id: identifier, edge: edge, ..) in accepted {
+      identifier > 0 && edge.0 != edge.1
+    } &&
+    any (from, to) in edges { from == N1 && to == N2 } &&
+    case current {
+      Envelope(id: identifier, edge: edge, ..) -> identifier > 0 && edge.0 != edge.1
+    } &&
+    case cursor { (from, to) -> from != to }
+}
+
+spec main {}
+
+scenario configured_values {
+  seed       = (N1, True)
+  configured = Envelope(
+    id: 1,
+    edge: (N1, N2),
+    point: Point(x: 3, y: 4),
+    flags: (True, 0),
+  )
+}

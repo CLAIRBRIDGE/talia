@@ -1,0 +1,16 @@
+# The fn twin of lazy_update_mix.tal: the order of two failing arguments of a fn call.
+state n: Int
+state m: Map(Int, Int)
+init {
+  n = 0
+  m = {:}
+}
+fn mix(a: 0..3, b: Int) -> Int { 1 }
+step {
+  require n < 2
+  next { n' = n + mix(9, m[n]) }
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

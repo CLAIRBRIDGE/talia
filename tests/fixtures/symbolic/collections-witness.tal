@@ -1,0 +1,44 @@
+type Key {
+  A
+  B
+}
+type Item { Item(id: Int, flags: (Bool, Int)) }
+
+const item = Item(id: 7, flags: (True, 1))
+
+state table: Map(Key, List(Item))
+state queue: List(Int)
+state selected: Set(Item)
+
+init {
+  table    = {:}
+  queue    = []
+  selected = {}
+}
+
+action populate {
+  require list.is_empty(queue)
+  next {
+    table'    = map.insert(table, B, list.append([], item))
+    queue'    = list.concat(queue, [7])
+    selected' = set.insert(selected, item)
+  }
+}
+
+step {
+  choose {
+    populate
+    action {
+      require !list.is_empty(queue)
+      next {}
+    }
+  }
+}
+
+reach populated {
+  B in table && list.length(table[B]) == 1 && table[B][0] == item &&
+    list.first(queue) == 7 && selected == {item} && {item}.size == 1 &&
+    {A, B} in {A, B}.subsets
+}
+
+spec main {}

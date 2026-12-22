@@ -1,0 +1,9 @@
+use cellmin
+
+inst a = cellmin()
+
+inst b = cellmin()
+
+step { b.go }
+
+spec main { fair b.go }

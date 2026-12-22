@@ -1,0 +1,32 @@
+# Gap test: a hidden read through a derived value in a guard.
+# The view v hides y. The search keeps the initial state with y = 0, where go is not
+# enabled; the model reaches x = 1 from y = 1.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+derived hy = y
+
+action go {
+  require x == 0 && hy == 1
+  next { x' = 1 }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant stays_zero { x == 0 }
+
+spec main { view v }

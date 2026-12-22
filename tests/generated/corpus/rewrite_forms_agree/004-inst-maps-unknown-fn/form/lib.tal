@@ -1,0 +1,9 @@
+type Kind0 {
+  A0
+  B0
+  C0
+}
+
+fn f19(x17: List(Bool)) -> Kind0 {
+  {b18 in ({A0, B0, C0}) |-> b18}[C0]
+}

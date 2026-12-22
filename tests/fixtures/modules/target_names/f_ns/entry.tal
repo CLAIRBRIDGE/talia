@@ -1,0 +1,18 @@
+use cell
+
+const set = 3
+
+const int = 5
+
+inst b = cell()
+
+step {
+  choose {
+    b.go
+    next {}
+  }
+}
+
+invariant never_two { b.n != 2 }
+
+spec main {}

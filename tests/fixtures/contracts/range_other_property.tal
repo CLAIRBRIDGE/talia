@@ -1,0 +1,7 @@
+# A range left by an update stops every job. A property that holds in each
+# state is no counterexample on any engine.
+state x: 0..1
+init { x = 0 }
+step { next { x' = x + 1 } }
+invariant nonneg { x >= 0 }
+spec main {}

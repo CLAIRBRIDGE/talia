@@ -1,0 +1,13 @@
+# Latin-1 strings and the supported escape forms retain their values.
+param label: String
+state value
+state escaped
+init {
+  value   = label
+  escaped = "line\n\r\t\\\""
+}
+step { next {} }
+invariant text { value == "café" }
+invariant escapes { escaped == "line\n\r\t\\\"" }
+spec main {}
+scenario latin1 { label = "café" }

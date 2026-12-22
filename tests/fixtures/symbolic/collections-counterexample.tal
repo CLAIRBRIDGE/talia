@@ -1,0 +1,26 @@
+type Key {
+  A
+  B
+}
+type Item { Item(id: Int) }
+
+state table: Map(Key, List(Item))
+state queue: List(Int)
+state selected: Set(Item)
+
+init {
+  table    = map.insert({:}, A, [Item(id: 1)])
+  queue    = [1, 2]
+  selected = {Item(id: 1), Item(id: 2)}
+}
+
+step { next {} }
+
+invariant wrong_collections {
+  table.size == 2 && queue[0:1] == [2] && {Item(id: 1), Item(id: 2)}.size == 1 &&
+    {A, B}.subsets.size == 3
+}
+
+spec main {
+  expect Counterexample for wrong_collections
+}

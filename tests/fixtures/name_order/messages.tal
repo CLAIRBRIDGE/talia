@@ -1,0 +1,14 @@
+# Message constructors rank by their declaration: Pong before Ping. A string equal to a
+# constructor name is the same name. A message compares its `tag` before its fields.
+type Msg {
+  Pong(n: Int)
+  Ping(n: Int)
+}
+const messages = {Ping(n: 1), Pong(n: 1)}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks_pong { pick messages == Pong(n: 1) }
+invariant constructor_string { pick {"Ping", "Pong"} == "Pong" }
+invariant tag_first { pick {Ping(n: 1), Pong(n: 2)} == Pong(n: 2) }
+spec main {}

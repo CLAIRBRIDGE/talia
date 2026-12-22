@@ -1,0 +1,22 @@
+# rule: fixed-state-key
+# expect: indexed update is outside the fixed domain
+const nodes = 0..2
+state open: Set(Int)
+state m[nodes]: Int
+init {
+  open = {}
+  m    = {i in nodes |-> 0}
+}
+action enter(t: Int) {
+  next { open' = open union {t} }
+}
+action bump(t: Int) {
+  next { m'[t] = 1 }
+}
+step {
+  choose {
+    choose t in 0..3 { enter(t) }
+    choose t in open { bump(t) }
+  }
+}
+spec main {}

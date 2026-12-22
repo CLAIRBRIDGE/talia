@@ -1,0 +1,1519 @@
+# Ordered exact search: table spill and, in cases 4–5, the disk-backed batch frontier.
+# The latter keeps IDs at their positions and reads payloads from the state table;
+# it does not use the direct worker's level files. One source per batch is a bound.
+# Model IDs stand for valid rows. I/O errors are inputs; no kernel behavior is proved.
+# No liveness facts, step properties, parity, state limit, or candidate sorting here.
+# See NOTES.md for the older, single-batch cases and their historical fault controls.
+param worker_count: Int
+param case_id: Int
+# True: a state constraint, view or symmetry gives a separate key table.
+param uses_keys: Bool
+param may_spill: Bool
+# 0: no stop. 1: the --timeout clock. 2: the budget flag of --max-millis.
+param stop_kind: Int
+# One disk failure may happen.
+param can_fail: Bool
+# 0 is the code. Other values seed one bug each. See NOTES.md.
+param mutation: Int
+
+const workers   = 0..worker_count - 1
+const nodes     = 0..4
+const ids       = 0..9
+const positions = 0..4
+const free      = -1
+# SeenEntry.id: usize::MAX is -1 here. The ordered path never reserves (visited.rs:20).
+const no_id     = -1
+const no_parent = -1
+const garbage   = -9
+
+const graphs = {
+  0: {0: [2, 3], 1: [2], 2: [0, 4], 3: [4], 4: [1]},
+  1: {0: [1, 2], 1: [2, 0], 2: [3], 3: [0], 4: [4]},
+  2: {0: [1, 2], 1: [3], 2: [3], 3: [4, 0], 4: [4]},
+  3: {0: [1], 1: [0, 2], 2: [2], 3: [3], 4: [4]}
+}
+const initials = {0: [0, 1], 1: [0], 2: [0], 3: [0]}
+# Fingerprints have 4 bits here. The top shard_bits select the shard.
+const fps = {
+  0: {0: 7, 1: 8, 2: 7, 3: 8, 4: 15},
+  1: {0: 3, 1: 3, 2: 3, 3: 3, 4: 3},
+  2: {0: 1, 1: 5, 2: 9, 3: 13, 4: 6},
+  3: {0: 1, 1: 5, 2: 9, 3: 13, 4: 6}
+}
+const shard_bit_table = {0: 2, 1: 0, 2: 2, 3: 1}
+const bad_table       = {0: -1, 1: -1, 2: 4, 3: 2}
+const edge_table      = {0: 7, 1: 6, 2: 7, 3: 4}
+
+const batches      = case_id == 4 || case_id == 5
+const disk_allowed = case_id == 4
+const graph_case   = if batches { 0 } else { case_id }
+const graph        = graphs[graph_case]
+const initial      = initials[graph_case]
+const fp           = fps[graph_case]
+const shard_bits   = shard_bit_table[graph_case]
+const bad          = bad_table[graph_case]
+const edge_count   = edge_table[graph_case]
+const shard_count  = {0: 1, 1: 2, 2: 4}[shard_bits]
+const shard_width  = {0: 16, 1: 8, 2: 4}[shard_bits]
+const shards       = 0..shard_count - 1
+const fp_values    = {fp[s] for s in nodes}
+
+fn successors(front: Set(Int)) -> Set(Int) {
+  {s in nodes | any p in front { list.contains(graph[p], s) }}
+}
+const r0        = list.to_set(initial)
+const r1        = r0 union successors(r0)
+const r2        = r1 union successors(r1)
+const r3        = r2 union successors(r2)
+const reachable = r3 union successors(r3)
+
+# visited.rs:106-108: fp >> (64 - shard_bits), and shard 0 with no bits.
+fn shard_index(f) { f // shard_width }
+fn shard_of(s) { shard_index(fp[s]) }
+
+type WorkerPc {
+  Idle
+  Fetch
+  StartCheck
+  Props
+  TransStart
+  TransPoll
+  ShardLock
+  Scan
+  DiskCompare
+  Unlock
+  UnlockCancel
+  UnlockError
+  EndCheck
+  Joined
+}
+
+type Phase {
+  LevelTop
+  LevelSpill
+  LevelStart
+  Join
+  Candidates
+  CandSpill
+  PubPoll
+  PubSpill
+  PubPush
+  PubAssign
+  NextFrontier
+  SpillNew
+  SpillStates
+  SpillKeys
+  SpillSeen
+  SpillClassify
+  ReportPoll
+  ReportJob
+  TraceWalk
+  TraceRead
+  Cleanup
+  Done
+}
+
+type Outcome {
+  Running
+  Holds
+  Violated
+  Timeout
+  ToolError
+  Incomplete
+  Panic
+}
+
+# Visited: one mutex per shard, slots by fingerprint, primary first.
+state lock[shards]: Int
+state slots[fp_values]: List(Int)
+# Slot.key is Some.
+state resident[nodes]: Bool
+state claim_id[nodes]: Int
+# Worker threads of expansion.rs:177-310. A fetch takes one position (see NOTES.md).
+state pc[workers]: WorkerPc
+state work[workers]: Int
+state tcursor[workers]: Int
+state target[workers]: Int
+state found[workers]: Int
+state scan[workers]: Int
+# One Expansion for each frontier position (expansion.rs:18-155).
+state exp_made[positions]: Bool
+state exp_timed[positions]: Bool
+state exp_err[positions]: Bool
+state exp_bad[positions]: Bool
+state exp_nodes[positions]: List(Int)
+# Level and publication.
+state phase: Phase
+state frontier: List(Int)
+state next_frontier: List(Int)
+state cursor: Int
+state batch_start: Int
+state batch_end: Int
+state disk_frontier: Bool
+state payload[ids]: Int
+state switched_between_batches: Bool
+state read_source_rows: Bool
+state source_read_failed: Bool
+state pub_pos: Int
+state pub_k: Int
+state pub_end: Int
+state level_edges: Set(Int)
+state transitions: Int
+# Graph flags and the store. `rows` is the memory table, `file` is states.bin.
+state incomplete: Bool
+state timed_out: Bool
+state has_error: Bool
+state rows: List(Int)
+state file: List(Int)
+state key_file: List(Int)
+state parents[ids]: Int
+state spill_owned: Bool
+state dir_exists: Bool
+state states_disk: Bool
+state keys_disk: Bool
+state disk_set: Bool
+state spill_after: Phase
+state spill_complete: Bool
+state row_cursor: Int
+state shard_cursor: Int
+state witness: Int
+# Stop inputs and the failure allowance.
+state deadline_passed: Bool
+state budget_fired: Bool
+state fail_left: Int
+# Report.
+state outcome: Outcome
+state trace_ids: List(Int)
+state trace_nodes: List(Int)
+state trace_cursor: Int
+state trace_failed: Bool
+# Ghost: read by properties only.
+state node_of[ids]: Int
+state reservations[nodes]: Int
+state io_failed: Bool
+state saw_cancelled_claim: Bool
+state saw_dropped_transition: Bool
+state saw_disk_hit: Bool
+state saw_disk_miss: Bool
+state saw_empty_shard: Bool
+state saw_pub_spill: Bool
+state saw_pending_kept: Bool
+
+init {
+  lock                     |-> free
+  slots                    = {f in fp_values |-> [s for s in initial | fp[s] == f]}
+  resident                 = {s in nodes |-> list.contains(initial, s)}
+  claim_id                 = {s in nodes |-> if list.contains(initial, s) { list.index_of(initial, s) } else { no_id }}
+  pc                       |-> Idle
+  work                     |-> -1
+  tcursor                  |-> 0
+  target                   |-> -1
+  found                    |-> -1
+  scan                     |-> 0
+  exp_made                 |-> False
+  exp_timed                |-> False
+  exp_err                  |-> False
+  exp_bad                  |-> False
+  exp_nodes                |-> []
+  phase                    = LevelTop
+  frontier                 = set.to_list(0..list.length(initial) - 1)
+  next_frontier            = []
+  cursor                   = 0
+  batch_start              = 0
+  batch_end                = list.length(initial)
+  disk_frontier            = False
+  payload                  = {i in ids |-> if i < list.length(initial) { initial[i] } else { garbage }}
+  switched_between_batches = False
+  read_source_rows         = False
+  source_read_failed       = False
+  pub_pos                  = 0
+  pub_k                    = 0
+  pub_end                  = 0
+  level_edges              = {}
+  transitions              = 0
+  incomplete               = False
+  timed_out                = False
+  has_error                = False
+  rows                     = initial
+  file                     = []
+  key_file                 = []
+  parents                  |-> no_parent
+  spill_owned              = False
+  dir_exists               = False
+  states_disk              = False
+  keys_disk                = False
+  disk_set                 = False
+  spill_after              = LevelTop
+  spill_complete           = False
+  row_cursor               = 0
+  shard_cursor             = 0
+  witness                  = -1
+  deadline_passed          = False
+  budget_fired             = False
+  fail_left                = if can_fail { 1 } else { 0 }
+  outcome                  = Running
+  trace_ids                = []
+  trace_nodes              = []
+  trace_cursor             = 0
+  trace_failed             = False
+  node_of                  = {i in ids |-> if i < list.length(initial) { initial[i] } else { -1 }}
+  reservations             = {s in nodes |-> if list.contains(initial, s) { 1 } else { 0 }}
+  io_failed                = False
+  saw_cancelled_claim      = False
+  saw_dropped_transition   = False
+  saw_disk_hit             = False
+  saw_disk_miss            = False
+  saw_empty_shard          = False
+  saw_pub_spill            = False
+  saw_pending_kept         = False
+}
+
+# search_lifecycle.rs:45-75: check_stop reads the budget, the interrupt and the clock.
+fn stop_input() { deadline_passed || budget_fired }
+# expansion.rs:119-122: the stop of a claim reads the interrupt and the clock only.
+fn expansion_stop() { deadline_passed }
+fn table_len() { if states_disk { list.length(file) } else { list.length(rows) } }
+fn table_row(i) {
+  if i >= table_len() { garbage } else { if states_disk { file[i] } else { rows[i] } }
+}
+fn source_node(w) {
+  let id = frontier[work[w]]
+  if batches { payload[id] } else { node_of[id] }
+}
+fn source_ids(lo, hi) { {frontier[p] for p in lo..hi - 1} }
+# memory.rs: the seen set reads keys.bin when keys exist.
+fn seen_row(i) {
+  if uses_keys {
+    if i >= 0 && i < list.length(key_file) { key_file[i] } else { garbage }
+  } else {
+    if i >= 0 && i < list.length(file) { file[i] } else { garbage }
+  }
+}
+fn before_report() {
+  phase != ReportJob && phase != TraceWalk && phase != TraceRead && phase != Cleanup && phase != Done
+}
+# search_lifecycle.rs:107-113: the reason of check_stop. A budget comes first.
+fn sets_timed_out() { deadline_passed && !budget_fired }
+
+# expansion.rs:229-245: next.fetch_add. The code takes 16 positions; the model 1.
+action expand_fetch(w) {
+  require pc[w] == Fetch
+  when cursor < batch_end {
+    next {
+      cursor'     = cursor + 1
+      work'[w]    = cursor
+      tcursor'[w] = 0
+      pc'[w]      = StartCheck
+    }
+  } else {
+    next { pc'[w] = Joined }
+  }
+}
+# expansion.rs:31-33: a passed deadline gives no Expansion for this position.
+action expand_state_start(w) {
+  require pc[w] == StartCheck
+  when expansion_stop() {
+    next { pc'[w] = Fetch }
+  } else {
+    next {
+      exp_made'[work[w]] = True
+      pc'[w]             = Props
+    }
+  }
+}
+# expansion.rs:52-84: the property loop, with its clock check before each property.
+action expand_state_properties(w) {
+  require pc[w] == Props
+  when expansion_stop() {
+    next {
+      exp_timed'[work[w]] = True
+      pc'[w]              = Fetch
+    }
+  } else {
+    next {
+      exp_bad'[work[w]] = source_node(w) == bad
+      pc'[w]            = TransStart
+    }
+  }
+}
+# expansion.rs:85-94: the clock check before the successors.
+action expand_state_successors(w) {
+  require pc[w] == TransStart
+  when expansion_stop() {
+    next {
+      exp_timed'[work[w]] = True
+      pc'[w]              = Fetch
+    }
+  } else {
+    next { pc'[w] = TransPoll }
+  }
+}
+# expansion.rs:116-141: one transition of filter_map. A stop drops it with no flag.
+action expand_transition_poll(w) {
+  require pc[w] == TransPoll
+  let node  = source_node(w)
+  let edges = if node in nodes { graph[node] } else { [] }
+  when tcursor[w] >= list.length(edges) {
+    next { pc'[w] = EndCheck }
+  } else {
+    when expansion_stop() {
+      next {
+        saw_dropped_transition' = True
+        tcursor'[w]             = tcursor[w] + 1
+      }
+    } else {
+      next {
+        target'[w] = edges[tcursor[w]]
+        pc'[w]     = ShardLock
+      }
+    }
+  }
+}
+# visited.rs:260-262: the shard mutex.
+action claim_entry_until_lock(w) {
+  require pc[w] == ShardLock
+  require lock[shard_of(target[w])] == free
+  next {
+    lock'[shard_of(target[w])] = w
+    scan'[w]                   = 0
+    pc'[w]                     = Scan
+  }
+}
+# visited.rs:263-327 and 146-175: one slot of primary or collisions, or the insert.
+# A new slot keeps its key and has no ID until publication assigns one.
+action claim_entry_until_scan(w) {
+  require pc[w] == Scan
+  let t         = target[w]
+  let list_here = slots[fp[t]]
+  when scan[w] >= list.length(list_here) {
+    next {
+      slots'[fp[t]] = list.append(list_here, t)
+      resident'[t]  = True
+      claim_id'[t]  = no_id
+      found'[w]     = t
+      pc'[w]        = Unlock
+    }
+  } else {
+    let slot = list_here[scan[w]]
+    when resident[slot] {
+      when slot == t {
+        next {
+          found'[w] = slot
+          pc'[w]    = Unlock
+        }
+      } else {
+        next { scan'[w] = scan[w] + 1 }
+      }
+    } else {
+      next { pc'[w] = DiskCompare }
+    }
+  }
+}
+# storage.rs:121-200 equals_until, with the shard lock held.
+action equals_until(w) {
+  require pc[w] == DiskCompare
+  let t    = target[w]
+  let slot = slots[fp[t]][scan[w]]
+  when expansion_stop() {
+    when mutation == 5 {
+      # Mutation 5: a cancelled compare counts as "not equal".
+      next {
+        saw_cancelled_claim' = True
+        scan'[w]             = scan[w] + 1
+        pc'[w]               = Scan
+      }
+    } else {
+      next {
+        saw_cancelled_claim' = True
+        pc'[w]               = UnlockCancel
+      }
+    }
+  } else {
+    let row = seen_row(claim_id[slot])
+    choose {
+      action {
+        when row == t {
+          next {
+            saw_disk_hit' = True
+            found'[w]     = slot
+            pc'[w]        = Unlock
+          }
+        } else {
+          next {
+            saw_disk_miss' = True
+            scan'[w]       = scan[w] + 1
+            pc'[w]         = Scan
+          }
+        }
+      }
+      action {
+        # storage.rs:161-163: read_exact_at fails.
+        require fail_left > 0
+        when mutation == 6 {
+          # Mutation 6: a read error counts as "not equal".
+          next {
+            fail_left' = fail_left - 1
+            io_failed' = True
+            scan'[w]   = scan[w] + 1
+            pc'[w]     = Scan
+          }
+        } else {
+          next {
+            fail_left' = fail_left - 1
+            io_failed' = True
+            pc'[w]     = UnlockError
+          }
+        }
+      }
+    }
+  }
+}
+# visited.rs: the guard drops; successor.rs:86-90 makes the Successor.
+action claim_unlock(w) {
+  require pc[w] == Unlock
+  next {
+    lock'[shard_of(target[w])] = free
+    exp_nodes'[work[w]]        = list.append(exp_nodes[work[w]], found[w])
+    tcursor'[w]                = tcursor[w] + 1
+    pc'[w]                     = TransPoll
+  }
+}
+# successor.rs:86-89 returns Ok(None); expansion.rs:139 transpose drops the transition.
+action claim_unlock_cancelled(w) {
+  require pc[w] == UnlockCancel
+  next {
+    lock'[shard_of(target[w])] = free
+    tcursor'[w]                = tcursor[w] + 1
+    pc'[w]                     = TransPoll
+  }
+}
+# expansion.rs:141: collect stops at the first Err; the Expansion holds it.
+action claim_unlock_error(w) {
+  require pc[w] == UnlockError
+  next {
+    lock'[shard_of(target[w])] = free
+    exp_err'[work[w]]          = True
+    pc'[w]                     = EndCheck
+  }
+}
+# expansion.rs:152: the clock is read again for the Expansion's timed_out.
+action expand_state_end(w) {
+  require pc[w] == EndCheck
+  next {
+    # Mutation 1: no clock read at the end of the state.
+    exp_timed'[work[w]] = exp_timed[work[w]] || (mutation != 1 && expansion_stop())
+    pc'[w]              = Fetch
+  }
+}
+action worker_progress(w) {
+  choose {
+    expand_fetch(w)
+    expand_state_start(w)
+    expand_state_properties(w)
+    expand_state_successors(w)
+    expand_transition_poll(w)
+    claim_entry_until_lock(w)
+    claim_entry_until_scan(w)
+    equals_until(w)
+    claim_unlock(w)
+    claim_unlock_cancelled(w)
+    claim_unlock_error(w)
+    expand_state_end(w)
+  }
+}
+
+# search_lifecycle.rs:182-204 maybe_spill. The ordered caller does not stop after a
+# spill that the stop cut short: it goes on, and the flags end the run later.
+action search_maybe_spill {
+  require phase == LevelSpill || phase == CandSpill || phase == PubSpill
+  let after = if phase == LevelSpill { LevelStart } else { if phase == CandSpill { PubPoll } else { PubPush } }
+  when may_spill && !spill_owned && (!batches || (phase == PubSpill && pub_k > 0)) {
+    choose {
+      action { next { phase' = after } }
+      action {
+        next {
+          spill_after'   = after
+          saw_pub_spill' = saw_pub_spill || phase == PubSpill
+          phase'         = SpillNew
+        }
+      }
+    }
+  } else {
+    next { phase' = after }
+  }
+}
+# memory.rs:98-106: NativeSpill::new and reserve fail before graph.spill is set. Lines
+# 70-73, 133-136, 220-223: the error ends the level loop or the publish loop.
+action spill_state_tables_new {
+  require phase == SpillNew
+  choose {
+    action {
+      next {
+        spill_owned' = True
+        dir_exists'  = True
+        row_cursor'  = 0
+        phase'       = SpillStates
+      }
+    }
+    action {
+      require fail_left > 0
+      next {
+        fail_left' = fail_left - 1
+        io_failed' = True
+        has_error' = True
+        phase'     = if spill_after == PubPush { NextFrontier } else { ReportPoll }
+      }
+    }
+  }
+}
+# storage.rs:240-311 spill_until on the state table. memory.rs:113-120: the stop reads
+# the interrupt, the clock and the budget.
+action storage_spill_until_states {
+  require phase == SpillStates
+  when stop_input() {
+    next {
+      spill_complete' = False
+      phase'          = SpillClassify
+    }
+  } else {
+    when row_cursor < list.length(rows) {
+      choose {
+        action {
+          next {
+            file'       = list.append(file, rows[row_cursor])
+            row_cursor' = row_cursor + 1
+          }
+        }
+        action {
+          require fail_left > 0
+          # The directory stays owned by graph.spill, so cleanup removes it.
+          next {
+            fail_left' = fail_left - 1
+            io_failed' = True
+            has_error' = True
+            phase'     = if spill_after == PubPush { NextFrontier } else { ReportPoll }
+          }
+        }
+      }
+    } else {
+      next {
+        states_disk' = True
+        rows'        = []
+        phase'       = SpillKeys
+      }
+    }
+  }
+}
+# storage.rs:240-311 on the key table. One step: states.bin has shown the row loop.
+action storage_spill_until_keys {
+  require phase == SpillKeys
+  when stop_input() {
+    next {
+      spill_complete' = False
+      phase'          = SpillClassify
+    }
+  } else {
+    choose {
+      action {
+        next {
+          keys_disk'      = True
+          key_file'       = if uses_keys { file } else { [] }
+          spill_complete' = True
+          disk_set'       = True
+          shard_cursor'   = 0
+          phase'          = SpillSeen
+        }
+      }
+      action {
+        require fail_left > 0
+        next {
+          fail_left' = fail_left - 1
+          io_failed' = True
+          has_error' = True
+          phase'     = if spill_after == PubPush { NextFrontier } else { ReportPoll }
+        }
+      }
+    }
+  }
+}
+# visited.rs:387-412 spill_until: one shard, under its lock. A pending claim has no ID,
+# so it keeps its key. No worker runs: expansion has joined.
+action visited_spill_until {
+  require phase == SpillSeen
+  when shard_cursor >= shard_count || stop_input() {
+    next { phase' = SpillClassify }
+  } else {
+    let here     = {s in nodes | shard_of(s) == shard_cursor}
+    let any_slot = any f in fp_values { shard_index(f) == shard_cursor && slots[f] != [] }
+    let pending  = {s in here | resident[s] && claim_id[s] == no_id && list.contains(slots[fp[s]], s)}
+    next {
+      # Mutation 4: a pending claim's key is released too.
+      resident'         = {s in nodes |-> resident[s] && !(s in here && ((claim_id[s] >= 0 && claim_id[s] < table_len()) || (mutation == 4 && claim_id[s] == no_id)))}
+      saw_empty_shard'  = saw_empty_shard || !any_slot
+      saw_pending_kept' = saw_pending_kept || (pending != {} && mutation != 4)
+      shard_cursor'     = shard_cursor + 1
+    }
+  }
+}
+# memory.rs:135-153: classify, and remove an abandoned first write. Then return Ok:
+# lines 68, 131 and 218 go on.
+action spill_state_tables_classify {
+  require phase == SpillClassify
+  let cut = !spill_complete || stop_input()
+  next {
+    incomplete'  = incomplete || cut
+    timed_out'   = timed_out || (cut && !budget_fired)
+    spill_owned' = if !spill_complete && !states_disk && !keys_disk { False } else { spill_owned }
+    dir_exists'  = if !spill_complete && !states_disk && !keys_disk { False } else { dir_exists }
+    phase'       = spill_after
+  }
+}
+# Lines 49-57: the loop head, then check_stop with the state limit.
+action ordered_level_top {
+  require phase == LevelTop
+  when frontier == [] {
+    next { phase' = ReportPoll }
+  } else {
+    when stop_input() {
+      next {
+        timed_out'  = timed_out || sets_timed_out()
+        incomplete' = incomplete || !sets_timed_out()
+        phase'      = ReportPoll
+      }
+    } else {
+      next { phase' = LevelSpill }
+    }
+  }
+}
+# ordered_search.rs:146–158 and ordered_disk.rs:60–97: reload the current batch,
+# not the waiting next level; an unreadable run stops before expansion.
+action expand_level_start {
+  require phase == LevelStart
+  let end     = if batches { batch_start + 1 } else { list.length(frontier) }
+  let count   = min(worker_count, end - batch_start)
+  let current = source_ids(batch_start, end)
+  choose {
+    action {
+      next {
+        pc'               = {w in workers |-> if w < count { Fetch } else { Joined }}
+        cursor'           = batch_start
+        batch_end'        = end
+        exp_made'         = {p in positions |-> False}
+        exp_timed'        = {p in positions |-> False}
+        exp_err'          = {p in positions |-> False}
+        exp_bad'          = {p in positions |-> False}
+        exp_nodes'        = {p in positions |-> []}
+        payload'          = {i in ids |-> if disk_frontier && mutation != 13 && i in current { table_row(i) } else { payload[i] }}
+        read_source_rows' = read_source_rows || disk_frontier
+        phase'            = Join
+      }
+    }
+    action {
+      require disk_frontier && fail_left > 0
+      next {
+        fail_left'          = fail_left - 1
+        io_failed'          = True
+        source_read_failed' = True
+        has_error'          = mutation != 15
+        phase'              = ReportPoll
+      }
+    }
+  }
+}
+action expand_level_join {
+  require phase == Join
+  require all w in workers { pc[w] == Joined }
+  next { phase' = Candidates }
+}
+# expansion.rs:488-495 and search_level.rs:5-118 candidates, in position order. A
+# missing Expansion is skipped and counts as timed out.
+action search_level_candidates {
+  require phase == Candidates
+  let size     = batch_end
+  let in_batch = batch_start..size - 1
+  let missing  = any p in in_batch { !exp_made[p] }
+  # Mutation 2: a missing Expansion does not count.
+  let level_timed = (missing && mutation != 2) || any p in in_batch { exp_timed[p] }
+  let stoppers    = {p in in_batch | exp_made[p] && (exp_err[p] || exp_timed[p])}
+  let cut         = if stoppers == {} { size } else { set.min(stoppers) }
+  let found       = {p in in_batch | exp_made[p] && p <= cut && exp_bad[p]}
+  # Mutation 3: the level's timed_out flag is not read. At the first stopper, the
+  # Expansion's own timed_out comes before its successors' error (search_level.rs:80-108).
+  let flag_timed = (level_timed && mutation != 3) || (cut < size && exp_timed[cut])
+  let failed     = cut < size && exp_err[cut] && !exp_timed[cut]
+  next {
+    witness'     = if witness == -1 && found != {} { frontier[set.min(found)] } else { witness }
+    timed_out'   = timed_out || flag_timed
+    has_error'   = has_error || failed
+    pub_pos'     = batch_start
+    pub_k'       = 0
+    pub_end'     = cut
+    level_edges' = {}
+    phase'       = if flag_timed || failed { ReportPoll } else { CandSpill }
+  }
+}
+# Lines 175-187 and 435: the next candidate, and check_stop before it.
+action ordered_publish_poll {
+  require phase == PubPoll
+  when pub_pos >= pub_end {
+    next { phase' = NextFrontier }
+  } else {
+    when pub_k >= list.length(exp_nodes[pub_pos]) {
+      next {
+        pub_pos' = pub_pos + 1
+        pub_k'   = 0
+      }
+    } else {
+      when stop_input() {
+        next {
+          timed_out'  = timed_out || sets_timed_out()
+          incomplete' = incomplete || !sets_timed_out()
+          phase'      = NextFrontier
+        }
+      } else {
+        let n   = exp_nodes[pub_pos][pub_k]
+        let src = frontier[pub_pos]
+        # Mutation 7: an assigned ID is not read, so a known state is stored again.
+        when claim_id[n] >= 0 && mutation != 7 {
+          next {
+            transitions' = transitions + (if (src * 10 + claim_id[n]) in level_edges { 0 } else { 1 })
+            level_edges' = level_edges union {src * 10 + claim_id[n]}
+            pub_k'       = pub_k + 1
+          }
+        } else {
+          # Model bound, not code: a mutation that stores without end stops here.
+          when table_len() > 9 {
+            next {
+              incomplete' = True
+              phase'      = NextFrontier
+            }
+          } else {
+            # Mutation 8: seen.assign runs before the row exists, so the key goes first.
+            when mutation == 8 && disk_set {
+              next {
+                claim_id'[n] = table_len()
+                resident'[n] = False
+                phase'       = PubSpill
+              }
+            } else {
+              next { phase' = PubSpill }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+# Lines 215-238: push_spilled_state appends the row; a disk append can fail.
+action ordered_publish_push {
+  require phase == PubPush
+  let n = exp_nodes[pub_pos][pub_k]
+  choose {
+    action {
+      next {
+        rows'     = if states_disk { rows } else { list.append(rows, n) }
+        file'     = if states_disk { list.append(file, n) } else { file }
+        key_file' = if uses_keys && keys_disk { list.append(key_file, n) } else { key_file }
+        phase'    = PubAssign
+      }
+    }
+    action {
+      # storage.rs:219-221: the append fails. Earlier rows stay a clean prefix.
+      require states_disk && fail_left > 0
+      when mutation == 11 {
+        # Mutation 11: the failed append is ignored, and the offset still moves.
+        next {
+          file'      = list.append(file, garbage)
+          key_file'  = if uses_keys && keys_disk { list.append(key_file, garbage) } else { key_file }
+          fail_left' = fail_left - 1
+          io_failed' = True
+          phase'     = PubAssign
+        }
+      } else {
+        next {
+          fail_left' = fail_left - 1
+          io_failed' = True
+          has_error' = True
+          phase'     = NextFrontier
+        }
+      }
+    }
+  }
+}
+# Lines 241-255, 308-316, 431-433: seen.assign (visited.rs:343-349 releases the key
+# when a disk exists), the parent, the edge and the next frontier entry.
+action ordered_publish_assign {
+  require phase == PubAssign
+  let n   = exp_nodes[pub_pos][pub_k]
+  let src = frontier[pub_pos]
+  let i   = table_len() - 1
+  next {
+    claim_id'[n]     = i
+    resident'[n]     = resident[n] && !disk_set
+    reservations'[n] = reservations[n] + 1
+    node_of'[i]      = n
+    payload'[i]      = if batches && !(disk_allowed && states_disk) { n } else { garbage }
+    parents'[i]      = src
+    next_frontier'   = list.append(next_frontier, i)
+    transitions'     = transitions + (if (src * 10 + i) in level_edges { 0 } else { 1 })
+    level_edges'     = level_edges union {src * 10 + i}
+    pub_k'           = pub_k + 1
+    phase'           = PubPoll
+  }
+}
+# ordered_search.rs:318–336: only after the last batch reader releases the
+# encodings can the remainder and the next prefix drop their resident copies.
+action ordered_next_frontier {
+  require phase == NextFrontier
+  when incomplete || timed_out || has_error {
+    next { phase' = ReportPoll }
+  } else {
+    let active   = disk_allowed && states_disk
+    let consumed = source_ids(batch_start, batch_end)
+    let suffix   = source_ids(batch_end, list.length(frontier))
+    let later    = list.to_set(next_frontier)
+    let drop_ids = if !batches { {} } else {
+      consumed union (if active { suffix union (if mutation == 14 { {} } else { later }) } else { {} })
+    }
+    when batch_end < list.length(frontier) {
+      next {
+        payload'                  = {i in ids |-> if i in drop_ids { garbage } else { payload[i] }}
+        disk_frontier'            = active
+        switched_between_batches' = switched_between_batches || (active && !disk_frontier && later != {})
+        batch_start'              = batch_end
+        phase'                    = LevelStart
+      }
+    } else {
+      next {
+        payload'       = {i in ids |-> if i in drop_ids { garbage } else { payload[i] }}
+        disk_frontier' = active
+        frontier'      = next_frontier
+        next_frontier' = []
+        batch_start'   = 0
+        phase'         = LevelTop
+      }
+    }
+  }
+}
+# checking.rs:216-221: the budget flag is read after the search.
+action checking_budget_poll {
+  require phase == ReportPoll
+  next {
+    incomplete' = incomplete || budget_fired
+    phase'      = ReportJob
+  }
+}
+# checking.rs:232-235 (budget first), reporting.rs job_result: a result found before
+# the stop stays, then the stop and the error, then NotChecked for an incomplete graph.
+action report_job {
+  require phase == ReportJob
+  when budget_fired {
+    next {
+      outcome' = Incomplete
+      phase'   = Cleanup
+    }
+  } else {
+    when witness != -1 {
+      next {
+        trace_ids' = [witness]
+        phase'     = TraceWalk
+      }
+    } else {
+      when timed_out {
+        next {
+          outcome' = Timeout
+          phase'   = Cleanup
+        }
+      } else {
+        when has_error {
+          next {
+            outcome' = ToolError
+            phase'   = Cleanup
+          }
+        } else {
+          when incomplete {
+            next {
+              outcome' = Incomplete
+              phase'   = Cleanup
+            }
+          } else {
+            next {
+              outcome' = Holds
+              phase'   = Cleanup
+            }
+          }
+        }
+      }
+    }
+  }
+}
+# trace_values.rs read_graph_trace: the ordered path does not move parents to a column.
+action graph_trace_walk {
+  require phase == TraceWalk
+  let head = trace_ids[0]
+  when parents[head] != no_parent {
+    next { trace_ids' = list.concat([parents[head]], trace_ids) }
+  } else {
+    next {
+      trace_cursor' = 0
+      phase'        = TraceRead
+    }
+  }
+}
+# trace_values.rs with_trace returns ToolError without the unreadable trace.
+action graph_trace_read {
+  require phase == TraceRead
+  when trace_cursor >= list.length(trace_ids) {
+    next {
+      outcome' = Violated
+      phase'   = Cleanup
+    }
+  } else {
+    choose {
+      action {
+        next {
+          trace_nodes'  = list.append(trace_nodes, table_row(trace_ids[trace_cursor]))
+          trace_cursor' = trace_cursor + 1
+        }
+      }
+      action {
+        require states_disk && fail_left > 0
+        next {
+          fail_left'    = fail_left - 1
+          io_failed'    = True
+          outcome'      = if mutation == 12 { Panic } else { ToolError }
+          trace_failed' = True
+          phase'        = Cleanup
+        }
+      }
+    }
+  }
+}
+# memory.rs close_cli_spill and storage.rs SpillDirectory::drop.
+action report_and_cleanup {
+  require phase == Cleanup
+  next {
+    dir_exists' = False
+    phase'      = Done
+  }
+}
+# The call has returned: an explicit stutter, so that a deadlock stays an error.
+action finished_run {
+  require phase == Done
+  next {}
+}
+action main_progress {
+  choose {
+    search_maybe_spill
+    spill_state_tables_new
+    storage_spill_until_states
+    storage_spill_until_keys
+    visited_spill_until
+    spill_state_tables_classify
+    ordered_level_top
+    expand_level_start
+    expand_level_join
+    search_level_candidates
+    ordered_publish_poll
+    ordered_publish_push
+    ordered_publish_assign
+    ordered_next_frontier
+    checking_budget_poll
+    report_job
+    graph_trace_walk
+    graph_trace_read
+    report_and_cleanup
+  }
+}
+
+# Instant::now passes the deadline. Not fair.
+env action deadline_fires {
+  require stop_kind == 1 && !deadline_passed && before_report()
+  next { deadline_passed' = True }
+}
+# budget.rs: the deadline thread sets the flag. Not fair.
+env action budget_fires {
+  require stop_kind == 2 && !budget_fired && before_report()
+  next { budget_fired' = True }
+}
+
+step {
+  choose {
+    choose w in workers { worker_progress(w) }
+    main_progress
+    deadline_fires
+    budget_fires
+    finished_run
+  }
+}
+
+fn stored_nodes() { {table_row(i) for i in 0..table_len() - 1} }
+
+# No state is claimed twice, and a clean Holds covers every state.
+invariant no_double_claim { all s in nodes { reservations[s] <= 1 } }
+invariant one_slot_per_state { all f in fp_values { all i, j in 0..list.length(slots[f]) - 1 { i < j => slots[f][i] != slots[f][j] } } }
+invariant holds_covers_reachable {
+  outcome == Holds => all s in reachable { reservations[s] == 1 && s in stored_nodes() }
+}
+invariant holds_means_no_bad { outcome == Holds => bad notin reachable }
+# A cut run never ends as a complete search.
+invariant cut_run_is_not_complete {
+  outcome == Holds => all s in reachable { claim_id[s] >= 0 }
+}
+invariant released_key_has_row {
+  all s in nodes { !resident[s] && claim_id[s] >= 0 => seen_row(claim_id[s]) == s && disk_set }
+}
+invariant pending_claim_keeps_key {
+  all s in nodes { claim_id[s] == no_id && list.contains(slots[fp[s]], s) => resident[s] }
+}
+invariant rows_unique_in_id_order {
+  phase == ReportJob && !has_error => all i in 0..table_len() - 1 { table_row(i) == node_of[i] }
+}
+invariant exact_counts {
+  outcome == Holds => table_len() == set.size(reachable) && transitions == edge_count
+}
+# A failure is never silent: no Holds, and a Violated result carries a stop, so it is
+# not matched (reporting.rs: a result found before the stop stays; mark_stopped_search
+# names the error or the timeout). search_level.rs:80-83 reads an Expansion's timeout
+# before its successors: when both come, the stop is the timeout and the read error
+# is not named (NOTES.md).
+invariant io_failure_is_not_a_result { io_failed => outcome != Holds && (outcome == Violated => has_error || timed_out) }
+invariant cleanup_always_runs { phase == Done => !dir_exists }
+invariant batch_reads_its_sources {
+  batches && phase == Join =>
+    all i in source_ids(batch_start, batch_end) { payload[i] == node_of[i] }
+}
+invariant disk_next_prefix_has_only_ids {
+  disk_frontier && phase == LevelStart =>
+    all i in list.to_set(next_frontier) { payload[i] == garbage }
+}
+invariant ordered_read_error_is_reported {
+  source_read_failed => has_error && outcome != Holds
+}
+invariant unreadable_trace_is_tool_error { trace_failed => outcome == ToolError }
+# The report reads the parent and the row of a found state (check_rank, graph_trace).
+invariant report_reads_only_stored_states {
+  phase == ReportJob && witness != -1 =>
+    witness < table_len() && (parents[witness] != no_parent || witness < list.length(initial))
+}
+invariant no_lock_held_at_report { phase == ReportJob => all k in shards { lock[k] == free } }
+invariant trace_is_the_parent_chain {
+  outcome == Violated =>
+    list.length(trace_nodes) >= 1 && list.contains(initial, trace_nodes[0]) &&
+    (all i in 0..list.length(trace_nodes) - 2 { list.contains(graph[trace_nodes[i]], trace_nodes[i + 1]) }) &&
+    trace_nodes[list.length(trace_nodes) - 1] == bad
+}
+temporal the_run_ends { eventually { phase == Done } }
+
+# Witnesses: the hard cases are reachable, so the properties above bind.
+reach compare_hits_a_row_on_disk { saw_disk_hit }
+reach compare_misses_a_row_on_disk { saw_disk_miss }
+reach spill_passes_an_empty_shard { saw_empty_shard && disk_set }
+reach spill_in_publication { saw_pub_spill && disk_set }
+reach spill_keeps_a_pending_key { saw_pending_kept }
+reach spill_then_holds { outcome == Holds && disk_set }
+reach collision_list_on_disk {
+  any f in fp_values {
+    any a in nodes {
+      any b in nodes {
+        a != b && list.contains(slots[f], a) && list.contains(slots[f], b) && !resident[a] && !resident[b]
+      }
+    }
+  }
+}
+reach cancelled_compare { saw_cancelled_claim }
+reach cancelled_compare_timeout { saw_cancelled_claim && outcome == Timeout }
+reach dropped_transition_timeout { saw_dropped_transition && outcome == Timeout }
+reach late_stop_keeps_holds { deadline_passed && outcome == Holds }
+reach timeout_after_spill { outcome == Timeout && disk_set }
+reach abandoned_spill_removed { outcome != Running && !spill_owned && !disk_set && timed_out }
+reach read_failure_gives_error { outcome == ToolError && io_failed && saw_disk_hit }
+reach write_failure_gives_error { outcome == ToolError && io_failed && states_disk }
+reach trace_after_spill { outcome == Violated && disk_set }
+reach trace_read_panics { outcome == Panic }
+reach trace_read_gives_tool_error { phase == Done && trace_failed && outcome == ToolError }
+reach spill_drops_both_waiting_payloads {
+  phase == LevelStart && switched_between_batches && next_frontier != [] &&
+    (all i in source_ids(batch_start, list.length(frontier)) { payload[i] == garbage }) &&
+    (all i in list.to_set(next_frontier) { payload[i] == garbage })
+}
+reach disk_frontier_completes { outcome == Holds && switched_between_batches && read_source_rows }
+reach resident_frontier_after_spill { outcome == Holds && disk_set && !read_source_rows && !disk_frontier }
+reach disk_frontier_read_failure { phase == Done && source_read_failed && outcome == ToolError }
+
+spec ordered_safety {
+  check no_double_claim, one_slot_per_state, holds_covers_reachable, holds_means_no_bad
+  check cut_run_is_not_complete, released_key_has_row, pending_claim_keeps_key
+  check rows_unique_in_id_order, exact_counts, io_failure_is_not_a_result
+  check cleanup_always_runs, no_lock_held_at_report, trace_is_the_parent_chain
+  check report_reads_only_stored_states
+  run o_spill_two, o_full_shard_two, o_keys_two, o_trace_two, o_stop_two, o_stop_full_two, o_stop_last_one, o_stop_last_two, o_budget_two, o_fail_two, o_stop_fail_two, o_one_worker
+}
+spec ordered_ends {
+  check the_run_ends
+  fair worker_progress
+  fair main_progress
+  run o_stop_two
+}
+spec ordered_witness_spill {
+  check compare_hits_a_row_on_disk, compare_misses_a_row_on_disk, spill_passes_an_empty_shard
+  check spill_in_publication, spill_keeps_a_pending_key, spill_then_holds, collision_list_on_disk
+  run o_spill_two
+}
+spec ordered_witness_stop {
+  check cancelled_compare, cancelled_compare_timeout, dropped_transition_timeout
+  check late_stop_keeps_holds, timeout_after_spill, abandoned_spill_removed
+  run o_stop_two
+}
+spec ordered_witness_fail {
+  check read_failure_gives_error, write_failure_gives_error
+  run o_fail_two
+}
+spec ordered_witness_trace {
+  check trace_after_spill, trace_read_gives_tool_error, unreadable_trace_is_tool_error
+  run o_trace_two
+}
+spec ordered_batch_frontier_safety {
+  check batch_reads_its_sources, disk_next_prefix_has_only_ids, ordered_read_error_is_reported
+  check holds_covers_reachable, exact_counts, cleanup_always_runs
+  run o_batch_disk, o_batch_resident, o_batch_disk_fail
+}
+spec ordered_batch_switch_controls {
+  check spill_drops_both_waiting_payloads, disk_frontier_completes
+  run o_batch_disk
+}
+spec ordered_batch_resident_control {
+  check resident_frontier_after_spill
+  run o_batch_resident
+}
+spec ordered_batch_failure_control {
+  check disk_frontier_read_failure
+  run o_batch_disk_fail
+}
+
+# Mutations: each one is a plausible bug. See NOTES.md for the expected result.
+spec om_no_end_clock {
+  check holds_covers_reachable, cut_run_is_not_complete, exact_counts
+  expect Counterexample for holds_covers_reachable, cut_run_is_not_complete, exact_counts
+  run om1
+}
+spec om_missing_expansion {
+  check holds_covers_reachable, cut_run_is_not_complete, exact_counts
+  expect Counterexample for holds_covers_reachable, cut_run_is_not_complete, exact_counts
+  run om2
+}
+spec om_level_flag_ignored {
+  check holds_covers_reachable, cut_run_is_not_complete, exact_counts
+  expect Counterexample for holds_covers_reachable, cut_run_is_not_complete, exact_counts
+  run om3
+}
+spec om_pending_key_released {
+  check pending_claim_keeps_key
+  expect Counterexample for pending_claim_keeps_key
+  run om4
+}
+spec om_pending_key_released_effect {
+  check no_double_claim, one_slot_per_state, holds_covers_reachable, exact_counts, released_key_has_row
+  run om4
+}
+spec om_cancel_not_equal {
+  check one_slot_per_state
+  expect Counterexample for one_slot_per_state
+  run om5
+}
+spec om_read_error_not_equal {
+  check one_slot_per_state
+  expect Counterexample for one_slot_per_state
+  run om6
+}
+# exact_counts cannot fail here: the model bound of ten rows stops the run first, so
+# the run never ends Holds.
+spec om_known_state_stored {
+  check no_double_claim
+  expect Counterexample for no_double_claim
+  run om7
+}
+spec om_release_before_row {
+  check released_key_has_row
+  expect Counterexample for released_key_has_row
+  run om8
+}
+spec om_write_ignored {
+  check rows_unique_in_id_order, io_failure_is_not_a_result
+  expect Counterexample for rows_unique_in_id_order, io_failure_is_not_a_result
+  run om11
+}
+spec om_trace_read_panics {
+  check unreadable_trace_is_tool_error, trace_read_panics
+  expect Counterexample for unreadable_trace_is_tool_error
+  run om12
+}
+spec om_disk_batch_not_reloaded {
+  check batch_reads_its_sources
+  expect Counterexample for batch_reads_its_sources
+  run om13
+}
+spec om_disk_next_prefix_retained {
+  check disk_next_prefix_has_only_ids
+  expect Counterexample for disk_next_prefix_has_only_ids
+  run om14
+}
+spec om_disk_read_error_ignored {
+  check ordered_read_error_is_reported
+  expect Counterexample for ordered_read_error_is_reported
+  run om15
+}
+
+scenario o_spill_two {
+  worker_count = 2
+  case_id      = 0
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  mutation     = 0
+}
+scenario o_full_shard_two {
+  worker_count = 2
+  case_id      = 1
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  mutation     = 0
+}
+scenario o_keys_two {
+  worker_count = 2
+  case_id      = 0
+  uses_keys    = True
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  mutation     = 0
+}
+scenario o_trace_two {
+  worker_count = 2
+  case_id      = 2
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  mutation     = 0
+}
+scenario o_stop_two {
+  worker_count = 2
+  case_id      = 0
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  mutation     = 0
+}
+scenario o_stop_full_two {
+  worker_count = 2
+  case_id      = 1
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  mutation     = 0
+}
+# Case 3 is the shape of the direct-path bug: the last level drops a state.
+scenario o_stop_last_one {
+  worker_count = 1
+  case_id      = 3
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  mutation     = 0
+}
+scenario o_stop_last_two {
+  worker_count = 2
+  case_id      = 3
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  mutation     = 0
+}
+scenario o_budget_two {
+  worker_count = 2
+  case_id      = 0
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 2
+  can_fail     = False
+  mutation     = 0
+}
+scenario o_fail_two {
+  worker_count = 2
+  case_id      = 0
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  mutation     = 0
+}
+scenario o_stop_fail_two {
+  worker_count = 2
+  case_id      = 2
+  uses_keys    = True
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = True
+  mutation     = 0
+}
+scenario o_one_worker {
+  worker_count = 1
+  case_id      = 0
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = True
+  mutation     = 0
+}
+scenario om1 {
+  worker_count = 1
+  case_id      = 3
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  mutation     = 1
+}
+scenario om2 {
+  worker_count = 2
+  case_id      = 0
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  mutation     = 2
+}
+scenario om3 {
+  worker_count = 1
+  case_id      = 3
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  mutation     = 3
+}
+scenario om4 {
+  worker_count = 2
+  case_id      = 0
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  mutation     = 4
+}
+scenario om5 {
+  worker_count = 1
+  case_id      = 1
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  mutation     = 5
+}
+scenario om6 {
+  worker_count = 1
+  case_id      = 1
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  mutation     = 6
+}
+scenario om7 {
+  worker_count = 1
+  case_id      = 0
+  uses_keys    = False
+  may_spill    = False
+  stop_kind    = 0
+  can_fail     = False
+  mutation     = 7
+}
+scenario om8 {
+  worker_count = 1
+  case_id      = 0
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  mutation     = 8
+}
+scenario om11 {
+  worker_count = 1
+  case_id      = 0
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  mutation     = 11
+}
+scenario o_batch_disk {
+  worker_count = 2
+  case_id      = 4
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  mutation     = 0
+}
+scenario o_batch_resident {
+  worker_count = 2
+  case_id      = 5
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  mutation     = 0
+}
+scenario o_batch_disk_fail {
+  worker_count = 2
+  case_id      = 4
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  mutation     = 0
+}
+scenario om12 {
+  worker_count = 2
+  case_id      = 2
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  mutation     = 12
+}
+scenario om13 {
+  worker_count = 2
+  case_id      = 4
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  mutation     = 13
+}
+scenario om14 {
+  worker_count = 2
+  case_id      = 4
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  mutation     = 14
+}
+scenario om15 {
+  worker_count = 2
+  case_id      = 4
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  mutation     = 15
+}

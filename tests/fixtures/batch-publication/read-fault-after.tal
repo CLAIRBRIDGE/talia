@@ -1,0 +1,17 @@
+# A read fault of the state file after the matches: every job has its expected Counterexample before the first read of the state file.
+state lane: Int
+state x: Int
+init { choose value in 0..5 { lane = value
+  x = 0 } }
+action jump { require x == 0
+  next { x' = 7 } }
+action advance { require x >= 7 && x < 10
+  next { x' = x + 1 } }
+step { choose { jump
+  advance } }
+invariant small_i { x < 5 }
+temporal small_t { always { x < 5 } }
+spec main {
+  allow Deadlock
+  expect Counterexample for small_i, small_t
+}

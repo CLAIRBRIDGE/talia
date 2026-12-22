@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/test33.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/test33.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 117649,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "Semantic source identical to the reviewed general-suite port. Model prints 7^6=117649 states; function domain and range unchanged.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/test33.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/test33.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 117649,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 117649,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test33.java; constructor and inherited SuiteTestCase TLC_STATS assertion",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test33.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test33.java",
+    "model": "test33",
+    "subdirectory": "suite",
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"235298\", \"117649\", \"0\", \"117649\"",
+    "inherited_driver": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/SuiteTestCase.java",
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [
+      117649
+    ],
+    "stats": [
+      {
+        "generated": 235298,
+        "distinct": 117649,
+        "queue": 0,
+        "line": 30,
+        "inherited_from": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/SuiteTestCase.java"
+      }
+    ],
+    "config": null,
+    "arguments": "\"235298\", \"117649\", \"0\", \"117649\"",
+    "check_deadlock": false
+  },
+  "upstream_dependencies": [],
+  "property_renames": {
+    "Inv": "inv"
+  }
+}

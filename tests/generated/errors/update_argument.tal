@@ -1,0 +1,6 @@
+# An argument of an update that the body does not read reaches unreachable("...").
+state x: Int
+init { x = 0 }
+update g(v: Int) { x' = x }
+step { next { g(if x > 0 { 0 } else { unreachable("update argument") }) } }
+spec main {}

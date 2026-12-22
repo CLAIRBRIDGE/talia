@@ -1,0 +1,342 @@
+# Port of tlaplus/Examples specifications/byzpaxos/BPConProof.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module BPConProof (CONSTANTS Value, Acceptor, FakeAcceptor, ByzQuorum,
+# WeakQuorum; Ballot, which is Nat in the module, is overridden by
+# BPConProof.cfg, and None is the `None` of Option(Value)). Use it with `inst`:
+# model.tal runs it for BPConProof.cfg. 2avSent is av2_sent, because a name
+# cannot start with a digit; the message kinds 1a, 1b, 1c, 2av and 2b are the
+# constructors Bmsg1a, Bmsg1b, Bmsg1c, Bmsg2av and Bmsg2b.
+
+use types *
+
+param values: Set(Value)
+param acceptors: Set(Acceptor)
+param fake_acceptors: Set(Acceptor)
+param byz_quorums: Set(Set(Acceptor))
+param weak_quorums: Set(Set(Acceptor))
+param ballots: Set(Int)
+
+# ByzAcceptor == Acceptor \cup FakeAcceptor
+derived byz_acceptors = acceptors union fake_acceptors
+
+# BQA, BQLA. BallotAssump, (Ballot \cup {-1}) \cap ByzAcceptor = {}, needs no
+# assumption: ballots are integers and acceptors are constructors of Acceptor.
+assume byzantine_quorum_assumption {
+  (acceptors intersect fake_acceptors) == {} &&
+    all q in byz_quorums { q subseteq (acceptors union fake_acceptors) } &&
+    all q1, q2 in byz_quorums { (q1 intersect q2 intersect acceptors) != {} } &&
+    all q in weak_quorums { q subseteq (acceptors union fake_acceptors) && (q intersect acceptors) != {} }
+}
+
+assume byzantine_quorum_liveness_assumption {
+  (any q in byz_quorums { q subseteq acceptors }) && any q in weak_quorums { q subseteq acceptors }
+}
+
+# [val : Value, bal : Ballot], the records in 2avSent and in the m2av field of 1b messages
+type Av2 {
+  Av2(val: Value, bal: Int)
+}
+
+# BMessage == 1aMessage \cup 1bMessage \cup 1cMessage \cup 2avMessage \cup 2bMessage
+type BMessage {
+  Bmsg1a(bal: Int)
+  Bmsg1b(bal: Int, mbal: Int, mval: Option(Value), m2av: Set(Av2), acc: Acceptor)
+  Bmsg1c(bal: Int, val: Value)
+  Bmsg2av(bal: Int, val: Value, acc: Acceptor)
+  Bmsg2b(acc: Acceptor, bal: Int, val: Value)
+}
+
+# The messages of PConProof.tla (its Message), the type of the refinement
+# mapping's `msgs`.
+type PMessage {
+  Pmsg1a(bal: Int)
+  Pmsg1b(acc: Acceptor, bal: Int, mbal: Int, mval: Option(Value))
+  Pmsg1c(bal: Int, val: Value)
+  Pmsg2a(bal: Int, val: Value)
+  Pmsg2b(acc: Acceptor, bal: Int, val: Value)
+}
+
+pub state max_bal[acceptors]: Int
+pub state max_vbal[acceptors]: Int
+pub state max_vval[acceptors]: Option(Value)
+pub state av2_sent[acceptors]: Set(Av2)
+pub state knows_sent[acceptors]: Set(BMessage)
+pub state bmsgs: Set(BMessage)
+
+init {
+  max_bal    = {a in acceptors |-> -1}
+  max_vbal   = {a in acceptors |-> -1}
+  max_vval   = {a in acceptors |-> None}
+  av2_sent   = {a in acceptors |-> { {} }}
+  knows_sent = {a in acceptors |-> { {} }}
+  bmsgs      = {}
+}
+
+# KnowsSafeAt(ac, b, v) for every acceptor ac, ballot b and value v, as the set of
+# the triples <<ac, b, v>> for which it is true. The definition is written once here
+# because a function cannot take an acceptor or value parameter in a module.
+#   LET S == {m \in knowsSent[ac] : m.bal = b}
+#   IN  \/ \E BQ \in ByzQuorum : \A a \in BQ : \E m \in S : m.acc = a /\ m.mbal = -1
+#       \/ \E c \in 0..(b-1) :
+#            /\ \E BQ \in ByzQuorum : \A a \in BQ : \E m \in S :
+#                 m.acc = a /\ m.mbal =< c /\ (m.mbal = c) => (m.mval = v)
+#            /\ \E WQ \in WeakQuorum : \A a \in WQ : \E m \in S :
+#                 m.acc = a /\ \E r \in m.m2av : r.bal >= c /\ r.val = v
+derived knows_safe_at = {(ac, b, v) for ac in acceptors, b in ballots, v in values | {
+  let s = {Bmsg1b(bal: mb, ..) in knows_sent[ac] | mb == b}
+  (any bq in byz_quorums {
+    all a in bq { any Bmsg1b(acc: x, mbal: mb, ..) in s { x == a && mb == -1 } }
+  }) ||
+    any c in 0..(b - 1) {
+      (any bq in byz_quorums {
+        all a in bq {
+          any Bmsg1b(acc: x, mbal: mb, mval: mv, ..) in s { x == a && mb <= c && (mb == c => mv == Some(v)) }
+        }
+      }) &&
+        any wq in weak_quorums {
+          all a in wq {
+            any Bmsg1b(acc: x, m2av: rs, ..) in s {
+              x == a && any Av2(val: rv, bal: rb) in rs { rb >= c && rv == v }
+            }
+          }
+        }
+    }
+}}
+
+# Phase1a(self)
+action phase1a(self: Int) {
+  next { bmsgs' = bmsgs union {Bmsg1a(bal: self)} }
+}
+
+# Phase1b(self, b)
+action phase1b(self: Acceptor, b: Int) {
+  # sentMsgs("1a", b) # {}
+  require b > max_bal[self]
+  require any Bmsg1a(bal: mb) in bmsgs { mb == b }
+  next {
+    max_bal'[self] = b
+    bmsgs'         = bmsgs union {
+      Bmsg1b(
+        bal: b,
+        mbal: max_vbal[self],
+        mval: max_vval[self],
+        m2av: av2_sent[self],
+        acc: self,
+      )
+    }
+  }
+}
+
+# Phase1c(self): any set of 1c messages for the ballot self
+action phase1c(self: Int) {
+  choose s in set.subsets({Bmsg1c(bal: self, val: v) for v in values}) {
+    next { bmsgs' = bmsgs union s }
+  }
+}
+
+# Phase2av(self, b)
+action phase2av(self: Acceptor, b: Int) {
+  require max_bal[self] <= b
+  require all r in av2_sent[self] { r.bal < b }
+  # \E m \in {ms \in sentMsgs("1c", b) : KnowsSafeAt(self, b, ms.val)}
+  choose Bmsg1c(bal: mb, val: mv) in bmsgs {
+    require mb == b && (self, b, mv) in knows_safe_at
+    next {
+      bmsgs'          = bmsgs union {Bmsg2av(bal: b, val: mv, acc: self)}
+      av2_sent'[self] = {r in av2_sent[self] | r.val != mv} union {Av2(val: mv, bal: b)}
+      max_bal'[self]  = b
+    }
+  }
+}
+
+# Phase2b(self, b)
+action phase2b(self: Acceptor, b: Int) {
+  require max_bal[self] <= b
+  choose v in {vv in values |
+    any bq in byz_quorums {
+      all aa in bq { any Bmsg2av(bal: mb, val: mv, acc: x) in bmsgs { mb == b && mv == vv && x == aa } }
+    }} {
+    next {
+      bmsgs'          = bmsgs union {Bmsg2b(acc: self, bal: b, val: v)}
+      max_vval'[self] = Some(v)
+      max_bal'[self]  = b
+      max_vbal'[self] = b
+    }
+  }
+}
+
+# LearnsSent(self, b)
+action learns_sent(self: Acceptor, b: Int) {
+  # S \in SUBSET sentMsgs("1b", b)
+  let sent_1b = {Bmsg1b(bal: mb, ..) in bmsgs | mb == b}
+  choose s in set.subsets(sent_1b) {
+    next { knows_sent'[self] = knows_sent[self] union s }
+  }
+}
+
+# FakingAcceptor(self): any 1b, 2av or 2b message whose acc field is self
+action faking_acceptor(self: Acceptor) {
+  let no_or_some_value = {None} union {Some(v) for v in values}
+  let all_av2          = {Av2(val: v, bal: b) for v in values, b in ballots}
+  let one_b            = {Bmsg1b(bal: b, mbal: mb, mval: mv, m2av: rs, acc: self) for b in ballots,
+                                                                                      mb in ({-1} union ballots),
+                                                                                      mv in no_or_some_value,
+                                                                                      rs in set.subsets(all_av2) }
+  let two_av = {Bmsg2av(bal: b, val: v, acc: self) for b in ballots, v in values}
+  let two_b  = {Bmsg2b(acc: self, bal: b, val: v) for b in ballots, v in values}
+  choose m in one_b union two_av union two_b {
+    next { bmsgs' = bmsgs union {m} }
+  }
+}
+
+# Next == (\E self \in Acceptor : acceptor(self)) \/ (\E self \in Ballot : leader(self))
+#         \/ (\E self \in FakeAcceptor : facceptor(self))
+pub action next_step {
+  choose {
+    choose self in acceptors {
+      choose b in ballots {
+        choose {
+          phase1b(self, b)
+          phase2av(self, b)
+          phase2b(self, b)
+          learns_sent(self, b)
+        }
+      }
+    }
+    choose self in ballots {
+      choose {
+        phase1a(self)
+        phase1c(self)
+      }
+    }
+    choose self in fake_acceptors { faking_acceptor(self) }
+  }
+}
+
+# Quorum == {S \cap Acceptor : S \in ByzQuorum}
+derived quorum = {s intersect acceptors for s in byz_quorums}
+
+# 1bRestrict(m), 1bmsgs, 1cmsgs, 2amsgs and msgs: the messages of PConProof under
+# the refinement mapping P == INSTANCE PConProof WITH maxBal <- PmaxBal.
+derived msgs_1b = {Pmsg1b(acc: x, bal: b, mbal: mb, mval: mv) for Bmsg1b(acc: x, bal: b, mbal: mb, mval: mv, ..) in bmsgs | x in acceptors}
+
+derived msgs_1c = {Pmsg1c(bal: b, val: v) for Bmsg1c(bal: b, val: v) in bmsgs | any a in acceptors { (
+                                                                                                       a,
+                                                                                                       b,
+                                                                                                       v
+                                                                                                     ) in knows_safe_at }}
+
+derived msgs_2a = {Pmsg2a(bal: b, val: v) for b in ballots, v in values |
+  any q in quorum {
+    all a in q { any Bmsg2av(acc: x, bal: mb, val: mv) in bmsgs { x == a && mb == b && mv == v } }
+  }}
+
+derived msgs = (
+  {Pmsg1a(bal: b) for Bmsg1a(bal: b) in bmsgs} union msgs_1b union msgs_1c union msgs_2a union
+    {Pmsg2b(acc: x, bal: b, val: v) for Bmsg2b(acc: x, bal: b, val: v) in bmsgs | x in acceptors}
+)
+
+# TypeOK == maxBal, maxVBal \in [Acceptor -> Ballot \cup {-1}], maxVVal \in [Acceptor -> Value \cup {None}],
+#   2avSent \in [Acceptor -> SUBSET [val : Value, bal : Ballot]],
+#   knowsSent \in [Acceptor -> SUBSET 1bMessage], bmsgs \subseteq BMessage.
+# knowsSent[a] \subseteq 1bMessage holds when keeping the valid 1b messages of
+# knowsSent[a] keeps the whole set.
+pub derived type_ok = (
+  all a in acceptors {
+    max_bal[a] in ({-1} union ballots) &&
+      max_vbal[a] in ({-1} union ballots) &&
+      (max_vval[a] == None || max_vval[a].value in values) &&
+      all Av2(val: rv, bal: rb) in av2_sent[a] { rv in values && rb in ballots } &&
+      knows_sent[a] == {
+        Bmsg1b(bal: b, mbal: mb, mval: mv, m2av: rs, acc: x) in knows_sent[a] |
+        b in ballots &&
+          mb in ({-1} union ballots) &&
+          (mv == None || mv.value in values) &&
+          (all Av2(val: rv, bal: rb) in rs { rv in values && rb in ballots }) &&
+          x in byz_acceptors
+      }
+  } &&
+    all Bmsg1a(bal: b) in bmsgs { b in ballots } &&
+    all Bmsg1b(bal: b, mbal: mb, mval: mv, m2av: rs, acc: x) in bmsgs {
+      b in ballots &&
+        mb in ({-1} union ballots) &&
+        (mv == None || mv.value in values) &&
+        (all Av2(val: rv, bal: rb) in rs { rv in values && rb in ballots }) &&
+        x in byz_acceptors
+    } &&
+    all Bmsg1c(bal: b, val: v) in bmsgs { b in ballots && v in values } &&
+    all Bmsg2av(bal: b, val: v, acc: x) in bmsgs { b in ballots && v in values && x in byz_acceptors } &&
+    all Bmsg2b(acc: x, bal: b, val: v) in bmsgs { x in byz_acceptors && b in ballots && v in values }
+)
+
+# bmsgsFinite == IsFiniteSet(1bOr2bMsgs). Every set of this model is finite.
+pub derived bmsgs_finite = True
+
+# 1bInv1
+pub derived b1_inv1 = (
+  all Bmsg1b(acc: x, m2av: rs, ..) in bmsgs {
+    x in acceptors => all Av2(val: rv, bal: rb) in rs { Pmsg1c(bal: rb, val: rv) in msgs }
+  }
+)
+
+# 1bInv2: m1 = m2 for two 1b messages with the same acc and bal comes down to
+# the other fields.
+pub derived b1_inv2 = (
+  all Bmsg1b(bal: b1, mbal: mb1, mval: mv1, m2av: rs1, acc: x1) in bmsgs,
+      Bmsg1b(bal: b2, mbal: mb2, mval: mv2, m2av: rs2, acc: x2) in bmsgs {
+        (x1 in acceptors && x1 == x2 && b1 == b2) => (mb1 == mb2 && mv1 == mv2 && rs1 == rs2)
+      }
+)
+
+# 2avInv1: m1 = m2 for two 2av messages with the same acc and bal comes down to val.
+pub derived av2_inv1 = (
+  all Bmsg2av(bal: b1, val: v1, acc: x1) in bmsgs, Bmsg2av(bal: b2, val: v2, acc: x2) in bmsgs {
+    (x1 in acceptors && x1 == x2 && b1 == b2) => v1 == v2
+  }
+)
+
+# 2avInv2
+pub derived av2_inv2 = (
+  all Bmsg2av(bal: b, val: v, acc: x) in bmsgs {
+    x in acceptors => any r in av2_sent[x] { r.val == v && r.bal >= b }
+  }
+)
+
+# 2avInv3
+pub derived av2_inv3 = (
+  all Bmsg2av(bal: b, val: v, acc: x) in bmsgs { x in acceptors => Pmsg1c(bal: b, val: v) in msgs }
+)
+
+# maxBalInv
+pub derived max_bal_inv = (
+  all Bmsg1b(bal: b, acc: x, ..) in bmsgs { x in acceptors => b <= max_bal[x] } &&
+    all Bmsg2av(bal: b, acc: x, ..) in bmsgs { x in acceptors => b <= max_bal[x] } &&
+    all Bmsg2b(bal: b, acc: x, ..) in bmsgs { x in acceptors => b <= max_bal[x] }
+)
+
+# accInv
+pub derived acc_inv = (
+  all a in acceptors, r in av2_sent[a] {
+    r.bal <= max_bal[a] && Pmsg1c(bal: r.bal, val: r.val) in msgs
+  }
+)
+
+# knowsSentInv == \A a \in Acceptor : knowsSent[a] \subseteq msgsOfType("1b")
+pub derived knows_sent_inv = (
+  all a in acceptors { knows_sent[a] subseteq {Bmsg1b(bal: mb, ..) in bmsgs | True} }
+)
+
+# Inv
+pub derived inv = (
+  type_ok &&
+    bmsgs_finite &&
+    b1_inv1 &&
+    b1_inv2 &&
+    max_bal_inv &&
+    av2_inv1 &&
+    av2_inv2 &&
+    av2_inv3 &&
+    acc_inv &&
+    knows_sent_inv
+)

@@ -1,0 +1,36 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action go { next { n' = 1 - n } }
+
+temporal k1 {
+  always {
+    eventually {
+      let d = n' - n
+      let e = d
+      e == 0
+    }
+  }
+}
+
+temporal k2 {
+  always {
+    eventually {
+      any k in {0} {
+        let d = n' - n
+        d == k
+      }
+    }
+  }
+}
+
+temporal k3 {
+  eventually {
+    always {
+      let d = n' - n
+      let e = d
+      e != 0
+    }
+  }
+}

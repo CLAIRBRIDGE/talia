@@ -1,0 +1,60 @@
+type Acceptor {
+  A1
+  A2
+  A3
+}
+type Value {
+  V1
+  V2
+  NoValue
+}
+
+param acceptors: Set(Acceptor)
+const values  = set.of(V1, V2)
+const quorums = set.of(
+  set.of(A1, A2),
+  set.of(A1, A3),
+  set.of(A2, A3),
+)
+
+state owner: Acceptor
+state chosen: Value
+
+init {
+  choose acceptor in acceptors {
+    owner = acceptor
+    choose value in values {
+      chosen = value
+    }
+  }
+}
+
+action move(acceptor: Acceptor, value: Value) {
+  assert selected_members { acceptor in acceptors && value in values }
+  next {
+    owner'  = acceptor
+    chosen' = value
+  }
+}
+
+step {
+  choose acceptor in acceptors {
+    choose value in values {
+      move(acceptor, value)
+    }
+  }
+}
+
+invariant selected { owner in acceptors && chosen in values }
+invariant movement_selected { owner' in acceptors && chosen' in values }
+reach one_is_reachable { owner in acceptors && chosen in values }
+temporal stays_selected { always { owner in acceptors && chosen in values } }
+
+spec main {
+  symmetric acceptors, values
+  run b1
+}
+
+scenario b1 {
+  acceptors = set.of(A1, A2, A3)
+}

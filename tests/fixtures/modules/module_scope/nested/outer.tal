@@ -1,0 +1,8 @@
+# Loads cell.tal and instances it; cell.tal does not see the names of this file.
+use cell
+
+const top = 7
+
+inst b = cell()
+
+pub action go2 { b.go }

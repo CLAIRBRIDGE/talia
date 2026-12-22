@@ -1,0 +1,311 @@
+# The CUT of a level at a stop or a state limit, on the ID-at-once route with level renumbering (renumber.tal). A model of the
+# procedure BEFORE the engine build.
+#
+# The graph of renumber.tal (0: [4, 2]  1: [3, 2]  4: [6]  2: [6, 5]  3: [5]  6: [0]  5: []; initial states 0 and 1; discovery numbers 0:0, 1:1,
+# 4:2, 2:3, 3:4, 6:5, 5:6; levels of sources {0, 1} and {2, 3, 4}). The ORACLE is the sorted protocol at one worker (`--disable-opt
+# deterministic-at-once`): stop at the first failing record, and a limit of N states:
+#   check of the state 5 fails (key 3,1):  7 states,  7 transitions, 7 sites     step (state 2 -> 6, key 3,0) fails:  6 states, 6 transitions, 7 sites
+#   check of the state 2 fails (key 0,1):  4 states,  2 transitions, 2 sites     (a complete run: 7 states, 9 transitions, 9 sites)
+#   limit N: states N; transitions N=2: 0, 3: 1, 4: 2, 5: 4, 6: 6 (the refused claim is not a transition; the sites are the whole sources up to the
+#   source that was refused).
+# The one-thread order, in one line: the states of the keys up to the cut (a stop keeps its own key: the check of a new state comes before the step
+# check of its transition; a limit keeps the keys before the key of the (N+1)-th state), the TRANSITIONS (distinct destinations of each source) of
+# the sources before the cut source and of the cut source up to its transition (a stop: through it; a limit: before it), and the SITES of the whole
+# cut source and of every source before it.
+#
+# The workers run ahead: a worker that is not stopped yet expands whole sources, claims their states and counts their transitions and sites. The
+# join computes the cut from the keys, keeps the first states in key order, replays the counts, and drops the records after the first stopping one.
+# `expand_source` is any order of the sources of the level; the join comes when every source is expanded (the most that the workers can have run
+# ahead). The model checks the cut, not the interleavings of the claims (renumber.tal does).
+#
+# NOT MODELED: the level 2 of the graph beyond the cut level, symmetry, the state tables and edges as files (the edges after the cut are dropped by
+# the same key test as the states), `--max-millis` (no oracle: a deadline makes the output depend on the time; the engine numbers what was found).
+#
+# 0: the design.
+# 1: the counts are those of the workers (they ran ahead of the cut).
+# 2: the replay counts the cut source to its end (the transitions after the cut transition).
+# 3: a stop drops the state of its own key (the check of a state comes before the step check of its transition).
+# 4: a limit keeps the first N CLAIMED, not the first N in key order.
+# 5: the records after the first stopping record are kept.
+# 6: the budget counter is not set to the kept states (it keeps the claims that the level made past the limit).
+# 7: the cut source of a limit is counted through the refused transition (a refused claim is not a transition).
+param mutant: Int
+# 1: a state check fails at `fail_key`; 2: a step check fails at `fail_key`; 3: a state limit `limit`.
+param kind: Int
+param lvl: Int
+param fail_key: Int
+param limit: Int
+param exp_states: Int
+param exp_trans: Int
+param exp_sites: Int
+
+const succ          = {0: [4, 2], 1: [3, 2], 4: [6], 2: [6, 5], 3: [5], 6: [0], 5: []}
+const stateof       = {0: 0, 1: 1, 2: 4, 3: 2, 4: 3, 5: 6, 6: 5}
+const first_key     = {4: 0, 2: 1, 3: 10, 6: 20, 5: 31}
+const made_by_lvl   = {4: 0, 2: 0, 3: 0, 6: 1, 5: 1}
+const sources_of    = {0: {0, 1}, 1: {2, 3, 4}}
+const states_before = {0: 2, 1: 5}
+# Distinct destinations (= transitions here: no source has two transitions to one state) and sites of the sources with an ID below k.
+const cum_dests = {0: 0, 1: 2, 2: 4, 3: 5, 4: 7, 5: 8, 6: 9, 7: 9}
+const cum_sites = {0: 0, 1: 2, 2: 4, 3: 5, 4: 7, 5: 8, 6: 9, 7: 9}
+# The second record of a stop run: a later failing record, which the stop must drop.
+const later_key = 40
+
+fn distinct_upto(s: Int, m: Int) -> Int { set.size({succ[s][i] for i in 0..m - 1}) }
+fn dests(sid: Int, m: Int) -> Int { if m <= 0 { 0 } else { distinct_upto(stateof[sid], m) } }
+fn all_dests(sid: Int) -> Int { dests(sid, list.length(succ[stateof[sid]])) }
+fn sites_of(sid: Int) -> Int { list.length(succ[stateof[sid]]) }
+
+# The states of the level after the sources of `lvl`, and the first N by key.
+fn made() -> Set(Int) { {s in 0..6 | s in {4, 2, 3, 6, 5} && made_by_lvl[s] == lvl} }
+fn rank_of(s: Int) -> Int { set.size({t in made() | first_key[t] < first_key[s]}) }
+
+# The cut key: a stop has it; a limit takes the key of the first state that does not fit; none when all fit.
+fn cut_key() -> Int {
+  if kind == 3 {
+    let room = limit - states_before[lvl]
+    if room >= set.size(made()) { 9999 } else { set.min({first_key[s] for s in made() | rank_of(s) == room}) }
+  } else { fail_key }
+}
+fn through() -> Bool { if kind == 3 { False } else { mutant != 3 } }
+
+# 0 the level expands; 1 joined.
+state phase: Int
+state expanded: Set(Int)
+# What the workers claimed, in arrival order, and what they counted.
+state arrival: Map(Int, Int)
+state claimed: Int
+state wtrans: Int
+state wsites: Int
+state budget: Int
+# The output.
+state states: Set(Int)
+state trans: Int
+state sites: Int
+state recs: Set(Int)
+state counted_budget: Int
+
+init {
+  phase          = 0
+  expanded       = {}
+  arrival        = {x in 0..6 |-> -1}
+  claimed        = 0
+  wtrans         = cum_dests[lvl * 2]
+  wsites         = cum_sites[lvl * 2]
+  budget         = states_before[lvl]
+  states         = {}
+  trans          = 0
+  sites          = 0
+  recs           = {}
+  counted_budget = 0
+}
+
+action expand_source(sid) {
+  require phase == 0 && sid in sources_of[lvl] && sid notin expanded
+  let s  = stateof[sid]
+  let nw = {x in made() | x in list.to_set(succ[s]) && arrival[x] == -1}
+  next { expanded' = expanded union {sid}
+    arrival' = {x in 0..6 |-> if x in nw { claimed + set.size({y in nw | list.index_of(succ[s], y) < list.index_of(succ[s], x)}) } else { arrival[x] }}
+    claimed' = claimed + set.size(nw)
+    wtrans'  = wtrans + all_dests(sid)
+    wsites'  = wsites + sites_of(sid)
+    budget'  = budget + set.size(nw) }
+}
+
+action join {
+  require phase == 0 && expanded == sources_of[lvl]
+  let ck   = cut_key()
+  let cs   = ck // 10
+  let ct   = ck % 10
+  let m    = if through() { ct + 1 } else { ct }
+  let more = if mutant == 2 { all_dests(cs) } else { dests(cs, if mutant == 7 && kind == 3 { ct + 1 } else { m }) }
+  let room = limit - states_before[lvl]
+  let keep = if kind == 3 && mutant == 4 { {s in made() | arrival[s] < room} } else { {s in made() | first_key[s] < ck || (through() && first_key[s] == ck)} }
+  next { states' = {0, 1} union (if lvl == 1 { {4, 2, 3} } else { {} }) union keep
+    trans'          = if mutant == 1 || ck == 9999 { wtrans } else { cum_dests[cs] + more }
+    sites'          = if mutant == 1 || ck == 9999 { wsites } else { cum_sites[cs + 1] }
+    recs'           = if kind == 3 { {} } else { if mutant == 5 { {fail_key, later_key} } else { {fail_key} } }
+    counted_budget' = if mutant == 6 { budget } else { states_before[lvl] + set.size(keep) }
+    phase'          = 1 }
+}
+
+step {
+  choose {
+    choose sid in 0..6 { expand_source(sid) }
+    join
+  }
+}
+
+# The stored states, the counts and the records are the oracle's.
+invariant states_are_the_oracles { phase == 1 => set.size(states) == exp_states }
+invariant transitions_are_the_oracles { phase == 1 => trans == exp_trans }
+invariant sites_are_the_oracles { phase == 1 => sites == exp_sites }
+# The states kept are the first in key order: every kept state of the level has a smaller key than every state that was dropped.
+invariant kept_states_have_the_smallest_keys {
+  phase == 1 => all a in made() { all b in made() { (a in states && b notin states) => first_key[a] < first_key[b] } }
+}
+# A stop keeps the first stopping record only; a limit keeps no failing record.
+invariant records_stop_at_the_first { phase == 1 => (kind == 3 => recs == {}) && (kind != 3 => recs == {fail_key}) }
+# The budget counts the states that are stored (a limit run reports the limit).
+invariant the_budget_is_the_stored_states { phase == 1 => counted_budget == set.size(states) }
+
+reach the_workers_ran_ahead { phase == 1 && (wtrans != exp_trans || wsites != exp_sites || budget != set.size(states)) }
+reach a_cut_run_is_joined { phase == 1 }
+
+spec safety {
+  allow Deadlock
+  check states_are_the_oracles, transitions_are_the_oracles, sites_are_the_oracles, kept_states_have_the_smallest_keys,
+    records_stop_at_the_first, the_budget_is_the_stored_states
+  run stop_check_l1, stop_step_l1, stop_check_l0, limit6_l1, limit3_l0, limit5_l1
+}
+spec witnesses {
+  allow Deadlock
+  check the_workers_ran_ahead, a_cut_run_is_joined
+  run stop_check_l1, limit6_l1
+}
+spec counts_of_the_workers {
+  allow Deadlock
+  check transitions_are_the_oracles
+  expect Counterexample for transitions_are_the_oracles
+  run m1
+}
+spec cut_source_to_its_end {
+  allow Deadlock
+  check transitions_are_the_oracles
+  expect Counterexample for transitions_are_the_oracles
+  run m2
+}
+spec stop_drops_its_own_state {
+  allow Deadlock
+  check states_are_the_oracles
+  expect Counterexample for states_are_the_oracles
+  run m3
+}
+spec limit_by_arrival {
+  allow Deadlock
+  check kept_states_have_the_smallest_keys
+  expect Counterexample for kept_states_have_the_smallest_keys
+  run m4
+}
+spec records_after_the_stop {
+  allow Deadlock
+  check records_stop_at_the_first
+  expect Counterexample for records_stop_at_the_first
+  run m5
+}
+spec budget_not_reset {
+  allow Deadlock
+  check the_budget_is_the_stored_states
+  expect Counterexample for the_budget_is_the_stored_states
+  run m6
+}
+spec refused_claim_counted {
+  allow Deadlock
+  check transitions_are_the_oracles
+  expect Counterexample for transitions_are_the_oracles
+  run m7
+}
+scenario stop_check_l1 { mutant = 0
+  kind       = 1
+  lvl        = 1
+  fail_key   = 31
+  limit      = 0
+  exp_states = 7
+  exp_trans  = 7
+  exp_sites  = 7 }
+scenario stop_step_l1 { mutant = 0
+  kind       = 2
+  lvl        = 1
+  fail_key   = 30
+  limit      = 0
+  exp_states = 6
+  exp_trans  = 6
+  exp_sites  = 7 }
+scenario stop_check_l0 { mutant = 0
+  kind       = 1
+  lvl        = 0
+  fail_key   = 1
+  limit      = 0
+  exp_states = 4
+  exp_trans  = 2
+  exp_sites  = 2 }
+scenario limit6_l1 { mutant = 0
+  kind       = 3
+  lvl        = 1
+  fail_key   = 0
+  limit      = 6
+  exp_states = 6
+  exp_trans  = 6
+  exp_sites  = 7 }
+scenario limit3_l0 { mutant = 0
+  kind       = 3
+  lvl        = 0
+  fail_key   = 0
+  limit      = 3
+  exp_states = 3
+  exp_trans  = 1
+  exp_sites  = 2 }
+scenario limit5_l1 { mutant = 0
+  kind       = 3
+  lvl        = 1
+  fail_key   = 0
+  limit      = 5
+  exp_states = 5
+  exp_trans  = 4
+  exp_sites  = 5 }
+scenario m1 { mutant = 1
+  kind       = 1
+  lvl        = 1
+  fail_key   = 30
+  limit      = 0
+  exp_states = 6
+  exp_trans  = 6
+  exp_sites  = 7 }
+scenario m2 { mutant = 2
+  kind       = 2
+  lvl        = 1
+  fail_key   = 30
+  limit      = 0
+  exp_states = 6
+  exp_trans  = 6
+  exp_sites  = 7 }
+scenario m3 { mutant = 3
+  kind       = 1
+  lvl        = 1
+  fail_key   = 31
+  limit      = 0
+  exp_states = 7
+  exp_trans  = 7
+  exp_sites  = 7 }
+scenario m4 { mutant = 4
+  kind       = 3
+  lvl        = 1
+  fail_key   = 0
+  limit      = 6
+  exp_states = 6
+  exp_trans  = 6
+  exp_sites  = 7 }
+scenario m5 { mutant = 5
+  kind       = 1
+  lvl        = 1
+  fail_key   = 31
+  limit      = 0
+  exp_states = 7
+  exp_trans  = 7
+  exp_sites  = 7 }
+scenario m6 { mutant = 6
+  kind       = 3
+  lvl        = 1
+  fail_key   = 0
+  limit      = 6
+  exp_states = 6
+  exp_trans  = 6
+  exp_sites  = 7 }
+scenario m7 { mutant = 7
+  kind       = 3
+  lvl        = 1
+  fail_key   = 0
+  limit      = 6
+  exp_states = 6
+  exp_trans  = 6
+  exp_sites  = 7 }

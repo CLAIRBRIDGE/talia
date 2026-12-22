@@ -1,0 +1,341 @@
+[
+  {
+    "name": "a boolean CASE on a test is the test",
+    "left": "CASE v.tag = \"A\" -> TRUE [] OTHER -> FALSE",
+    "right": "v.tag = \"A\"",
+    "values": [
+      "[tag |-> \"A\", f |-> 1]",
+      "[tag |-> \"B\", g |-> 2]"
+    ],
+    "failing": [
+      {
+        "value": "3",
+        "expect": "Attempted"
+      },
+      {
+        "value": "[f |-> 1]",
+        "expect": "Attempted"
+      }
+    ]
+  },
+  {
+    "name": "the negated form",
+    "left": "CASE v.tag = \"A\" -> FALSE [] OTHER -> TRUE",
+    "right": "~(v.tag = \"A\")",
+    "values": [
+      "[tag |-> \"A\", f |-> 1]",
+      "[tag |-> \"B\", g |-> 2]"
+    ],
+    "failing": [
+      {
+        "value": "3",
+        "expect": "Attempted"
+      }
+    ]
+  },
+  {
+    "name": "a guard that is not a test is refused: a CASE fails on a non-Boolean guard in another way",
+    "left": "CASE v -> TRUE [] OTHER -> FALSE",
+    "right": "v",
+    "values": [
+      "TRUE",
+      "FALSE"
+    ],
+    "refused": [
+      {
+        "value": "3"
+      }
+    ]
+  },
+  {
+    "name": "a one-arm CASE with the tag known from a filter",
+    "left": "\\A x \\in {y \\in v: y.tag = \"A\"}: CASE x.tag = \"A\" -> x.f > 0",
+    "right": "\\A x \\in {y \\in v: y.tag = \"A\"}: x.f > 0",
+    "values": [
+      "{}",
+      "{[tag |-> \"A\", f |-> 1]}",
+      "{[tag |-> \"A\", f |-> 0]}",
+      "{[tag |-> \"A\", f |-> 1], [tag |-> \"B\", g |-> 2]}"
+    ],
+    "failing": [
+      {
+        "value": "{[tag |-> \"A\"]}",
+        "expect": "Attempted"
+      }
+    ]
+  },
+  {
+    "name": "a known tag needs the proof: a domain that does not filter is refused",
+    "left": "\\A x \\in v: CASE x.tag = \"A\" -> x.f > 0",
+    "right": "\\A x \\in v: x.f > 0",
+    "values": [
+      "{}",
+      "{[tag |-> \"A\", f |-> 1]}"
+    ],
+    "refused": [
+      {
+        "value": "{[tag |-> \"B\", g |-> 2]}"
+      }
+    ]
+  },
+  {
+    "name": "a filter of a filter keeps the tag, and a test on another tag is false",
+    "left": "{x \\in {y \\in {z \\in v: z.tag = \"A\"}: y.f > 0}: x.tag = \"B\"}",
+    "right": "{}",
+    "values": [
+      "{}",
+      "{[tag |-> \"A\", f |-> 1]}",
+      "{[tag |-> \"A\", f |-> 1], [tag |-> \"B\", g |-> 2]}"
+    ]
+  },
+  {
+    "name": "a multi-arm CASE with a known tag keeps the arm of that tag",
+    "left": "\\E x \\in {y \\in v: y.tag = \"A\"}: CASE x.tag = \"B\" -> x.g > 0 [] x.tag = \"A\" -> x.f > 0 [] OTHER -> FALSE",
+    "right": "\\E x \\in {y \\in v: y.tag = \"A\"}: x.f > 0",
+    "values": [
+      "{}",
+      "{[tag |-> \"A\", f |-> 1]}",
+      "{[tag |-> \"A\", f |-> 0]}",
+      "{[tag |-> \"A\", f |-> 1], [tag |-> \"B\", g |-> 2]}"
+    ]
+  },
+  {
+    "name": "a tag test that held gives its arm the tag",
+    "left": "IF v.tag = \"A\" THEN (CASE v.tag = \"A\" -> v.f > 0) ELSE FALSE",
+    "right": "IF v.tag = \"A\" THEN v.f > 0 ELSE FALSE",
+    "values": [
+      "[tag |-> \"A\", f |-> 1]",
+      "[tag |-> \"A\", f |-> 0]",
+      "[tag |-> \"B\", g |-> 2]"
+    ]
+  },
+  {
+    "name": "LET y == e IN y",
+    "definitions": "E(x) == 10 \\div x",
+    "left": "LET y == E(v) IN y",
+    "right": "E(v)",
+    "values": [
+      "1",
+      "2"
+    ],
+    "failing": [
+      {
+        "value": "0",
+        "expect": "The second argument"
+      }
+    ]
+  },
+  {
+    "name": "a LET of a name",
+    "left": "LET y == v IN y + y",
+    "right": "v + v",
+    "values": [
+      "1",
+      "2"
+    ],
+    "failing": [
+      {
+        "value": "\"a\"",
+        "expect": "Attempted"
+      }
+    ]
+  },
+  {
+    "name": "a LET with no use is not evaluated",
+    "definitions": "E(x) == 10 \\div x",
+    "left": "LET y == E(v) IN v + 1",
+    "right": "v + 1",
+    "values": [
+      "0",
+      "1"
+    ]
+  },
+  {
+    "name": "a LET with one use on a path moves to that use",
+    "definitions": "E(x) == 10 \\div x",
+    "left": "LET y == E(v) IN IF v # 0 THEN y ELSE 0",
+    "right": "IF v # 0 THEN E(v) ELSE 0",
+    "values": [
+      "0",
+      "1",
+      "2"
+    ]
+  },
+  {
+    "name": "a later check of one condition goes",
+    "left": "Assert(v \\in DOMAIN w, \"Talia first\") /\\ w[v] > 0 /\\ Assert(v \\in DOMAIN w, \"Talia second\")",
+    "right": "Assert(v \\in DOMAIN w, \"Talia first\") /\\ w[v] > 0",
+    "definitions": "w == [i \\in 1..2 |-> i]",
+    "values": [
+      "1",
+      "2"
+    ],
+    "failing": [
+      {
+        "value": "3",
+        "expect": "Talia first"
+      }
+    ]
+  },
+  {
+    "name": "the first check stays: a form that drops it gives another failure text",
+    "left": "Assert(v \\in DOMAIN w, \"Talia first\") /\\ Assert(v \\in DOMAIN w, \"Talia second\")",
+    "right": "Assert(v \\in DOMAIN w, \"Talia second\")",
+    "definitions": "w == [i \\in 1..2 |-> i]",
+    "values": [
+      "1",
+      "2"
+    ],
+    "refused": [
+      {
+        "value": "3"
+      }
+    ]
+  },
+  {
+    "name": "a check in a guard proves the same lookup in the arm",
+    "definitions": "w == [i \\in 1..2 |-> i]",
+    "left": "IF (IF Assert(v \\in DOMAIN w, \"Talia a\") THEN w[v] ELSE 0) > 1 THEN (IF Assert(v \\in DOMAIN w, \"Talia b\") THEN w[v] ELSE 0) ELSE 0",
+    "right": "IF (IF Assert(v \\in DOMAIN w, \"Talia a\") THEN w[v] ELSE 0) > 1 THEN w[v] ELSE 0",
+    "values": [
+      "1",
+      "2"
+    ],
+    "failing": [
+      {
+        "value": "3",
+        "expect": "Talia a"
+      }
+    ]
+  },
+  {
+    "name": "a disjunction gives no fact: TLC can run the second action alone",
+    "definitions": "w == [i \\in 1..2 |-> i]",
+    "left": "(FALSE /\\ Assert(v \\in DOMAIN w, \"Talia a\")) \\/ Assert(v \\in DOMAIN w, \"Talia b\")",
+    "right": "(FALSE /\\ Assert(v \\in DOMAIN w, \"Talia a\")) \\/ TRUE",
+    "values": [
+      "1",
+      "2"
+    ],
+    "refused": [
+      {
+        "value": "3"
+      }
+    ]
+  },
+  {
+    "name": "an update on a proved key is EXCEPT",
+    "definitions": "w == [i \\in 1..2 |-> i]",
+    "left": "Assert(v \\in DOMAIN w, \"Talia a\") /\\ ((v :> 7) @@ w) = ((v :> 7) @@ w)",
+    "right": "Assert(v \\in DOMAIN w, \"Talia a\") /\\ [w EXCEPT ![v] = 7] = ((v :> 7) @@ w)",
+    "values": [
+      "1",
+      "2"
+    ],
+    "failing": [
+      {
+        "value": "3",
+        "expect": "Talia a"
+      }
+    ]
+  },
+  {
+    "name": "an update with no proof of the key is refused: EXCEPT on an absent key does nothing",
+    "definitions": "w == [i \\in 1..2 |-> i]",
+    "left": "(v :> 7) @@ w",
+    "right": "[w EXCEPT ![v] = 7]",
+    "values": [
+      "1",
+      "2"
+    ],
+    "refused": [
+      {
+        "value": "3"
+      }
+    ]
+  },
+  {
+    "name": "EXCEPT on an absent key does not evaluate its value, so a value gives no fact",
+    "definitions": "w == [i \\in 1..2 |-> i]",
+    "left": "[w EXCEPT ![v] = 10 \\div 0] = w",
+    "right": "(v :> (10 \\div 0)) @@ w = w",
+    "refused": [
+      {
+        "value": "3"
+      }
+    ]
+  },
+  {
+    "name": "DOMAIN of a map with a proved key is not empty",
+    "definitions": "w == [i \\in 1..2 |-> i]",
+    "left": "Assert(v \\in DOMAIN w, \"Talia a\") /\\ (DOMAIN w = {})",
+    "right": "Assert(v \\in DOMAIN w, \"Talia a\") /\\ FALSE",
+    "values": [
+      "1",
+      "2"
+    ],
+    "failing": [
+      {
+        "value": "3",
+        "expect": "Talia a"
+      }
+    ]
+  },
+  {
+    "name": "a filter by TRUE is its domain",
+    "left": "{x \\in v: TRUE}",
+    "right": "v",
+    "values": [
+      "{}",
+      "{1, 2}"
+    ]
+  },
+  {
+    "name": "a definition that only passes on",
+    "definitions": "G(x) == 10 \\div x\nF(x) == G(x)",
+    "left": "F(v)",
+    "right": "G(v)",
+    "values": [
+      "1",
+      "2"
+    ],
+    "failing": [
+      {
+        "value": "0",
+        "expect": "The second argument"
+      }
+    ]
+  },
+  {
+    "name": "a slice with a bound at most the length is not empty when the bound is above 0",
+    "definitions": "S(s, x) == IF x > Len(s) THEN Len(s) ELSE x",
+    "left": "Len(SubSeq(v.s, 1, S(v.s, v.n))) > 0",
+    "right": "S(v.s, v.n) > 0",
+    "values": [
+      "[s |-> <<>>, n |-> 0]",
+      "[s |-> <<>>, n |-> 2]",
+      "[s |-> <<1, 2>>, n |-> -1]",
+      "[s |-> <<1, 2>>, n |-> 1]",
+      "[s |-> <<1, 2>>, n |-> 5]"
+    ],
+    "failing": [
+      {
+        "value": "[s |-> 3, n |-> 1]",
+        "expect": "The argument of Len"
+      }
+    ]
+  },
+  {
+    "name": "a bound above the length is refused: SubSeq fails there",
+    "left": "Len(SubSeq(v.s, 1, v.n)) > 0",
+    "right": "v.n > 0",
+    "values": [
+      "[s |-> <<1, 2>>, n |-> 1]"
+    ],
+    "refused": [
+      {
+        "value": "[s |-> <<1, 2>>, n |-> 5]"
+      }
+    ]
+  }
+]

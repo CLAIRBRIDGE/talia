@@ -1,0 +1,19 @@
+# A counter whose step invariant reads a derived value: twice grows by two.
+state count: Int
+
+derived twice = count * 2
+
+init { count = 0 }
+
+action inc {
+  require count < 2
+  next { count' = count + 1 }
+}
+
+step { inc }
+
+invariant grows { twice' == twice + 2 }
+
+spec main {
+  allow Deadlock
+}

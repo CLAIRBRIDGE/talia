@@ -1,0 +1,32 @@
+use types *
+use abstract
+
+param nodes: Set(Node)
+
+state concrete_current: Node
+
+init {
+  concrete_current = NoNode
+}
+
+action take(node: Node) {
+  require concrete_current == NoNode
+  next { concrete_current' = node }
+}
+
+step {
+  choose node in nodes { take(node) }
+}
+
+inst target = abstract(nodes = nodes) maps {
+  current = concrete_current
+}
+
+scenario pair { nodes = {N1, N2} }
+
+spec main {
+  symmetric nodes
+  refines target
+  allow Deadlock
+  run pair
+}

@@ -1,0 +1,7 @@
+# A zero divisor in a lambda that a function calls is an error.
+state x: Int
+init { x = 0 }
+step { next {} }
+fn apply(f: fn(Int) -> Int, v: Int) -> Int { f(v) }
+invariant ok { apply(fn(i) { 6 // i }, x) >= 0 || x >= 0 }
+spec main {}

@@ -1,0 +1,87 @@
+[
+  {
+    "name": "a value in the range needs no check",
+    "left": "IF Assert(0 <= v /\\ v <= 3, \"Talia r\") THEN v ELSE 0",
+    "right": "v",
+    "values": [
+      "0",
+      "3"
+    ],
+    "refused": [
+      {
+        "value": "4"
+      }
+    ]
+  },
+  {
+    "name": "a record built from values in range",
+    "left": "[a |-> IF Assert(v \\in 0..3, \"Talia r\") THEN v ELSE 0, b |-> v]",
+    "right": "[a |-> v, b |-> v]",
+    "values": [
+      "0",
+      "3"
+    ],
+    "refused": [
+      {
+        "value": "4"
+      }
+    ]
+  },
+  {
+    "name": "a check of a map forces its body, so a body that can fail is refused",
+    "definitions": "M(x) == [i \\in 1..2 |-> IF i = 2 THEN 10 \\div x ELSE 0]",
+    "left": "LET m == M(v) IN IF Assert(\\A k \\in DOMAIN m: m[k] >= 0, \"Talia r\") THEN m[1] ELSE 0",
+    "right": "LET m == M(v) IN m[1]",
+    "values": [
+      "1",
+      "2"
+    ],
+    "refused": [
+      {
+        "value": "0"
+      }
+    ]
+  },
+  {
+    "name": "a map with a total body in range",
+    "definitions": "w == [i \\in 1..2 |-> i]",
+    "left": "LET m == [k \\in 1..2 |-> [a |-> w[k]]] IN IF Assert(\\A k \\in DOMAIN m: m[k].a \\in 0..3, \"Talia r\") THEN m[v].a ELSE 0",
+    "right": "LET m == [k \\in 1..2 |-> [a |-> w[k]]] IN m[v].a",
+    "values": [
+      "1",
+      "2"
+    ]
+  },
+  {
+    "name": "a write to one entry checks that entry, when the rest passed",
+    "left": "LET w == [v.old EXCEPT ![v.k] = v.e] IN \\A i \\in DOMAIN w: w[i] \\in 0..3",
+    "right": "LET w == [v.old EXCEPT ![v.k] = v.e] IN w[v.k] \\in 0..3",
+    "values": [
+      "[old |-> <<1, 2>>, k |-> 1, e |-> 3]",
+      "[old |-> <<1, 2>>, k |-> 2, e |-> 4]"
+    ],
+    "refused": []
+  },
+  {
+    "name": "the same write when an earlier entry did not pass is refused",
+    "left": "LET w == [v.old EXCEPT ![v.k] = v.e] IN Assert(\\A i \\in DOMAIN w: w[i] \\in 0..3, \"Talia r\")",
+    "right": "LET w == [v.old EXCEPT ![v.k] = v.e] IN Assert(w[v.k] \\in 0..3, \"Talia r\")",
+    "values": [
+      "[old |-> <<1, 2>>, k |-> 1, e |-> 3]"
+    ],
+    "refused": [
+      {
+        "value": "[old |-> <<9, 2>>, k |-> 2, e |-> 3]"
+      }
+    ]
+  },
+  {
+    "name": "a guarded write that writes nothing checks nothing",
+    "left": "LET w == IF v.g THEN [v.old EXCEPT ![v.k] = v.e] ELSE v.old IN \\A i \\in DOMAIN w: w[i] \\in 0..3",
+    "right": "LET w == IF v.g THEN [v.old EXCEPT ![v.k] = v.e] ELSE v.old IN (v.g => w[v.k] \\in 0..3)",
+    "values": [
+      "[g |-> FALSE, old |-> <<1, 2>>, k |-> 7, e |-> 9]",
+      "[g |-> TRUE, old |-> <<1, 2>>, k |-> 1, e |-> 3]"
+    ]
+  }
+]

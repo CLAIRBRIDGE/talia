@@ -1,0 +1,26 @@
+# --inductive with an `action constraint`: a step that fails it is taken and its state
+# is checked, as on TLC; the stop flag of a start is any Boolean, on both engines
+# (tests/it/apalache/apalache/tool_apalache_inductive_specs.rs).
+state x: 0..5
+
+init { x = 0 }
+
+action up {
+  require x < 5
+  next { x' = x + 1 }
+}
+
+step { up }
+
+invariant small_step { x' <= 2 }
+
+# Not inductive: the step 2 -> 3 fails the action constraint, and 3 is checked.
+invariant not_three { x != 3 }
+
+# Inductive: the declared range.
+invariant in_range { x >= 0 && x <= 5 }
+
+spec main {
+  action constraint small_step
+  allow Deadlock
+}

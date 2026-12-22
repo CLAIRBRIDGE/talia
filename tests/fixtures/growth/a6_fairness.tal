@@ -1,0 +1,49 @@
+# Acceptance table: weak fairness on each of N processes,
+# N = 2..8 (scenarios n2..n8). Each process sets its flag once and then toggles a shared
+# bit, so the system has 2^N * 2 states and every process is enabled forever: the fairness
+# conditions (one per process) are acceptance conditions on the new path, and the old
+# path keeps them in the tableau. The three properties read every process:
+# `all_served` (eventually every flag is set), `each_returns` (the shared bit is eventually
+# set and eventually clear: two `[]<>` clauses), `each_leads` (each process: always
+# enabled => eventually served, a leads-to clause per process). All hold under fairness.
+# Only the sizes of the liveness search are read.
+type P {
+  P1
+  P2
+  P3
+  P4
+  P5
+  P6
+  P7
+  P8
+}
+param procs: Set(P)
+state served[procs]: Bool
+state bit: Bool
+init {
+  served |-> False
+  bit    = False
+}
+action serve(p: P) {
+  next {
+    served'[p] = True
+    bit'       = !bit
+  }
+}
+step {
+  choose p in procs { serve(p) }
+}
+temporal all_served { eventually { all p in procs { served[p] } } }
+temporal each_returns { always { eventually { bit } } && always { eventually { !bit } } }
+temporal each_leads { all p in procs { always { !served[p] => eventually { served[p] } } } }
+scenario n2 { procs = set.of(P1, P2) }
+scenario n3 { procs = set.of(P1, P2, P3) }
+scenario n4 { procs = set.of(P1, P2, P3, P4) }
+scenario n5 { procs = set.of(P1, P2, P3, P4, P5) }
+scenario n6 { procs = set.of(P1, P2, P3, P4, P5, P6) }
+scenario n7 { procs = set.of(P1, P2, P3, P4, P5, P6, P7) }
+scenario n8 { procs = set.of(P1, P2, P3, P4, P5, P6, P7, P8) }
+spec main {
+  fair serve
+  run n2, n3, n4, n5, n6, n7, n8
+}

@@ -1,0 +1,498 @@
+# Bounded fingerprint sweeps on native disk search, with the filter off.
+# Fingerprints are distinct. One flat shard, four partitions, and two workers suffice here.
+# A join supplies already stored rows and their pins. After the move, each supplied
+# batch stands for late states from a successful compare. Only nonempty sweeps
+# with a positive memory limit are modeled. Candidate and decision files, exact
+# keys, age ranking, page I/O, tier compaction and restart are outside the model.
+# The charge units are small integers, not an RSS prediction.
+# R is the recent table: pins must be written; cache entries already have a run.
+param chunk_limit: Int
+param cache_on: Bool
+# 0..2 picks the sweep whose reserve fits exactly (or is one unit short).
+param boundary: Int
+param one_short: Bool
+param bad_move_count: Bool
+
+type Phase {
+  Joining
+  Scanning
+  Writing
+  ReadyToList
+  Listed
+  CheckCount
+  Return
+  Done
+}
+type Cause {
+  NoneYet
+  MemoryRefused
+  CountMismatch
+  Stopped
+  Failed
+}
+
+const workers  = 0..1
+const widths   = {1, 2, 4, 8, 16}
+const cap      = 4
+const headroom = 1
+const batches  = {0: {0, 1, 2, 3, 8}, 1: {9, 10, 11, 16, 17}, 2: {18, 19, 20, 21, 24}}
+fn part(fp: Int) -> Int { fp // 8 }
+fn batch(i: Int) -> Set(Int) { if i == 2 && !cache_on { {18, 24} } else { batches[i] } }
+fn before(i: Int) -> Set(Int) { {fp for j in 0..i - 1, fp in batch(j)} }
+fn retaining(i: Int) -> Bool { i == 1 || (i == 2 && cache_on) }
+fn worker_charge() -> Int { 2 }
+fn level_charge(i: Int) -> Int { 4 + 20 * i }
+fn compare_charge(i: Int) -> Int { if i == 0 { 0 } else { 3 } }
+fn late_batch_charge(i: Int) -> Int { if retaining(i) { 2 } else { 0 } }
+fn temporary(i: Int) -> Int {
+  # fixed plan + sort buffer + writer + two active run slots + retention overlap
+  2 + chunk_limit + 3 + 2 + (if retaining(i) { 4 } else { 0 })
+}
+fn boundary_total(i: Int) -> Int {
+  let cache     = if i == 2 && cache_on { 2 } else { 0 }
+  let extra_row = if i == 0 && bad_move_count { 1 } else { 0 }
+  worker_charge() + level_charge(i) + compare_charge(i) + late_batch_charge(i) + 2 * i
+  + set.size(before(i) union batch(i)) + extra_row + set.size(batch(i)) + cache + temporary(i)
+}
+const limit = boundary_total(boundary) - (if one_short { 1 } else { 0 })
+
+state phase: Phase
+state cause: Cause
+state round: 0..2
+state parked: Set(Int)
+state rows: Set(Int)
+state pins: Set(Int)
+state cached: Set(Int)
+state disk_on: Bool
+state reserved: Int
+state current_at_reserve: Int
+# Pending subranges are (aligned lower bound, width), lowest range last.
+state ranges: List((Int, Int))
+state scratch: List(Int)
+state writer: List(Int)
+# A run is (partition, sorted fingerprints). `private` is finished but not listed.
+state private: List((Int, List(Int)))
+state listed: List((Int, List(Int)))
+state listed_count: Int
+state rounds_listed: 0..3
+state listed_at_stop: Bool
+state had_private_at_stop: Bool
+state failed_to_list: Bool
+state orphan: List((Int, List(Int)))
+state max_leaf: Int
+state leaves: Int
+state completed: Bool
+# One level end with a pin still in R, at exactly cap - headroom.
+state small_join: Bool
+state checked_small_join: Bool
+
+init {
+  phase               = Joining
+  cause               = NoneYet
+  round               = 0
+  parked              = {}
+  rows                = batch(0) union (if bad_move_count { {7} } else { {} })
+  pins                = batch(0)
+  cached              = {}
+  disk_on             = False
+  reserved            = 0
+  current_at_reserve  = 0
+  ranges              = []
+  scratch             = []
+  writer              = []
+  private             = []
+  listed              = []
+  listed_count        = 0
+  rounds_listed       = 0
+  listed_at_stop      = False
+  had_private_at_stop = False
+  failed_to_list      = False
+  orphan              = []
+  max_leaf            = 0
+  leaves              = 0
+  completed           = False
+  small_join          = False
+  checked_small_join  = False
+}
+
+fn stored_in(runs: List((Int, List(Int)))) -> Set(Int) {
+  list.to_set([fp for run in runs, fp in run.1])
+}
+fn empty_writer() -> Bool { list.length(writer) == 0 }
+fn finish_writer() -> List((Int, List(Int))) {
+  if empty_writer() { private } else { list.append(private, (part(writer[0]), writer)) }
+}
+fn charged_current() -> Int {
+  set.size(rows) + set.size(pins) + set.size(cached)
+  + worker_charge() + level_charge(round) + compare_charge(round) + late_batch_charge(round)
+  + list.length(listed)
+}
+fn sweeping() -> Bool { phase in {Scanning, Writing, ReadyToList, Listed} }
+
+action park(w: Int) {
+  require phase == Joining && w notin parked
+  next { parked' = parked union {w} }
+}
+
+action begin_sweep {
+  require phase == Joining && parked == workers
+  # At a parked join the retain trigger is strict; release at the end of an
+  # uncached compare does not use that trigger.
+  require !disk_on || !retaining(round) || set.size(pins union cached) > cap - headroom
+  let extra = temporary(round)
+  when charged_current() + extra > limit {
+    next { phase' = Return
+      cause' = MemoryRefused }
+  } else {
+    when !disk_on && set.size(pins) != set.size(rows) {
+      next { phase' = Return
+        cause' = CountMismatch }
+    } else {
+      next { phase' = Writing
+        reserved'           = extra
+        current_at_reserve' = charged_current()
+        ranges'             = [(0, 32)]
+        # The flat table keeps zero outside its ordinary slots.
+        scratch' = if 0 in pins { [0] } else { [] } }
+    }
+  }
+}
+
+action skip_retain {
+  require phase == Joining && parked == workers && small_join
+  require set.size(pins union cached) <= cap - headroom
+  next { phase' = CheckCount }
+}
+
+action scan_range {
+  require phase == Scanning && list.length(ranges) > 0
+  let last    = list.length(ranges) - 1
+  let range   = ranges[last]
+  let rest    = [ranges[i] for i in set.to_list(0..last - 1)]
+  let members = {fp in pins | fp != 0 && fp >= range.0 && fp < range.0 + range.1}
+  when set.size(members) > chunk_limit {
+    let low  = set.min(members)
+    let high = set.max(members)
+    # Largest differing bit of the endpoints; do not split through empty prefixes.
+    let bit   = set.max({w in widths | low // w != high // w})
+    let pivot = (high // bit) * bit
+    next { ranges' = rest + [(pivot, bit), (pivot - bit, bit)] }
+  } else {
+    next { phase' = Writing
+      ranges'   = rest
+      scratch'  = set.to_list(members)
+      max_leaf' = max(max_leaf, set.size(members))
+      leaves'   = leaves + (if members == {} { 0 } else { 1 }) }
+  }
+}
+
+action write_one {
+  require phase == Writing && list.length(scratch) > 0
+  let fp   = scratch[0]
+  let same = if empty_writer() { False } else { part(writer[0]) == part(fp) }
+  next {
+    private' = if same { private } else { finish_writer() }
+    writer'  = if same { list.append(writer, fp) } else { [fp] }
+    scratch' = list.rest(scratch)
+  }
+}
+
+action next_range {
+  require phase == Writing && list.length(scratch) == 0
+  next { phase' = Scanning }
+}
+
+action finish_private {
+  require phase == Scanning && list.length(ranges) == 0
+  next { phase' = ReadyToList
+    private' = finish_writer()
+    writer'  = [] }
+}
+
+# All run-list capacity checks precede the first insertion. The listing loop
+# has no stop check. The new runs become visible together under the files lock.
+action list_runs {
+  require phase == ReadyToList
+  next {
+    phase'         = Listed
+    listed'        = listed + private
+    listed_count'  = listed_count + list.length([fp for run in private, fp in run.1])
+    rounds_listed' = rounds_listed + 1
+    private'       = []
+  }
+}
+
+action rebuild(keep: Set(Int)) {
+  require phase == Listed
+  let eligible = if retaining(round) && cache_on { pins union cached } else { {} }
+  # All entries tie in age. Any retained subset of the right size can be first
+  # in the shard's slot scan. The per-shard limit is above this fixture's target.
+  require keep - eligible == {} && set.size(keep) == min(cap // 2, set.size(eligible))
+  next { phase' = CheckCount
+    pins'     = {}
+    cached'   = keep
+    reserved' = 0 }
+}
+
+action check_count {
+  require phase == CheckCount
+  when listed_count + set.size(pins) != set.size(rows) {
+    next { phase' = Return
+      cause'          = CountMismatch
+      listed_at_stop' = !small_join }
+  } else {
+    when small_join {
+      next { phase' = Joining
+        parked'             = {}
+        rows'               = rows union batch(round)
+        pins'               = batch(round)
+        small_join'         = False
+        checked_small_join' = True }
+    } else {
+      when round == 2 {
+        next { phase' = Return }
+      } else {
+        let small    = round == 1 && cache_on
+        let incoming = if small { {18} } else { batch(round + 1) }
+        next { phase' = Joining
+          round'      = round + 1
+          disk_on'    = True
+          parked'     = {}
+          rows'       = rows union incoming
+          pins'       = incoming
+          small_join' = small
+          max_leaf'   = 0
+          leaves'     = 0 }
+      }
+    }
+  }
+}
+
+# Before listing, discard new private files (or leave an unlisted orphan if
+# unlink fails). After listing, a rebuild failure leaves the new runs listed
+# and can leave their pins in R. No worker or later count check uses that R.
+action interrupt(unlink_failed: Bool, list_failed: Bool) {
+  require sweeping()
+  require phase != Listed || round > 0
+  require !unlink_failed || (phase != Listed && list.length(private) > 0)
+  require !list_failed || phase == ReadyToList
+  next {
+    phase'               = Return
+    cause'               = if list_failed || unlink_failed || phase == Listed { Failed } else { Stopped }
+    failed_to_list'      = list_failed
+    had_private_at_stop' = list.length(private) > 0
+    listed_at_stop'      = phase == Listed
+    orphan'              = if unlink_failed { [private[0]] } else { [] }
+    private'             = []
+    writer'              = []
+    scratch'             = []
+    ranges'              = []
+    reserved'            = 0
+  }
+}
+
+action finish {
+  require phase == Return
+  # The next level is empty in each cut fixture, even when the search stopped.
+  next { phase' = Done
+    completed' = cause == NoneYet }
+}
+
+action terminal {
+  require phase == Done
+  next {}
+}
+
+step {
+  choose {
+    choose w in workers { park(w) }
+    begin_sweep
+    skip_retain
+    scan_range
+    write_one
+    next_range
+    finish_private
+    list_runs
+    choose keep in set.subsets(pins union cached) { rebuild(keep) }
+    check_count
+    choose unlink_failed in {False, True}, list_failed in {False, True} {
+      interrupt(unlink_failed, list_failed)
+    }
+    finish
+    terminal
+  }
+}
+
+invariant parked_through_sweep { sweeping() => parked == workers }
+invariant recent_trigger_is_strict { sweeping() && disk_on => !small_join }
+invariant reserve_covers_owners {
+  sweeping() => current_at_reserve == boundary_total(round) - temporary(round)
+    && reserved == temporary(round) && boundary_total(round) <= limit
+}
+invariant reservation_released { !sweeping() => reserved == 0 }
+invariant exact_fit_admitted {
+  cause == MemoryRefused => boundary_total(round) > limit
+}
+invariant bad_move_does_not_write {
+  bad_move_count => !sweeping() && rounds_listed == 0 && !completed
+}
+invariant disk_switch_follows_move { disk_on == (round > 0) }
+invariant bounded_leaf { max_leaf <= chunk_limit && list.length(scratch) <= chunk_limit }
+invariant private_batch_complete {
+  phase == ReadyToList =>
+    stored_in(private) == batch(round) && list.length(private) == 2
+}
+invariant runs_are_sorted_and_partitioned {
+  all run in list.to_set(listed + private) {
+    let members = list.to_set(run.1)
+    let low     = run.0 * 8
+    members != {} && run.1 == set.to_list(members) && members - (low..low + 7) == {}
+  }
+}
+invariant only_committed_visible {
+  stored_in(listed) == before(rounds_listed)
+    && (stored_in(orphan) intersect stored_in(listed)) == {}
+    && rounds_listed == (if phase == Listed || (phase == CheckCount && !small_join) || listed_at_stop
+                         || (phase in {Return, Done} && cause == NoneYet && round == 2) {
+                           round + 1
+                         } else { round })
+}
+invariant stored_once {
+  set.size(stored_in(listed)) == list.length([fp for run in listed, fp in run.1])
+}
+invariant no_lost_rows {
+  !bad_move_count => stored_in(listed) union pins == rows && cached - stored_in(listed) == {}
+}
+invariant rebuilt_recent {
+  phase == CheckCount && !small_join => pins == {} &&
+    (if retaining(round) && cache_on { set.size(cached) == cap // 2 } else { cached == {} })
+}
+invariant good_count_not_refused {
+  cause == CountMismatch => bad_move_count || listed_count + set.size(pins) != set.size(rows)
+}
+invariant no_false_complete {
+  completed => cause == NoneYet && disk_on && round == 2 && listed_count == set.size(rows)
+    && pins == {} && stored_in(listed) == before(3)
+}
+
+reach exact_fit_listed { phase == Listed && boundary_total(round) == limit }
+reach one_short_refused {
+  phase == Done && cause == MemoryRefused && boundary_total(round) == limit + 1
+    && rounds_listed == round && pins == batch(round)
+}
+reach checked_bad_move { phase == Done && cause == CountMismatch && round == 0 }
+reach zero_and_split_same_partition {
+  phase == Listed && round == 0 && leaves >= 2 && 0 in stored_in(listed)
+    && list.contains(listed, (0, [0, 1, 2, 3]))
+}
+reach above_recent_cap { phase == Joining && disk_on && set.size(pins union cached) > cap }
+reach checked_at_threshold { phase == Joining && checked_small_join && rounds_listed == 2 }
+reach retained_half { phase == CheckCount && round > 0 && set.size(cached) == cap // 2 }
+reach released_below_retain_trigger {
+  phase == CheckCount && round == 2 && !cache_on && cached == {} && pins == {}
+    && set.size(batch(round)) < cap - headroom && rounds_listed == 3
+}
+reach private_rolled_back_after_move {
+  phase == Done && cause == Stopped && round == 2 && had_private_at_stop
+    && !listed_at_stop && rounds_listed == round && private == [] && orphan == []
+}
+reach listing_refused_with_private_files {
+  phase == Done && cause == Failed && round == 2 && failed_to_list
+    && had_private_at_stop && rounds_listed == 2 && orphan == []
+}
+reach orphan_not_visible {
+  phase == Done && cause == Failed && round == 2 && list.length(orphan) > 0
+    && rounds_listed == round
+}
+reach failed_rebuild_keeps_listed_batch {
+  phase == Done && cause == Failed && listed_at_stop && round == 2 && rounds_listed == round + 1
+    && pins == batch(round)
+}
+reach clean_completion { completed }
+
+scenario move_fit {
+  chunk_limit    = 1
+  cache_on       = True
+  boundary       = 0
+  one_short      = False
+  bad_move_count = False
+}
+scenario move_short {
+  chunk_limit    = 1
+  cache_on       = True
+  boundary       = 0
+  one_short      = True
+  bad_move_count = False
+}
+scenario retain_fit {
+  chunk_limit    = 2
+  cache_on       = True
+  boundary       = 2
+  one_short      = False
+  bad_move_count = False
+}
+scenario retain_short {
+  chunk_limit    = 2
+  cache_on       = True
+  boundary       = 2
+  one_short      = True
+  bad_move_count = False
+}
+scenario release_fit {
+  chunk_limit    = 1
+  cache_on       = False
+  boundary       = 2
+  one_short      = False
+  bad_move_count = False
+}
+scenario release_short {
+  chunk_limit    = 1
+  cache_on       = False
+  boundary       = 2
+  one_short      = True
+  bad_move_count = False
+}
+scenario bad_count {
+  chunk_limit    = 1
+  cache_on       = False
+  boundary       = 0
+  one_short      = False
+  bad_move_count = True
+}
+
+spec safety {
+  check parked_through_sweep, recent_trigger_is_strict, reserve_covers_owners,
+    reservation_released, exact_fit_admitted, bad_move_does_not_write, disk_switch_follows_move, bounded_leaf,
+    private_batch_complete, runs_are_sorted_and_partitioned, only_committed_visible,
+    stored_once, no_lost_rows, rebuilt_recent, good_count_not_refused, no_false_complete
+  run move_fit, move_short, retain_fit, retain_short, release_fit, release_short, bad_count
+}
+spec fits {
+  check exact_fit_listed
+  run move_fit, retain_fit, release_fit
+}
+spec refusals {
+  check one_short_refused
+  run move_short, retain_short, release_short
+}
+spec bad_move {
+  check checked_bad_move
+  run bad_count
+}
+spec partition_scan {
+  check zero_and_split_same_partition
+  run move_fit, retain_fit
+}
+spec retained {
+  check checked_at_threshold, retained_half
+  run retain_fit, retain_short
+}
+spec released {
+  check released_below_retain_trigger
+  run release_fit
+}
+spec completed_sweeps {
+  check above_recent_cap, private_rolled_back_after_move, listing_refused_with_private_files, orphan_not_visible,
+    failed_rebuild_keeps_listed_batch, clean_completion
+  run retain_fit, release_fit
+}

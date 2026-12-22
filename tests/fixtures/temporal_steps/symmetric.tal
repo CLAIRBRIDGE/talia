@@ -1,0 +1,71 @@
+# Steps inside temporal properties under symmetry. The native engine reads a
+# step of the annotated quotient on the concrete successor; TLC checks temporal
+# properties without symmetry.
+type Process {
+  P1
+  P2
+  P3
+}
+
+const processes = Process
+
+state served[processes]: Bool
+state pulse: Bool
+
+init {
+  served |-> False
+  pulse  = False
+}
+
+action serve(process: Process) {
+  next {
+    served'[process] = !served[process]
+    pulse'           = !pulse
+  }
+}
+
+action serve_any {
+  choose process in processes { serve(process) }
+}
+
+step { serve_any }
+
+temporal each_is_served_forever {
+  all process in processes { always { eventually { serve(process) } } }
+}
+
+temporal each_flips_forever {
+  all process in processes {
+    always { eventually { served'[process] != served[process] } }
+  }
+}
+
+temporal someone_is_served_forever {
+  always { eventually { any process in processes { serve(process) } } }
+}
+
+temporal settles {
+  eventually { always { all process in processes { served'[process] == served[process] } } }
+}
+
+spec plain_each {
+  fair serve
+  expect Counterexample for settles
+}
+
+spec quotient_each {
+  fair serve
+  symmetric processes
+  expect Counterexample for settles
+}
+
+spec plain_whole {
+  fair serve_any
+  expect Counterexample for each_is_served_forever, each_flips_forever, settles
+}
+
+spec quotient_whole {
+  fair serve_any
+  symmetric processes
+  expect Counterexample for each_is_served_forever, each_flips_forever, settles
+}

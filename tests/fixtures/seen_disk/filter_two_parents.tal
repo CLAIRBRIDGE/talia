@@ -1,0 +1,38 @@
+state stage: Int
+state x: Int
+
+init {
+  stage = 0
+  x     = 0
+}
+
+action parent(p: Int) {
+  require stage == 0
+  next {
+    stage' = 1
+    x'     = p
+  }
+}
+
+action child(n: Int) {
+  require stage == 1
+  next {
+    stage' = 2
+    x'     = n
+  }
+}
+
+step {
+  choose {
+    choose p in 0..1 { parent(p) }
+    choose n in 0..256 { child(n) }
+  }
+}
+
+invariant last_child { !(stage == 2 && x == 256) }
+
+spec main {
+  allow Deadlock
+  check last_child
+  expect Counterexample for last_child
+}

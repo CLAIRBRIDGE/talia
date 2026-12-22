@@ -1,0 +1,30 @@
+# Model names that look like the names that the compiler generates for TLA+.
+# Expected: `ok` holds, `bad` fails.
+state local_generated_1: Int
+state talia_assert_flag_1: Int
+
+const input_0_1 = 3
+
+fn talia_constant_0(local_generated_2: Int) -> Int { local_generated_2 + input_0_1 }
+
+init {
+  local_generated_1   = 0
+  talia_assert_flag_1 = 1
+}
+
+step {
+  next {
+    local_generated_1'   = 1 - local_generated_1
+    talia_assert_flag_1' = talia_constant_0(local_generated_1) - 2
+  }
+}
+
+invariant ok {
+  all local_generated_3 in 0..1 {
+    talia_constant_0(local_generated_3) == local_generated_3 + 3
+  } && talia_assert_flag_1 >= 1
+}
+
+invariant bad { talia_assert_flag_1 == 1 }
+
+spec main {}

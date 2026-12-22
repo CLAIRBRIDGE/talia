@@ -1,0 +1,103 @@
+# Port of tlaplus/Examples specifications/N-Queens/QueensPluscal.toolbox/FourQueens/MC.tla (QueensPluscal.tla) at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+param n: Int
+
+# ASSUME N \in Nat \ {0}
+assume n_positive { n >= 1 }
+
+# Attacks(queens, i, j): TLA+ sequences are 1-based, Talia lists 0-based.
+fn attacks(queens: List(Int), i: Int, j: Int) -> Bool {
+  queens[i - 1] == queens[j - 1]
+  || queens[i - 1] - queens[j - 1] == i - j
+  || queens[j - 1] - queens[i - 1] == i - j
+}
+
+fn is_solution(queens: List(Int)) -> Bool {
+  all i in 1..(list.length(queens) - 1) {
+    all j in (i + 1)..list.length(queens) { !attacks(queens, i, j) }
+  }
+}
+
+# Solutions == { queens \in [1..N -> 1..N] : IsSolution(queens) }
+derived solutions = {queens in list.bounded(1..n, n) | list.length(queens) == n && is_solution(queens)}
+
+state todo: Set(List(Int))
+state sols: Set(List(Int))
+
+type Pc {
+  NxtQ
+  Done
+}
+
+state pc: Pc
+
+init {
+  todo = {[]}
+  sols = {}
+  pc   = NxtQ
+}
+
+action place_queen {
+  require pc == NxtQ && !set.is_empty(todo)
+  choose queens in todo {
+    let queen_no = list.length(queens) + 1
+    let cols     = {c in 1..n | !any i in 1..list.length(queens) { attacks(list.append(queens, c), i, queen_no) }}
+    let exts     = {list.append(queens, c) for c in cols}
+    next {
+      todo' = if queen_no == n { todo - {queens} } else { (todo - {queens}) union exts }
+      sols' = if queen_no == n { sols union exts } else { sols }
+      pc'   = NxtQ
+    }
+  }
+}
+
+# The ELSE branch of nxtQ (todo = {}) moves to "Done" without changing todo and sols.
+action finish {
+  require pc == NxtQ && set.is_empty(todo)
+  next { pc' = Done }
+}
+
+# Terminating == pc = "Done" /\ UNCHANGED vars
+action terminating {
+  require pc == Done
+  next {}
+}
+
+# nxtQ is one TLA+ action: IF todo # {} THEN place a queen ELSE go to "Done".
+action nxt_q {
+  choose {
+    place_queen
+    finish
+  }
+}
+
+step {
+  choose {
+    nxt_q
+    terminating
+  }
+}
+
+invariant type_invariant {
+  (all s in todo { list.length(s) < n && all x in list.to_set(s) { x in 1..n } })
+    && (all s in sols { list.length(s) == n && all x in list.to_set(s) { x in 1..n } })
+}
+
+invariant solutions_ok {
+  sols subseteq solutions && (set.is_empty(todo) => solutions subseteq sols)
+}
+
+temporal termination { eventually { pc == Done } }
+
+invariant no_solutions { set.is_empty(sols) }
+
+scenario four_queens { n = 4 }
+
+# LiveSpec == Spec /\ WF_vars(nxtQ)
+spec queens_pluscal {
+  fair nxt_q
+  expect Holds for type_invariant, solutions_ok, termination
+  expect Counterexample for no_solutions
+  run four_queens
+}

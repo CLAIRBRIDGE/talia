@@ -1,0 +1,10 @@
+fn positive(n: Int) -> Bool
+  requires n > 0
+{ n > 0 }
+state x: 0..1
+init { x = 0 }
+action advance { require positive(x)
+next { x' = 1 } }
+step { choose { advance
+next {} } }
+spec main {}

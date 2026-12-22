@@ -1,0 +1,13 @@
+# A domain error in an argument that the function does not read.
+state x: 0..3
+init { x = 0 }
+fn ignore(v: Int) -> Int { 1 }
+action a {
+  next { x' = x }
+}
+step {
+  choose {
+    a
+  }
+}
+invariant p { ignore(1 // x) == 1 }

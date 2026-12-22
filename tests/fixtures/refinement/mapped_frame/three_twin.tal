@@ -1,0 +1,51 @@
+# Three levels of mapped instances: top maps upper, whose mid maps middle, whose
+# inner maps counter. jump takes x from 1 to 3, so top.mid.inner.by_one fails at
+# jump. Its trace shows the mapped values of top, top.mid and top.mid.inner.
+use upper
+
+state x: Int
+state t: Bool
+
+inst top = upper() maps {
+  u = x
+  v = t
+}
+
+init {
+  x = 0
+  t = False
+}
+
+action inc {
+  require x < 3 && !t
+  next {
+    x' = x + 1
+    t' = True
+  }
+}
+
+action pass {
+  require t
+  next { t' = False }
+}
+
+action jump {
+  require t && x == 1
+  next {
+    x' = 3
+    t' = False
+  }
+}
+
+step {
+  choose {
+    inc
+    pass
+    jump
+  }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for top.mid.inner.by_one
+}

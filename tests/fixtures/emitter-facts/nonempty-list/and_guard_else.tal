@@ -1,0 +1,12 @@
+# rule: nonempty-list
+# expect: list.first requires a non-empty list
+state xs: List(Int)
+state flag: Bool
+state y: Int
+init {
+  xs   = []
+  flag = False
+  y    = 0
+}
+step { next { y' = if !list.is_empty(xs) && flag { 0 } else { list.first(xs) } } }
+spec main {}

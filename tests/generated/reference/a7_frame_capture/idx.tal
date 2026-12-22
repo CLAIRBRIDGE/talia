@@ -1,0 +1,7 @@
+use cell
+
+inst cs[i in 0..1] = cell()
+
+step { cs[1].go }
+
+spec main { fair cs[i].go }

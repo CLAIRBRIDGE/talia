@@ -1,0 +1,32 @@
+use m1
+
+state y: 0..2
+
+inst c = m1()
+
+init {
+  y = 0
+}
+
+pub action go(k: Int) {
+  c.go(k)
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+step {
+  choose {
+    choose k in 1..2 { go(k) }
+    c.tick
+  }
+}
+
+invariant e_inv { y <= 2 }
+
+spec main {
+  allow Deadlock
+  fair tick
+}

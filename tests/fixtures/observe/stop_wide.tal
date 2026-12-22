@@ -1,0 +1,38 @@
+# The test of the stop at the memory limit: one state, then 1,000 states, then one level of
+# 1,000,000 states. The default search decides to spill only at the ends of a level, so a
+# limit of 64 MB stops the search inside the wide level.
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+action spread_a {
+  require a == 0 && b == 0
+  choose x in 1..1000 {
+    next { a' = x }
+  }
+}
+
+action spread_b {
+  require a > 0 && b == 0
+  choose y in 1..1000 {
+    next { b' = y }
+  }
+}
+
+step {
+  choose {
+    spread_a
+    spread_b
+  }
+}
+
+invariant small { a <= 1000 }
+
+spec main {
+  allow Deadlock
+  check small
+}

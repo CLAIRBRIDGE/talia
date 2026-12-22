@@ -1,0 +1,20 @@
+# `use cell *` imports the names that cell.tal declares, not the names of the files
+# that cell.tal loads: step_size here is this file's own.
+use cell *
+
+const step_size = 5
+
+init { n = 0 }
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant below_top { n <= 2 }
+
+invariant never_two { n != 2 && step_size == 5 }
+
+spec main {}

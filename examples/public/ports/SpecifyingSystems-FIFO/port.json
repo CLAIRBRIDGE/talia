@@ -1,0 +1,112 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SpecifyingSystems/FIFO/APChannel.tla",
+  "upstream_config": "specifications/SpecifyingSystems/FIFO/APChannel.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_invariant",
+  "not_covered": [
+    "APMCInnerFIFO.cfg has no CONSTRAINT, so the queue is unbounded and Len(q) <= qLen is violated at depth 8; the manifest 'success' comes from a bounded Apalache run. The expectation is Counterexample, matching TLC on the original model; the historical bounded Apalache manifest remains success",
+    "InnerFIFO is not generic in Message: a nested inst cannot bind a type parameter, so Message is the enum Msg with value set 'messages'",
+    "FIFO.tla (Spec == \\EE q : Inner(q)!Spec): hiding with temporal existential quantification has no TaLiA form; no .cfg checks it"
+  ],
+  "sources": [
+    "model.tal",
+    "channel.tal",
+    "msg.tal",
+    "inner_fifo.tal",
+    "inner_fifo_instanced.tal",
+    "ap_inner_fifo.tal",
+    "ap_inner_fifo_instanced.tal",
+    "mc_inner_fifo.tal",
+    "ap_mc_inner_fifo.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/SpecifyingSystems/FIFO/APChannel.tla",
+      "upstream_config": "specifications/SpecifyingSystems/FIFO/APChannel.cfg",
+      "scenario": "ap_channel",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 8,
+        "seconds": 1.8,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/FIFO/APInnerFIFO.tla",
+      "upstream_config": "specifications/SpecifyingSystems/FIFO/APInnerFIFO.cfg",
+      "scenario": "ap_inner_fifo",
+      "entry": "ap_inner_fifo.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 67285892,
+        "seconds": 600.7,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.7 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/FIFO/APInnerFIFOInstanced.tla",
+      "upstream_config": "specifications/SpecifyingSystems/FIFO/APInnerFIFOInstanced.cfg",
+      "scenario": "ap_inner_fifo_instanced",
+      "entry": "ap_inner_fifo_instanced.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 68753058,
+        "seconds": 600.6,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.6 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/FIFO/APMCInnerFIFO.tla",
+      "upstream_config": "specifications/SpecifyingSystems/FIFO/APMCInnerFIFO.cfg",
+      "scenario": "ap_mc_inner_fifo",
+      "entry": "ap_mc_inner_fifo.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "invariant",
+        "distinct_states": 2245,
+        "seconds": 1.4,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "channel_type_invariants"
+      ],
+      "stops_at_failure": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/FIFO/MCInnerFIFO.tla",
+      "upstream_config": "specifications/SpecifyingSystems/FIFO/MCInnerFIFO.cfg",
+      "scenario": "mc_inner_fifo",
+      "entry": "mc_inner_fifo.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 3864,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 3864,
+        "seconds": 1.3,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

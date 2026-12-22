@@ -1,0 +1,7 @@
+use talia:functions
+state values: Map(Int, Int)
+init { values = {0: -1} }
+step { next {} }
+pub derived total = functions.sum_on(values, {0})
+invariant total_ok { total == -1 }
+spec abstract_spec {}

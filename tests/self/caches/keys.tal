@@ -1,0 +1,604 @@
+# TALIA native cache keys: does a cached answer equal the computed answer? Code
+# revision of the model; component 7 (action relations) as of 2026-11-10; component 0 (classification)
+# after the symmetry lock change (2026-11-14). See NOTES.md. Paths are under src/explore/. Each
+# component except 0 is one thread's view of one cache, so each query is one atomic
+# step: the caches are private to a leased box or are held under one mutex. Component 0
+# has two workers: a query is a lookup under the shard lock, then an insert under the
+# lock again, and the other worker can act between them. A scenario runs one
+# component. The ground truth is a pure function, the same for each switch.
+# Each scenario covers one bounded cache component, not their combined lifetime
+# or the entire search.
+param component: Int
+# The cache's --disable-opt switch: on means the optimization runs.
+param switch_on: Bool
+param budget: Int
+
+const classification  = 0
+const eval_lease      = 1
+const label_memo      = 2
+const structural      = 3
+const memo_context    = 4
+const derived_pair    = 5
+const write_cache     = 6
+const action_relation = 7
+const none            = -1
+
+# Component: classification cache, successor.rs:149-330. A context is one
+# (scenario, spec, symmetry group id). Contexts 0 and 4 share a spec and differ in
+# their group. One table stands for one shard: all states collide there.
+const threads     = 0..1
+const contexts    = 0..4
+const encodings   = 0..2
+const spec_of     = {0: 0, 1: 1, 2: 2, 3: 3, 4: 0}
+const with_view   = {0, 2, 4}
+const with_orbits = {0, 1, 4}
+fn failed_on(context: Int, e: Int) -> Bool { if spec_of[context] == 3 { e == 1 } else { e == 2 } }
+fn view_of(context: Int, e: Int) -> Int { if context in with_view { 10 + e % 2 } else { none } }
+fn canonical_of(context: Int, e: Int) -> Int {
+  if context == 4 {
+    if e == 0 { 20 } else { 21 }
+  } else {
+    if e == 2 { 22 } else { 20 }
+  }
+}
+# successor.rs:114-119: Classification::key.
+const idle = (none, 0, False, none, none)
+fn key_of(e: Int, view: Int, canonical: Int, stopped: Bool) -> Int {
+  if !stopped && view != none { view } else { if canonical != none { canonical } else { e } }
+}
+# The same key from nothing but its inputs.
+fn computed_key(context: Int, e: Int, action_stopped: Bool) -> Int {
+  let stopped   = action_stopped || failed_on(context, e)
+  let canonical = if context in with_orbits { canonical_of(context, e) } else { none }
+  key_of(e, view_of(context, e), canonical, stopped)
+}
+
+# Component: one evaluation cache, compiled_eval/calls.rs:258-274 for the key,
+# eval_cache.rs:134-146 for the drop. Function 1 takes a lambda that closes over a
+# binder. Function 0 takes plain values only.
+const functions = 0..1
+const domain    = 0..1
+fn call_value(function: Int, state_value: Int, argument: Int, binder: Int) -> Bool {
+  if function == 0 {
+    (state_value + argument) % 2 == 0
+  } else {
+    (state_value + argument + binder) % 2 == 0
+  }
+}
+
+# Component: label memo, transitions.rs:83-133. Labels 0 and 1 have one hash.
+const label_names = 0..2
+fn label_hash(label: Int) -> Int { if label == 2 { 1 } else { 0 } }
+
+# Component: structural_after, value_types.rs:244-283. Value 2 is out of range.
+const var_values = 0..2
+const all_states = {(a, b) for a in var_values, b in var_values}
+fn in_range(s: (Int, Int)) -> Bool { s.0 != 2 && s.1 != 2 }
+
+# Component: invariant memo, invariant_memo.rs:29-46. A parameter is fixed within
+# one search only.
+const searches = 0..1
+fn memo_conjunct(search: Int, v: Int) -> Bool { (search + v) % 2 == 0 }
+
+# Component: derived table, derived_values.rs:88-155. A key is (symbol, parameter).
+# Three states, because a pair of slots replaces one only at the third state.
+const derived_states = 0..2
+const derived_keys   = {(a, b) for a in domain, b in domain}
+fn derived_value(s: Int, key: (Int, Int)) -> Int { s * 4 + key.0 * 2 + key.1 }
+
+# Component: write cache, action_cache.rs:240-272 and action_cache/analysis.rs:213:
+# an indexed write reads the old map, the key and the value.
+fn written(old: Int, key: Int, value: Int) -> Int { old * 4 + key * 2 + value }
+
+# Component: action relation cache, compiled_eval/calls/action_calls.rs:35-110 and
+# expression_calls.rs:5-18. An action called as a predicate: is `after` one of its
+# successors from `before`? The key is (symbol, arguments, captures). Captures are the
+# locals, and the successor slots only when a function value is present: such a
+# value may close over a primed value. The table belongs to one before-state.
+const rel_symbols = 0..1
+const rel_states  = 0..1
+const rel_afters  = 0..2
+# The successors of action `sym` from `b`, with argument `arg` and local `local`.
+# With a function value (`fun`), the action reads the successor slot `slot` too.
+fn relation(sym: Int, b: Int, arg: Int, local: Int, fun: Bool, slot: Int) -> Set(Int) {
+  {(b + arg + 2 * local + sym + (if fun { slot } else { 0 })) % 3, (b + sym) % 3}
+}
+
+state budget_left: Int
+# Classification table, successor.rs:175-182: (failed, view, canonical).
+state table_context: Int
+state entries: Map(Int, (Bool, Int, Int))
+# Per worker: the entry that it computed after its lookup and has not inserted yet,
+# (context, encoding, failed, view, canonical); context none when there is none.
+state pending: Map(Int, (Int, Int, Bool, Int, Int))
+# Evaluation cache.
+state lease_open: Bool
+state lease_state: Int
+state lease_values: Map((Int, Int, Int), Bool)
+# WorkerStore, worker_search.rs:35-41.
+state labels: List(Int)
+state label_ids: Map(Int, Int)
+state hash_memo: Map(Int, Int)
+# Checked states, and Graph.structural_failure.
+state checked: Set((Int, Int))
+state failure_recorded: Bool
+# invariant_memo.rs:15-19.
+state memo_search: Int
+state memo_keys: Set(Int)
+state search_now: Int
+# derived_values.rs:84-96.
+state slot_state: Map(Int, Int)
+state slot_values: Map(Int, Map((Int, Int), Int))
+state active_slot: Int
+# action_cache.rs:112: the write table; one slot.
+state write_entry: (Int, Int, Int, Int)
+# expression_calls.rs:5-10: the before-state of the table, and its entries by key
+# (symbol, argument, local, successor slot or none, function present).
+state rel_before: Int
+state rel_table: Map((Int, Int, Int, Int, Bool), Set(Int))
+# Ghost: a cached answer was returned.
+state seen_hit: Bool
+state seen_early_return: Bool
+
+init {
+  budget_left       = budget
+  table_context     = none
+  entries           = {:}
+  pending           = {0: idle, 1: idle}
+  lease_open        = False
+  lease_state       = 0
+  lease_values      = {:}
+  labels            = []
+  label_ids         = {:}
+  hash_memo         = {:}
+  checked           = {(0, 0)}
+  failure_recorded  = False
+  memo_search       = none
+  memo_keys         = {}
+  search_now        = 0
+  slot_state        = {0: none, 1: none}
+  slot_values       = {0: {:}, 1: {:}}
+  active_slot       = 0
+  write_entry       = (none, none, none, none)
+  rel_before        = none
+  rel_table         = {:}
+  seen_hit          = False
+  seen_early_return = False
+}
+
+# successor.rs:248-273: the lookup under the shard lock; set_context at :253 clears
+# on a new context. Then, with no lock, the clauses and the canonical key
+# (:264-278); the insert is classify_successor_remember.
+action classify_successor_cached(t, context, e, action_stopped) {
+  require component == classification && switch_on && budget_left > 0 && pending[t].0 == none
+  let table   = if table_context == context { entries } else { {:} }
+  let present = e in table
+  let found   = if present { table[e] } else { (failed_on(context, e), view_of(context, e), none) }
+  let orbits  = context in with_orbits
+  let stopped = action_stopped || found.0
+  # :244-249: the early return. A hit without a canonical key returns only when
+  # the view decides the key.
+  let early     = present && (!orbits || found.2 != none || (!stopped && found.1 != none))
+  let canonical = if (stopped || found.1 == none) && found.2 == none && orbits {
+    canonical_of(context, e)
+  } else {
+    found.2
+  }
+  let key = key_of(e, found.1, canonical, stopped)
+  assert classification_key_equals_computed { key == computed_key(context, e, action_stopped) }
+  next {
+    table_context' = context
+    entries'       = table
+    if !early { pending'[t] = (context, e, found.0, found.1, canonical) }
+    seen_hit'          = seen_hit || present
+    seen_early_return' = seen_early_return || early
+    budget_left'       = budget_left - 1
+  }
+}
+# successor.rs:232-245 and :287-313: the switch is off, and symmetry keeps its cache:
+# a lookup under the lock, the canonical key with no lock, then the insert.
+action classify_successor_uncached(t, context, e, action_stopped) {
+  require component == classification && !switch_on && budget_left > 0 && pending[t].0 == none
+  let stopped   = action_stopped || failed_on(context, e)
+  let view      = view_of(context, e)
+  let wanted    = context in with_orbits && (stopped || view == none)
+  let table     = if wanted && table_context != context { {:} } else { entries }
+  let canonical = if wanted { canonical_of(context, e) } else { none }
+  assert uncached_key_equals_computed {
+    key_of(e, view, canonical, stopped) == computed_key(context, e, action_stopped)
+  }
+  let missing = wanted && !(e in table && table[e].2 != none)
+  next {
+    if wanted {
+      table_context' = context
+      entries'       = table
+    }
+    if missing { pending'[t] = (context, e, False, none, canonical) }
+    budget_left' = budget_left - 1
+  }
+}
+# successor.rs:279-281 and :309-311: the insert takes the shard lock again and sets
+# the context again: the other worker may have changed it since the lookup.
+action classify_successor_remember(t) {
+  require component == classification && pending[t].0 != none
+  let p    = pending[t]
+  let kept = if table_context == p.0 { entries } else { {:} }
+  next {
+    table_context' = p.0
+    entries'       = {..kept, p.1: (p.2, p.3, p.4)}
+    pending'[t]    = idle
+  }
+}
+# successor.rs:293-305: a state check reads the constraints of the table.
+action cached_constraints(context, e) {
+  require component == classification && budget_left > 0
+  # :299: with the switch off, the table holds canonical keys only.
+  let readable = switch_on
+    && table_context != none
+    && spec_of[table_context] == spec_of[context]
+    && e in entries
+  assert cached_constraints_equal_computed { !readable || entries[e].0 == failed_on(context, e) }
+  next { budget_left' = budget_left - 1 }
+}
+# successor.rs:186-200: remember may clear a full table. It costs no budget,
+# because a repeated clear changes nothing.
+env action classification_table_full {
+  require component == classification && entries != {:}
+  next { entries' = {:} }
+}
+
+# action_reuse.rs:138-140: guard-lease opens one lease for the whole action_into.
+action action_into_begin(s) {
+  require component == eval_lease && !lease_open && budget_left > 0
+  next {
+    lease_open'  = True
+    lease_state' = s
+  }
+}
+# compiled_eval/calls.rs:258-274. With the switch off, each evaluation has its own
+# lease (action_reuse.rs:40-44), and its drop clears the table.
+action eval_call(function, argument, binder) {
+  require component == eval_lease && lease_open && budget_left > 0
+  let captures = if function == 1 { binder } else { none }
+  let key      = (function, argument, captures)
+  let computed = call_value(function, lease_state, argument, binder)
+  let hit      = key in lease_values
+  assert cached_call_equals_computed { !hit || lease_values[key] == computed }
+  next {
+    lease_values' = if switch_on {
+      if hit { lease_values } else { {..lease_values, key: computed} }
+    } else {
+      {:}
+    }
+    seen_hit'    = seen_hit || hit
+    budget_left' = budget_left - 1
+  }
+}
+# action_reuse.rs:158; eval_cache.rs:134-146: the drop clears values.
+action action_into_end {
+  require component == eval_lease && lease_open
+  next {
+    lease_open'   = False
+    lease_values' = {:}
+  }
+}
+
+# transitions.rs:83-115. same_label is the check on the stored label.
+action intern_label_memo(label) {
+  require component == label_memo && budget_left > 0
+  let hash       = label_hash(label)
+  let memo_id    = if hash in hash_memo { hash_memo[hash] } else { none }
+  let same_label = memo_id != none && memo_id < list.length(labels) && labels[memo_id] == label
+  let fresh      = if label in label_ids { label_ids[label] } else { list.length(labels) }
+  let id         = if same_label { memo_id } else { fresh }
+  # intern_label gives each distinct label one id: the ground truth is `fresh`.
+  assert memo_id_equals_interned_id { id == fresh }
+  next {
+    if !same_label && label notin label_ids {
+      labels'    = labels + [label]
+      label_ids' = {..label_ids, label: id}
+    }
+    if !same_label { hash_memo' = {..hash_memo, hash: id} }
+    seen_hit'    = seen_hit || same_label
+    budget_left' = budget_left - 1
+  }
+}
+# worker_levels.rs:126: each level has a new WorkerStore.
+env action worker_store_default {
+  require component == label_memo && labels != []
+  next {
+    labels'    = []
+    label_ids' = {:}
+    hash_memo' = {:}
+  }
+}
+
+# worker_checks.rs:64-66 and :118-120: with check-skip off, before is None. An
+# expanded state finished its checks first (record_checks), so `before` comes from
+# `checked`. The search may go on after a failure: stop_job acts later.
+action check_successor(before, s) {
+  require component == structural && budget_left > 0
+  let changed0 = !switch_on || before.0 != s.0
+  let changed1 = !switch_on || before.1 != s.1
+  let passes   = !(changed0 && s.0 == 2) && !(changed1 && s.1 == 2)
+  next {
+    checked'          = checked union {s}
+    failure_recorded' = failure_recorded || !passes
+    seen_hit'         = seen_hit || !changed0 || !changed1
+    budget_left'      = budget_left - 1
+  }
+}
+
+# worker_checks.rs:140: a new search has a new context and new parameter values.
+action memo_new_search {
+  require component == memo_context && search_now == 0
+  next { search_now' = 1 }
+}
+# worker_checks.rs:137-163; invariant_memo.rs:29-37.
+action memo_check(v) {
+  require component == memo_context && budget_left > 0
+  let known    = if memo_search == search_now { memo_keys } else { {} }
+  let hit      = switch_on && v in known
+  let computed = memo_conjunct(search_now, v)
+  assert memo_hit_means_passed { !hit || computed }
+  next {
+    if switch_on {
+      memo_search' = search_now
+      memo_keys'   = if computed { known union {v} } else { known }
+    }
+    seen_hit'    = seen_hit || hit
+    budget_left' = budget_left - 1
+  }
+}
+# invariant_memo.rs (invariant_memo_remember): past the entry bound of cache_bounds.rs (a share of
+# the memory limit; 65,536 without a limit) the table is replaced by an empty one. The model
+# does not need the bound: the table can be empty at any time.
+env action memo_table_full {
+  require component == memo_context && memo_keys != {}
+  next { memo_keys' = {} }
+}
+
+# derived_values.rs:98-118, :126-155: Table::context, then get or insert. A get and its
+# insert see one context here: a nested evaluation of another state is the next
+# query, and insert calls context again.
+action derived_get(s, key) {
+  require component == derived_pair && budget_left > 0
+  let pair     = switch_on
+  let same     = slot_state[active_slot] == s
+  let other    = 1 - active_slot
+  let target   = if same || !pair { active_slot } else { other }
+  let kept     = same || (pair && slot_state[other] == s)
+  let values   = if kept { slot_values[target] } else { {:} }
+  let hit      = key in values
+  let computed = derived_value(s, key)
+  assert derived_hit_equals_computed { !hit || values[key] == computed }
+  next {
+    active_slot'         = target
+    slot_state'[target]  = s
+    slot_values'[target] = if hit { values } else { {..values, key: computed} }
+    seen_hit'            = seen_hit || hit
+    budget_left'         = budget_left - 1
+  }
+}
+
+# action_cache.rs:240-272, one site. The key holds all three reads. A path too
+# long for an entry is not remembered (action_cache.rs:76-80).
+action write_lookup(old, key, value, fits) {
+  require component == write_cache && budget_left > 0
+  let entry    = write_entry
+  let hit      = switch_on && entry.0 == old && entry.1 == key && entry.2 == value
+  let computed = written(old, key, value)
+  assert cached_write_equals_computed { !hit || entry.3 == computed }
+  next {
+    if switch_on && !hit && fits { write_entry' = (old, key, value, computed) }
+    seen_hit'    = seen_hit || hit
+    budget_left' = budget_left - 1
+  }
+}
+
+# action_calls.rs:35-110: the key, the context (expression_calls.rs:12-17 clears the
+# table on another before-state), the lookup, else generate and remember.
+action action_relation_call(sym, b, arg, local, fun, after) {
+  require component == action_relation && budget_left > 0
+  let key      = (sym, arg, local, if fun { after } else { none }, fun)
+  let table    = if rel_before == b { rel_table } else { {:} }
+  let hit      = key in table
+  let computed = after in relation(sym, b, arg, local, fun, after)
+  assert cached_relation_equals_computed { !hit || (after in table[key]) == computed }
+  next {
+    rel_before'  = b
+    rel_table'   = if hit { table } else { {..table, key: relation(sym, b, arg, local, fun, after)} }
+    seen_hit'    = seen_hit || hit
+    budget_left' = budget_left - 1
+  }
+}
+# action_calls.rs:104-106: a full table (256 entries) starts again; value_gc.rs:83
+# clears it at a collection.
+env action relation_table_full {
+  require component == action_relation && rel_table != {:}
+  next { rel_table' = {:} }
+}
+
+action budget_spent {
+  require budget_left == 0
+  next {}
+}
+
+step {
+  choose {
+    choose t in threads, context in contexts, e in encodings, stop in {False, True} {
+      classify_successor_cached(t, context, e, stop)
+    }
+    choose t in threads, context in contexts, e in encodings, stop in {False, True} {
+      classify_successor_uncached(t, context, e, stop)
+    }
+    choose t in threads { classify_successor_remember(t) }
+    choose context in contexts, e in encodings { cached_constraints(context, e) }
+    classification_table_full
+    choose s in domain { action_into_begin(s) }
+    choose function in functions, argument in domain, binder in domain {
+      eval_call(function, argument, binder)
+    }
+    action_into_end
+    choose label in label_names { intern_label_memo(label) }
+    worker_store_default
+    choose before in checked, s in all_states { check_successor(before, s) }
+    memo_new_search
+    choose v in domain { memo_check(v) }
+    memo_table_full
+    choose s in derived_states, key in derived_keys { derived_get(s, key) }
+    choose old in domain, key in domain, value in domain, fits in {False, True} {
+      write_lookup(old, key, value, fits)
+    }
+    choose sym in rel_symbols,
+           b in rel_states,
+           arg in domain,
+           local in domain,
+           fun in {False, True}, after in rel_afters {
+      action_relation_call(sym, b, arg, local, fun, after)
+    }
+    relation_table_full
+    budget_spent
+  }
+}
+
+# Property 1: structural_after loses no failure and invents none.
+invariant failure_recorded_iff_out_of_range {
+  failure_recorded == any s in checked { !in_range(s) }
+}
+# Each id names its label: the id of a label stays its first position.
+invariant label_ids_name_labels {
+  all label in map.keys(label_ids) { labels[label_ids[label]] == label }
+}
+invariant labels_are_distinct { set.size(list.to_set(labels)) == list.length(labels) }
+
+# Each entry of the classification table is the computed classification of the
+# table's context, also when a worker inserts after the other changed the context.
+invariant table_entries_equal_computed {
+  component != classification || table_context == none || all e in map.keys(entries) {
+    (!switch_on || (entries[e].0 == failed_on(table_context, e) && entries[e].1 == view_of(table_context, e)))
+    && (entries[e].2 == none || entries[e].2 == canonical_of(table_context, e))
+  }
+}
+
+# Witnesses: a cached answer is returned, so the checks bind.
+reach cached_answer_returned { seen_hit }
+reach classification_returns_early { seen_early_return }
+# Two workers between lookup and insert, for one state of one context: both have the
+# same canonical key to insert.
+reach two_workers_classify_one_state {
+  pending[0].0 != none && pending[0].0 == pending[1].0 && pending[0].1 == pending[1].1
+}
+
+spec main {
+  check failure_recorded_iff_out_of_range, label_ids_name_labels, labels_are_distinct
+  check classification_key_equals_computed, uncached_key_equals_computed
+  check table_entries_equal_computed
+  check cached_constraints_equal_computed, cached_call_equals_computed
+  check memo_id_equals_interned_id, memo_hit_means_passed, derived_hit_equals_computed
+  check cached_write_equals_computed, cached_relation_equals_computed
+}
+spec witnesses_classification {
+  check cached_answer_returned, classification_returns_early, two_workers_classify_one_state
+  run classification_on
+}
+spec witnesses_lease {
+  check cached_answer_returned
+  run lease_on
+}
+spec witnesses_label {
+  check cached_answer_returned
+  run label_memo_only
+}
+spec witnesses_structural {
+  check cached_answer_returned
+  run check_skip_on
+}
+spec witnesses_memo {
+  check cached_answer_returned
+  run memo_on
+}
+spec witnesses_derived {
+  check cached_answer_returned
+  run derived_pair_on
+}
+spec witnesses_write {
+  check cached_answer_returned
+  run write_on
+}
+spec witnesses_relation {
+  check cached_answer_returned
+  run relation_on
+}
+
+scenario classification_on {
+  component = 0
+  switch_on = True
+  budget    = 6
+}
+scenario classification_off {
+  component = 0
+  switch_on = False
+  budget    = 6
+}
+scenario lease_on {
+  component = 1
+  switch_on = True
+  budget    = 6
+}
+scenario lease_off {
+  component = 1
+  switch_on = False
+  budget    = 6
+}
+scenario label_memo_only {
+  component = 2
+  switch_on = True
+  budget    = 6
+}
+scenario check_skip_on {
+  component = 3
+  switch_on = True
+  budget    = 4
+}
+scenario check_skip_off {
+  component = 3
+  switch_on = False
+  budget    = 4
+}
+scenario memo_on {
+  component = 4
+  switch_on = True
+  budget    = 6
+}
+scenario memo_off {
+  component = 4
+  switch_on = False
+  budget    = 6
+}
+scenario derived_pair_on {
+  component = 5
+  switch_on = True
+  budget    = 5
+}
+scenario derived_pair_off {
+  component = 5
+  switch_on = False
+  budget    = 5
+}
+scenario write_on {
+  component = 6
+  switch_on = True
+  budget    = 5
+}
+scenario write_off {
+  component = 6
+  switch_on = False
+  budget    = 5
+}
+# The action relation cache has no --disable-opt switch.
+scenario relation_on {
+  component = 7
+  switch_on = True
+  budget    = 3
+}

@@ -1,0 +1,19 @@
+state counter: 0..2
+
+init { counter = 0 }
+
+derived below_one = counter < 1
+# Every state has the same view. TLC rejects a view that is a constant, so the
+# view reads the state.
+derived same_view = counter >= 0
+
+step { next { counter' = counter + 1 } }
+
+invariant stopped_state_is_checked { counter == 0 }
+
+spec main {
+  constraint below_one
+  view same_view
+  check stopped_state_is_checked
+  expect Counterexample for stopped_state_is_checked
+}

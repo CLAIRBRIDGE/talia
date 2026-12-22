@@ -1,0 +1,43 @@
+# Port of tlaplus/Examples specifications/byihive/VoucherLifeCycle.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+#
+# Copyright (c) 2018, Backyard Innovations Pte. Ltd., Singapore.
+# Released under the terms of the Apache License 2.0 (text: ../../upstream/LICENSE.byihive-Apache-2.0).
+# This file is a modified port of that work: it is translated from TLA+ to Talia.
+# This file contains Intellectual Property that belongs to Backyard Innovations Pte Ltd., Singapore.
+# Authors of the upstream file: Santhosh Raju, Cherry G. Mathew, Fransisca Andriani.
+#
+# VoucherLifeCycle.cfg: CONSTANT V = {v1, v2, v3}; SPECIFICATION VSpec;
+# INVARIANTS VTypeOK VConsistent; CHECK_DEADLOCK FALSE.
+# The module itself is voucher_life_cycle.tal; its state is the instance life.
+
+use voucher *
+use voucher_life_cycle
+
+param vouchers: Set(Voucher)
+
+inst life = voucher_life_cycle(voucher = Voucher, vouchers = vouchers)
+
+# VNext == \E v \in V : Issue(v) \/ Redeem(v) \/ Transfer(v) \/ Cancel(v)
+step {
+  choose v in vouchers {
+    choose {
+      life.issue(v)
+      life.redeem(v)
+      life.transfer(v)
+      life.cancel(v)
+    }
+  }
+}
+
+invariant v_type_ok { life.v_type_ok }
+invariant v_consistent { life.v_consistent }
+
+scenario voucher_life_cycle { vouchers = {V1, V2, V3} }
+
+# VSpec == VInit /\ [][VNext]_<<vState, vlcState>>; CHECK_DEADLOCK FALSE
+spec main {
+  allow Deadlock
+  expect Holds for v_type_ok, v_consistent
+  run voucher_life_cycle
+}

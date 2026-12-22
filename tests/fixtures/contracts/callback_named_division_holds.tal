@@ -1,0 +1,8 @@
+# The same model with a positive divisor holds.
+state x: Int
+init { x = 1 }
+step { next {} }
+fn apply(f: fn(Int) -> Int, v: Int) -> Int { f(v) }
+fn ratio(i: Int) -> Int { 6 // i }
+invariant ok { apply(ratio, x) >= 0 || x >= 0 }
+spec main {}

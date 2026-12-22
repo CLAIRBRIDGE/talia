@@ -1,0 +1,37 @@
+# An indexed mapped instance inside a mapped instance: outer maps ixmid, whose
+# inner[i] maps counter. jump takes xs[0] from 1 to 3, so small fails. Its trace
+# shows the mapped values of outer and of outer.inner[0] and outer.inner[1].
+use ixmid
+
+state xs[0..1]: Int
+
+inst outer = ixmid() maps {
+  ys = xs
+}
+
+init { xs |-> 0 }
+
+action inc(i: Int) {
+  require xs[i] < 3
+  next { xs'[i] = xs[i] + 1 }
+}
+
+action jump {
+  require xs[0] == 1
+  next { xs'[0] = 3 }
+}
+
+step {
+  choose {
+    choose i in 0..1 { inc(i) }
+    jump
+  }
+}
+
+invariant small { xs[0] < 3 }
+
+spec main {
+  allow Deadlock
+  check small
+  expect Counterexample for small
+}

@@ -1,0 +1,81 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_1/MC.tla",
+  "upstream_config": "specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_1/MC.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 0,
+  "comparison_property": "<structural>",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_1/MC.tla",
+      "upstream_config": "specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_1/MC.cfg",
+      "scenario": "model_1",
+      "manifest_result": "success",
+      "manifest_distinct_states": 0,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 0,
+        "seconds": 1.1,
+        "workers": 1
+      },
+      "compare": true,
+      "expected_difference": {
+        "native": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "tlc": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "reason": "The original checks ASSUMEs without state (0 states); the port requires one placeholder state (1 state)."
+      }
+    },
+    {
+      "upstream_module": "specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_2/MC.tla",
+      "upstream_config": "specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_2/MC.cfg",
+      "scenario": "model_2",
+      "manifest_result": "success",
+      "manifest_distinct_states": 0,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 0,
+        "seconds": 1.4,
+        "workers": 1
+      },
+      "compare": true,
+      "expected_difference": {
+        "native": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "tlc": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "reason": "The original checks ASSUMEs without state (0 states); the port requires one placeholder state (1 state)."
+      }
+    },
+    {
+      "upstream_module": "specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_3/MC.tla",
+      "upstream_config": "specifications/CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_3/MC.cfg",
+      "scenario": "model_3",
+      "manifest_result": "unknown",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": null,
+        "seconds": 600.5,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.5 s; no TLC verdict."
+    }
+  ],
+  "not_covered": ["ASSUME PrintT(<<..., expr>>) of Model_1, Model_2 and Model_3 (MC.tla): PrintT has no source form, and no check evaluates the expressions (printed, all_solutions); talia eval prints them"]
+}

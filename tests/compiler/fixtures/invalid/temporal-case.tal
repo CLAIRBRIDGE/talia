@@ -1,0 +1,8 @@
+state ready
+init { ready = False }
+step { next {} }
+spec main {}
+temporal bad { case eventually { ready } {
+  True -> True
+  False -> False
+} }

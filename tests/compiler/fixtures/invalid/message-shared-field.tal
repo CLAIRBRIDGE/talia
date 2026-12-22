@@ -1,0 +1,7 @@
+type Message {
+  Prepare(ballot: 0..1)
+  Promise(ballot: 0..2)
+  Ack
+}
+
+fn ballot(message: Message) -> Int { message.ballot }

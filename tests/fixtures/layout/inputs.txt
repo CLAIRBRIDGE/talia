@@ -1,0 +1,4781 @@
+=== examples_public_drafts_simple_execution phase across plain
+dir R
+node 868 360 1 0
+node 868 360 0 0
+node 616 360 0 0
+edge 2 2 820 170
+edge 1 2 1252 680
+edge 0 1 1180 680
+=== examples_public_drafts_simple_execution phase down plain
+dir D
+max 2700
+node 868 360 1 0
+node 868 360 0 0
+node 616 360 0 0
+edge 2 2 820 170
+edge 1 2 1252 340
+edge 0 1 1180 340
+=== examples_public_ports_Bakery_Boulangerie_mcboulanger pc across plain
+dir R
+node 532 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 616 360 0 0
+edge 7 8 532 340
+edge 1 1 532 340
+edge 1 2 532 340
+edge 2 2 1756 510
+edge 2 3 532 510
+edge 3 3 532 340
+edge 3 4 532 340
+edge 4 4 532 340
+edge 4 5 532 340
+edge 8 8 532 340
+edge 8 0 532 340
+edge 5 7 532 510
+edge 5 6 1756 510
+edge 6 7 10108 510
+edge 6 5 10108 510
+edge 6 6 532 510
+edge 0 1 316 170
+=== examples_public_ports_Bakery_Boulangerie_mcboulanger pc down plain
+dir D
+max 2700
+node 532 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 616 360 0 0
+edge 7 8 532 340
+edge 1 1 532 340
+edge 1 2 532 340
+edge 2 2 532 340
+edge 2 3 532 340
+edge 3 3 532 340
+edge 3 4 532 340
+edge 4 4 532 340
+edge 4 5 532 340
+edge 8 8 532 340
+edge 8 0 532 340
+edge 5 7 532 340
+edge 5 6 532 340
+edge 6 7 532 340
+edge 6 5 532 340
+edge 6 6 532 340
+edge 0 1 316 170
+=== examples_public_ports_Bakery_Boulangerie_model pc across plain
+dir R
+node 532 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 616 360 0 0
+edge 7 8 244 170
+edge 1 1 244 170
+edge 1 2 244 170
+edge 2 2 1756 340
+edge 2 3 532 340
+edge 3 3 244 170
+edge 3 4 244 170
+edge 4 4 244 170
+edge 4 5 244 170
+edge 8 8 388 170
+edge 8 0 388 170
+edge 0 1 316 170
+edge 5 7 532 340
+edge 5 6 1756 340
+edge 6 5 5644 510
+=== examples_public_ports_Bakery_Boulangerie_model pc down plain
+dir D
+max 2700
+node 532 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 616 360 0 0
+edge 7 8 244 170
+edge 1 1 244 170
+edge 1 2 244 170
+edge 2 2 244 170
+edge 2 3 244 170
+edge 3 3 244 170
+edge 3 4 244 170
+edge 4 4 244 170
+edge 4 5 244 170
+edge 8 8 388 170
+edge 8 0 388 170
+edge 0 1 316 170
+edge 5 7 244 170
+edge 5 6 244 170
+edge 6 5 244 170
+=== examples_public_ports_DiningPhilosophers_dining_philosophers_pcal pc across plain
+dir R
+node 616 360 0 0
+node 532 360 0 0
+node 700 360 0 0
+edge 1 0 1180 510
+edge 0 1 892 340
+edge 0 0 892 340
+edge 0 2 892 340
+edge 2 0 892 510
+=== examples_public_ports_DiningPhilosophers_dining_philosophers_pcal pc down plain
+dir D
+max 2700
+node 616 360 0 0
+node 532 360 0 0
+node 700 360 0 0
+edge 1 0 892 340
+edge 0 1 892 340
+edge 0 0 892 340
+edge 0 2 892 340
+edge 2 0 892 340
+=== examples_public_ports_Disruptor_model mpmc.pc across plain
+dir R
+node 784 360 0 0
+node 868 360 0 0
+edge 1 0 4420 1020
+edge 0 1 3196 680
+=== examples_public_ports_Disruptor_model mpmc.pc down plain
+dir D
+max 2700
+node 784 360 0 0
+node 868 360 0 0
+edge 1 0 2260 340
+edge 0 1 2188 340
+=== examples_public_ports_Disruptor_spmc spmc.pc across plain
+dir R
+node 784 360 0 0
+node 868 360 0 0
+edge 1 0 3700 1020
+edge 0 1 3196 680
+=== examples_public_ports_FlashProtocol_model fwd_cmd across dotted
+dir R
+node 868 360 1 0
+node 784 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 100 100 0 0 0
+edge 6 1 5140 1870
+edge 7 2 5140 1700
+edge 8 0 2908 3230
+edge 9 0 0 0
+=== examples_public_ports_FlashProtocol_model fwd_cmd across plain
+dir R
+node 868 360 1 0
+node 784 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 6 1 5140 1870
+edge 7 2 5140 1700
+edge 8 0 2908 3230
+=== examples_public_ports_FlashProtocol_model fwd_cmd down dotted
+dir D
+max 2700
+node 868 360 1 0
+node 784 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 100 100 0 0 0
+edge 6 1 1252 510
+edge 7 2 1540 510
+edge 8 0 1612 680
+edge 9 0 0 0
+=== examples_public_ports_FlashProtocol_model fwd_cmd down plain
+dir D
+max 2700
+node 868 360 1 0
+node 784 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 6 1 1252 510
+edge 7 2 1540 510
+edge 8 0 1612 680
+=== examples_public_ports_FlashProtocol_model home across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+=== examples_public_ports_FlashProtocol_model home down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+=== examples_public_ports_GermanProtocol_control cache across plain
+dir R
+node 364 360 0 0
+node 364 360 0 0
+node 364 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 3 2 1972 340
+edge 4 1 1972 340
+edge 5 0 1468 680
+=== examples_public_ports_GermanProtocol_control cache down plain
+dir D
+max 2700
+node 364 360 0 0
+node 364 360 0 0
+node 364 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 3 2 676 170
+edge 4 1 676 170
+edge 5 0 964 170
+=== examples_public_ports_GermanProtocol_control chan1 across plain
+dir R
+node 532 360 0 1
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 0 1 2044 680
+edge 1 0 3844 510
+=== examples_public_ports_GermanProtocol_control chan1 down plain
+dir D
+max 2700
+node 532 360 0 1
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 0 1 676 170
+edge 1 0 676 170
+=== examples_public_ports_GermanProtocol_control chan2 across plain
+dir R
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+edge 7 0 1972 340
+edge 0 5 2548 850
+edge 0 4 2548 850
+edge 0 3 4204 510
+edge 3 0 1468 510
+=== examples_public_ports_GermanProtocol_control chan2 down plain
+dir D
+max 2700
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+edge 7 0 676 170
+edge 0 5 676 170
+edge 0 4 676 170
+edge 0 3 676 170
+edge 3 0 964 170
+=== examples_public_ports_GermanProtocol_control chan3 across plain
+dir R
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 6 0 1396 510
+edge 0 6 1324 510
+=== examples_public_ports_GermanProtocol_control chan3 down plain
+dir D
+max 2700
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 6 0 964 170
+edge 0 6 964 170
+=== examples_public_ports_GermanProtocol_control cur_cmd across plain
+dir R
+node 532 360 0 1
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 1 0 1972 510
+edge 0 1 2548 1020
+edge 3 3 676 170
+edge 2 2 676 170
+=== examples_public_ports_GermanProtocol_control cur_cmd down dotted
+dir D
+max 2700
+node 532 360 0 1
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+node 100 100 0 0 0
+edge 1 0 676 170
+edge 0 1 676 170
+edge 3 3 676 170
+edge 2 2 676 170
+edge 8 1 0 0
+=== examples_public_ports_GermanProtocol_control cur_cmd down plain
+dir D
+max 2700
+node 532 360 0 1
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 1 0 676 170
+edge 0 1 676 170
+edge 3 3 676 170
+edge 2 2 676 170
+=== examples_public_ports_GermanProtocol_control cur_ptr across dotted
+dir R
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+node 100 100 0 0 0
+edge 0 0 1972 680
+edge 0 4 2548 850
+edge 5 4 0 0
+=== examples_public_ports_GermanProtocol_control cur_ptr across plain
+dir R
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+edge 0 0 1972 680
+edge 0 4 2548 850
+=== examples_public_ports_GermanProtocol_control cur_ptr down dotted
+dir D
+max 2700
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+node 100 100 0 0 0
+edge 0 0 676 170
+edge 0 4 676 170
+edge 5 4 0 0
+=== examples_public_ports_GermanProtocol_control cur_ptr down plain
+dir D
+max 2700
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+edge 0 0 676 170
+edge 0 4 676 170
+=== examples_public_ports_GermanProtocol_data data.cur_cmd across plain
+dir R
+node 532 360 0 1
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 1 0 2980 510
+edge 0 1 3988 1190
+edge 3 3 1036 170
+edge 2 2 1036 170
+=== examples_public_ports_GermanProtocol_data data.cur_cmd down dotted
+dir D
+max 2700
+node 532 360 0 1
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+node 100 100 0 0 0
+edge 1 0 1036 170
+edge 0 1 1036 170
+edge 3 3 1036 170
+edge 2 2 1036 170
+edge 8 1 0 0
+=== examples_public_ports_GermanProtocol_data data.cur_cmd down plain
+dir D
+max 2700
+node 532 360 0 1
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 1 0 1036 170
+edge 0 1 1036 170
+edge 3 3 1036 170
+edge 2 2 1036 170
+=== examples_public_ports_GermanProtocol_data data.cur_ptr across dotted
+dir R
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+node 100 100 0 0 0
+edge 0 0 2980 680
+edge 0 4 3988 1020
+edge 5 4 0 0
+=== examples_public_ports_GermanProtocol_data data.cur_ptr across plain
+dir R
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+edge 0 0 2980 680
+edge 0 4 3988 1020
+=== examples_public_ports_GermanProtocol_data data.cur_ptr down dotted
+dir D
+max 2700
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+node 100 100 0 0 0
+edge 0 0 1036 170
+edge 0 4 1036 170
+edge 5 4 0 0
+=== examples_public_ports_GermanProtocol_data data.cur_ptr down plain
+dir D
+max 2700
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+edge 0 0 1036 170
+edge 0 4 1036 170
+=== examples_public_ports_GermanProtocol_mc_german_control control.cache across plain
+dir R
+node 364 360 0 0
+node 364 360 0 0
+node 364 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 3 2 2548 340
+edge 4 1 2548 340
+edge 5 0 2260 680
+=== examples_public_ports_GermanProtocol_mc_german_control control.cache down plain
+dir D
+max 2700
+node 364 360 0 0
+node 364 360 0 0
+node 364 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 3 2 1252 170
+edge 4 1 1252 170
+edge 5 0 1540 170
+=== examples_public_ports_GermanProtocol_mc_german_control control.chan1 across plain
+dir R
+node 532 360 0 1
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 0 1 3772 680
+edge 1 0 4420 510
+=== examples_public_ports_GermanProtocol_mc_german_control control.chan1 down plain
+dir D
+max 2700
+node 532 360 0 1
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 0 1 1252 170
+edge 1 0 1252 170
+=== examples_public_ports_GermanProtocol_mc_german_control control.chan2 across plain
+dir R
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+edge 7 0 2548 340
+edge 0 5 3700 850
+edge 0 4 3700 850
+edge 0 3 5932 510
+edge 3 0 2260 510
+=== examples_public_ports_GermanProtocol_mc_german_control control.chan2 down plain
+dir D
+max 2700
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+edge 7 0 1252 170
+edge 0 5 1252 170
+edge 0 4 1252 170
+edge 0 3 1252 170
+edge 3 0 1540 170
+=== examples_public_ports_GermanProtocol_mc_german_control control.chan3 across plain
+dir R
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 6 0 2548 510
+edge 0 6 2260 510
+=== examples_public_ports_GermanProtocol_mc_german_control control.chan3 down plain
+dir D
+max 2700
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 6 0 1540 170
+edge 0 6 1540 170
+=== examples_public_ports_GermanProtocol_mc_german_control control.cur_cmd across plain
+dir R
+node 532 360 0 1
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 1 0 3628 510
+edge 0 1 3700 1020
+edge 3 3 1252 170
+edge 2 2 1252 170
+=== examples_public_ports_GermanProtocol_mc_german_control control.cur_cmd down dotted
+dir D
+max 2700
+node 532 360 0 1
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+node 100 100 0 0 0
+edge 1 0 1252 170
+edge 0 1 1252 170
+edge 3 3 1252 170
+edge 2 2 1252 170
+edge 8 1 0 0
+=== examples_public_ports_GermanProtocol_mc_german_control control.cur_cmd down plain
+dir D
+max 2700
+node 532 360 0 1
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 1 0 1252 170
+edge 0 1 1252 170
+edge 3 3 1252 170
+edge 2 2 1252 170
+=== examples_public_ports_GermanProtocol_mc_german_control control.cur_ptr across dotted
+dir R
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+node 100 100 0 0 0
+edge 0 0 3628 680
+edge 0 4 3700 850
+edge 5 4 0 0
+=== examples_public_ports_GermanProtocol_mc_german_control control.cur_ptr across plain
+dir R
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+edge 0 0 3628 680
+edge 0 4 3700 850
+=== examples_public_ports_GermanProtocol_mc_german_control control.cur_ptr down dotted
+dir D
+max 2700
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+node 100 100 0 0 0
+edge 0 0 1252 170
+edge 0 4 1252 170
+edge 5 4 0 0
+=== examples_public_ports_GermanProtocol_mc_german_control control.cur_ptr down plain
+dir D
+max 2700
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+edge 0 0 1252 170
+edge 0 4 1252 170
+=== examples_public_ports_GermanProtocol_model cur_cmd across plain
+dir R
+node 532 360 0 1
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 1 0 1972 1020
+edge 0 1 2548 2040
+edge 3 3 676 170
+edge 2 2 676 170
+=== examples_public_ports_GermanProtocol_model cur_cmd down dotted
+dir D
+max 2700
+node 532 360 0 1
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+node 100 100 0 0 0
+edge 1 0 964 340
+edge 0 1 964 340
+edge 3 3 676 170
+edge 2 2 676 170
+edge 8 1 0 0
+=== examples_public_ports_GermanProtocol_model cur_cmd down plain
+dir D
+max 2700
+node 532 360 0 1
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 784 360 0 0
+edge 1 0 964 340
+edge 0 1 964 340
+edge 3 3 676 170
+edge 2 2 676 170
+=== examples_public_ports_GermanProtocol_model cur_ptr across plain
+dir R
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+edge 0 3 1468 680
+edge 3 4 2548 850
+edge 0 0 1972 680
+edge 0 4 2548 850
+=== examples_public_ports_GermanProtocol_model cur_ptr down plain
+dir D
+max 2700
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 700 360 0 0
+node 784 360 1 0
+edge 0 3 964 170
+edge 3 4 964 170
+edge 0 0 676 170
+edge 0 4 676 170
+=== examples_public_ports_KeyValueStore_mckvsnap pc across plain
+dir R
+node 700 360 1 0
+node 616 360 0 0
+node 784 360 0 0
+node 784 360 0 0
+node 616 360 0 0
+edge 3 4 4204 510
+edge 1 2 460 510
+edge 0 1 3196 850
+edge 2 3 1252 510
+edge 4 4 1036 170
+=== examples_public_ports_KeyValueStore_mckvsnap pc down plain
+dir D
+max 2700
+node 700 360 1 0
+node 616 360 0 0
+node 784 360 0 0
+node 784 360 0 0
+node 616 360 0 0
+edge 3 4 532 340
+edge 1 2 388 340
+edge 0 1 460 340
+edge 2 3 1180 340
+edge 4 4 1036 170
+=== examples_public_ports_LearnProofs_model pc across plain
+dir R
+node 448 360 1 0
+node 616 360 0 0
+edge 0 1 244 170
+edge 0 0 244 170
+edge 1 1 892 170
+=== examples_public_ports_LearnProofs_model pc down plain
+dir D
+max 2700
+node 448 360 1 0
+node 616 360 0 0
+edge 0 1 244 170
+edge 0 0 244 170
+edge 1 1 892 170
+=== examples_public_ports_LeastCircularSubstring_model pc across plain
+dir R
+node 448 360 1 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+edge 6 7 316 170
+edge 6 10 316 170
+edge 7 8 316 170
+edge 7 9 316 170
+edge 8 9 316 340
+edge 9 11 316 340
+edge 10 11 316 340
+edge 0 12 244 170
+edge 0 1 244 170
+edge 1 2 316 340
+edge 2 6 244 170
+edge 2 3 244 170
+edge 3 4 244 170
+edge 3 5 244 170
+edge 4 5 316 340
+edge 5 2 316 340
+edge 11 0 316 340
+edge 12 12 892 170
+=== examples_public_ports_LeastCircularSubstring_model pc down plain
+dir D
+max 2700
+node 448 360 1 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+edge 6 7 316 170
+edge 6 10 316 170
+edge 7 8 316 170
+edge 7 9 316 170
+edge 8 9 316 170
+edge 9 11 316 170
+edge 10 11 316 170
+edge 0 12 244 170
+edge 0 1 244 170
+edge 1 2 244 170
+edge 2 6 244 170
+edge 2 3 244 170
+edge 3 4 244 170
+edge 3 5 244 170
+edge 4 5 244 170
+edge 5 2 244 170
+edge 11 0 316 170
+edge 12 12 892 170
+=== examples_public_ports_LoopInvariance_model pc across plain
+dir R
+node 364 360 1 0
+node 616 360 0 0
+edge 0 0 748 340
+edge 0 1 748 340
+edge 1 1 892 340
+=== examples_public_ports_LoopInvariance_model pc down plain
+dir D
+max 2700
+node 364 360 1 0
+node 616 360 0 0
+edge 0 0 748 340
+edge 0 1 748 340
+edge 1 1 892 340
+=== examples_public_ports_Majority_model cand across plain
+dir R
+node 532 360 0 1
+node 364 360 0 0
+node 364 360 0 0
+node 364 360 0 0
+edge 0 0 1756 510
+=== examples_public_ports_Majority_model cand down plain
+dir D
+max 2700
+node 532 360 0 1
+node 364 360 0 0
+node 364 360 0 0
+node 364 360 0 0
+edge 0 0 604 170
+=== examples_public_ports_Moving_Cat_Puzzle_model direction across plain
+dir R
+node 616 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 0 1972 510
+edge 3 1 1972 510
+=== examples_public_ports_Moving_Cat_Puzzle_model direction down plain
+dir D
+max 2700
+node 616 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 0 748 170
+edge 3 1 748 170
+=== examples_public_ports_MultiPaxos_SMR_model pc across plain
+dir R
+node 700 360 1 0
+node 616 360 0 0
+edge 0 1 2476 340
+edge 0 0 2332 340
+edge 1 1 1036 170
+=== examples_public_ports_MultiPaxos_SMR_model pc down plain
+dir D
+max 2700
+node 700 360 1 0
+node 616 360 0 0
+edge 0 1 964 170
+edge 0 0 964 170
+edge 1 1 1036 170
+=== examples_public_ports_N_Queens_pluscal pc across plain
+dir R
+node 616 360 1 0
+node 616 360 0 0
+edge 0 1 2548 510
+edge 0 0 2620 850
+edge 1 1 892 170
+=== examples_public_ports_N_Queens_pluscal pc down plain
+dir D
+max 2700
+node 616 360 1 0
+node 616 360 0 0
+edge 0 1 532 340
+edge 0 0 892 340
+edge 1 1 892 170
+=== examples_public_ports_Prisoners_Single_Switch_model light across plain
+dir R
+node 532 360 0 0
+node 448 360 0 0
+edge 1 0 1900 850
+edge 0 1 1684 510
+=== examples_public_ports_Prisoners_Single_Switch_model light down plain
+dir D
+max 2700
+node 532 360 0 0
+node 448 360 0 0
+edge 1 0 1108 340
+edge 0 1 1180 340
+=== examples_public_ports_SDP_Verification_model new.a_state across plain
+dir R
+node 616 360 0 0
+node 784 360 1 0
+edge 1 1 4060 850
+=== examples_public_ports_SDP_Verification_model new.a_state down plain
+dir D
+max 2700
+node 616 360 0 0
+node 784 360 1 0
+edge 1 1 2332 510
+=== examples_public_ports_SDP_Verification_model new.fw_state across plain
+dir R
+node 616 360 1 0
+node 784 360 0 0
+edge 0 0 2836 680
+=== examples_public_ports_SDP_Verification_model new.fw_state down plain
+dir D
+max 2700
+node 616 360 1 0
+node 784 360 0 0
+edge 0 0 2332 510
+=== examples_public_ports_SDP_Verification_model new.s_state across plain
+dir R
+node 616 360 0 0
+node 784 360 1 0
+edge 1 1 2620 680
+=== examples_public_ports_SDP_Verification_model new.s_state down plain
+dir D
+max 2700
+node 616 360 0 0
+node 784 360 1 0
+edge 1 1 1684 510
+=== examples_public_ports_SDP_Verification_model new.sdp_svr_state across plain
+dir R
+node 616 360 1 0
+node 784 360 0 0
+edge 0 0 2116 340
+=== examples_public_ports_SDP_Verification_model new.sdp_svr_state down plain
+dir D
+max 2700
+node 616 360 1 0
+node 784 360 0 0
+edge 0 0 2116 340
+=== examples_public_ports_SDP_Verification_model new.u_state across plain
+dir R
+node 2296 360 1 0
+node 1708 360 0 0
+node 1876 360 0 0
+node 2296 360 0 0
+edge 0 1 6796 1020
+edge 1 3 22348 850
+edge 2 3 22348 850
+edge 1 2 16516 850
+=== examples_public_ports_SDP_Verification_model new.u_state down plain
+dir D
+max 2700
+node 2296 360 1 0
+node 1708 360 0 0
+node 1876 360 0 0
+node 2296 360 0 0
+edge 0 1 2260 340
+edge 2 3 1468 340
+edge 1 2 1900 340
+=== examples_public_ports_SDP_Verification_model old.fw_state across plain
+dir R
+node 616 360 1 0
+node 784 360 0 0
+edge 0 0 2836 1020
+=== examples_public_ports_SDP_Verification_model old.fw_state down plain
+dir D
+max 2700
+node 616 360 1 0
+node 784 360 0 0
+edge 0 0 2116 680
+=== examples_public_ports_SDP_Verification_model old.sdp_svr_state across plain
+dir R
+node 616 360 1 0
+node 784 360 0 0
+edge 0 0 1900 340
+=== examples_public_ports_SDP_Verification_model old.sdp_svr_state down plain
+dir D
+max 2700
+node 616 360 1 0
+node 784 360 0 0
+edge 0 0 1900 340
+=== examples_public_ports_SDP_Verification_model old.u_state across plain
+dir R
+node 1960 360 1 0
+node 868 360 0 0
+node 1120 360 0 0
+node 1960 360 0 0
+edge 0 1 3844 850
+edge 1 2 7084 850
+edge 2 3 18964 850
+=== examples_public_ports_SDP_Verification_model old.u_state down plain
+dir D
+max 2700
+node 1960 360 1 0
+node 868 360 0 0
+node 1120 360 0 0
+node 1960 360 0 0
+edge 0 1 1756 340
+edge 1 2 1468 340
+edge 2 3 1468 340
+=== examples_public_ports_SlushProtocol_model pc across plain
+dir R
+node 1456 360 0 0
+node 2968 360 0 0
+node 2044 360 0 0
+node 2128 360 0 0
+node 1624 360 0 0
+node 1456 360 0 0
+node 1708 360 0 0
+node 1960 360 0 0
+node 1708 360 0 0
+node 1708 360 0 0
+node 616 360 0 0
+edge 9 8 1540 850
+edge 8 9 1468 340
+edge 8 10 1468 340
+edge 4 5 4420 1020
+edge 4 7 4420 1020
+edge 0 10 4348 680
+edge 0 1 4348 680
+edge 5 6 7372 1020
+edge 3 4 4852 850
+edge 2 0 4852 1190
+edge 7 10 4708 850
+edge 6 4 9388 850
+edge 1 0 5644 1190
+edge 1 2 5644 1190
+edge 10 10 1036 170
+=== examples_public_ports_SlushProtocol_model pc down plain
+dir D
+max 2700
+node 1456 360 0 0
+node 2968 360 0 0
+node 2044 360 0 0
+node 2128 360 0 0
+node 1624 360 0 0
+node 1456 360 0 0
+node 1708 360 0 0
+node 1960 360 0 0
+node 1708 360 0 0
+node 1708 360 0 0
+node 616 360 0 0
+edge 9 8 1540 340
+edge 8 9 1468 340
+edge 8 10 1468 340
+edge 4 5 1396 340
+edge 4 7 1396 340
+edge 0 10 1252 340
+edge 0 1 1252 340
+edge 5 6 1252 340
+edge 3 4 1828 340
+edge 2 0 1828 340
+edge 7 10 1684 340
+edge 6 4 1468 340
+edge 1 0 2764 340
+edge 1 2 2764 340
+edge 10 10 1036 170
+=== examples_public_ports_SlushProtocol_model picked across plain
+dir R
+node 532 360 0 1
+node 532 360 0 0
+node 616 360 0 0
+node 868 360 1 0
+edge 0 0 4852 2210
+edge 0 2 9388 850
+edge 0 1 9388 850
+=== examples_public_ports_SlushProtocol_model picked down plain
+dir D
+max 2700
+node 532 360 0 1
+node 532 360 0 0
+node 616 360 0 0
+node 868 360 1 0
+edge 0 0 1828 680
+edge 0 2 1468 340
+edge 0 1 1468 340
+=== examples_public_ports_SpecifyingSystems_AdvancedExamples_model mem across plain
+dir R
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+edge 0 0 6364 1360
+=== examples_public_ports_SpecifyingSystems_AdvancedExamples_model mem down plain
+dir D
+max 2700
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+edge 0 0 748 340
+=== examples_public_ports_TLC_model mc.pc across plain
+dir R
+node 616 360 1 0
+node 952 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+edge 3 3 1900 1190
+edge 3 2 964 1190
+edge 3 4 1900 1190
+edge 1 2 964 680
+edge 0 0 1468 1190
+edge 0 1 964 1190
+edge 0 4 1468 1190
+edge 5 5 1108 510
+edge 2 5 964 1190
+edge 2 3 1252 1190
+edge 2 4 1252 1190
+edge 4 5 964 1190
+edge 4 4 3268 1190
+=== examples_public_ports_TLC_model mc.pc down plain
+dir D
+max 2700
+node 616 360 1 0
+node 952 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+edge 3 3 964 510
+edge 3 2 964 510
+edge 3 4 964 510
+edge 1 2 964 510
+edge 0 0 964 510
+edge 0 1 964 510
+edge 0 4 964 510
+edge 5 5 1108 510
+edge 2 5 964 510
+edge 2 3 964 510
+edge 2 4 964 510
+edge 4 5 964 510
+edge 4 4 964 510
+=== examples_public_ports_TeachingConcurrency_model pc across plain
+dir R
+node 364 360 0 0
+node 364 360 0 0
+node 616 360 0 0
+edge 0 1 388 510
+edge 1 2 388 510
+edge 2 2 1036 170
+=== examples_public_ports_TeachingConcurrency_model pc down plain
+dir D
+max 2700
+node 364 360 0 0
+node 364 360 0 0
+node 616 360 0 0
+edge 0 1 388 340
+edge 1 2 388 340
+edge 2 2 1036 170
+=== examples_public_ports_TeachingConcurrency_simple_regular pc across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 364 360 0 0
+node 616 360 0 0
+edge 0 1 388 510
+edge 1 2 388 510
+edge 2 3 1828 680
+edge 3 3 1036 170
+=== examples_public_ports_TeachingConcurrency_simple_regular pc down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 364 360 0 0
+node 616 360 0 0
+edge 0 1 388 340
+edge 1 2 388 340
+edge 2 3 388 340
+edge 3 3 1036 170
+=== examples_public_ports_YoYo_model phase across plain
+dir R
+node 1036 360 0 0
+node 868 360 0 0
+edge 0 1 3556 1530
+edge 1 0 3412 1870
+=== examples_public_ports_YoYo_model phase down plain
+dir D
+max 2700
+node 1036 360 0 0
+node 868 360 0 0
+edge 0 1 892 510
+edge 1 0 748 510
+=== examples_public_ports_YoYo_yo_yo_all_graphs phase across plain
+dir R
+node 1036 360 0 0
+node 868 360 0 0
+edge 0 1 3556 1870
+edge 1 0 3412 2380
+=== examples_public_ports_aba_asyn_byz_model pc across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 532 360 0 0
+edge 1 5 1252 510
+edge 2 3 3772 850
+edge 3 4 1900 680
+edge 0 2 6220 850
+edge 1 2 6220 850
+=== examples_public_ports_aba_asyn_byz_model pc down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 532 360 0 0
+edge 1 5 1252 170
+edge 2 3 1252 340
+edge 3 4 1252 340
+edge 0 2 1252 340
+edge 1 2 1252 340
+=== examples_public_ports_barriers_model model.pc across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+edge 0 1 388 340
+edge 1 2 892 680
+edge 10 11 676 510
+edge 11 12 532 510
+edge 12 0 964 680
+edge 2 3 460 510
+edge 3 4 388 340
+edge 3 5 388 340
+edge 4 5 676 510
+edge 5 6 532 510
+edge 6 7 964 680
+edge 7 8 892 680
+edge 8 9 460 510
+edge 9 10 388 340
+edge 9 11 388 340
+=== examples_public_ports_barriers_model model.pc down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+edge 0 1 388 340
+edge 1 2 388 340
+edge 10 11 388 340
+edge 11 12 388 340
+edge 12 0 388 340
+edge 2 3 388 340
+edge 3 4 388 340
+edge 3 5 388 340
+edge 4 5 388 340
+edge 5 6 388 340
+edge 6 7 388 340
+edge 7 8 388 340
+edge 8 9 388 340
+edge 9 10 388 340
+edge 9 11 388 340
+=== examples_public_ports_bcastByz_model pc across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+edge 2 3 6076 680
+edge 0 3 6076 680
+edge 0 2 6076 680
+edge 1 3 6076 680
+edge 1 2 6076 680
+=== examples_public_ports_bcastByz_model pc down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+edge 2 3 1252 340
+edge 0 2 1252 340
+edge 1 2 1252 340
+=== examples_public_ports_bcastFolklore_model pc across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 0 0 0 0 1
+edge 4 3 2332 1360
+edge 1 2 2332 1020
+=== examples_public_ports_bcastFolklore_model pc down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 0 0 0 0 1
+edge 4 3 460 170
+edge 1 2 676 170
+=== examples_public_ports_bosco_model pc across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+edge 2 4 6868 1190
+edge 2 5 6868 1190
+edge 2 6 6868 2720
+edge 2 7 6868 1700
+edge 3 4 6868 1190
+edge 3 5 6868 1190
+edge 3 6 6868 1700
+edge 3 7 6868 2720
+edge 0 2 6868 850
+edge 1 3 6868 850
+=== examples_public_ports_bosco_model pc down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+edge 2 5 1108 340
+edge 2 6 1900 510
+edge 2 7 1252 340
+edge 3 4 1108 340
+edge 3 5 1108 340
+edge 3 6 1252 340
+edge 3 7 1900 510
+edge 0 2 604 340
+edge 1 3 604 340
+=== examples_public_ports_btree_kvstore op across plain
+dir R
+node 700 360 1 0
+node 532 360 0 0
+node 784 360 0 0
+node 784 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 5 3 1396 680
+edge 3 3 1396 340
+edge 6 1 1396 680
+edge 1 1 964 340
+edge 7 2 1396 850
+edge 2 2 1396 340
+edge 8 4 1396 850
+edge 4 4 1396 340
+=== examples_public_ports_btree_kvstore op down plain
+dir D
+max 2700
+node 700 360 1 0
+node 532 360 0 0
+node 784 360 0 0
+node 784 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 5 3 820 170
+edge 3 3 892 170
+edge 6 1 604 170
+edge 1 1 676 170
+edge 7 2 820 170
+edge 2 2 892 170
+edge 8 4 820 170
+edge 4 4 892 170
+=== examples_public_ports_btree_kvstore phase across dotted
+dir R
+node 700 360 1 0
+node 868 360 0 0
+node 0 0 0 0 1
+node 100 100 0 0 0
+edge 0 1 1180 2380
+edge 2 0 1108 1530
+edge 1 0 1108 510
+edge 3 0 0 0
+=== examples_public_ports_btree_kvstore phase across plain
+dir R
+node 700 360 1 0
+node 868 360 0 0
+node 0 0 0 0 1
+edge 0 1 1180 2380
+edge 2 0 1108 1530
+edge 1 0 1108 510
+=== examples_public_ports_btree_kvstore phase down dotted
+dir D
+max 2700
+node 700 360 1 0
+node 868 360 0 0
+node 0 0 0 0 1
+node 100 100 0 0 0
+edge 0 1 820 680
+edge 2 0 892 510
+edge 1 0 892 170
+edge 3 0 0 0
+=== examples_public_ports_btree_kvstore phase down plain
+dir D
+max 2700
+node 700 360 1 0
+node 868 360 0 0
+node 0 0 0 0 1
+edge 0 1 820 680
+edge 2 0 892 510
+edge 1 0 892 170
+=== examples_public_ports_btree_model op across plain
+dir R
+node 700 360 1 0
+node 532 360 0 0
+node 784 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 4 1 1396 680
+edge 5 2 1396 850
+edge 6 3 1900 850
+=== examples_public_ports_btree_model op down plain
+dir D
+max 2700
+node 700 360 1 0
+node 532 360 0 0
+node 784 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 4 1 604 170
+edge 5 2 820 170
+edge 6 3 820 170
+=== examples_public_ports_btree_model phase across plain
+dir R
+node 700 360 1 0
+node 952 360 0 0
+node 1372 360 0 0
+node 1288 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1120 360 0 0
+node 1372 360 0 0
+node 1456 360 0 0
+node 1120 360 0 0
+edge 4 0 1684 340
+edge 2 4 1252 170
+edge 2 3 1252 170
+edge 0 1 1180 510
+edge 1 0 748 340
+edge 0 2 1180 680
+edge 5 4 3844 340
+edge 8 4 3916 340
+edge 7 4 4276 340
+edge 9 0 1540 340
+edge 0 9 1684 680
+edge 3 6 1108 340
+edge 3 5 1108 340
+edge 3 8 1108 340
+edge 3 7 1108 340
+edge 3 3 1108 170
+=== examples_public_ports_btree_model phase down plain
+dir D
+max 2700
+node 700 360 1 0
+node 952 360 0 0
+node 1372 360 0 0
+node 1288 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1120 360 0 0
+node 1372 360 0 0
+node 1456 360 0 0
+node 1120 360 0 0
+edge 4 0 892 170
+edge 2 4 1252 170
+edge 2 3 1252 170
+edge 0 1 604 170
+edge 1 0 748 170
+edge 0 2 820 170
+edge 5 4 820 170
+edge 8 4 1252 170
+edge 7 4 1180 170
+edge 9 0 892 170
+edge 0 9 820 170
+edge 3 6 1108 170
+edge 3 5 1108 170
+edge 3 8 1108 170
+edge 3 7 1108 170
+edge 3 3 1108 170
+=== examples_public_ports_c1cs_model pc across plain
+dir R
+node 868 360 0 0
+node 784 360 0 0
+node 616 360 0 0
+node 700 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 1 2 4420 680
+edge 1 4 4420 680
+edge 5 3 3340 510
+edge 2 2 820 170
+edge 4 4 820 170
+edge 0 1 964 680
+edge 6 4 3556 1190
+=== examples_public_ports_c1cs_model pc down plain
+dir D
+max 2700
+node 868 360 0 0
+node 784 360 0 0
+node 616 360 0 0
+node 700 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 1 2 676 340
+edge 1 4 676 340
+edge 5 3 460 170
+edge 2 2 820 170
+edge 4 4 820 170
+edge 0 1 676 340
+edge 6 4 676 340
+=== examples_public_ports_cf1s_folklore_model pc across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 532 360 0 0
+node 0 0 0 0 1
+edge 2 4 2548 680
+edge 2 5 2548 680
+edge 2 6 2548 680
+edge 3 4 2548 680
+edge 3 5 2548 680
+edge 3 7 2548 680
+edge 0 8 1540 1190
+edge 1 8 1540 1190
+edge 9 8 1540 1190
+edge 0 2 1108 510
+edge 1 3 1108 510
+=== examples_public_ports_cf1s_folklore_model pc down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 532 360 0 0
+node 0 0 0 0 1
+edge 2 4 676 340
+edge 2 5 676 340
+edge 2 6 676 340
+edge 3 4 676 340
+edge 3 5 676 340
+edge 3 7 676 340
+edge 1 8 532 340
+edge 9 8 532 340
+edge 0 2 676 340
+edge 1 3 676 340
+=== examples_public_ports_chang_roberts_model pc across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 616 360 0 0
+edge 0 1 748 510
+edge 1 1 3988 850
+=== examples_public_ports_chang_roberts_model pc down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 616 360 0 0
+edge 0 1 748 340
+edge 1 1 748 340
+=== examples_public_ports_chang_roberts_model status across plain
+dir R
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 1 1 748 340
+edge 3 1 1684 1020
+edge 4 2 1684 1020
+=== examples_public_ports_chang_roberts_model status down plain
+dir D
+max 2700
+node 616 360 0 0
+node 616 360 0 0
+node 532 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 1 1 748 340
+edge 3 1 748 340
+edge 4 2 748 340
+=== examples_public_ports_detector_chan96_model moved across plain
+dir R
+node 532 360 0 1
+node 448 360 0 0
+node 616 360 1 0
+node 616 360 0 0
+node 868 360 0 0
+node 868 360 0 0
+node 700 360 0 0
+edge 0 6 3484 1190
+edge 0 0 4060 1020
+edge 1 5 3916 1700
+edge 1 4 11044 1700
+edge 1 3 6292 1700
+=== examples_public_ports_detector_chan96_model moved down plain
+dir D
+max 2700
+node 532 360 0 1
+node 448 360 0 0
+node 616 360 1 0
+node 616 360 0 0
+node 868 360 0 0
+node 868 360 0 0
+node 700 360 0 0
+edge 0 6 460 170
+edge 0 0 676 340
+edge 1 5 748 510
+edge 1 4 748 510
+edge 1 3 820 510
+=== examples_public_ports_dijkstra_mutex_model pc across plain
+dir R
+node 532 360 1 0
+node 532 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 448 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+edge 9 10 532 510
+edge 0 1 532 680
+edge 1 2 532 510
+edge 1 7 532 510
+edge 2 3 532 680
+edge 3 4 532 680
+edge 4 5 532 510
+edge 4 6 532 510
+edge 5 6 532 680
+edge 6 1 532 510
+edge 7 8 748 680
+edge 8 9 532 680
+edge 8 1 1756 680
+edge 8 8 1756 680
+edge 10 11 532 680
+edge 11 12 532 680
+edge 12 0 316 340
+=== examples_public_ports_dijkstra_mutex_model pc down plain
+dir D
+max 2700
+node 532 360 1 0
+node 532 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+node 448 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+edge 9 10 532 510
+edge 0 1 532 510
+edge 1 2 532 510
+edge 1 7 532 510
+edge 2 3 532 510
+edge 3 4 532 510
+edge 4 5 532 510
+edge 4 6 532 510
+edge 5 6 532 510
+edge 6 1 532 510
+edge 7 8 532 510
+edge 8 9 532 510
+edge 8 1 532 510
+edge 8 8 532 510
+edge 10 11 532 510
+edge 11 12 532 510
+edge 12 0 316 340
+=== examples_public_ports_diskpaxos_model chosen across plain
+dir R
+node 532 360 0 1
+node 532 360 0 0
+node 532 360 0 0
+node 1120 360 1 0
+edge 0 0 6148 4420
+=== examples_public_ports_diskpaxos_model chosen down plain
+dir D
+max 2700
+node 532 360 0 1
+node 532 360 0 0
+node 532 360 0 0
+node 1120 360 1 0
+edge 0 0 1180 1190
+=== examples_public_ports_diskpaxos_model output across dotted
+dir R
+node 532 360 0 1
+node 532 360 0 0
+node 532 360 0 0
+node 1120 360 1 0
+node 100 100 0 0 0
+edge 0 0 6148 510
+edge 0 3 5068 510
+edge 4 3 0 0
+=== examples_public_ports_diskpaxos_model output across plain
+dir R
+node 532 360 0 1
+node 532 360 0 0
+node 532 360 0 0
+node 1120 360 1 0
+edge 0 0 6148 510
+edge 0 3 5068 510
+=== examples_public_ports_diskpaxos_model output down dotted
+dir D
+max 2700
+node 532 360 0 1
+node 532 360 0 0
+node 532 360 0 0
+node 1120 360 1 0
+node 100 100 0 0 0
+edge 0 0 1036 170
+edge 0 3 388 170
+edge 4 3 0 0
+=== examples_public_ports_diskpaxos_model output down plain
+dir D
+max 2700
+node 532 360 0 1
+node 532 360 0 0
+node 532 360 0 0
+node 1120 360 1 0
+edge 0 0 1036 170
+edge 0 3 388 170
+=== examples_public_ports_echo_model pc across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 616 360 0 0
+edge 0 1 2044 340
+edge 1 1 244 170
+edge 1 2 532 340
+edge 2 3 2044 340
+edge 3 3 1036 170
+=== examples_public_ports_echo_model pc down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 616 360 0 0
+edge 0 1 244 170
+edge 1 1 244 170
+edge 1 2 244 170
+edge 2 3 244 170
+edge 3 3 1036 170
+=== examples_public_ports_ewd840_ewd840 color across plain
+dir R
+node 700 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 1 1324 850
+edge 3 0 1468 1020
+=== examples_public_ports_ewd840_ewd840 color down plain
+dir D
+max 2700
+node 700 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 1 892 340
+edge 3 0 1108 510
+=== examples_public_ports_ewd840_ewd840 tcolor across dotted
+dir R
+node 700 360 0 0
+node 700 360 1 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 100 100 0 0 0
+edge 2 0 1180 680
+edge 3 1 1468 510
+edge 4 1 0 0
+=== examples_public_ports_ewd840_ewd840 tcolor across plain
+dir R
+node 700 360 0 0
+node 700 360 1 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 0 1180 680
+edge 3 1 1468 510
+=== examples_public_ports_ewd840_ewd840 tcolor down dotted
+dir D
+max 2700
+node 700 360 0 0
+node 700 360 1 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 100 100 0 0 0
+edge 2 0 1108 340
+edge 3 1 820 340
+edge 4 1 0 0
+=== examples_public_ports_ewd840_ewd840 tcolor down plain
+dir D
+max 2700
+node 700 360 0 0
+node 700 360 1 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 0 1108 340
+edge 3 1 820 340
+=== examples_public_ports_ewd840_ewd840_anim ewd.color across plain
+dir R
+node 700 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 1 1612 1700
+edge 3 0 4708 2210
+=== examples_public_ports_ewd840_ewd840_anim ewd.color down plain
+dir D
+max 2700
+node 700 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 1 1252 680
+edge 3 0 1468 1020
+=== examples_public_ports_ewd840_ewd840_anim ewd.tcolor across dotted
+dir R
+node 700 360 0 0
+node 700 360 1 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 100 100 0 0 0
+edge 2 0 2764 1360
+edge 3 1 4708 1190
+edge 4 1 0 0
+=== examples_public_ports_ewd840_ewd840_anim ewd.tcolor across plain
+dir R
+node 700 360 0 0
+node 700 360 1 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 0 2764 1360
+edge 3 1 4708 1190
+=== examples_public_ports_ewd840_ewd840_anim ewd.tcolor down dotted
+dir D
+max 2700
+node 700 360 0 0
+node 700 360 1 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 100 100 0 0 0
+edge 2 0 1468 680
+edge 3 1 1180 680
+edge 4 1 0 0
+=== examples_public_ports_ewd840_ewd840_anim ewd.tcolor down plain
+dir D
+max 2700
+node 700 360 0 0
+node 700 360 1 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 0 1468 680
+edge 3 1 1180 680
+=== examples_public_ports_ewd840_ewd840_json ewd.color across plain
+dir R
+node 700 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 1 1612 850
+edge 3 0 1756 1020
+=== examples_public_ports_ewd840_ewd840_json ewd.color down plain
+dir D
+max 2700
+node 700 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 1 1180 340
+edge 3 0 1396 510
+=== examples_public_ports_ewd840_ewd840_json ewd.tcolor across dotted
+dir R
+node 700 360 0 0
+node 700 360 1 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 100 100 0 0 0
+edge 2 0 1612 680
+edge 3 1 1756 510
+edge 4 1 0 0
+=== examples_public_ports_ewd840_ewd840_json ewd.tcolor across plain
+dir R
+node 700 360 0 0
+node 700 360 1 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 0 1612 680
+edge 3 1 1756 510
+=== examples_public_ports_ewd840_ewd840_json ewd.tcolor down dotted
+dir D
+max 2700
+node 700 360 0 0
+node 700 360 1 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 100 100 0 0 0
+edge 2 0 1396 340
+edge 3 1 1108 340
+edge 4 1 0 0
+=== examples_public_ports_ewd840_ewd840_json ewd.tcolor down plain
+dir D
+max 2700
+node 700 360 0 0
+node 700 360 1 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 2 0 1396 340
+edge 3 1 1108 340
+=== examples_public_ports_nbacc_ray97_model pc across plain
+dir R
+node 868 360 0 0
+node 784 360 0 0
+node 616 360 0 0
+node 700 360 0 0
+node 784 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+edge 2 3 4060 510
+edge 2 4 4060 510
+edge 1 2 4060 510
+edge 6 5 4060 510
+=== examples_public_ports_nbacc_ray97_model pc down plain
+dir D
+max 2700
+node 868 360 0 0
+node 784 360 0 0
+node 616 360 0 0
+node 700 360 0 0
+node 784 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+edge 2 3 964 170
+edge 2 4 964 170
+edge 1 2 964 170
+edge 6 5 964 170
+=== examples_public_ports_nbacg_guer01_model pc across plain
+dir R
+node 532 360 0 0
+node 448 360 0 0
+node 616 360 0 0
+node 700 360 0 0
+node 784 360 0 0
+node 532 360 0 0
+node 0 0 0 0 1
+edge 1 3 1684 680
+edge 0 3 1684 680
+edge 2 3 1396 680
+edge 2 4 1540 850
+edge 6 5 1900 1020
+edge 1 2 1756 850
+edge 2 2 1756 510
+edge 0 2 1756 850
+=== examples_public_ports_nbacg_guer01_model pc down plain
+dir D
+max 2700
+node 532 360 0 0
+node 448 360 0 0
+node 616 360 0 0
+node 700 360 0 0
+node 784 360 0 0
+node 532 360 0 0
+node 0 0 0 0 1
+edge 1 3 964 340
+edge 0 3 964 340
+edge 2 3 820 340
+edge 2 4 676 340
+edge 6 5 820 340
+edge 1 2 676 340
+edge 2 2 676 340
+edge 0 2 676 340
+=== examples_public_ports_spanning_model prnt across plain
+dir R
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 784 360 1 0
+edge 4 0 892 1020
+edge 0 0 892 170
+=== examples_public_ports_spanning_model prnt down plain
+dir D
+max 2700
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 784 360 1 0
+edge 4 0 892 340
+edge 0 0 892 170
+=== examples_public_ports_tcp_model connstate across plain
+dir R
+node 784 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+node 1204 360 0 0
+node 1204 360 0 0
+node 952 360 0 0
+node 952 360 0 0
+node 868 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 952 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 1 2 1324 1020
+edge 8 9 1324 1020
+edge 4 5 1324 1020
+edge 0 1 1324 1020
+edge 3 5 1396 1020
+edge 2 1 1396 1700
+edge 7 10 3268 1190
+edge 4 8 2908 1190
+edge 5 7 1324 850
+edge 5 6 1324 850
+edge 6 10 2908 1190
+edge 9 1 3268 1190
+edge 0 3 2908 1190
+edge 5 10 3628 1190
+edge 11 1 1324 850
+edge 12 0 1324 850
+edge 13 10 1324 850
+edge 1 0 1324 1020
+edge 0 2 1324 1020
+edge 3 4 1324 850
+edge 3 0 1324 850
+edge 2 4 1324 850
+edge 2 3 1324 850
+edge 10 1 1324 1190
+=== examples_public_ports_tcp_model connstate down plain
+dir D
+max 2700
+node 784 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+node 1204 360 0 0
+node 1204 360 0 0
+node 952 360 0 0
+node 952 360 0 0
+node 868 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 952 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 1 2 892 340
+edge 8 9 1252 340
+edge 4 5 1324 340
+edge 0 1 964 340
+edge 3 5 1396 340
+edge 2 1 1396 510
+edge 7 10 604 340
+edge 4 8 892 340
+edge 5 7 820 340
+edge 5 6 820 340
+edge 6 10 820 340
+edge 9 1 676 340
+edge 0 3 532 340
+edge 5 10 532 340
+edge 11 1 460 340
+edge 12 0 460 340
+edge 13 10 460 340
+edge 1 0 964 340
+edge 0 2 388 340
+edge 3 4 964 340
+edge 3 0 964 340
+edge 2 4 676 340
+edge 2 3 676 340
+edge 10 1 748 340
+=== examples_public_ports_transaction_commit_apt_commit rm_state across plain
+dir R
+node 868 360 1 0
+node 952 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 0 0 0 0 1
+edge 1 2 532 170
+edge 4 3 532 170
+edge 0 1 604 170
+=== examples_public_ports_transaction_commit_apt_commit rm_state down plain
+dir D
+max 2700
+node 868 360 1 0
+node 952 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 0 0 0 0 1
+edge 1 2 532 170
+edge 4 3 532 170
+edge 0 1 604 170
+=== examples_public_ports_transaction_commit_model pc across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+edge 8 9 820 510
+edge 7 9 820 510
+edge 6 8 820 340
+edge 6 7 820 340
+edge 3 9 1612 510
+edge 5 9 1612 510
+edge 0 9 748 340
+edge 0 0 748 170
+edge 4 5 820 510
+edge 2 3 820 510
+edge 1 4 748 340
+edge 1 2 748 340
+edge 9 9 1036 170
+=== examples_public_ports_transaction_commit_model pc down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 532 360 0 0
+node 616 360 0 0
+edge 8 9 820 340
+edge 7 9 820 340
+edge 6 8 820 340
+edge 6 7 820 340
+edge 3 9 748 340
+edge 5 9 748 340
+edge 0 9 748 170
+edge 0 0 748 170
+edge 4 5 748 340
+edge 2 3 748 340
+edge 1 4 748 340
+edge 1 2 748 340
+edge 9 9 1036 170
+=== examples_public_ports_transaction_commit_model rm_state across plain
+dir R
+node 868 360 1 0
+node 952 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+edge 1 3 3916 510
+edge 1 2 3916 510
+edge 1 4 3916 510
+edge 1 1 748 170
+edge 0 2 3916 510
+edge 0 4 3916 510
+edge 0 1 3916 510
+edge 0 0 748 170
+=== examples_public_ports_transaction_commit_model rm_state down plain
+dir D
+max 2700
+node 868 360 1 0
+node 952 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+edge 1 3 748 170
+edge 1 2 748 170
+edge 1 4 748 170
+edge 1 1 748 170
+edge 0 2 748 170
+edge 0 4 748 170
+edge 0 1 748 170
+edge 0 0 748 170
+=== examples_public_ports_transaction_commit_model tm_state across plain
+dir R
+node 616 360 1 0
+node 784 360 0 0
+node 700 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 3 3 820 340
+edge 4 2 1252 1360
+edge 5 1 1252 1360
+edge 6 3 2116 1360
+edge 1 1 748 170
+=== examples_public_ports_transaction_commit_model tm_state down plain
+dir D
+max 2700
+node 616 360 1 0
+node 784 360 0 0
+node 700 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 3 3 820 340
+edge 4 2 820 680
+edge 5 1 820 680
+edge 6 3 748 510
+edge 1 1 748 170
+=== examples_public_ports_transaction_commit_paxos_commit rm_state across plain
+dir R
+node 868 360 1 0
+node 952 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 0 3 1396 340
+edge 0 1 820 340
+edge 4 3 1396 340
+edge 5 2 1468 340
+=== examples_public_ports_transaction_commit_paxos_commit rm_state down plain
+dir D
+max 2700
+node 868 360 1 0
+node 952 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 0 3 1396 170
+edge 0 1 820 170
+edge 4 3 1252 170
+edge 5 2 1324 170
+=== examples_public_ports_transaction_commit_two_phase rm_state across plain
+dir R
+node 868 360 1 0
+node 952 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 0 3 1396 170
+edge 0 1 820 340
+edge 4 3 1396 340
+edge 5 2 1468 340
+=== examples_public_ports_transaction_commit_two_phase tm_state across plain
+dir R
+node 784 360 1 0
+node 1204 360 0 0
+node 1036 360 0 0
+edge 0 2 676 340
+edge 0 1 1540 510
+edge 0 0 1180 340
+=== examples_public_ports_transaction_commit_two_phase tm_state down plain
+dir D
+max 2700
+node 784 360 1 0
+node 1204 360 0 0
+node 1036 360 0 0
+edge 0 2 676 170
+edge 0 1 748 170
+edge 0 0 1180 170
+=== skills_talia_audit_models_reserve phase across plain
+dir R
+node 700 360 1 0
+node 616 360 0 0
+node 868 360 0 0
+node 616 360 0 0
+edge 0 3 820 170
+edge 0 1 820 170
+edge 2 3 820 340
+edge 1 2 892 340
+=== skills_talia_audit_models_reserve phase down plain
+dir D
+max 2700
+node 700 360 1 0
+node 616 360 0 0
+node 868 360 0 0
+node 616 360 0 0
+edge 0 3 820 170
+edge 0 1 820 170
+edge 2 3 532 170
+edge 1 2 892 170
+=== skills_talia_audit_models_reserve_fixed phase across plain
+dir R
+node 700 360 1 0
+node 700 360 0 0
+node 616 360 0 0
+edge 1 2 820 340
+edge 0 2 388 170
+edge 0 1 388 170
+=== skills_talia_audit_models_reserve_fixed phase down plain
+dir D
+max 2700
+node 700 360 1 0
+node 700 360 0 0
+node 616 360 0 0
+edge 1 2 532 170
+edge 0 2 388 170
+edge 0 1 388 170
+=== skills_talia_models_orders_run status across plain
+dir R
+node 784 360 1 0
+node 616 360 0 0
+node 868 360 0 0
+node 1036 360 0 0
+edge 1 3 820 340
+edge 0 1 316 170
+edge 1 2 388 170
+=== skills_talia_models_orders_run status down plain
+dir D
+max 2700
+node 784 360 1 0
+node 616 360 0 0
+node 868 360 0 0
+node 1036 360 0 0
+edge 1 3 532 170
+edge 0 1 316 170
+edge 1 2 388 170
+=== skills_talia_references_models_compare_and_set careful_phase across plain
+dir R
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+edge 0 1 1108 340
+edge 1 2 892 170
+edge 1 0 892 170
+=== skills_talia_references_models_compare_and_set careful_phase down plain
+dir D
+max 2700
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+edge 0 1 964 170
+edge 1 2 892 170
+edge 1 0 892 170
+=== skills_talia_references_models_compare_and_set plain_phase across plain
+dir R
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+edge 0 1 964 340
+edge 1 2 892 340
+=== skills_talia_references_models_compare_and_set plain_phase down plain
+dir D
+max 2700
+node 700 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+edge 0 1 820 170
+edge 1 2 892 170
+=== skills_talia_references_models_process_refines phase across plain
+dir R
+node 616 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+edge 1 2 1684 340
+edge 0 1 604 510
+=== skills_talia_references_models_process_refines phase down plain
+dir D
+max 2700
+node 616 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+edge 1 2 1684 340
+edge 0 1 532 340
+=== tests_fixtures_certificate_parts_enum l across plain
+dir R
+node 532 360 1 0
+node 700 360 0 0
+node 616 360 0 0
+edge 0 1 244 170
+edge 1 2 388 170
+=== tests_fixtures_certificate_parts_enum l down plain
+dir D
+max 2700
+node 532 360 1 0
+node 700 360 0 0
+node 616 360 0 0
+edge 0 1 244 170
+edge 1 2 388 170
+=== tests_fixtures_contracts_asserts phase across plain
+dir R
+node 448 360 1 0
+node 448 360 0 0
+node 616 360 0 0
+edge 0 1 1324 340
+edge 1 2 244 170
+=== tests_fixtures_contracts_asserts phase down plain
+dir D
+max 2700
+node 448 360 1 0
+node 448 360 0 0
+node 616 360 0 0
+edge 0 1 244 170
+edge 1 2 244 170
+=== tests_fixtures_contracts_deadlock phase across plain
+dir R
+node 868 360 1 0
+node 616 360 0 0
+edge 0 1 532 170
+=== tests_fixtures_contracts_deadlock phase down plain
+dir D
+max 2700
+node 868 360 1 0
+node 616 360 0 0
+edge 0 1 532 170
+=== tests_fixtures_contracts_init_choice receipt across plain
+dir R
+node 868 360 0 0
+node 616 360 0 0
+=== tests_fixtures_contracts_init_choice receipt down plain
+dir D
+max 2700
+node 868 360 0 0
+node 616 360 0 0
+=== tests_fixtures_contracts_int_range_tuple_map status across plain
+dir R
+node 784 360 1 0
+node 616 360 0 0
+edge 0 1 316 170
+=== tests_fixtures_contracts_int_range_tuple_map status down plain
+dir D
+max 2700
+node 784 360 1 0
+node 616 360 0 0
+edge 0 1 316 170
+=== tests_fixtures_contracts_pick_values shade across plain
+dir R
+node 532 360 0 0
+node 700 360 0 0
+node 616 360 0 0
+=== tests_fixtures_contracts_pick_values shade down plain
+dir D
+max 2700
+node 532 360 0 0
+node 700 360 0 0
+node 616 360 0 0
+=== tests_fixtures_contracts_range_action_argument_holds pc across plain
+dir R
+node 364 360 0 0
+node 364 360 0 0
+edge 0 1 316 340
+=== tests_fixtures_contracts_range_action_argument_holds pc down plain
+dir D
+max 2700
+node 364 360 0 0
+node 364 360 0 0
+edge 0 1 244 170
+=== tests_fixtures_contracts_scenario_parameters seen_mode across plain
+dir R
+node 952 360 0 0
+node 784 360 0 0
+=== tests_fixtures_contracts_scenario_parameters seen_mode down plain
+dir D
+max 2700
+node 952 360 0 0
+node 784 360 0 0
+=== tests_fixtures_contracts_step_invariants decision across plain
+dir R
+node 1120 360 1 0
+node 700 360 0 0
+node 0 0 0 0 1
+edge 2 1 2404 510
+=== tests_fixtures_contracts_step_invariants decision down plain
+dir D
+max 2700
+node 1120 360 1 0
+node 700 360 0 0
+node 0 0 0 0 1
+edge 2 1 604 170
+=== tests_fixtures_contracts_step_invariants kinds across plain
+dir R
+node 784 360 0 0
+node 952 360 0 0
+=== tests_fixtures_contracts_step_invariants kinds down plain
+dir D
+max 2700
+node 784 360 0 0
+node 952 360 0 0
+=== tests_fixtures_emitter_facts_membership_enum_not_equal c across plain
+dir R
+node 532 360 1 0
+node 700 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 3 2 388 170
+edge 4 1 388 170
+=== tests_fixtures_emitter_facts_membership_enum_not_equal c down plain
+dir D
+max 2700
+node 532 360 1 0
+node 700 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 3 2 388 170
+edge 4 1 388 170
+=== tests_fixtures_inductive_enum mode across plain
+dir R
+node 616 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+edge 2 2 748 340
+=== tests_fixtures_inductive_enum mode down plain
+dir D
+max 2700
+node 616 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+edge 2 2 748 170
+=== tests_fixtures_inductive_fixed_range slot across plain
+dir R
+node 616 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+=== tests_fixtures_inductive_fixed_range slot down plain
+dir D
+max 2700
+node 616 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+=== tests_fixtures_instances_mapped_declared_type_abstract phase across plain
+dir R
+node 532 360 1 0
+node 448 360 0 0
+=== tests_fixtures_instances_mapped_declared_type_abstract phase down plain
+dir D
+max 2700
+node 532 360 1 0
+node 448 360 0 0
+=== tests_fixtures_instances_qualified_types_lib current across plain
+dir R
+node 532 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+edge 2 1 388 170
+=== tests_fixtures_instances_qualified_types_lib current down plain
+dir D
+max 2700
+node 532 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+edge 2 1 388 170
+=== tests_fixtures_instances_qualified_types_model item.current across plain
+dir R
+node 532 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+edge 2 1 748 170
+=== tests_fixtures_instances_qualified_types_model item.current down plain
+dir D
+max 2700
+node 532 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+edge 2 1 748 170
+=== tests_fixtures_instances_qualified_types_model model.current across plain
+dir R
+node 532 360 0 0
+node 616 360 0 0
+=== tests_fixtures_instances_qualified_types_model model.current down plain
+dir D
+max 2700
+node 532 360 0 0
+node 616 360 0 0
+=== tests_fixtures_instances_same_name_coexists blue.phase across plain
+dir R
+node 1456 360 0 0
+node 1372 360 1 0
+=== tests_fixtures_instances_same_name_coexists blue.phase down plain
+dir D
+max 2700
+node 1456 360 0 0
+node 1372 360 1 0
+=== tests_fixtures_instances_same_name_coexists red.phase across plain
+dir R
+node 1372 360 1 0
+node 1288 360 0 0
+=== tests_fixtures_instances_same_name_coexists red.phase down plain
+dir D
+max 2700
+node 1372 360 1 0
+node 1288 360 0 0
+=== tests_fixtures_instances_shared_use_type_argument_concrete mirror across plain
+dir R
+node 532 360 1 0
+node 532 360 0 0
+=== tests_fixtures_instances_shared_use_type_argument_concrete mirror down plain
+dir D
+max 2700
+node 532 360 1 0
+node 532 360 0 0
+=== tests_fixtures_integration_simple_read_first_execution phase across plain
+dir R
+node 868 360 1 0
+node 868 360 0 0
+node 616 360 0 0
+edge 2 2 820 170
+edge 0 1 1684 680
+edge 1 2 1900 680
+=== tests_fixtures_integration_simple_read_first_execution phase down plain
+dir D
+max 2700
+node 868 360 1 0
+node 868 360 0 0
+node 616 360 0 0
+edge 2 2 820 170
+edge 0 1 1684 340
+edge 1 2 1900 340
+=== tests_fixtures_liveness_array_lasso turn across plain
+dir R
+node 616 360 1 0
+node 616 360 0 0
+edge 0 1 1468 340
+edge 1 0 1468 340
+=== tests_fixtures_liveness_array_lasso turn down plain
+dir D
+max 2700
+node 616 360 1 0
+node 616 360 0 0
+edge 0 1 604 170
+edge 1 0 604 170
+=== tests_fixtures_modules_used_type_identity_selective color across plain
+dir R
+node 532 360 1 0
+node 616 360 0 0
+=== tests_fixtures_modules_used_type_identity_selective color down plain
+dir D
+max 2700
+node 532 360 1 0
+node 616 360 0 0
+=== tests_fixtures_patterns_cap_case m across plain
+dir R
+node 616 360 0 0
+node 616 360 1 0
+=== tests_fixtures_patterns_cap_case m down plain
+dir D
+max 2700
+node 616 360 0 0
+node 616 360 1 0
+=== tests_fixtures_patterns_cap_choose z across plain
+dir R
+node 616 360 1 0
+node 616 360 0 0
+=== tests_fixtures_patterns_cap_choose z down plain
+dir D
+max 2700
+node 616 360 1 0
+node 616 360 0 0
+=== tests_fixtures_patterns_cap_modules_indexed cells.m across plain
+dir R
+node 616 360 0 0
+node 616 360 0 0
+=== tests_fixtures_patterns_cap_modules_indexed cells.m down plain
+dir D
+max 2700
+node 616 360 0 0
+node 616 360 0 0
+=== tests_fixtures_process_bakery pc across plain
+dir R
+node 532 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 616 360 0 0
+edge 7 8 388 340
+edge 1 1 388 340
+edge 1 2 388 340
+edge 2 2 1756 510
+edge 2 3 532 510
+edge 3 3 388 340
+edge 3 4 388 340
+edge 4 4 388 340
+edge 4 5 388 340
+edge 8 8 388 340
+edge 8 0 388 340
+edge 0 1 388 340
+edge 5 7 532 510
+edge 5 6 1756 510
+edge 6 5 5644 680
+=== tests_fixtures_process_bakery pc down plain
+dir D
+max 2700
+node 532 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 616 360 0 0
+edge 7 8 388 340
+edge 1 1 388 340
+edge 1 2 388 340
+edge 2 2 388 340
+edge 2 3 388 340
+edge 3 3 388 340
+edge 3 4 388 340
+edge 4 4 388 340
+edge 4 5 388 340
+edge 8 8 388 340
+edge 8 0 388 340
+edge 0 1 388 340
+edge 5 7 388 340
+edge 5 6 388 340
+edge 6 5 388 340
+=== tests_fixtures_process_chang_roberts pc across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 616 360 0 0
+edge 0 1 748 510
+edge 1 1 748 340
+=== tests_fixtures_refinement_symmetric_enum_abstract current across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 784 360 1 0
+edge 2 undefined 388 170
+=== tests_fixtures_refinement_symmetric_enum_abstract current down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 784 360 1 0
+edge 2 undefined 388 170
+=== tests_fixtures_refinement_symmetric_enum_concrete concrete_current across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 784 360 1 0
+edge 2 undefined 1036 170
+=== tests_fixtures_refinement_symmetric_enum_concrete concrete_current down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 784 360 1 0
+edge 2 undefined 1036 170
+=== tests_fixtures_report_graph_tickets stage across plain
+dir R
+node 952 360 1 0
+node 868 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+edge 1 2 748 340
+edge 0 1 1108 340
+edge 0 3 1108 340
+=== tests_fixtures_report_graph_tickets stage down plain
+dir D
+max 2700
+node 952 360 1 0
+node 868 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+edge 1 2 316 170
+edge 0 1 460 170
+edge 0 3 676 170
+=== tests_fixtures_stop_verdict_m07_symmetry owner across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+=== tests_fixtures_stop_verdict_m07_symmetry owner down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+=== tests_fixtures_symmetry_multi_orbit chosen across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 1120 360 0 0
+=== tests_fixtures_symmetry_multi_orbit chosen down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 1120 360 0 0
+=== tests_fixtures_symmetry_multi_orbit owner across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 1036 360 0 0
+=== tests_fixtures_symmetry_multi_orbit owner down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+node 1036 360 0 0
+=== tests_fixtures_tool_structure phase across plain
+dir R
+node 868 360 1 0
+node 616 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 3 2 604 340
+edge 4 1 1756 340
+=== tests_fixtures_tool_structure phase down plain
+dir D
+max 2700
+node 868 360 1 0
+node 616 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 3 2 604 170
+edge 4 1 604 170
+=== tests_generated_corpus_crash_fuzz_000_lower_lookup_result_types_main v21 across plain
+dir R
+node 448 360 1 0
+node 448 360 0 0
+=== tests_generated_corpus_crash_fuzz_000_lower_lookup_result_types_main v21 down plain
+dir D
+max 2700
+node 448 360 1 0
+node 448 360 0 0
+=== tests_generated_corpus_engines_agree_010_apalache_fairness_alt_structural_main v4 across plain
+dir R
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+edge 0 0 460 170
+=== tests_generated_corpus_engines_agree_010_apalache_fairness_alt_structural_main v4 down plain
+dir D
+max 2700
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 0 0
+edge 0 0 460 170
+=== tests_generated_corpus_engines_agree_022_tlc_liveness_set_operator_parens_subseteq_main v20 across plain
+dir R
+node 448 360 0 0
+node 448 360 1 0
+=== tests_generated_corpus_engines_agree_022_tlc_liveness_set_operator_parens_subseteq_main v20 down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 1 0
+=== tests_generated_corpus_rewrite_forms_agree_014_fmt_when_in_unexpected_colon_base_main v14 across plain
+dir R
+node 448 360 1 0
+node 448 360 0 0
+node 448 360 0 0
+=== tests_generated_corpus_rewrite_forms_agree_014_fmt_when_in_unexpected_colon_base_main v14 down plain
+dir D
+max 2700
+node 448 360 1 0
+node 448 360 0 0
+node 448 360 0 0
+=== tests_generated_corpus_rewrite_forms_agree_017_native_overlap_reach_base_main v14 across plain
+dir R
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+edge 0 0 460 170
+=== tests_generated_corpus_rewrite_forms_agree_017_native_overlap_reach_base_main v14 down plain
+dir D
+max 2700
+node 532 360 0 1
+node 448 360 0 0
+node 448 360 0 0
+edge 0 0 460 170
+=== tests_generated_corpus_rewrite_forms_agree_018_fmt_when_in_chained_comparison_base_main v9 across plain
+dir R
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 1 0
+=== tests_generated_corpus_rewrite_forms_agree_018_fmt_when_in_chained_comparison_base_main v9 down plain
+dir D
+max 2700
+node 448 360 0 0
+node 448 360 0 0
+node 448 360 1 0
+=== tests_self_caches_arena main_pc across plain
+dir R
+node 532 360 1 0
+node 1372 360 0 0
+node 1204 360 0 0
+node 1036 360 0 0
+node 700 360 0 0
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+edge 1 2 1612 340
+edge 1 5 1612 340
+edge 5 5 2116 340
+edge 7 7 964 170
+edge 6 0 2836 680
+edge 5 6 1612 510
+edge 0 1 1036 510
+edge 0 7 1684 510
+edge 2 3 1972 510
+edge 3 4 1036 510
+edge 4 5 1756 510
+=== tests_self_caches_arena main_pc down plain
+dir D
+max 2700
+node 532 360 1 0
+node 1372 360 0 0
+node 1204 360 0 0
+node 1036 360 0 0
+node 700 360 0 0
+node 700 360 0 0
+node 616 360 0 0
+node 616 360 0 0
+edge 1 2 1612 340
+edge 1 5 1612 340
+edge 5 5 1108 170
+edge 7 7 964 170
+edge 6 0 1036 340
+edge 5 6 1036 340
+edge 0 1 1036 340
+edge 0 7 1036 340
+edge 2 3 1468 340
+edge 3 4 1036 340
+edge 4 5 1036 340
+=== tests_self_caches_arena pc across dotted
+dir R
+node 532 360 0 1
+node 784 360 1 0
+node 700 360 0 0
+node 700 360 0 0
+node 784 360 0 0
+node 784 360 0 0
+node 700 360 0 0
+node 700 360 0 0
+node 1036 360 0 0
+node 784 360 0 0
+node 100 100 0 0 0
+edge 7 3 1180 340
+edge 7 8 1180 340
+edge 6 7 3196 510
+edge 5 6 5788 680
+edge 4 6 2044 850
+edge 4 5 2044 850
+edge 0 0 1972 680
+edge 2 3 1468 510
+edge 9 1 1180 510
+edge 3 6 1756 340
+edge 3 4 1756 340
+edge 8 9 2188 510
+edge 10 1 0 0
+=== tests_self_caches_arena pc across plain
+dir R
+node 532 360 0 1
+node 784 360 1 0
+node 700 360 0 0
+node 700 360 0 0
+node 784 360 0 0
+node 784 360 0 0
+node 700 360 0 0
+node 700 360 0 0
+node 1036 360 0 0
+node 784 360 0 0
+edge 7 3 1180 340
+edge 7 8 1180 340
+edge 6 7 3196 510
+edge 5 6 5788 680
+edge 4 6 2044 850
+edge 4 5 2044 850
+edge 0 0 1972 680
+edge 2 3 1468 510
+edge 9 1 1180 510
+edge 3 6 1756 340
+edge 3 4 1756 340
+edge 8 9 2188 510
+=== tests_self_caches_arena pc down dotted
+dir D
+max 2700
+node 532 360 0 1
+node 784 360 1 0
+node 700 360 0 0
+node 700 360 0 0
+node 784 360 0 0
+node 784 360 0 0
+node 700 360 0 0
+node 700 360 0 0
+node 1036 360 0 0
+node 784 360 0 0
+node 100 100 0 0 0
+edge 7 3 1180 340
+edge 7 8 1180 340
+edge 6 7 1180 340
+edge 5 6 1540 340
+edge 4 6 1540 340
+edge 4 5 1540 340
+edge 0 0 1036 340
+edge 2 3 1468 340
+edge 9 1 1180 340
+edge 3 6 1756 340
+edge 3 4 1756 340
+edge 8 9 1324 340
+edge 10 1 0 0
+=== tests_self_caches_arena pc down plain
+dir D
+max 2700
+node 532 360 0 1
+node 784 360 1 0
+node 700 360 0 0
+node 700 360 0 0
+node 784 360 0 0
+node 784 360 0 0
+node 700 360 0 0
+node 700 360 0 0
+node 1036 360 0 0
+node 784 360 0 0
+edge 7 3 1180 340
+edge 7 8 1180 340
+edge 6 7 1180 340
+edge 5 6 1540 340
+edge 4 6 1540 340
+edge 4 5 1540 340
+edge 0 0 1036 340
+edge 2 3 1468 340
+edge 9 1 1180 340
+edge 3 6 1756 340
+edge 3 4 1756 340
+edge 8 9 1324 340
+=== tests_self_confirm_commit_confirm_commit failure across dotted
+dir R
+node 1036 360 1 0
+node 1372 360 0 0
+node 1540 360 0 0
+node 1372 360 0 0
+node 1288 360 0 0
+node 1372 360 0 0
+node 1456 360 0 0
+node 1372 360 0 0
+node 1120 360 0 0
+node 1372 360 0 0
+node 1204 360 0 0
+node 1204 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 100 100 0 0 0
+edge 12 4 5932 510
+edge 13 11 4348 510
+edge 14 3 4996 1020
+edge 15 8 3916 510
+edge 16 5 4132 510
+edge 17 7 4132 510
+edge 18 1 3268 340
+edge 19 0 3268 340
+edge 20 2 3268 340
+edge 21 6 6364 510
+edge 22 10 6076 1360
+edge 23 9 4132 510
+edge 24 0 0 0
+=== tests_self_confirm_commit_confirm_commit failure across plain
+dir R
+node 1036 360 1 0
+node 1372 360 0 0
+node 1540 360 0 0
+node 1372 360 0 0
+node 1288 360 0 0
+node 1372 360 0 0
+node 1456 360 0 0
+node 1372 360 0 0
+node 1120 360 0 0
+node 1372 360 0 0
+node 1204 360 0 0
+node 1204 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 12 4 5932 510
+edge 13 11 4348 510
+edge 14 3 4996 1020
+edge 15 8 3916 510
+edge 16 5 4132 510
+edge 17 7 4132 510
+edge 18 1 3268 340
+edge 19 0 3268 340
+edge 20 2 3268 340
+edge 21 6 6364 510
+edge 22 10 6076 1360
+edge 23 9 4132 510
+=== tests_self_confirm_commit_confirm_commit failure down dotted
+dir D
+max 2700
+node 1036 360 1 0
+node 1372 360 0 0
+node 1540 360 0 0
+node 1372 360 0 0
+node 1288 360 0 0
+node 1372 360 0 0
+node 1456 360 0 0
+node 1372 360 0 0
+node 1120 360 0 0
+node 1372 360 0 0
+node 1204 360 0 0
+node 1204 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 100 100 0 0 0
+edge 12 4 964 170
+edge 13 11 964 170
+edge 14 3 1252 340
+edge 15 8 820 170
+edge 16 5 892 170
+edge 17 7 1036 170
+edge 18 1 892 170
+edge 19 0 892 170
+edge 20 2 892 170
+edge 21 6 1108 170
+edge 22 10 1828 340
+edge 23 9 1036 170
+edge 24 0 0 0
+=== tests_self_confirm_commit_confirm_commit failure down plain
+dir D
+max 2700
+node 1036 360 1 0
+node 1372 360 0 0
+node 1540 360 0 0
+node 1372 360 0 0
+node 1288 360 0 0
+node 1372 360 0 0
+node 1456 360 0 0
+node 1372 360 0 0
+node 1120 360 0 0
+node 1372 360 0 0
+node 1204 360 0 0
+node 1204 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 12 4 964 170
+edge 13 11 964 170
+edge 14 3 1252 340
+edge 15 8 820 170
+edge 16 5 892 170
+edge 17 7 1036 170
+edge 18 1 892 170
+edge 19 0 892 170
+edge 20 2 892 170
+edge 21 6 1108 170
+edge 22 10 1828 340
+edge 23 9 1036 170
+=== tests_self_confirm_commit_confirm_commit outcome across plain
+dir R
+node 868 360 1 0
+node 868 360 0 0
+node 700 360 0 0
+node 952 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 0 0 12556 3910
+edge 0 2 6364 4420
+edge 4 2 4996 510
+edge 0 1 3916 510
+edge 5 1 6076 850
+=== tests_self_confirm_commit_confirm_commit outcome down plain
+dir D
+max 2700
+node 868 360 1 0
+node 868 360 0 0
+node 700 360 0 0
+node 952 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 0 0 1324 2210
+edge 0 2 1252 1530
+edge 4 2 1036 170
+edge 0 1 532 170
+edge 5 1 1828 170
+=== tests_self_confirm_commit_confirm_commit rstage across plain
+dir R
+node 700 360 1 0
+node 616 360 0 0
+node 868 360 0 0
+node 616 360 0 0
+node 868 360 0 0
+node 1120 360 0 0
+node 1120 360 0 0
+node 700 360 0 0
+node 868 360 0 0
+node 952 360 0 0
+node 1120 360 0 0
+node 700 360 0 0
+node 1036 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 13 11 6220 510
+edge 8 8 8236 340
+edge 9 9 6004 680
+edge 0 1 8740 850
+edge 14 6 9100 510
+edge 6 12 5932 1020
+edge 12 12 13132 1020
+edge 9 10 11980 510
+edge 5 12 4348 850
+edge 7 7 2692 340
+edge 7 12 3988 510
+edge 3 4 2836 510
+edge 3 12 3916 510
+edge 6 8 4852 510
+edge 8 12 4132 510
+edge 2 3 4636 510
+edge 2 12 4132 510
+edge 5 6 3268 340
+edge 4 5 5356 340
+edge 4 1 5356 340
+edge 9 12 6364 510
+edge 8 9 7516 510
+edge 1 2 5140 340
+edge 1 4 5140 340
+edge 6 7 5572 510
+edge 1 12 3916 510
+edge 0 12 6076 850
+edge 4 12 4132 510
+=== tests_self_confirm_commit_confirm_commit rstage down plain
+dir D
+max 2700
+node 700 360 1 0
+node 616 360 0 0
+node 868 360 0 0
+node 616 360 0 0
+node 868 360 0 0
+node 1120 360 0 0
+node 1120 360 0 0
+node 700 360 0 0
+node 868 360 0 0
+node 952 360 0 0
+node 1120 360 0 0
+node 700 360 0 0
+node 1036 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 13 11 748 170
+edge 8 8 1252 170
+edge 9 9 1324 340
+edge 0 1 604 170
+edge 14 6 604 170
+edge 6 12 1036 340
+edge 12 12 1180 510
+edge 9 10 676 170
+edge 5 12 964 340
+edge 7 7 892 170
+edge 7 12 1252 170
+edge 3 4 460 170
+edge 3 12 820 170
+edge 6 8 532 170
+edge 8 12 892 170
+edge 2 3 676 170
+edge 2 12 1036 170
+edge 5 6 892 170
+edge 4 5 1180 170
+edge 4 1 1180 170
+edge 9 12 1108 170
+edge 8 9 1180 170
+edge 1 2 460 170
+edge 1 4 460 170
+edge 6 7 892 170
+edge 1 12 532 170
+edge 0 12 1828 170
+edge 4 12 1036 170
+=== tests_self_confirm_commit_confirm_commit run_state across plain
+dir R
+node 700 360 1 0
+node 700 360 0 0
+node 784 360 0 0
+edge 0 1 9100 510
+edge 1 1 2836 680
+edge 1 2 4852 510
+edge 0 0 3916 680
+=== tests_self_confirm_commit_confirm_commit run_state down plain
+dir D
+max 2700
+node 700 360 1 0
+node 700 360 0 0
+node 784 360 0 0
+edge 0 1 604 170
+edge 1 1 964 340
+edge 1 2 532 170
+edge 0 0 1036 340
+=== tests_self_confirm_commit_confirm_commit sum_state across plain
+dir R
+node 1036 360 1 0
+node 784 360 0 0
+node 952 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 3 1 3268 340
+edge 4 2 3268 340
+=== tests_self_confirm_commit_confirm_commit sum_state down plain
+dir D
+max 2700
+node 1036 360 1 0
+node 784 360 0 0
+node 952 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 3 1 892 170
+edge 4 2 892 170
+=== tests_self_graph_capture_capture phase across plain
+dir R
+node 700 360 1 0
+node 868 360 0 0
+node 616 360 0 0
+edge 0 0 820 340
+edge 1 1 892 340
+edge 1 2 4996 340
+edge 1 0 4996 340
+edge 0 1 5140 340
+edge 2 2 676 170
+=== tests_self_graph_capture_capture phase down plain
+dir D
+max 2700
+node 700 360 1 0
+node 868 360 0 0
+node 616 360 0 0
+edge 0 0 604 170
+edge 1 1 604 170
+edge 1 2 748 170
+edge 1 0 748 170
+edge 0 1 748 170
+edge 2 2 676 170
+=== tests_self_result_logic_parity_summary expected across plain
+dir R
+node 700 360 0 0
+node 1456 360 0 0
+node 1036 360 0 0
+=== tests_self_result_logic_parity_summary expected down plain
+dir D
+max 2700
+node 700 360 0 0
+node 1456 360 0 0
+node 1036 360 0 0
+=== tests_self_result_logic_repros_deep_report mode across plain
+dir R
+node 532 360 1 0
+node 616 360 0 0
+edge 0 0 388 510
+edge 0 1 1756 340
+=== tests_self_result_logic_repros_deep_report mode down plain
+dir D
+max 2700
+node 532 360 1 0
+node 616 360 0 0
+edge 0 0 388 340
+edge 0 1 388 170
+=== tests_self_result_logic_result phase across plain
+dir R
+node 700 360 1 0
+node 616 360 0 0
+edge 0 1 7084 340
+=== tests_self_result_logic_result phase down plain
+dir D
+max 2700
+node 700 360 1 0
+node 616 360 0 0
+edge 0 1 748 170
+=== tests_self_row_slabs_slabs map_phase across plain
+dir R
+node 616 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 868 360 0 0
+edge 0 0 10684 680
+edge 0 1 6508 1020
+edge 3 0 8956 510
+edge 1 2 5788 1020
+edge 1 1 4708 340
+edge 2 3 5788 1020
+edge 2 2 4708 340
+=== tests_self_row_slabs_slabs map_phase down plain
+dir D
+max 2700
+node 616 360 1 0
+node 616 360 0 0
+node 616 360 0 0
+node 868 360 0 0
+edge 0 0 1036 340
+edge 0 1 748 170
+edge 3 0 892 170
+edge 1 2 1972 340
+edge 1 1 1756 170
+edge 2 3 1972 340
+edge 2 2 1756 170
+=== tests_self_row_slabs_slabs slab_state across dotted
+dir R
+node 532 360 0 1
+node 616 360 1 0
+node 616 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+node 100 100 0 0 0
+edge 0 4 7516 1530
+edge 2 3 5716 1020
+edge 2 4 5716 1020
+edge 3 3 964 170
+edge 2 2 10468 850
+edge 1 1 2404 340
+edge 0 2 8884 510
+edge 0 0 11404 1530
+edge 4 5 7732 1190
+edge 4 1 6940 510
+edge 6 1 0 0
+=== tests_self_row_slabs_slabs slab_state across plain
+dir R
+node 532 360 0 1
+node 616 360 1 0
+node 616 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+edge 0 4 7516 1530
+edge 2 3 5716 1020
+edge 2 4 5716 1020
+edge 3 3 964 170
+edge 2 2 10468 850
+edge 1 1 2404 340
+edge 0 2 8884 510
+edge 0 0 11404 1530
+edge 4 5 7732 1190
+edge 4 1 6940 510
+=== tests_self_row_slabs_slabs slab_state down dotted
+dir D
+max 2700
+node 532 360 0 1
+node 616 360 1 0
+node 616 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+node 100 100 0 0 0
+edge 0 4 892 340
+edge 2 3 460 170
+edge 2 4 460 170
+edge 3 3 964 170
+edge 2 2 1684 510
+edge 1 1 748 170
+edge 0 2 892 170
+edge 0 0 676 170
+edge 4 5 1612 340
+edge 4 1 1036 170
+edge 6 1 0 0
+=== tests_self_row_slabs_slabs slab_state down plain
+dir D
+max 2700
+node 532 360 0 1
+node 616 360 1 0
+node 616 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+edge 0 4 892 340
+edge 2 3 460 170
+edge 2 4 460 170
+edge 3 3 964 170
+edge 2 2 1684 510
+edge 1 1 748 170
+edge 0 2 892 170
+edge 0 0 676 170
+edge 4 5 1612 340
+edge 4 1 1036 170
+=== tests_self_seen_files_edge_spool phase across plain
+dir R
+node 616 360 1 0
+node 868 360 0 0
+node 868 360 0 0
+node 616 360 0 0
+node 700 360 0 0
+node 868 360 0 0
+edge 0 4 3772 850
+edge 0 1 2980 510
+edge 0 5 2980 510
+edge 2 2 964 170
+edge 2 4 2620 680
+edge 2 3 2620 340
+edge 1 2 5716 680
+edge 1 4 5716 340
+edge 1 1 3628 1020
+edge 0 0 1612 510
+edge 3 0 8092 510
+edge 1 5 2332 340
+=== tests_self_seen_files_edge_spool phase down plain
+dir D
+max 2700
+node 616 360 1 0
+node 868 360 0 0
+node 868 360 0 0
+node 616 360 0 0
+node 700 360 0 0
+node 868 360 0 0
+edge 0 4 1036 340
+edge 0 1 1036 170
+edge 0 5 1036 170
+edge 2 2 964 170
+edge 2 4 964 340
+edge 2 3 892 170
+edge 1 2 892 340
+edge 1 4 892 170
+edge 1 1 1108 510
+edge 0 0 388 340
+edge 3 0 820 170
+edge 1 5 748 170
+=== tests_self_seen_move_move cause across plain
+dir R
+node 868 360 1 0
+node 1372 360 0 0
+node 1372 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 5 2 5788 1190
+edge 6 1 5788 680
+edge 7 4 4780 850
+edge 8 3 4780 850
+=== tests_self_seen_move_move cause down plain
+dir D
+max 2700
+node 868 360 1 0
+node 1372 360 0 0
+node 1372 360 0 0
+node 868 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 5 2 892 340
+edge 6 1 892 170
+edge 7 4 748 170
+edge 8 3 748 170
+=== tests_self_seen_move_move phase across plain
+dir R
+node 868 360 1 0
+node 952 360 0 0
+node 868 360 0 0
+node 1204 360 0 0
+node 784 360 0 0
+node 1120 360 0 0
+node 784 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+edge 0 6 5788 680
+edge 0 2 5788 680
+edge 5 0 1540 340
+edge 5 6 4636 340
+edge 6 7 892 340
+edge 1 3 3484 510
+edge 8 6 4780 850
+edge 3 4 3412 340
+edge 2 1 3484 340
+edge 0 0 676 340
+edge 4 5 5716 510
+edge 1 1 820 170
+edge 1 2 3412 510
+edge 0 5 3916 510
+edge 7 7 676 170
+edge 2 2 1972 340
+=== tests_self_seen_move_move phase down plain
+dir D
+max 2700
+node 868 360 1 0
+node 952 360 0 0
+node 868 360 0 0
+node 1204 360 0 0
+node 784 360 0 0
+node 1120 360 0 0
+node 784 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+edge 0 6 892 170
+edge 0 2 892 170
+edge 5 0 892 170
+edge 5 6 892 170
+edge 6 7 532 170
+edge 1 3 1108 170
+edge 8 6 748 170
+edge 3 4 748 170
+edge 2 1 820 170
+edge 0 0 388 170
+edge 4 5 604 170
+edge 1 1 820 170
+edge 1 2 820 170
+edge 0 5 892 170
+edge 7 7 676 170
+edge 2 2 748 170
+=== tests_self_spill_ordered outcome across plain
+dir R
+node 868 360 1 0
+node 700 360 0 0
+node 952 360 0 0
+node 868 360 0 0
+node 1036 360 0 0
+node 1120 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 7 6 1540 850
+edge 8 4 1540 1360
+edge 9 2 2980 850
+edge 10 1 1540 850
+edge 11 5 2116 850
+edge 12 3 1540 850
+=== tests_self_spill_ordered outcome down plain
+dir D
+max 2700
+node 868 360 1 0
+node 700 360 0 0
+node 952 360 0 0
+node 868 360 0 0
+node 1036 360 0 0
+node 1120 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 7 6 1252 340
+edge 8 4 1252 510
+edge 9 2 1252 340
+edge 10 1 1036 340
+edge 11 5 1036 340
+edge 12 3 1036 340
+=== tests_self_spill_ordered pc across plain
+dir R
+node 532 360 0 1
+node 616 360 1 0
+node 700 360 0 0
+node 1120 360 0 0
+node 700 360 0 0
+node 1120 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 616 360 0 0
+node 1204 360 0 0
+node 784 360 0 0
+node 1288 360 0 0
+node 1204 360 0 0
+node 952 360 0 0
+node 784 360 0 0
+edge 7 8 2620 680
+edge 8 9 1684 510
+edge 8 8 1684 340
+edge 8 10 3556 510
+edge 10 6 1972 510
+edge 11 6 1684 510
+edge 12 13 1396 510
+edge 9 8 2980 510
+edge 9 10 1180 510
+edge 9 11 1180 510
+edge 9 12 1180 510
+edge 2 14 1180 510
+edge 2 3 1540 510
+edge 14 14 1468 510
+edge 0 0 1612 510
+edge 13 2 1252 510
+edge 4 2 1756 510
+edge 4 5 1756 510
+edge 3 2 1396 510
+edge 3 4 1396 510
+edge 5 2 1756 510
+edge 5 6 1756 510
+edge 6 13 2548 510
+edge 6 7 1684 510
+edge 6 6 1684 340
+=== tests_self_spill_ordered pc down plain
+dir D
+max 2700
+node 532 360 0 1
+node 616 360 1 0
+node 700 360 0 0
+node 1120 360 0 0
+node 700 360 0 0
+node 1120 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 616 360 0 0
+node 1204 360 0 0
+node 784 360 0 0
+node 1288 360 0 0
+node 1204 360 0 0
+node 952 360 0 0
+node 784 360 0 0
+edge 7 8 1684 340
+edge 8 9 1684 340
+edge 8 8 1684 340
+edge 8 10 1684 340
+edge 10 6 1180 340
+edge 11 6 1684 340
+edge 12 13 1396 340
+edge 9 8 1180 340
+edge 9 10 1180 340
+edge 9 11 1180 340
+edge 9 12 1180 340
+edge 2 14 1180 340
+edge 2 3 1180 340
+edge 14 14 1468 340
+edge 0 0 1396 340
+edge 13 2 1252 340
+edge 4 2 1756 340
+edge 4 5 1756 340
+edge 3 2 1396 340
+edge 3 4 1396 340
+edge 5 2 1756 340
+edge 5 6 1756 340
+edge 6 13 1684 340
+edge 6 7 1684 340
+edge 6 6 1684 340
+=== tests_self_spill_ordered phase across plain
+dir R
+node 532 360 0 1
+node 952 360 1 0
+node 1120 360 0 0
+node 1120 360 0 0
+node 616 360 0 0
+node 1120 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 952 360 0 0
+node 868 360 0 0
+node 1036 360 0 0
+node 1288 360 0 0
+node 952 360 0 0
+node 1204 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1372 360 0 0
+node 1120 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 616 360 0 0
+edge 17 18 1540 510
+edge 4 5 2764 510
+edge 3 4 1396 340
+edge 3 17 1396 340
+edge 22 22 964 170
+edge 20 21 3556 510
+edge 20 20 1252 340
+edge 19 20 1252 510
+edge 19 19 1252 340
+edge 6 3 1396 340
+edge 6 7 1396 340
+edge 6 9 1396 340
+edge 6 12 1396 340
+edge 5 6 1756 340
+edge 5 17 1756 340
+edge 21 22 1396 510
+edge 2 3 1396 340
+edge 2 7 1396 340
+edge 2 9 1396 340
+edge 2 12 1396 340
+edge 1 2 1324 510
+edge 1 17 2404 510
+edge 11 3 2620 510
+edge 11 1 1612 510
+edge 11 17 2836 510
+edge 10 7 7948 510
+edge 7 11 4060 510
+edge 7 7 1540 340
+edge 7 8 1540 510
+edge 9 11 1540 510
+edge 9 10 1540 510
+edge 8 3 1396 340
+edge 8 7 1396 340
+edge 8 9 1396 340
+edge 8 12 1396 340
+edge 18 21 4564 510
+edge 18 19 1180 510
+edge 16 0 3556 510
+edge 14 11 1828 510
+edge 14 17 1828 510
+edge 14 16 1828 510
+edge 14 15 1828 510
+edge 12 11 1684 340
+edge 12 17 1684 340
+edge 12 13 1684 340
+edge 15 16 3340 510
+edge 15 15 1468 340
+edge 13 11 2404 510
+edge 13 17 2404 510
+edge 13 16 1972 510
+edge 13 14 1972 510
+edge 13 13 1972 340
+=== tests_self_spill_ordered phase down plain
+dir D
+max 2700
+node 532 360 0 1
+node 952 360 1 0
+node 1120 360 0 0
+node 1120 360 0 0
+node 616 360 0 0
+node 1120 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 952 360 0 0
+node 868 360 0 0
+node 1036 360 0 0
+node 1288 360 0 0
+node 952 360 0 0
+node 1204 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1372 360 0 0
+node 1120 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 616 360 0 0
+edge 17 18 1540 340
+edge 4 5 1324 340
+edge 3 4 1396 340
+edge 3 17 1396 340
+edge 22 22 964 170
+edge 20 21 1252 340
+edge 20 20 1252 340
+edge 19 20 1252 340
+edge 19 19 1252 340
+edge 6 3 1396 340
+edge 6 7 1396 340
+edge 6 9 1396 340
+edge 6 12 1396 340
+edge 5 6 1756 340
+edge 5 17 1756 340
+edge 21 22 1396 340
+edge 2 3 1396 340
+edge 2 7 1396 340
+edge 2 9 1396 340
+edge 2 12 1396 340
+edge 1 2 1324 340
+edge 1 17 1324 340
+edge 11 3 1612 340
+edge 11 1 1612 340
+edge 11 17 1612 340
+edge 10 7 1684 340
+edge 7 11 1540 340
+edge 7 7 1540 340
+edge 7 8 1540 340
+edge 9 11 1540 340
+edge 9 10 1540 340
+edge 8 3 1396 340
+edge 8 7 1396 340
+edge 8 9 1396 340
+edge 8 12 1396 340
+edge 18 21 1036 340
+edge 18 19 1036 340
+edge 16 0 2044 340
+edge 14 11 1828 340
+edge 14 17 1828 340
+edge 14 16 1828 340
+edge 14 15 1828 340
+edge 12 11 1684 340
+edge 12 17 1684 340
+edge 12 13 1684 340
+edge 15 16 1468 340
+edge 15 15 1468 340
+edge 13 11 1972 340
+edge 13 17 1972 340
+edge 13 16 1972 340
+edge 13 14 1972 340
+edge 13 13 1972 340
+=== tests_self_spill_ordered spill_after across plain
+dir R
+node 952 360 1 0
+node 1120 360 0 0
+node 1120 360 0 0
+node 616 360 0 0
+node 1120 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 952 360 0 0
+node 868 360 0 0
+node 1036 360 0 0
+node 1288 360 0 0
+node 952 360 0 0
+node 1204 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1372 360 0 0
+node 1120 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 22 2 4708 510
+edge 23 6 4708 510
+edge 24 8 4708 510
+=== tests_self_spill_ordered spill_after down plain
+dir D
+max 2700
+node 952 360 1 0
+node 1120 360 0 0
+node 1120 360 0 0
+node 616 360 0 0
+node 1120 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 952 360 0 0
+node 868 360 0 0
+node 1036 360 0 0
+node 1288 360 0 0
+node 952 360 0 0
+node 1204 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1372 360 0 0
+node 1120 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 22 2 1396 340
+edge 23 6 1396 340
+edge 24 8 1396 340
+=== tests_self_spill_spill outcome across plain
+dir R
+node 868 360 1 0
+node 700 360 0 0
+node 952 360 0 0
+node 868 360 0 0
+node 1036 360 0 0
+node 1120 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 7 6 1540 1360
+edge 8 4 1684 1360
+edge 9 2 2980 850
+edge 10 1 1540 850
+edge 11 5 1684 850
+edge 12 3 1540 850
+=== tests_self_spill_spill outcome down plain
+dir D
+max 2700
+node 868 360 1 0
+node 700 360 0 0
+node 952 360 0 0
+node 868 360 0 0
+node 1036 360 0 0
+node 1120 360 0 0
+node 700 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+edge 7 6 1252 510
+edge 8 4 1252 510
+edge 9 2 1252 340
+edge 10 1 1036 340
+edge 11 5 1036 340
+edge 12 3 1036 340
+=== tests_self_spill_spill pc across plain
+dir R
+node 532 360 0 1
+node 616 360 1 0
+node 1036 360 0 0
+node 700 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 616 360 0 0
+node 1204 360 0 0
+node 784 360 0 0
+node 1288 360 0 0
+node 1204 360 0 0
+node 868 360 0 0
+node 700 360 0 0
+node 700 360 0 0
+node 1204 360 0 0
+node 784 360 0 0
+edge 5 6 2620 680
+edge 6 7 1684 510
+edge 6 6 1684 340
+edge 6 8 8020 510
+edge 8 11 1180 510
+edge 9 2 2476 510
+edge 10 14 1972 510
+edge 7 6 1756 510
+edge 7 8 1180 510
+edge 7 9 1900 510
+edge 7 10 1180 510
+edge 13 4 2188 510
+edge 3 14 1396 510
+edge 3 4 5212 510
+edge 2 3 1828 510
+edge 2 14 1900 510
+edge 15 15 1540 510
+edge 0 0 1828 1700
+edge 4 2 4492 510
+edge 4 5 1684 510
+edge 14 15 1180 340
+edge 11 13 1396 510
+edge 11 12 1972 510
+edge 12 13 1396 510
+edge 12 2 1828 510
+=== tests_self_spill_spill pc down plain
+dir D
+max 2700
+node 532 360 0 1
+node 616 360 1 0
+node 1036 360 0 0
+node 700 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 616 360 0 0
+node 1204 360 0 0
+node 784 360 0 0
+node 1288 360 0 0
+node 1204 360 0 0
+node 868 360 0 0
+node 700 360 0 0
+node 700 360 0 0
+node 1204 360 0 0
+node 784 360 0 0
+edge 5 6 1684 340
+edge 6 7 1684 340
+edge 6 6 1684 340
+edge 6 8 1684 340
+edge 8 11 1180 340
+edge 9 2 1684 340
+edge 10 14 1396 340
+edge 7 6 1180 340
+edge 7 8 1180 340
+edge 7 9 1180 340
+edge 7 10 1180 340
+edge 13 4 1828 340
+edge 3 14 1396 340
+edge 3 4 1396 340
+edge 2 3 1828 340
+edge 2 14 1828 340
+edge 15 15 1540 340
+edge 0 0 1468 680
+edge 4 2 1684 340
+edge 4 5 1684 340
+edge 14 15 1180 340
+edge 11 13 1396 340
+edge 11 12 1396 340
+edge 12 13 1396 340
+edge 12 2 1396 340
+=== tests_self_spill_spill phase across plain
+dir R
+node 532 360 0 1
+node 1288 360 1 0
+node 952 360 0 0
+node 1120 360 0 0
+node 1456 360 0 0
+node 1120 360 0 0
+node 616 360 0 0
+node 1372 360 0 0
+node 1036 360 0 0
+node 1288 360 0 0
+node 1120 360 0 0
+node 1372 360 0 0
+node 1204 360 0 0
+node 1288 360 0 0
+node 952 360 0 0
+node 1036 360 0 0
+node 1456 360 0 0
+node 1120 360 0 0
+node 1288 360 0 0
+node 952 360 0 0
+node 1204 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1372 360 0 0
+node 1120 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 616 360 0 0
+edge 16 17 1252 510
+edge 16 14 1252 510
+edge 8 17 1684 510
+edge 8 15 1828 510
+edge 8 8 1108 510
+edge 8 10 1828 510
+edge 8 18 1108 510
+edge 24 25 1540 510
+edge 13 14 1108 510
+edge 13 24 1108 510
+edge 6 7 2764 510
+edge 5 6 1468 340
+edge 5 12 1468 340
+edge 4 5 1828 510
+edge 4 24 1900 510
+edge 2 3 1684 510
+edge 2 24 3196 510
+edge 17 18 1252 340
+edge 17 24 1252 340
+edge 29 29 964 170
+edge 27 28 3556 510
+edge 27 27 1252 340
+edge 26 27 1252 510
+edge 26 26 1252 340
+edge 28 29 1612 510
+edge 14 17 4348 510
+edge 14 6 1324 510
+edge 15 16 1252 510
+edge 15 17 1324 510
+edge 1 19 1396 510
+edge 1 0 4060 510
+edge 11 6 1108 510
+edge 11 12 1108 510
+edge 11 18 2476 510
+edge 11 24 1900 510
+edge 3 19 1396 510
+edge 3 0 4060 510
+edge 7 15 1828 510
+edge 7 8 1036 510
+edge 7 9 1180 510
+edge 7 10 2404 510
+edge 7 18 1828 510
+edge 9 10 1900 510
+edge 10 19 1396 510
+edge 10 0 4060 510
+edge 12 17 1324 340
+edge 12 14 1324 340
+edge 12 24 1324 340
+edge 18 13 1036 510
+edge 18 2 1036 510
+edge 18 24 3628 510
+edge 25 28 3988 510
+edge 25 26 1180 510
+edge 23 0 4204 510
+edge 21 24 1828 510
+edge 21 23 1828 510
+edge 21 22 1828 510
+edge 19 24 1684 340
+edge 19 20 1684 340
+edge 22 23 3340 510
+edge 22 22 1468 340
+edge 20 24 1972 510
+edge 20 23 1972 510
+edge 20 21 1972 510
+edge 20 20 1972 340
+=== tests_self_spill_spill phase down plain
+dir D
+max 2700
+node 532 360 0 1
+node 1288 360 1 0
+node 952 360 0 0
+node 1120 360 0 0
+node 1456 360 0 0
+node 1120 360 0 0
+node 616 360 0 0
+node 1372 360 0 0
+node 1036 360 0 0
+node 1288 360 0 0
+node 1120 360 0 0
+node 1372 360 0 0
+node 1204 360 0 0
+node 1288 360 0 0
+node 952 360 0 0
+node 1036 360 0 0
+node 1456 360 0 0
+node 1120 360 0 0
+node 1288 360 0 0
+node 952 360 0 0
+node 1204 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1372 360 0 0
+node 1120 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 1036 360 0 0
+node 868 360 0 0
+node 616 360 0 0
+edge 16 17 1252 340
+edge 16 14 1252 340
+edge 8 17 1036 340
+edge 8 15 1036 340
+edge 8 8 1036 340
+edge 8 10 1036 340
+edge 8 18 1036 340
+edge 24 25 1540 340
+edge 13 14 1108 340
+edge 13 24 1108 340
+edge 6 7 1396 340
+edge 5 6 1468 340
+edge 5 12 1468 340
+edge 4 5 1828 340
+edge 4 24 1828 340
+edge 2 3 1324 340
+edge 2 24 1324 340
+edge 17 18 1252 340
+edge 17 24 1252 340
+edge 29 29 964 170
+edge 27 28 1252 340
+edge 27 27 1252 340
+edge 26 27 1252 340
+edge 26 26 1252 340
+edge 28 29 1396 340
+edge 14 17 1324 340
+edge 14 6 1324 340
+edge 15 16 1252 340
+edge 15 17 1252 340
+edge 1 19 1396 340
+edge 1 0 1396 340
+edge 11 6 1108 340
+edge 11 12 1108 340
+edge 11 18 1108 340
+edge 11 24 1108 340
+edge 3 19 1396 340
+edge 3 0 1396 340
+edge 7 15 1036 340
+edge 7 8 1036 340
+edge 7 9 1036 340
+edge 7 10 1036 340
+edge 7 18 1036 340
+edge 9 10 1900 340
+edge 10 19 1396 340
+edge 10 0 1396 340
+edge 12 17 1324 340
+edge 12 14 1324 340
+edge 12 24 1324 340
+edge 18 13 1036 340
+edge 18 2 1036 340
+edge 18 24 1036 340
+edge 25 28 1036 340
+edge 25 26 1036 340
+edge 23 0 2044 340
+edge 21 24 1828 340
+edge 21 23 1828 340
+edge 21 22 1828 340
+edge 19 24 1684 340
+edge 19 20 1684 340
+edge 22 23 1468 340
+edge 22 22 1468 340
+edge 20 24 1972 340
+edge 20 23 1972 340
+edge 20 21 1972 340
+edge 20 20 1972 340
+=== tests_self_stops_stops phase across plain
+dir R
+node 700 360 1 0
+node 616 360 0 0
+edge 0 1 1612 340
+=== tests_self_substitution_enum_value_names y across plain
+dir R
+node 364 360 1 0
+node 364 360 0 0
+=== tests_self_substitution_enum_value_names y down plain
+dir D
+max 2700
+node 364 360 1 0
+node 364 360 0 0
+=== tests_self_thread_exit_detach child across plain
+dir R
+node 868 360 1 0
+node 1120 360 0 0
+node 1372 360 0 0
+node 1036 360 0 0
+node 1120 360 0 0
+node 616 360 0 0
+edge 5 5 748 170
+edge 2 3 1540 170
+edge 2 4 1540 170
+edge 0 1 1324 170
+edge 3 4 1540 340
+edge 4 5 1324 340
+edge 1 2 1324 340
+=== tests_self_thread_exit_detach child down plain
+dir D
+max 2700
+node 868 360 1 0
+node 1120 360 0 0
+node 1372 360 0 0
+node 1036 360 0 0
+node 1120 360 0 0
+node 616 360 0 0
+edge 5 5 748 170
+edge 2 3 1540 170
+edge 2 4 1540 170
+edge 0 1 1324 170
+edge 3 4 1108 170
+edge 4 5 1324 170
+edge 1 2 1324 170
+=== tests_self_thread_exit_detach parent across plain
+dir R
+node 1120 360 1 0
+node 616 360 0 0
+node 1372 360 0 0
+node 1120 360 0 0
+node 952 360 0 0
+node 952 360 0 0
+node 952 360 0 0
+edge 6 6 748 170
+edge 3 6 2980 340
+edge 4 5 1252 340
+edge 5 6 2980 510
+edge 1 2 1540 340
+edge 2 3 1684 170
+edge 2 6 1684 170
+edge 0 4 1396 170
+edge 0 1 1396 170
+=== tests_self_thread_exit_detach parent down plain
+dir D
+max 2700
+node 1120 360 1 0
+node 616 360 0 0
+node 1372 360 0 0
+node 1120 360 0 0
+node 952 360 0 0
+node 952 360 0 0
+node 952 360 0 0
+edge 6 6 748 170
+edge 3 6 1180 170
+edge 4 5 1252 170
+edge 5 6 1900 170
+edge 1 2 1540 170
+edge 2 3 1684 170
+edge 2 6 1684 170
+edge 0 4 1396 170
+edge 0 1 1396 170
+=== tests_self_worker_pool_pool main_pc across plain
+dir R
+node 532 360 1 0
+node 1372 360 0 0
+node 616 360 0 0
+node 700 360 0 0
+node 952 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+node 1120 360 0 0
+node 700 360 0 0
+node 784 360 0 0
+node 952 360 0 0
+node 1120 360 0 0
+node 1372 360 0 0
+node 1036 360 0 0
+node 1204 360 0 0
+node 1036 360 0 0
+node 952 360 0 0
+node 1204 360 0 0
+node 1120 360 0 0
+node 616 360 0 0
+node 952 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+edge 1 2 1108 340
+edge 1 4 1108 340
+edge 2 3 1036 510
+edge 3 4 1036 340
+edge 19 19 1036 340
+edge 19 20 1036 510
+edge 16 17 2764 680
+edge 18 18 1036 340
+edge 18 19 1036 510
+edge 17 18 1900 510
+edge 13 0 1036 510
+edge 22 10 1756 510
+edge 21 21 964 170
+edge 5 0 1036 510
+edge 4 1 4348 850
+edge 4 16 5140 850
+edge 0 1 4348 850
+edge 0 16 5140 850
+edge 14 16 1252 340
+edge 14 15 1252 340
+edge 15 13 1108 340
+edge 15 0 1108 340
+edge 9 9 1036 340
+edge 9 10 1036 510
+edge 4 5 1036 340
+edge 4 6 1036 340
+edge 12 14 1396 510
+edge 6 7 7444 680
+edge 7 8 1324 510
+edge 20 21 4348 510
+edge 8 9 1036 510
+edge 8 8 1036 340
+edge 10 12 2764 850
+edge 10 11 2764 850
+edge 8 16 4060 510
+edge 11 10 3268 510
+=== tests_self_worker_pool_pool main_pc down dotted
+dir D
+max 2700
+node 532 360 1 0
+node 1372 360 0 0
+node 616 360 0 0
+node 700 360 0 0
+node 952 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+node 1120 360 0 0
+node 700 360 0 0
+node 784 360 0 0
+node 952 360 0 0
+node 1120 360 0 0
+node 1372 360 0 0
+node 1036 360 0 0
+node 1204 360 0 0
+node 1036 360 0 0
+node 952 360 0 0
+node 1204 360 0 0
+node 1120 360 0 0
+node 616 360 0 0
+node 952 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+node 100 100 0 0 0
+edge 1 2 1108 340
+edge 1 4 1108 340
+edge 2 3 1036 340
+edge 3 4 1036 340
+edge 19 19 1036 340
+edge 19 20 1036 340
+edge 16 17 1468 340
+edge 18 18 1036 340
+edge 18 19 1036 340
+edge 17 18 1036 340
+edge 13 0 1036 340
+edge 22 10 1180 340
+edge 21 21 964 170
+edge 5 0 1036 340
+edge 4 1 1108 340
+edge 4 16 1108 340
+edge 0 1 1108 340
+edge 0 16 1108 340
+edge 14 16 1252 340
+edge 14 15 1252 340
+edge 15 13 1108 340
+edge 15 0 1108 340
+edge 9 9 1036 340
+edge 9 10 1036 340
+edge 4 5 1036 340
+edge 4 6 1036 340
+edge 12 14 1396 340
+edge 6 7 1540 340
+edge 7 8 1036 340
+edge 20 21 1036 340
+edge 8 9 1036 340
+edge 8 8 1036 340
+edge 10 12 1756 340
+edge 10 11 1756 340
+edge 8 16 1180 170
+edge 11 10 1396 170
+edge 23 0 0 0
+=== tests_self_worker_pool_pool main_pc down plain
+dir D
+max 2700
+node 532 360 1 0
+node 1372 360 0 0
+node 616 360 0 0
+node 700 360 0 0
+node 952 360 0 0
+node 784 360 0 0
+node 868 360 0 0
+node 1120 360 0 0
+node 700 360 0 0
+node 784 360 0 0
+node 952 360 0 0
+node 1120 360 0 0
+node 1372 360 0 0
+node 1036 360 0 0
+node 1204 360 0 0
+node 1036 360 0 0
+node 952 360 0 0
+node 1204 360 0 0
+node 1120 360 0 0
+node 616 360 0 0
+node 952 360 0 0
+node 616 360 0 0
+node 0 0 0 0 1
+edge 1 2 1108 340
+edge 1 4 1108 340
+edge 2 3 1036 340
+edge 3 4 1036 340
+edge 19 19 1036 340
+edge 19 20 1036 340
+edge 16 17 1468 340
+edge 18 18 1036 340
+edge 18 19 1036 340
+edge 17 18 1036 340
+edge 13 0 1036 340
+edge 22 10 1180 340
+edge 21 21 964 170
+edge 5 0 1036 340
+edge 4 1 1108 340
+edge 4 16 1108 340
+edge 0 1 1108 340
+edge 0 16 1108 340
+edge 14 16 1252 340
+edge 14 15 1252 340
+edge 15 13 1108 340
+edge 15 0 1108 340
+edge 9 9 1036 340
+edge 9 10 1036 340
+edge 4 5 1036 340
+edge 4 6 1036 340
+edge 12 14 1396 340
+edge 6 7 1540 340
+edge 7 8 1036 340
+edge 20 21 1036 340
+edge 8 9 1036 340
+edge 8 8 1036 340
+edge 10 12 1756 340
+edge 10 11 1756 340
+edge 8 16 1180 170
+edge 11 10 1396 170
+=== tests_self_worker_pool_pool pc across plain
+dir R
+node 1036 360 1 0
+node 616 360 0 0
+node 1288 360 0 0
+node 1120 360 0 0
+node 1204 360 0 0
+node 1204 360 0 0
+node 1036 360 0 0
+node 1120 360 0 0
+node 1288 360 0 0
+node 1372 360 0 0
+node 784 360 0 0
+node 1204 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+edge 12 12 1036 340
+edge 13 1 4420 1870
+edge 7 8 2764 510
+edge 7 9 2764 510
+edge 8 9 1180 340
+edge 9 12 1180 340
+edge 9 1 1180 340
+edge 10 1 2836 510
+edge 2 3 1540 510
+edge 6 7 1324 510
+edge 11 12 1468 510
+edge 4 5 2764 510
+edge 3 4 1828 680
+edge 5 6 2404 1020
+edge 3 6 2908 1020
+edge 1 2 2332 850
+edge 1 11 2332 850
+edge 1 10 2332 850
+edge 4 6 2404 510
+=== tests_self_worker_pool_pool pc down plain
+dir D
+max 2700
+node 1036 360 1 0
+node 616 360 0 0
+node 1288 360 0 0
+node 1120 360 0 0
+node 1204 360 0 0
+node 1204 360 0 0
+node 1036 360 0 0
+node 1120 360 0 0
+node 1288 360 0 0
+node 1372 360 0 0
+node 784 360 0 0
+node 1204 360 0 0
+node 784 360 0 0
+node 0 0 0 0 1
+edge 12 12 1036 340
+edge 13 1 1036 680
+edge 7 8 1684 340
+edge 7 9 1684 340
+edge 8 9 1180 340
+edge 9 12 1180 340
+edge 9 1 1180 340
+edge 10 1 1540 170
+edge 2 3 1540 340
+edge 6 7 1324 340
+edge 11 12 1468 340
+edge 4 5 1468 340
+edge 3 4 1828 340
+edge 5 6 1468 510
+edge 3 6 1468 340
+edge 1 2 1612 340
+edge 1 11 1612 340
+edge 1 10 1612 340
+edge 4 6 964 170
+=== tests_tlc_regression_general_test38_model x across plain
+dir R
+node 364 360 0 0
+=== tests_tlc_regression_general_test38_model x down plain
+dir D
+max 2700
+node 364 360 0 0

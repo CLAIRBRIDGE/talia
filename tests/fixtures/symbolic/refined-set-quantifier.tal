@@ -1,0 +1,16 @@
+state marks: Set(0..33)
+
+init { marks = {} }
+
+action add {
+  choose m in 0..33 {
+    next { marks' = marks union {m} }
+  }
+}
+
+step { add }
+
+invariant marks_in_range { all m in marks { m < 34 } }
+invariant marks_small { all m in marks { m < 33 } }
+
+spec main {}

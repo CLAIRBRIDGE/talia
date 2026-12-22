@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/Moving_Cat_Puzzle/APCat.tla",
+  "upstream_config": "specifications/Moving_Cat_Puzzle/APCat.cfg",
+      "properties": ["type_ok"],
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_ok",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/Moving_Cat_Puzzle/APCat.tla",
+      "upstream_config": "specifications/Moving_Cat_Puzzle/APCat.cfg",
+      "scenario": "apcat",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 16,
+        "seconds": 1.7,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/Moving_Cat_Puzzle/Cat.tla",
+      "upstream_config": "specifications/Moving_Cat_Puzzle/CatEvenBoxes.cfg",
+      "scenario": "even_boxes",
+      "manifest_result": "success",
+      "manifest_distinct_states": 48,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 48,
+        "seconds": 1.4,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/Moving_Cat_Puzzle/Cat.tla",
+      "upstream_config": "specifications/Moving_Cat_Puzzle/CatOddBoxes.cfg",
+      "scenario": "odd_boxes",
+      "manifest_result": "success",
+      "manifest_distinct_states": 30,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 30,
+        "seconds": 1.4,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

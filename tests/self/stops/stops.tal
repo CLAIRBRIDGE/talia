@@ -1,0 +1,2041 @@
+# TALIA stop outcomes. See NOTES.md.
+# One step reports a run with at most one stop. The stop, search facts and the
+# point where the budget becomes visible are inputs. Native search timeouts and
+# interrupts here cut the search itself; `LivenessTimeout` stops a later check.
+# See report_paths.tal for complete searches cut while writing liveness facts,
+# graph-local memory refusals, and the reasons and traces of native reports.
+param engines: Set(Engine)
+param stops: Set(Stop)
+param kinds: Set(Kind)
+param seen_points: Set(Seen)
+param two_jobs: Bool
+# The proposed fixes. `fix_scan`: a cut `always` scan decides nothing, so the job
+# is Timeout. `fix_budget`: Budget::details also reads the clock.
+param fix_scan: Bool
+param fix_budget: Bool
+# The fix of F2 and F2b: compare_symbolic_apalache holds each
+# side that answered to its expect, on every pair.
+param fix_compare: Bool
+
+type Phase {
+  Ready
+  Done
+}
+
+type Engine {
+  Native
+  NativeParity
+  Simulation
+  Tlc
+  Apalache
+  ApalacheInductive
+  Symbolic
+  SymbolicInductive
+  Parity
+  ParitySymbolic
+}
+
+# Safety stands for an invariant, the structural job and an assert. Fairness is the
+# `refinement_fairness` job of a refinement (plan/jobs.rs): no fact of its own in the
+# search; its counterexample comes from a check after a complete search (`lasso`).
+type Kind {
+  Safety
+  Reach
+  Temporal
+  Tautology
+  Fairness
+}
+
+# Found: the engine saw it before the stop. Missing: it exists, but only in the
+# part that the stop cut off (for a bounded engine: deeper than the length).
+# Never: it does not exist.
+type Fact {
+  Found
+  Missing
+  Never
+}
+
+# The first point of checking.rs at which the budget flag of `--max-millis` is
+# visible: line 193, 223, 250 for job 0 or job 1, 292, or after the report.
+type Seen {
+  AtStart
+  AtSearch
+  AtJob0
+  AtJob1
+  AtEnd
+  Late
+}
+
+type Stop {
+  NoStop
+  # Native: a deadline in expansion or publication, in a disk compare, in a spill
+  # write, in the liveness check, or in the scan of `always` over the found states.
+  SearchTimeout
+  CompareTimeout
+  SpillTimeout
+  LivenessTimeout
+  ScanTimeout
+  # Native: --max-states, --max-millis, Ctrl-C or SIGTERM, the memory watch, an
+  # engine error (runtime error, spill directory, disk write, disk budget), a
+  # panic, the last-resort exit of the memory watch, --stop-at-first, the early
+  # end of --tlc-parity, a timeout of --simulate.
+  StateBudget
+  TimeBudget
+  Interrupt
+  MemoryStop # Resident memory watch, not a graph-local allocation refusal.
+  # Native: --max-millis passes after a complete search, while its jobs are reported
+  # (`seen`: AtJob0, AtJob1) or after the last report (AtEnd). Also the form of a job of
+  # an earlier complete graph beside a later graph that the budget stopped.
+  LateBudget
+  EngineError
+  Panic
+  WatchExit
+  StopAtFirst
+  ParityDecided
+  SimTimeout
+  # TLC: process timeout or --max-millis, Java out of memory, a kill by signal,
+  # an unknown exit code or message, an output with no final messages, the
+  # fairness dependency check timed out or skipped, the output not collected,
+  # Java or the jar missing.
+  TlcTimeout
+  TlcMemory
+  TlcKilled
+  TlcUnknown
+  TlcTruncated
+  TlcDepTimeout
+  TlcDepSkipped
+  TlcCollect
+  TlcMissing
+  # Apalache: timeout, out of memory, unknown exit code, systemd scope failure,
+  # binary missing, the length reached.
+  ApaTimeout
+  ApaMemory
+  ApaUnknown
+  ApaScope
+  ApaMissing
+  ApaLength
+  # Z3: unknown for a timeout, for memory or for another reason, a crash, the
+  # length reached.
+  Z3Timeout
+  Z3Memory
+  Z3Unknown
+  Z3Crash
+  Z3Length
+}
+
+# src/trace/report_types.rs: Actual.
+type Outcome {
+  Holds
+  InductiveHolds
+  NotInductive
+  BoundedHolds
+  BoundedUnreachable
+  Counterexample
+  Witness
+  Unreachable
+  Deadlock
+  Timeout
+  ToolError
+  NotChecked
+  NotRun
+  NotViolatedInSimulation
+}
+
+# `own` is the job's violation or witness. For Temporal it is a failure of a
+# state-level clause. On a native search timeout without a deadlock, Found
+# means the initial-state check found the failure; the report does not scan
+# all the other states. For induction `own` is an initial-state violation.
+# `lasso` is a lasso failure of a temporal job. `cti` is a failed induction
+# step. `first` says that `own` comes before the deadlock in breadth-first order.
+type Job {
+  Job(kind: Kind, expected: Outcome, own: Fact, lasso: Bool, cti: Bool, first: Bool)
+}
+
+# `in_step`: the stop hits the step run of an inductive check, not the init run.
+type Facts {
+  Facts(
+    engine: Engine,
+    stop: Stop,
+    seen: Seen,
+    deadlock: Fact,
+    allow: Bool,
+    in_step: Bool,
+    jobs: List(Job),
+  )
+}
+
+type Report {
+  Report(actual: Outcome, matched: Bool, interrupted: Bool)
+}
+
+const native_stops = {
+  SearchTimeout,
+  CompareTimeout,
+  SpillTimeout,
+  LivenessTimeout,
+  ScanTimeout,
+  StateBudget,
+  TimeBudget,
+  LateBudget,
+  MemoryStop,
+  EngineError,
+  Panic,
+  WatchExit,
+  StopAtFirst,
+}
+
+const parity_native_stops = {
+  StateBudget,
+  SearchTimeout,
+  CompareTimeout,
+  SpillTimeout,
+  LivenessTimeout,
+  ScanTimeout,
+  MemoryStop,
+  EngineError,
+  Panic,
+  WatchExit,
+  ParityDecided,
+}
+
+const tlc_stops = {
+  TlcTimeout,
+  TlcMemory,
+  TlcKilled,
+  TlcUnknown,
+  TlcTruncated,
+  TlcDepTimeout,
+  TlcDepSkipped,
+  TlcCollect,
+  TlcMissing,
+}
+
+const apalache_stops = {ApaTimeout, ApaMemory, ApaUnknown, ApaScope, ApaMissing, ApaLength}
+const z3_stops       = {Z3Timeout, Z3Memory, Z3Unknown, Z3Crash, Z3Length}
+
+# check_command.rs: which stops each engine can meet.
+fn applies(engine: Engine, stop: Stop) -> Bool {
+  if stop == NoStop || stop == Interrupt {
+    True
+  } else if engine == Native {
+    stop in native_stops
+  } else if engine == NativeParity {
+    stop in parity_native_stops
+  } else if engine == Simulation {
+    stop == SimTimeout || stop == MemoryStop || stop == WatchExit
+  } else if engine == Tlc {
+    stop in tlc_stops
+  } else if engine == Parity {
+    # check_command.rs:12: a budget needs the native engine alone.
+    stop in tlc_stops || (stop in parity_native_stops && stop != StateBudget)
+  } else if engine == Apalache || engine == ApalacheInductive {
+    stop in apalache_stops && !(engine == ApalacheInductive && stop == ApaLength)
+  } else if engine == Symbolic || engine == SymbolicInductive {
+    stop == WatchExit || (stop in z3_stops && !(engine == SymbolicInductive && stop == Z3Length))
+  } else {
+    stop == WatchExit || stop in apalache_stops || stop in z3_stops
+  }
+}
+
+fn inductive(engine: Engine) -> Bool {
+  engine == ApalacheInductive || engine == SymbolicInductive
+}
+
+# plan/jobs.rs: a refinement fairness job keeps `Outcome::Holds`.
+fn allowed_outcomes(kind: Kind) -> Set(Outcome) {
+  if kind == Reach {
+    {Witness, Unreachable}
+  } else if kind == Fairness {
+    {Holds}
+  } else {
+    {Holds, Counterexample, Deadlock}
+  }
+}
+
+# A stop that cuts the search may leave a fact Missing. The liveness check and the
+# dependency check of TLC run after a complete search; the scan misses only the
+# `always` failure of a temporal job.
+fn may_miss_own(stop: Stop, kind: Kind) -> Bool {
+  if stop == NoStop || stop == LateBudget || stop == LivenessTimeout || stop == TlcDepTimeout || stop == TlcDepSkipped {
+    False
+  } else if stop == ScanTimeout {
+    kind == Temporal
+  } else {
+    True
+  }
+}
+
+fn may_miss_deadlock(stop: Stop) -> Bool {
+  may_miss_own(stop, Safety)
+}
+
+fn own_options(kind: Kind) -> Set(Fact) {
+  if kind == Tautology || kind == Fairness { {Never} } else { {Found, Missing, Never} }
+}
+
+fn lasso_options(kind: Kind) -> Set(Bool) {
+  if kind == Temporal || kind == Fairness { {False, True} } else { {False} }
+}
+
+const cti_options = if any e in engines { inductive(e) } { {False, True} } else { {False} }
+
+const job_options = {
+  Job(kind: k, expected: e, own: o, lasso: l, cti: c, first: r) for k in kinds, e in allowed_outcomes(k), o in own_options(k), l in lasso_options(k), c in cti_options, r in {False, True}
+}
+
+# `first` needs a deadlock and a fact. A fact before a found deadlock in
+# breadth-first order is found too, except by a cut scan.
+fn valid_job(f: Facts, job: Job) -> Bool {
+  (job.own != Missing || may_miss_own(f.stop, job.kind))
+  && (!inductive(f.engine) || job.kind == Safety)
+  && (inductive(f.engine) || !job.cti)
+  && (!job.first || (job.own != Never && f.deadlock == Found))
+  && (!(job.own == Missing && job.first) || f.stop == ScanTimeout)
+  # apalache.rs:50: no Apalache run starts for a temporal job, so no interrupt reaches it.
+  && !(f.stop == Interrupt && f.engine == Apalache && !search_kind(job.kind))
+}
+
+# The bounded engines and --simulate do not report a deadlock.
+fn ignores_deadlock(engine: Engine) -> Bool {
+  engine != Native && engine != NativeParity && engine != Tlc && engine != Parity
+}
+
+fn seen_options(stop: Stop) -> Set(Seen) {
+  if stop == TimeBudget {
+    seen_points
+  } else if stop == LateBudget {
+    {p in seen_points | p == AtJob0 || p == AtJob1 || p == AtEnd}
+  } else {
+    {AtStart}
+  }
+}
+
+fn deadlock_options(engine: Engine) -> Set(Fact) {
+  if ignores_deadlock(engine) { {Never} } else { {Found, Missing, Never} }
+}
+
+fn allow_options(deadlock: Fact) -> Set(Bool) {
+  if deadlock == Never { {False} } else { {False, True} }
+}
+
+fn step_options(engine: Engine) -> Set(Bool) {
+  if inductive(engine) { {False, True} } else { {False} }
+}
+
+# --stop-at-first keeps the first job with a found search fact, or the first job
+# for a deadlock (search_level.rs:42-101, worker_search.rs:320-327).
+fn search_kind(kind: Kind) -> Bool {
+  kind == Safety || kind == Reach
+}
+
+fn ids(jobs: List(Job)) -> Set(Int) {
+  0..list.length(jobs) - 1
+}
+
+fn stopped_index(f: Facts) -> Int {
+  let found = {i in ids(f.jobs) | search_kind(f.jobs[i].kind) && f.jobs[i].own == Found}
+  if !set.is_empty(found) {
+    min(found)
+  } else if f.deadlock == Found && !f.allow {
+    0
+  } else {
+    -1
+  }
+}
+
+fn valid(f: Facts) -> Bool {
+  (f.deadlock != Missing || may_miss_deadlock(f.stop))
+  && (f.stop != StopAtFirst || stopped_index(f) != -1)
+  && (f.stop != ParityDecided || (f.deadlock == Found && !f.allow))
+  && (f.stop != ScanTimeout || (f.deadlock == Found && !f.allow))
+  && all job in f.jobs { valid_job(f, job) }
+}
+
+const job_lists = if two_jobs {
+  {[a, b] for a in job_options, b in job_options}
+} else {
+  {[a] for a in job_options}
+}
+
+const run_facts = {
+  Facts(engine: e, stop: s, seen: p, deadlock: d, allow: a, in_step: t, jobs: j) for e in engines, s in stops, p in seen_options(s), d in deadlock_options(e), a in allow_options(d), t in step_options(e), j in job_lists
+}
+
+state phase: Phase
+state facts: Facts
+state results: List(Report)
+# The second engine of `parity` (native) and `parity-symbolic` (Apalache).
+state side: List(Report)
+state exit: Int
+
+init {
+  choose f in {f in run_facts | applies(f.engine, f.stop) && valid(f)} {
+    facts = f
+  }
+  phase   = Ready
+  results = []
+  side    = []
+  exit    = 0
+}
+
+fn no_result(actual: Outcome) -> Bool {
+  actual == Timeout || actual == ToolError || actual == NotChecked || actual == NotRun
+}
+
+# report_types.rs:bounded_miss: a bounded engine that found no
+# counterexample, witness or deadlock that the job expects fails it. Z3 checks no
+# deadlock, so its BoundedHolds against `expect Deadlock` fails at any length.
+fn bounded_miss(actual: Outcome, expected: Outcome) -> Bool {
+  (actual == BoundedHolds && (expected == Counterexample || expected == Deadlock))
+  || (actual == BoundedUnreachable && expected == Witness)
+}
+
+# report_types.rs:informative: a bounded result that does not contradict the expect.
+fn informative(actual: Outcome, expected: Outcome) -> Bool {
+  (actual == BoundedHolds || actual == BoundedUnreachable) && !bounded_miss(actual, expected)
+}
+
+fn report(actual: Outcome, expected: Outcome) -> Report {
+  Report(actual, matched: !no_result(actual) && actual == expected, interrupted: False)
+}
+
+fn failed(actual: Outcome) -> Report {
+  Report(actual, matched: False, interrupted: False)
+}
+
+fn interrupted_report() -> Report {
+  Report(actual: ToolError, matched: False, interrupted: True)
+}
+
+fn deadlock_found(f: Facts) -> Bool {
+  f.deadlock == Found && !f.allow
+}
+
+# ---- Native, the default path (option B) ----
+
+fn n_interrupted(f: Facts) -> Bool {
+  f.stop == Interrupt || f.stop == MemoryStop
+}
+
+# search_lifecycle.rs:check_stop and search_level.rs:25,81; worker_search.rs:343
+# (a cancelled disk compare); memory.rs:135-144 (a cut spill write).
+fn n_timed_out(f: Facts) -> Bool {
+  f.stop == SearchTimeout || f.stop == CompareTimeout || f.stop == SpillTimeout
+}
+
+# memory.rs:136, worker_store.rs:105, search_lifecycle.rs:109, checking.rs:220.
+fn n_incomplete(f: Facts) -> Bool {
+  f.stop == SpillTimeout || f.stop == StateBudget || f.stop == TimeBudget
+}
+
+fn n_error(f: Facts) -> Bool {
+  f.stop == EngineError
+}
+
+# result_order.rs:Stop::of: an interrupt, the budget seen right after the search
+# (checking.rs, `stopped`), or the timeout. This model has one stop at most.
+fn n_search_stop(f: Facts) -> Bool {
+  n_timed_out(f) || n_interrupted(f) || (flag_at(f, AtSearch) && !flag_at(f, AtStart))
+}
+
+# result_order.rs:after_stop: a result that the search
+# recorded stays after every stop. Its kind test names only "temporal": a refinement
+# fairness job keeps a recorded deadlock (finding A).
+fn after_stop(f: Facts, job: Job, found: Bool) -> Bool {
+  found && ((job.kind != Temporal && job.kind != Tautology) || n_timed_out(f))
+}
+
+# result_order.rs:undecided: the result of the stop.
+fn undecided(f: Facts) -> Outcome {
+  if n_timed_out(f) { Timeout } else if n_interrupted(f) { ToolError } else { NotChecked }
+}
+
+# The report of a job that `after_stop` does not keep: an interrupt gives the reason
+# "interrupted" (Ctrl-C, SIGTERM) or "memory limit".
+fn undecided_report(f: Facts) -> Report {
+  Report(actual: undecided(f), matched: False, interrupted: f.stop == Interrupt)
+}
+
+# result_order.rs:start_decision: only a deadlock or a runtime error pays for
+# the scan of all found states. A timeout alone still checks initial states.
+# A tautology needs no search.
+fn n_own(f: Facts, job: Job) -> Bool {
+  if job.kind == Tautology {
+    True
+  } else if job.kind == Temporal {
+    job.own == Found && (deadlock_found(f) || n_timed_out(f) || n_error(f))
+  } else {
+    job.own == Found
+  }
+}
+
+# liveness/checking.rs:check. Every phase gives Timeout at the deadline
+# (lifted.rs:timed_out is monotone, so a scan cut before it also gives Timeout).
+fn liveness_check(f: Facts, job: Job) -> Outcome {
+  if f.stop == LivenessTimeout || f.stop == ScanTimeout {
+    Timeout
+  } else if job.lasso || job.own != Never {
+    Counterexample
+  } else {
+    Holds
+  }
+}
+
+# liveness/refinement_check.rs: the fairness check of a refinement after a complete
+# search. Its deadline is an engine error (line 146).
+fn fairness_check(f: Facts, job: Job) -> Outcome {
+  if f.stop == LivenessTimeout {
+    ToolError
+  } else if job.lasso {
+    Counterexample
+  } else {
+    Holds
+  }
+}
+
+fn safety_chain(job: Job, own: Bool, deadlock: Bool) -> Outcome {
+  if job.kind == Reach {
+    if own { Witness } else if deadlock { Deadlock } else { Unreachable }
+  } else {
+    if own { Counterexample } else if deadlock { Deadlock } else { Holds }
+  }
+}
+
+# reporting.rs:job_result, same branch order.
+fn job_result(f: Facts, job: Job, other_stopped: Bool) -> Outcome {
+  let own      = n_own(f, job)
+  let deadlock = deadlock_found(f)
+  let found    = own || deadlock
+  # reporting.rs:103, graph.stopped_job.
+  if other_stopped {
+    NotChecked
+    # reporting.rs:111, facts.stop: result_order.rs:after_stop and undecided.
+  } else if n_search_stop(f) && !after_stop(f, job, found) {
+    undecided(f)
+    # reporting.rs:120, facts.error.
+  } else if n_error(f) && !found {
+    ToolError
+  } else if job.kind == Temporal || job.kind == Tautology {
+    # reporting.rs:129.
+    if n_incomplete(f) {
+      NotChecked
+      # reporting.rs:165-198: the decision before the liveness check.
+    } else if own {
+      if job.kind == Tautology { Holds } else { Counterexample }
+    } else if fix_scan && f.stop == ScanTimeout {
+      Timeout
+    } else if deadlock {
+      Deadlock
+    } else {
+      liveness_check(f, job)
+    }
+    # reporting.rs:318-372: a refinement fairness job runs the chain, then its check.
+  } else if job.kind == Fairness {
+    if deadlock {
+      Deadlock
+    } else if f.stop == LivenessTimeout {
+      ToolError
+    } else if n_incomplete(f) {
+      NotChecked
+    } else {
+      fairness_check(f, job)
+    }
+    # reporting.rs:373.
+  } else if n_incomplete(f) && !own && !deadlock {
+    NotChecked
+  } else {
+    safety_chain(job, own, deadlock)
+  }
+}
+
+# result_order.rs:mark_stop: after a stop a job keeps `matched` only for its own
+# counterexample or witness; a deeper violation can still replace a deadlock.
+fn kept_match(actual: Outcome, expected: Outcome) -> Bool {
+  actual == expected && (actual == Counterexample || actual == Witness)
+}
+
+# result_order.rs:mark_stopped_search. A complete match after an error is kept in
+# `native_reports` (option B).
+fn native_matched(f: Facts, actual: Outcome, expected: Outcome) -> Bool {
+  if no_result(actual) {
+    False
+  } else if n_error(f) {
+    False
+  } else if n_search_stop(f) {
+    kept_match(actual, expected)
+  } else {
+    actual == expected
+  }
+}
+
+fn seen_rank(point: Seen) -> Int {
+  if point == AtStart {
+    0
+  } else if point == AtSearch {
+    1
+  } else if point == AtJob0 {
+    2
+  } else if point == AtJob1 {
+    3
+  } else if point == AtEnd {
+    4
+  } else {
+    5
+  }
+}
+
+# budget.rs:expired and details. --max-states sets the flag in the search. With
+# --max-millis the search reads the clock, and the flag comes from a thread.
+fn flag_at(f: Facts, point: Seen) -> Bool {
+  if f.stop == StateBudget {
+    seen_rank(point) >= 1
+  } else if f.stop == TimeBudget {
+    seen_rank(point) >= seen_rank(f.seen) || (fix_budget && seen_rank(point) >= 1)
+  } else if f.stop == LateBudget {
+    seen_rank(point) >= seen_rank(f.seen)
+  } else {
+    False
+  }
+}
+
+fn job_point(i: Int) -> Seen {
+  if i == 0 { AtJob0 } else { AtJob1 }
+}
+
+# checking.rs:313-323 and result_order.rs:after_late_stop: the budget came after the
+# search, during the report. A counterexample, a witness or a deadlock of a job that
+# is not temporal stays with the note; any other job gets the budget report.
+fn native_late_job(f: Facts, job: Job, actual: Outcome) -> Report {
+  let found = actual == Counterexample || actual == Witness || actual == Deadlock
+  if after_stop(f, job, found) {
+    Report(actual, matched: kept_match(actual, job.expected), interrupted: False)
+  } else {
+    failed(NotChecked)
+  }
+}
+
+# checking.rs:226-326 for one job, before the replacement after the loop.
+fn native_loop_job(f: Facts, i: Int) -> Report {
+  let job           = f.jobs[i]
+  let other_stopped = f.stop == StopAtFirst && stopped_index(f) != i
+  # checking.rs:229: the budget expired before this graph.
+  if flag_at(f, AtStart) {
+    failed(if i == 0 { NotChecked } else { NotRun })
+  } else {
+    let actual = job_result(f, job, other_stopped)
+    # checking.rs:313: the budget after this job's report.
+    if !flag_at(f, AtSearch) && flag_at(f, job_point(i)) {
+      native_late_job(f, job, actual)
+      # Under an interrupt each ToolError is the result of the stop (`undecided`).
+    } else if n_interrupted(f) && actual == ToolError {
+      undecided_report(f)
+    } else {
+      Report(actual, matched: native_matched(f, actual, job.expected), interrupted: False)
+    }
+  }
+}
+
+fn budget_stopped(f: Facts, i: Int) -> Bool {
+  flag_at(f, AtStart) || flag_at(f, AtSearch) || flag_at(f, job_point(i))
+}
+
+# The note of a stop: a result that a stop kept.
+fn noted(f: Facts, r: Report, i: Int) -> Bool {
+  (n_search_stop(f) || budget_stopped(f, i)) && !no_result(r.actual)
+}
+
+# result_order.rs:takes_budget_report: a job with no result.
+fn takes_budget_report(actual: Outcome) -> Bool {
+  actual == NotChecked || actual == NotRun
+}
+
+# checking.rs:359-371: when the budget ran out and no job has `incomplete`, the last
+# job with no result gets the budget report (2026-11-15; before: the last job that no stop
+# kept, also a complete result). Then result_order.rs:fail_unshown_error, and the exit
+# code of main.rs, which the stop of the run fails (run_exit).
+fn native_reports(f: Facts) -> List(Report) {
+  let loop       = [native_loop_job(f, i) for i in set.to_list(ids(f.jobs))]
+  let incomplete = any i in ids(f.jobs) { loop[i].actual == NotChecked && budget_stopped(f, i) }
+  let open       = {i in ids(f.jobs) | takes_budget_report(loop[i].actual)}
+  let target     = if flag_at(f, AtEnd) && !incomplete && !set.is_empty(open) { max(open) } else { -1 }
+  let reports    = [if i == target { failed(NotChecked) } else { loop[i] } for i in set.to_list(ids(f.jobs))]
+  # result_order.rs:mark_stopped_search and fail_unshown_error: after a run-time
+  # error a job whose own counterexample or witness, or a tautology, meets its
+  # expect stays matched while another job of the search shows the error. The run
+  # still fails.
+  let shown = any r in reports { r.actual == ToolError && !r.matched }
+  [
+    if n_error(f) && shown && complete_match(f.jobs[i], reports[i].actual) {
+      Report(..reports[i], matched: True)
+    } else {
+      reports[i]
+    } for i in set.to_list(ids(f.jobs))
+  ]
+}
+
+# checking.rs `run_stopped`: the `stopped` field of the report. On the default path it
+# fails the run, whatever `matched` of the jobs says (2026-12-15; before,
+# fail_stopped_run cleared `matched` of each kept job when each job matched).
+fn native_run_stopped(f: Facts) -> Bool {
+  n_search_stop(f) || any i in ids(f.jobs) { budget_stopped(f, i) }
+}
+
+# result_order.rs:complete_match.
+fn complete_match(job: Job, actual: Outcome) -> Bool {
+  actual == job.expected
+  && (actual == Counterexample || actual == Witness || job.kind == Tautology)
+}
+
+# ---- Native under --tlc-parity (option A) ----
+
+fn parity_first_own(f: Facts, job: Job) -> Bool {
+  n_own(f, job) && (!deadlock_found(f) || job.first)
+}
+
+fn parity_first_deadlock(f: Facts, job: Job) -> Bool {
+  deadlock_found(f) && !parity_first_own(f, job)
+}
+
+fn parity_decided(f: Facts, job: Job) -> Bool {
+  job.kind == Tautology || n_own(f, job) || deadlock_found(f)
+}
+
+# result_order.rs:Facts::new: an error goes to each job whose first event does not
+# come before it, as on TLC. The error ends the
+# search, so each found event comes before it.
+fn parity_error_first(f: Facts, job: Job) -> Bool {
+  n_error(f) && !parity_decided(f, job)
+}
+
+# result_order.rs:Facts::new: an interrupt and the budget have no rank. Each found
+# event is earlier; `after_stop` keeps the first event of a job that is not temporal
+# (2026-11-14). The search decides no temporal job then (`start` is Open).
+fn parity_cut(f: Facts) -> Bool {
+  n_interrupted(f) || f.stop == StateBudget
+}
+
+fn parity_job(f: Facts, job: Job) -> Outcome {
+  if parity_cut(f) {
+    if job.kind == Temporal || job.kind == Tautology {
+      undecided(f)
+    } else if search_kind(job.kind) && parity_first_own(f, job) {
+      safety_chain(job, True, False)
+    } else if deadlock_found(f) {
+      Deadlock
+    } else {
+      undecided(f)
+    }
+  } else if parity_error_first(f, job) {
+    ToolError
+  } else if job.kind == Tautology {
+    Holds
+  } else if !parity_first_own(f, job) && !parity_first_deadlock(f, job) {
+    if n_timed_out(f) {
+      Timeout
+    } else if n_incomplete(f) {
+      NotChecked
+    } else if job.kind == Temporal {
+      liveness_check(f, job)
+    } else if job.kind == Fairness {
+      fairness_check(f, job)
+    } else {
+      safety_chain(job, False, False)
+    }
+  } else if parity_first_own(f, job) {
+    if job.kind == Temporal { Counterexample } else { safety_chain(job, True, False) }
+  } else if fix_scan && f.stop == ScanTimeout && job.kind == Temporal {
+    Timeout
+  } else {
+    Deadlock
+  }
+}
+
+# checking.rs:359-371 under --tlc-parity: the budget report goes only to a job with no
+# result, which is NotChecked here already, so no outcome changes; a job that the budget
+# kept has the note and keeps `matched` (result_order.rs:mark_parity_budget). Before
+# 2026-11-15 the last job lost its first event when each job kept one (finding B).
+fn parity_reports(f: Facts) -> List(Report) {
+  [
+    if parity_cut(f) && no_result(parity_job(f, job)) {
+      undecided_report(f)
+    } else {
+      report(parity_job(f, job), job.expected)
+    } for job in f.jobs
+  ]
+}
+
+# ---- Native --simulate ----
+# simulation.rs and checking.rs:137-143 (the fix of F3): an interrupt or the memory
+# watch ends the simulation, and every job is marked as on the search path.
+fn simulation_reports(f: Facts) -> List(Report) {
+  [
+    if f.stop == Interrupt {
+      interrupted_report()
+    } else if f.stop == MemoryStop {
+      failed(ToolError)
+    } else if f.stop == SimTimeout {
+      failed(Timeout)
+    } else if job.kind == Safety && job.own == Found {
+      report(Counterexample, job.expected)
+    } else {
+      failed(NotViolatedInSimulation)
+    } for job in f.jobs
+  ]
+}
+
+# ---- TLC ----
+
+fn tlc_decided(f: Facts, job: Job) -> Bool {
+  job.kind == Tautology || job.own == Found || deadlock_found(f)
+}
+
+# tlc.rs:check_with_execution_options and tlc_output.rs:classify_parsed.
+fn tlc_classify(f: Facts, job: Job) -> Outcome {
+  let own      = job.own == Found
+  let deadlock = deadlock_found(f)
+  # tlc.rs:117: an Err slot; tlc.rs:102: no Java or no jar.
+  if f.stop == TlcMissing || f.stop == TlcCollect {
+    ToolError
+    # tlc.rs:349-351 and classify_parsed:70: a timeout or a Java heap message.
+    # A run that ends at its first event ends before the stop.
+  } else if (f.stop == TlcTimeout || f.stop == TlcMemory) && !tlc_decided(f, job) {
+    Timeout
+    # classify_parsed:209: no status, an unknown code or message, or no 2193 and 2186.
+  } else if f.stop == TlcKilled || f.stop == TlcUnknown || f.stop == TlcTruncated {
+    ToolError
+  } else if job.kind == Tautology {
+    Holds
+  } else if own && (!deadlock || job.first) {
+    if job.kind == Reach { Witness } else { Counterexample }
+  } else if deadlock {
+    Deadlock
+  } else if job.kind == Reach {
+    Unreachable
+  } else if job.kind == Temporal && (job.lasso || job.own != Never) {
+    Counterexample
+  } else {
+    Holds
+  }
+}
+
+# tlc.rs:186-229: the fairness dependency check of a temporal Holds.
+fn tlc_job(f: Facts, job: Job) -> Outcome {
+  let actual = tlc_classify(f, job)
+  if actual == Holds && job.kind == Temporal && f.stop == TlcDepTimeout {
+    Timeout
+  } else {
+    actual
+  }
+}
+
+# tlc.rs:127 and 273-276: an interrupt ends this job and every later one.
+fn tlc_reports(f: Facts) -> List(Report) {
+  [
+    if f.stop == Interrupt {
+      interrupted_report()
+    } else {
+      report(tlc_job(f, job), job.expected)
+    } for job in f.jobs
+  ]
+}
+
+# ---- Apalache ----
+
+fn apalache_stop(stop: Stop) -> Outcome {
+  if stop == ApaTimeout || stop == ApaMemory { Timeout } else { ToolError }
+}
+
+fn apalache_cuts(stop: Stop) -> Bool {
+  stop == ApaTimeout || stop == ApaMemory || stop == ApaUnknown || stop == ApaScope || stop == ApaMissing
+}
+
+# apalache.rs:50 and apalache_output.rs:classify_apalache. Exit 0 is BoundedHolds.
+fn apalache_job(f: Facts, job: Job) -> Outcome {
+  if job.kind == Temporal || job.kind == Tautology {
+    NotChecked
+  } else if f.stop == ApaMissing || f.stop == ApaScope {
+    ToolError
+  } else if (f.stop == ApaTimeout || f.stop == ApaMemory) && job.own != Found {
+    Timeout
+  } else if f.stop == ApaUnknown {
+    ToolError
+  } else if job.own == Found {
+    if job.kind == Reach { Witness } else { Counterexample }
+  } else if job.kind == Reach {
+    BoundedUnreachable
+  } else {
+    BoundedHolds
+  }
+}
+
+# apalache_inductive.rs:98-173: the init run, then the step run.
+fn apalache_inductive_job(f: Facts, job: Job) -> Outcome {
+  if f.stop == ApaMissing {
+    ToolError
+  } else if !f.in_step && apalache_cuts(f.stop) {
+    apalache_stop(f.stop)
+  } else if job.own == Found {
+    Counterexample
+  } else if f.in_step && apalache_cuts(f.stop) {
+    apalache_stop(f.stop)
+  } else if job.cti {
+    NotInductive
+  } else {
+    InductiveHolds
+  }
+}
+
+fn apalache_report(actual: Outcome, expected: Outcome) -> Report {
+  Report(
+    actual,
+    matched: actual == expected || (actual == InductiveHolds && expected == Holds),
+    interrupted: False,
+  )
+}
+
+fn apalache_reports(f: Facts) -> List(Report) {
+  [
+    if f.stop == Interrupt && job.kind != Temporal && job.kind != Tautology {
+      interrupted_report()
+    } else if inductive(f.engine) {
+      apalache_report(apalache_inductive_job(f, job), job.expected)
+    } else {
+      apalache_report(apalache_job(f, job), job.expected)
+    } for job in f.jobs
+  ]
+}
+
+# ---- Native Z3 engine ----
+
+# solver.rs:check_sat and jobs.rs:is_inconclusive: an unknown for a timeout or for
+# memory is Timeout; any other unknown or a crash is ToolError.
+fn z3_stop(stop: Stop) -> Outcome {
+  if stop == Z3Timeout || stop == Z3Memory { Timeout } else { ToolError }
+}
+
+fn z3_cuts(stop: Stop) -> Bool {
+  stop == Z3Timeout || stop == Z3Memory || stop == Z3Unknown || stop == Z3Crash
+}
+
+# encode/jobs.rs:check_job and temporal/jobs.rs:34 (a tautology needs no query).
+fn symbolic_job(f: Facts, job: Job) -> Outcome {
+  if job.kind == Tautology {
+    Holds
+  } else if z3_cuts(f.stop) && job.own != Found {
+    z3_stop(f.stop)
+  } else if job.own == Found {
+    if job.kind == Reach { Witness } else { Counterexample }
+  } else if job.kind == Reach {
+    BoundedUnreachable
+  } else {
+    BoundedHolds
+  }
+}
+
+# encode/jobs.rs:check_inductive_job: IndInit, then IndNext.
+fn symbolic_inductive_job(f: Facts, job: Job) -> Outcome {
+  if !f.in_step && z3_cuts(f.stop) {
+    z3_stop(f.stop)
+  } else if job.own == Found {
+    Counterexample
+  } else if f.in_step && z3_cuts(f.stop) {
+    z3_stop(f.stop)
+  } else if job.cti {
+    NotInductive
+  } else {
+    InductiveHolds
+  }
+}
+
+# symbolic/mod.rs: after each job, an interrupt ends this job and every later one.
+fn symbolic_reports(f: Facts) -> List(Report) {
+  [
+    if f.stop == Interrupt {
+      interrupted_report()
+    } else if inductive(f.engine) {
+      apalache_report(symbolic_inductive_job(f, job), job.expected)
+    } else {
+      apalache_report(symbolic_job(f, job), job.expected)
+    } for job in f.jobs
+  ]
+}
+
+# ---- Exit codes ----
+
+# report_wire.rs:Report::matched: every job matched or is informative.
+fn all_matched(f: Facts, reports: List(Report)) -> Bool {
+  all i in ids(f.jobs) {
+    reports[i].matched || informative(reports[i].actual, f.jobs[i].expected)
+  }
+}
+
+fn any_interrupted(reports: List(Report)) -> Bool {
+  any r in reports {
+    r.interrupted
+  }
+}
+
+# main.rs:43-51 and 92-95. A panic exits 101; the memory watch exits 1 itself.
+fn exit_code(f: Facts, interrupted: Bool, matched: Bool) -> Int {
+  if f.stop == Panic {
+    101
+  } else if f.stop == WatchExit {
+    1
+  } else if interrupted {
+    130
+  } else if !matched {
+    1
+  } else {
+    0
+  }
+}
+
+# ---- Differential engines ----
+
+# Facts of each side of `parity` and `parity-symbolic`. A stop of one engine does
+# not reach the other, which sees each fact that the stop left Missing. The length
+# is shared, so a length stop stays on both sides.
+fn seen_fact(fact: Fact) -> Fact {
+  if fact == Missing { Found } else { fact }
+}
+
+fn without_stop(f: Facts) -> Facts {
+  Facts(
+    ..f,
+    stop: NoStop,
+    deadlock: seen_fact(f.deadlock),
+    jobs: [Job(..job, own: seen_fact(job.own), first: job.first && job.own != Missing) for job in f.jobs],
+  )
+}
+
+fn tlc_side(f: Facts) -> Facts {
+  if f.stop in parity_native_stops { without_stop(f) } else { f }
+}
+
+fn native_side(f: Facts) -> Facts {
+  if f.stop in tlc_stops { without_stop(f) } else { f }
+}
+
+fn symbolic_side(f: Facts) -> Facts {
+  if f.stop in apalache_stops && f.stop != ApaLength { without_stop(f) } else { f }
+}
+
+fn apalache_side(f: Facts) -> Facts {
+  if f.stop in z3_stops && f.stop != Z3Length { without_stop(f) } else { f }
+}
+
+# check_command.rs:257-334 and comparison.rs:compare_tlc_native, without counts
+# and trace lengths. An interrupted TLC run makes every native job interrupted.
+fn parity_matched(left: List(Report), right: List(Report)) -> Bool {
+  all i in 0..list.length(left) - 1 {
+    left[i].matched && left[i].actual == right[i].actual && right[i].matched
+  }
+}
+
+# Apalache does not check a temporal job; a tautology is a temporal job in the code.
+fn unsupported(f: Facts, right: List(Report), i: Int) -> Bool {
+  right[i].actual == NotChecked && (f.jobs[i].kind == Temporal || f.jobs[i].kind == Tautology)
+}
+
+fn definite_pair(f: Facts, left: List(Report), right: List(Report), i: Int) -> Bool {
+  left[i].actual != Timeout
+  && right[i].actual != Timeout
+  && !(left[i].actual == NotChecked && right[i].actual == NotChecked)
+  && !unsupported(f, right, i)
+}
+
+# comparison.rs:answers_its_expect: a side with no answer (Timeout, NotChecked)
+# has nothing to meet; any other side matches or is informative.
+fn side_ok(r: Report, expected: Outcome) -> Bool {
+  r.actual == Timeout || r.actual == NotChecked || r.matched || informative(r.actual, expected)
+}
+
+# comparison.rs:compare_symbolic_apalache, without trace lengths. Without the fix
+# the sides were tested only on a definite pair (F2, F2b).
+fn symbolic_matched(f: Facts, left: List(Report), right: List(Report)) -> Bool {
+  let pairs = {i in ids(f.jobs) | definite_pair(f, left, right, i)}
+  if fix_compare {
+    !set.is_empty(pairs)
+    && all i in pairs { left[i].actual == right[i].actual }
+    && all i in ids(f.jobs) { side_ok(left[i], f.jobs[i].expected) && side_ok(right[i], f.jobs[i].expected) }
+  } else {
+    !set.is_empty(pairs) && all i in pairs {
+      left[i].actual == right[i].actual
+      && (left[i].matched || informative(left[i].actual, f.jobs[i].expected))
+      && (right[i].matched || informative(right[i].actual, f.jobs[i].expected))
+    }
+  }
+}
+
+# main.rs:91 and memory.rs:185: a panic or the last-resort exit prints no report.
+fn primary(f: Facts) -> List(Report) {
+  if f.stop == Panic || f.stop == WatchExit {
+    [failed(NotRun) for job in f.jobs]
+  } else if f.engine == Native {
+    native_reports(f)
+  } else if f.engine == NativeParity {
+    parity_reports(f)
+  } else if f.engine == Simulation {
+    simulation_reports(f)
+  } else if f.engine == Tlc || f.engine == Parity {
+    tlc_reports(tlc_side(f))
+  } else if f.engine == Apalache || f.engine == ApalacheInductive {
+    apalache_reports(f)
+  } else if f.engine == ParitySymbolic {
+    symbolic_reports(symbolic_side(f))
+  } else {
+    symbolic_reports(f)
+  }
+}
+
+fn secondary(f: Facts, left: List(Report)) -> List(Report) {
+  if f.stop == Panic || f.stop == WatchExit {
+    if f.engine == Parity || f.engine == ParitySymbolic { [failed(NotRun) for job in f.jobs] } else { [] }
+  } else if f.engine == Parity {
+    # check_command.rs:267: the native jobs are `interrupted_jobs`.
+    if any_interrupted(left) {
+      [Report(actual: NotChecked, matched: False, interrupted: True) for job in f.jobs]
+    } else {
+      parity_reports(native_side(f))
+    }
+  } else if f.engine == ParitySymbolic {
+    if any_interrupted(left) {
+      [interrupted_report() for job in f.jobs]
+    } else {
+      apalache_reports(apalache_side(f))
+    }
+  } else {
+    []
+  }
+}
+
+# check_command.rs:486: a job with the reason "interrupted", or the signal flag
+# (`trace::interrupted_by_signal`): Ctrl-C or SIGTERM exits 130 also when each job kept
+# a found result (2026-11-14).
+fn run_interrupted(f: Facts, left: List(Report), right: List(Report)) -> Bool {
+  any_interrupted(left) || any_interrupted(right) || f.stop == Interrupt
+}
+
+fn run_exit(f: Facts, left: List(Report), right: List(Report)) -> Int {
+  if f.engine == Parity {
+    exit_code(f, run_interrupted(f, left, right), parity_matched(left, right))
+  } else if f.engine == ParitySymbolic {
+    exit_code(f, run_interrupted(f, left, right), symbolic_matched(f, left, right))
+  } else {
+    let stop_fails = f.engine == Native && native_run_stopped(f)
+    exit_code(f, run_interrupted(f, left, right), !stop_fails && all_matched(f, left))
+  }
+}
+
+action run_check {
+  require phase == Ready
+  let left  = primary(facts)
+  let right = secondary(facts, left)
+  next {
+    phase'   = Done
+    results' = left
+    side'    = right
+    exit'    = run_exit(facts, left, right)
+  }
+}
+
+step { run_check }
+
+derived done = phase == Done
+
+# ---- Properties ----
+
+fn complete_claim(actual: Outcome) -> Bool {
+  actual == Holds || actual == Unreachable || actual == InductiveHolds
+}
+
+# A stop that cuts work of this job. The bound of a bounded engine is not a cut,
+# and the dependency check of TLC does not decide the verdict.
+fn cut(stop: Stop) -> Bool {
+  stop != NoStop
+  && stop != ApaLength
+  && stop != Z3Length
+  && stop != TlcDepSkipped
+  && stop != TlcDepTimeout
+}
+
+# A liveness stop hits only a temporal job, and the deadline of the liveness check
+# also a refinement fairness job. Apalache runs no temporal job (apalache.rs:50), so
+# its stops do not hit one.
+fn hits(f: Facts, job: Job) -> Bool {
+  cut(f.stop)
+  && (
+    (f.stop != LivenessTimeout && f.stop != ScanTimeout)
+      || job.kind == Temporal
+      || (f.stop == LivenessTimeout && job.kind == Fairness)
+  )
+  && (f.stop notin apalache_stops || search_kind(job.kind))
+}
+
+# A deadline after a complete search does not hit a job that was reported before it.
+fn reported_before(f: Facts, i: Int) -> Bool {
+  f.stop == LateBudget && seen_rank(job_point(i)) < seen_rank(f.seen)
+}
+
+fn hits_at(f: Facts, i: Int) -> Bool {
+  hits(f, f.jobs[i]) && !reported_before(f, i)
+}
+
+# P1. A job that a stop hit never claims a complete result. A tautology needs no
+# search.
+# On `parity` and `parity-symbolic` a stop hits one engine: TLC or Z3 is `results`,
+# native or Apalache is `side`.
+fn hits_left(f: Facts) -> Bool {
+  if f.engine == Parity {
+    f.stop == Interrupt || f.stop in tlc_stops
+  } else if f.engine == ParitySymbolic {
+    f.stop == Interrupt || f.stop in z3_stops
+  } else {
+    True
+  }
+}
+
+fn hits_right(f: Facts) -> Bool {
+  if f.engine == Parity {
+    f.stop == Interrupt || f.stop in parity_native_stops
+  } else {
+    f.stop == Interrupt || f.stop in apalache_stops
+  }
+}
+
+invariant p14_watch_exit_has_no_report {
+  (done && facts.stop == WatchExit) => (
+    exit == 1
+    && results == [failed(NotRun) for job in facts.jobs]
+    && side == (if facts.engine == Parity || facts.engine == ParitySymbolic {
+      [failed(NotRun) for job in facts.jobs]
+    } else { [] })
+  )
+}
+
+invariant p1_no_complete_claim_after_stop {
+  done => all i in ids(facts.jobs) {
+    (hits_at(facts, i) && facts.jobs[i].kind != Tautology)
+    => (
+      (!hits_left(facts) || !complete_claim(results[i].actual))
+        && (list.length(side) == 0 || !hits_right(facts) || !complete_claim(side[i].actual))
+    )
+  }
+}
+
+# The documented cases where a job that a stop hit may still pass:
+# cli.md:139 (--stop-at-first), cli.md:149 and 239 (on TLC and under --tlc-parity
+# a job decided before the timeout), cli.md:129 (parity-symbolic: a pair with a
+# timeout is inconclusive, and one pair compares definitely).
+# The first event of the job in breadth-first order came before the stop (A).
+fn decided_first(f: Facts, job: Job) -> Bool {
+  job.kind == Tautology
+  || (job.own == Found && (!deadlock_found(f) || job.first))
+  || (deadlock_found(f) && !job.first)
+}
+
+fn inconclusive_pair(f: Facts, left: List(Report), right: List(Report), i: Int) -> Bool {
+  f.engine == ParitySymbolic
+  && (left[i].actual == Timeout || right[i].actual == Timeout)
+  && any k in ids(f.jobs) {
+    definite_pair(f, left, right, k)
+  }
+}
+
+# Native B: a stop of the search never passes; a job that the liveness phase
+# decided before its deadline keeps its result (cli.md:149).
+fn may_pass(f: Facts, left: List(Report), right: List(Report), i: Int) -> Bool {
+  let job = f.jobs[i]
+  if f.engine == Native {
+    f.stop == StopAtFirst
+    || ((f.stop == LivenessTimeout || f.stop == ScanTimeout) && n_own(f, job))
+    # With a deadlock the liveness check does not decide the job; the scan did.
+    || (f.stop == LivenessTimeout && deadlock_found(f))
+  } else if f.engine == ParitySymbolic {
+    inconclusive_pair(f, left, right, i) || decided_first(f, job)
+  } else {
+    decided_first(f, job)
+  }
+}
+
+# P2. A stop that hits a job that is not decided never gives exit 0.
+invariant p2_no_exit_zero_after_stop {
+  (
+    done && any i in ids(facts.jobs) {
+      hits_at(facts, i) && !may_pass(facts, results, side, i)
+    }
+  ) => exit != 0
+}
+
+# P2, strict: no documented case. It fails; see NOTES.md, "Documented passes".
+invariant p2_strict_no_exit_zero_after_stop {
+  (done && any job in facts.jobs { hits(facts, job) && job.kind != Tautology }) => exit != 0
+}
+
+# P3. parity-symbolic: a definite result of one engine that fails its `expect`
+# never passes because the other engine stopped.
+fn definite(actual: Outcome, expected: Outcome) -> Bool {
+  !no_result(actual) && !informative(actual, expected)
+}
+
+fn definite_failure(f: Facts, left: List(Report), right: List(Report), i: Int) -> Bool {
+  (definite(left[i].actual, f.jobs[i].expected) && left[i].actual != f.jobs[i].expected)
+  || (definite(right[i].actual, f.jobs[i].expected) && right[i].actual != f.jobs[i].expected)
+}
+
+invariant p3_stop_hides_no_definite_failure {
+  (
+    done && facts.engine == ParitySymbolic && cut(facts.stop) && any i in ids(facts.jobs) {
+      definite_failure(facts, results, side, i)
+    }
+  ) => exit != 0
+}
+
+# P3, with no stop: the same for a temporal job, which Apalache does not check.
+invariant p3_temporal_failure_not_hidden {
+  (
+    done && facts.engine == ParitySymbolic && facts.stop == NoStop && any i in ids(facts.jobs) {
+      definite_failure(facts, results, side, i)
+    }
+  ) => exit != 0
+}
+
+# P6 and P7. parity-symbolic, the decision table of NOTES.md, stated from the
+# outcomes and the expect, not from `matched`. A side is against its expect when it
+# has a definite result that is not the expect, or when its tool failed.
+fn disagree(f: Facts, left: List(Report), right: List(Report), i: Int) -> Bool {
+  definite_pair(f, left, right, i) && left[i].actual != right[i].actual
+}
+
+fn against(f: Facts, r: Report, i: Int) -> Bool {
+  (definite(r.actual, f.jobs[i].expected) && r.actual != f.jobs[i].expected) || r.actual == ToolError || r.actual == NotRun
+}
+
+fn three_conditions(f: Facts, left: List(Report), right: List(Report)) -> Bool {
+  (any i in ids(f.jobs) { definite_pair(f, left, right, i) })
+  && !(any i in ids(f.jobs) { disagree(f, left, right, i) })
+  && !(any i in ids(f.jobs) { against(f, left[i], i) || against(f, right[i], i) })
+}
+
+# P6. Exit 0 needs all three: no disagreement, a definite pair, and no side
+# against its expect.
+invariant p6_parity_symbolic_exit_zero_needs_three {
+  (done && facts.engine == ParitySymbolic && exit == 0) => three_conditions(facts, results, side)
+}
+
+# P7. The converse: a run that meets all three exits 0 (the fix does not fail
+# more than the table says). An interrupt, a panic and the last-resort exit have
+# their own codes.
+invariant p7_parity_symbolic_three_exit_zero {
+  (
+    done
+    && facts.engine == ParitySymbolic
+    && facts.stop != Interrupt
+    && facts.stop != Panic
+    && facts.stop != WatchExit
+    && three_conditions(facts, results, side)
+  ) => exit == 0
+}
+
+# P4. Ctrl-C or SIGTERM exits 130 on every engine (cli.md:249).
+invariant p4_interrupt_exits_130 {
+  (done && facts.stop == Interrupt) => exit == 130
+}
+
+# P5. Without a stop, exit 0 means that every job matched (the controls of P2).
+# Since the fix of F2b this holds on parity-symbolic too.
+invariant p5_no_stop_exit_zero_means_matched {
+  (done && facts.stop == NoStop && exit == 0) => all i in ids(facts.jobs) {
+    results[i].matched || informative(results[i].actual, facts.jobs[i].expected)
+  }
+}
+
+# P8. A bounded engine that did not find the counterexample,
+# witness or deadlock that a job expects never gives exit 0.
+invariant p8_bounded_miss_fails {
+  (
+    done && facts.stop != Interrupt && facts.stop != Panic && any i in ids(facts.jobs) {
+      bounded_miss(results[i].actual, facts.jobs[i].expected)
+    }
+  ) => exit != 0
+}
+
+# A stop that cut the native search: the facts, not the model's own functions, so that a
+# mutation of those functions cannot hide a case. A time budget seen at the start comes
+# before the search (checking.rs:229): no search ran.
+fn stopped_search(f: Facts) -> Bool {
+  f.stop in {SearchTimeout, CompareTimeout, SpillTimeout, Interrupt, MemoryStop, StateBudget, TimeBudget}
+  && !(f.stop == TimeBudget && f.seen == AtStart)
+}
+
+# P9. Native, the default path: after a stop of the search, a job that is not temporal
+# reports what the search recorded before the stop: its own counterexample or witness,
+# else the deadlock (`NotRun` here: nothing recorded).
+#
+fn recorded_result(f: Facts, job: Job) -> Outcome {
+  if job.kind == Temporal || job.kind == Tautology {
+    NotRun
+  } else if search_kind(job.kind) && job.own == Found {
+    safety_chain(job, True, False)
+  } else if deadlock_found(f) {
+    Deadlock
+  } else {
+    NotRun
+  }
+}
+
+invariant p9_found_result_kept_after_stop {
+  (done && facts.engine == Native && stopped_search(facts)) => all i in ids(facts.jobs) {
+    recorded_result(facts, facts.jobs[i]) != NotRun
+    => results[i].actual == recorded_result(facts, facts.jobs[i])
+  }
+}
+
+# P10. After a stop of the native search, a kept deadlock is never matched, and a kept
+# counterexample or witness that the job expects is matched, whatever the other jobs say
+# (2026-12-15). The stop itself fails the run (P2).
+#
+invariant p10_kept_deadlock_never_matched {
+  (done && facts.engine == Native && stopped_search(facts)) => all r in results {
+    r.actual == Deadlock => !r.matched
+  }
+}
+
+# A job with no result (Timeout, ToolError, NotChecked, NotRun) is never matched. Before
+# 2026-12-15 the exit status guarded this too (a stopped run passed only when each job
+# matched); now the stop fails the run by itself, so `matched` must say it alone.
+invariant p10_no_result_never_matched {
+  (done && facts.engine == Native) => all r in results {
+    no_result(r.actual) => !r.matched
+  }
+}
+
+invariant p10_kept_match_after_stop {
+  (done && facts.engine == Native && stopped_search(facts)) => all i in ids(facts.jobs) {
+    kept_match(results[i].actual, facts.jobs[i].expected) => results[i].matched
+  }
+}
+
+# P11. --tlc-parity: after a budget or an interrupt, a job that is not temporal reports
+# its first event: its own counterexample or witness, else the deadlock. Before
+# 2026-11-15 it failed: when each job kept its first event after a budget stop, the last
+# job got the budget report (finding B).
+fn parity_first_event(f: Facts, job: Job) -> Outcome {
+  if job.kind == Temporal || job.kind == Tautology {
+    NotRun
+  } else if search_kind(job.kind) && parity_first_own(f, job) {
+    safety_chain(job, True, False)
+  } else if deadlock_found(f) {
+    Deadlock
+  } else {
+    NotRun
+  }
+}
+
+invariant p11_parity_first_event_kept_after_stop {
+  (done && facts.engine == NativeParity && parity_cut(facts)) => all i in ids(facts.jobs) {
+    parity_first_event(facts, facts.jobs[i]) != NotRun
+    => results[i].actual == parity_first_event(facts, facts.jobs[i])
+  }
+}
+
+# P13 (2026-11-15). A stop report never replaces a result: the budget report after the
+# searches goes only to a job with no result. When the time budget passes after a complete
+# search, a job reported before the deadline keeps its complete result, and a job
+# reported after it keeps what the search recorded (before: the last job with no note lost
+# its result, also a complete one).
+invariant p13_no_stop_report_replaces_a_result {
+  (done && facts.engine == Native && facts.stop == LateBudget) => all i in ids(facts.jobs) {
+    if reported_before(facts, i) {
+      results[i].actual == job_result(Facts(..facts, stop: NoStop), facts.jobs[i], False)
+    } else {
+      recorded_result(facts, facts.jobs[i]) != NotRun
+      => results[i].actual == recorded_result(facts, facts.jobs[i])
+    }
+  }
+}
+
+# P12. `--simulate` keeps its own rule (unchanged on 2026-11-14): an interrupt or the
+# memory watch makes every job ToolError (checking.rs:167-169, the fix of F3).
+invariant p12_simulation_interrupt_has_no_result {
+  (done && facts.engine == Simulation && (facts.stop == Interrupt || facts.stop == MemoryStop)) => all r in results {
+    r.actual == ToolError
+  }
+}
+
+# Controls: each case occurs.
+# The stop rule of 2026-11-14: the budget and an interrupt keep a recorded result. A
+# kept counterexample is matched while another job is not (two jobs).
+reach c_native_budget_keeps_counterexample {
+  done && facts.engine == Native && facts.stop == StateBudget && any r in results {
+    r.actual == Counterexample && r.matched
+  }
+}
+
+reach c_native_interrupt_keeps_deadlock_and_exits_130 {
+  done && facts.engine == Native && facts.stop == Interrupt && exit == 130 && all r in results {
+    r.actual == Deadlock
+  }
+}
+
+reach c_native_stopped_run_fails_with_each_job_kept {
+  done && facts.engine == Native && n_search_stop(facts) && exit == 1 && all i in ids(facts.jobs) {
+    kept_match(results[i].actual, facts.jobs[i].expected)
+  }
+}
+
+# Finding A: a refinement fairness job keeps a recorded deadlock after a budget stop;
+# a temporal job beside it has no result.
+reach c_fairness_keeps_deadlock_after_budget {
+  done && facts.engine == Native && facts.stop == StateBudget && any i in ids(facts.jobs) {
+    facts.jobs[i].kind == Fairness && results[i].actual == Deadlock
+  }
+}
+
+# Finding B fixed: under --tlc-parity each job kept its first event after a budget stop,
+# and keeps it. Such a run exits 0 when each first event is the expected one (as after the
+# memory watch, point C).
+reach c_parity_budget_keeps_each_first_event {
+  done && facts.engine == NativeParity && facts.stop == StateBudget && all i in ids(facts.jobs) {
+    parity_first_event(facts, facts.jobs[i]) != NotRun
+    && results[i].actual == parity_first_event(facts, facts.jobs[i])
+  }
+}
+
+reach c_parity_budget_passes {
+  done && facts.engine == NativeParity && facts.stop == StateBudget && exit == 0
+}
+
+# The form of the deadline rule: a job reported before a deadline after a complete search has a result,
+# and the job reported after it kept one.
+reach c_late_budget_after_a_complete_report {
+  done && facts.engine == Native && facts.stop == LateBudget && facts.seen == AtJob1
+    && !no_result(results[0].actual)
+    && !no_result(results[1].actual)
+}
+
+# A deadline after the last report changes no result: the run can pass.
+reach c_late_budget_at_end_passes {
+  done && facts.engine == Native && facts.stop == LateBudget && facts.seen == AtEnd && exit == 0
+}
+
+# Point C: under --tlc-parity a run that the memory watch stopped passes when each job
+# kept its expected first event.
+reach c_parity_memory_stop_passes {
+  done && facts.engine == NativeParity && facts.stop == MemoryStop && exit == 0
+}
+
+reach c_native_timeout_keeps_counterexample {
+  done && facts.engine == Native && facts.stop == SearchTimeout && any r in results {
+    r.actual == Counterexample
+  } && exit == 1
+}
+
+reach c_scan_cut_passes {
+  done && facts.engine == Native && facts.stop == ScanTimeout && exit == 0
+}
+
+reach c_parity_scan_cut_passes {
+  done && facts.engine == NativeParity && facts.stop == ScanTimeout && exit == 0 && any job in facts.jobs {
+    job.kind == Temporal && job.own == Missing && job.first
+  }
+}
+
+reach c_budget_race_passes {
+  done && facts.engine == Native && facts.stop == TimeBudget && exit == 0
+}
+
+reach c_tlc_decided_before_timeout_passes {
+  done && facts.engine == Tlc && facts.stop == TlcTimeout && exit == 0
+}
+
+reach c_bounded_length_exits_zero {
+  done && (facts.stop == ApaLength || facts.stop == Z3Length) && exit == 0
+}
+
+reach c_parity_symbolic_hidden_failure {
+  done && facts.engine == ParitySymbolic && cut(facts.stop) && exit == 0 && any i in ids(facts.jobs) {
+    definite_failure(facts, results, side, i)
+  }
+}
+
+# The positive rows of the table stay: an inconclusive pair, and a temporal pair
+# that Apalache does not check, can pass.
+reach c_parity_symbolic_inconclusive_passes {
+  done && facts.engine == ParitySymbolic && exit == 0 && any i in ids(facts.jobs) {
+    results[i].actual == Timeout || side[i].actual == Timeout
+  }
+}
+
+reach c_parity_symbolic_unsupported_passes {
+  done && facts.engine == ParitySymbolic && exit == 0 && any i in ids(facts.jobs) {
+    unsupported(facts, side, i)
+  }
+}
+
+reach c_inductive_proved {
+  done && inductive(facts.engine) && facts.stop == NoStop && any r in results {
+    r.actual == InductiveHolds
+  } && exit == 0
+}
+
+# Option B occurs: after an error, a job keeps its match and the run fails.
+reach c_error_keeps_match {
+  done && facts.engine == Native && facts.stop == EngineError && exit == 1 && any r in results {
+    r.matched
+  }
+}
+
+# The bounded miss occurs: Z3 against `expect Deadlock` fails the run.
+reach c_z3_expect_deadlock_fails {
+  done && facts.engine == Symbolic && exit == 1 && any i in ids(facts.jobs) {
+    results[i].actual == BoundedHolds && facts.jobs[i].expected == Deadlock
+  }
+}
+
+reach c_symbolic_watch_exit {
+  done && facts.engine == Symbolic && facts.stop == WatchExit
+}
+
+reach c_inductive_watch_exit {
+  done && facts.engine == SymbolicInductive && facts.stop == WatchExit
+}
+
+reach c_parity_symbolic_watch_exit {
+  done && facts.engine == ParitySymbolic && facts.stop == WatchExit
+}
+
+reach c_stop_at_first_passes {
+  done && facts.engine == Native && facts.stop == StopAtFirst && exit == 0
+}
+
+scenario native_one {
+  engines = {Native}
+  stops   = {
+    NoStop,
+    Interrupt,
+    SearchTimeout,
+    CompareTimeout,
+    SpillTimeout,
+    LivenessTimeout,
+    ScanTimeout,
+    StateBudget,
+    TimeBudget,
+    LateBudget,
+    MemoryStop,
+    EngineError,
+    Panic,
+    WatchExit,
+    StopAtFirst,
+  }
+  kinds       = {Safety, Reach, Temporal, Tautology, Fairness}
+  seen_points = {AtStart, AtSearch, AtJob0, AtJob1, AtEnd, Late}
+  two_jobs    = False
+  fix_scan    = True
+  fix_budget  = True
+  fix_compare = True
+}
+
+scenario native_two {
+  engines = {Native}
+  stops   = {
+    NoStop,
+    SearchTimeout,
+    ScanTimeout,
+    StateBudget,
+    TimeBudget,
+    LateBudget,
+    Interrupt,
+    MemoryStop,
+    EngineError,
+    StopAtFirst,
+  }
+  kinds       = {Safety, Temporal, Fairness}
+  seen_points = {AtStart, AtSearch, AtJob0, AtJob1, AtEnd, Late}
+  two_jobs    = True
+  fix_scan    = True
+  fix_budget  = True
+  fix_compare = True
+}
+
+scenario parity_native {
+  engines = {NativeParity}
+  stops   = {
+    NoStop,
+    Interrupt,
+    SearchTimeout,
+    CompareTimeout,
+    SpillTimeout,
+    LivenessTimeout,
+    ScanTimeout,
+    MemoryStop,
+    EngineError,
+    Panic,
+    WatchExit,
+    ParityDecided,
+    StateBudget,
+  }
+  kinds       = {Safety, Reach, Temporal, Tautology, Fairness}
+  seen_points = {AtStart}
+  two_jobs    = False
+  fix_scan    = True
+  fix_budget  = True
+  fix_compare = True
+}
+
+scenario parity_native_two {
+  engines     = {NativeParity}
+  stops       = {NoStop, SearchTimeout, EngineError, ScanTimeout, ParityDecided, StateBudget, MemoryStop}
+  kinds       = {Safety, Temporal}
+  seen_points = {AtStart}
+  two_jobs    = True
+  fix_scan    = True
+  fix_budget  = True
+  fix_compare = True
+}
+
+scenario tlc_one {
+  engines = {Tlc, Parity}
+  stops   = {
+    NoStop,
+    Interrupt,
+    TlcTimeout,
+    TlcMemory,
+    TlcKilled,
+    TlcUnknown,
+    TlcTruncated,
+    TlcDepTimeout,
+    TlcDepSkipped,
+    TlcCollect,
+    TlcMissing,
+    SearchTimeout,
+    CompareTimeout,
+    SpillTimeout,
+    LivenessTimeout,
+    ScanTimeout,
+    MemoryStop,
+    EngineError,
+    Panic,
+    WatchExit,
+    ParityDecided,
+  }
+  kinds       = {Safety, Reach, Temporal, Tautology}
+  seen_points = {AtStart}
+  two_jobs    = False
+  fix_scan    = True
+  fix_budget  = True
+  fix_compare = True
+}
+
+scenario bounded_one {
+  engines = {Apalache, ApalacheInductive, Symbolic, SymbolicInductive}
+  stops   = {
+    NoStop,
+    Interrupt,
+    ApaTimeout,
+    ApaMemory,
+    ApaUnknown,
+    ApaScope,
+    ApaMissing,
+    ApaLength,
+    WatchExit,
+    Z3Timeout,
+    Z3Memory,
+    Z3Unknown,
+    Z3Crash,
+    Z3Length,
+  }
+  kinds       = {Safety, Reach, Temporal, Tautology}
+  seen_points = {AtStart}
+  two_jobs    = False
+  fix_scan    = True
+  fix_budget  = True
+  fix_compare = True
+}
+
+scenario simulation_one {
+  engines     = {Simulation}
+  stops       = {NoStop, SimTimeout, Interrupt, MemoryStop, WatchExit}
+  kinds       = {Safety, Reach, Temporal, Tautology}
+  seen_points = {AtStart}
+  two_jobs    = False
+  fix_scan    = True
+  fix_budget  = True
+  fix_compare = True
+}
+
+scenario parity_symbolic_two {
+  engines = {ParitySymbolic}
+  stops   = {
+    NoStop,
+    Interrupt,
+    ApaTimeout,
+    ApaMemory,
+    ApaUnknown,
+    ApaScope,
+    ApaMissing,
+    ApaLength,
+    WatchExit,
+    Z3Timeout,
+    Z3Memory,
+    Z3Unknown,
+    Z3Crash,
+    Z3Length,
+  }
+  kinds       = {Safety, Reach}
+  seen_points = {AtStart}
+  two_jobs    = True
+  fix_scan    = True
+  fix_budget  = True
+  fix_compare = True
+}
+
+scenario parity_symbolic_temporal {
+  engines = {ParitySymbolic}
+  stops   = {
+    NoStop,
+    Interrupt,
+    ApaTimeout,
+    ApaMemory,
+    ApaUnknown,
+    ApaScope,
+    ApaMissing,
+    ApaLength,
+    WatchExit,
+    Z3Timeout,
+    Z3Memory,
+    Z3Unknown,
+    Z3Crash,
+    Z3Length,
+  }
+  kinds       = {Safety, Temporal}
+  seen_points = {AtStart}
+  two_jobs    = True
+  fix_scan    = True
+  fix_budget  = True
+  fix_compare = True
+}
+
+# The code as it is: no fix.
+scenario scan_bug {
+  engines     = {Native, NativeParity}
+  stops       = {ScanTimeout}
+  kinds       = {Temporal}
+  seen_points = {AtStart}
+  two_jobs    = False
+  fix_scan    = False
+  fix_budget  = True
+  fix_compare = True
+}
+
+# compare_symbolic_apalache before the fix of F2 and F2b.
+scenario parity_symbolic_bug {
+  engines = {ParitySymbolic}
+  stops   = {
+    NoStop,
+    Interrupt,
+    ApaTimeout,
+    ApaMemory,
+    ApaUnknown,
+    ApaScope,
+    ApaMissing,
+    ApaLength,
+    Z3Timeout,
+    Z3Memory,
+    Z3Unknown,
+    Z3Crash,
+    Z3Length,
+  }
+  kinds       = {Safety, Reach}
+  seen_points = {AtStart}
+  two_jobs    = True
+  fix_scan    = True
+  fix_budget  = True
+  fix_compare = False
+}
+
+scenario parity_symbolic_temporal_bug {
+  engines = {ParitySymbolic}
+  stops   = {
+    NoStop,
+    Interrupt,
+    ApaTimeout,
+    ApaMemory,
+    ApaUnknown,
+    ApaScope,
+    ApaMissing,
+    ApaLength,
+    Z3Timeout,
+    Z3Memory,
+    Z3Unknown,
+    Z3Crash,
+    Z3Length,
+  }
+  kinds       = {Safety, Temporal}
+  seen_points = {AtStart}
+  two_jobs    = True
+  fix_scan    = True
+  fix_budget  = True
+  fix_compare = False
+}
+
+scenario budget_bug {
+  engines     = {Native}
+  stops       = {TimeBudget}
+  kinds       = {Safety, Reach, Temporal, Tautology}
+  seen_points = {AtStart, AtSearch, AtJob0, AtJob1, AtEnd, Late}
+  two_jobs    = False
+  fix_scan    = True
+  fix_budget  = False
+  fix_compare = True
+}
+
+spec main {
+  allow Deadlock
+  run native_one,
+    native_two,
+    parity_native,
+    parity_native_two,
+    tlc_one,
+    bounded_one,
+    simulation_one,
+    parity_symbolic_two,
+    parity_symbolic_temporal
+  check p1_no_complete_claim_after_stop,
+    p2_no_exit_zero_after_stop,
+    p3_stop_hides_no_definite_failure,
+    p3_temporal_failure_not_hidden,
+    p4_interrupt_exits_130,
+    p5_no_stop_exit_zero_means_matched,
+    p6_parity_symbolic_exit_zero_needs_three,
+    p7_parity_symbolic_three_exit_zero,
+    p8_bounded_miss_fails,
+    p9_found_result_kept_after_stop,
+    p10_kept_deadlock_never_matched,
+    p10_no_result_never_matched,
+    p10_kept_match_after_stop,
+    p11_parity_first_event_kept_after_stop,
+    p12_simulation_interrupt_has_no_result,
+    p13_no_stop_report_replaces_a_result,
+    p14_watch_exit_has_no_report
+}
+
+# The code as it is keeps P1 in the cases of the faults. Mutations m05 and m06
+# need these scenarios: with the fixes, no incomplete graph reaches job_result.
+spec race_no_claim {
+  allow Deadlock
+  run scan_bug, budget_bug
+  check p1_no_complete_claim_after_stop
+}
+
+# The faults. Each property fails; NOTES.md has the repro on the real binary.
+spec finding_scan {
+  allow Deadlock
+  run scan_bug
+  check p2_no_exit_zero_after_stop
+  expect Counterexample for p2_no_exit_zero_after_stop
+}
+
+spec finding_budget {
+  allow Deadlock
+  run budget_bug
+  check p2_no_exit_zero_after_stop
+  expect Counterexample for p2_no_exit_zero_after_stop
+}
+
+# F2 and F2b are fixed: `main` checks P3, P6 and P7 on the fixed scenarios. On the
+# old comparison each of these properties fails.
+spec finding_parity_symbolic {
+  allow Deadlock
+  run parity_symbolic_bug
+  check p3_stop_hides_no_definite_failure, p6_parity_symbolic_exit_zero_needs_three
+  expect Counterexample for p3_stop_hides_no_definite_failure
+  expect Counterexample for p6_parity_symbolic_exit_zero_needs_three
+}
+
+# A temporal pair is skipped also when Z3 stopped (F2b): P2 fails too.
+spec finding_parity_symbolic_temporal {
+  allow Deadlock
+  run parity_symbolic_temporal_bug
+  check p2_no_exit_zero_after_stop,
+    p3_temporal_failure_not_hidden,
+    p6_parity_symbolic_exit_zero_needs_three
+  expect Counterexample for p2_no_exit_zero_after_stop
+  expect Counterexample for p3_temporal_failure_not_hidden
+  expect Counterexample for p6_parity_symbolic_exit_zero_needs_three
+}
+
+# The documented passes: the strict form fails.
+spec documented {
+  allow Deadlock
+  run native_one, tlc_one, bounded_one, parity_symbolic_two
+  check p2_strict_no_exit_zero_after_stop
+  expect Counterexample for p2_strict_no_exit_zero_after_stop
+}
+
+# Controls: each case occurs. A `reach` is checked in each scenario of its spec.
+spec controls_native {
+  allow Deadlock
+  run native_one
+  check c_native_timeout_keeps_counterexample,
+    c_stop_at_first_passes,
+    c_native_interrupt_keeps_deadlock_and_exits_130,
+    c_native_stopped_run_fails_with_each_job_kept,
+    c_fairness_keeps_deadlock_after_budget,
+    c_late_budget_at_end_passes
+}
+
+spec controls_parity_native {
+  allow Deadlock
+  run parity_native
+  check c_parity_budget_keeps_each_first_event, c_parity_budget_passes, c_parity_memory_stop_passes
+}
+
+spec controls_tlc {
+  allow Deadlock
+  run tlc_one
+  check c_tlc_decided_before_timeout_passes
+}
+
+spec controls_bounded {
+  allow Deadlock
+  run bounded_one
+  check c_bounded_length_exits_zero, c_inductive_proved, c_z3_expect_deadlock_fails,
+    c_symbolic_watch_exit, c_inductive_watch_exit
+}
+
+spec controls_native_two {
+  allow Deadlock
+  run native_two
+  check c_error_keeps_match, c_native_budget_keeps_counterexample, c_late_budget_after_a_complete_report
+}
+
+spec controls_parity_symbolic {
+  allow Deadlock
+  run parity_symbolic_two, parity_symbolic_temporal
+  check c_parity_symbolic_inconclusive_passes, c_parity_symbolic_watch_exit
+}
+
+spec controls_parity_symbolic_unsupported {
+  allow Deadlock
+  run parity_symbolic_temporal
+  check c_parity_symbolic_unsupported_passes
+}
+
+spec controls_parity_symbolic_bug {
+  allow Deadlock
+  run parity_symbolic_bug, parity_symbolic_temporal_bug
+  check c_parity_symbolic_hidden_failure
+}
+
+spec controls_scan {
+  allow Deadlock
+  run scan_bug
+  check c_scan_cut_passes, c_parity_scan_cut_passes
+}
+
+spec controls_budget {
+  allow Deadlock
+  run budget_bug
+  check c_budget_race_passes
+}

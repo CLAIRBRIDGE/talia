@@ -1,0 +1,27 @@
+# Gap test: a hidden read through an instance member path
+# (c.val) in a guard.
+use cell
+
+state x: 0..1
+
+init { x = 0 }
+
+inst c = cell()
+
+derived v = x
+
+action go {
+  require x == 0 && c.val == 1
+  next { x' = 1 }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant stays_zero { x == 0 }
+
+spec main { view v }

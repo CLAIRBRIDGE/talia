@@ -1,0 +1,55 @@
+# The view shows x and hides y. `hidden_only` writes hidden state from hidden state and gets
+# no warning. `not_in_step` does not run.
+state x: 0..2
+state y: 0..2
+
+init {
+  x = 0
+  y = 0
+}
+
+derived shown = x
+
+action guarded {
+  require y == 0
+  next { x' = 1 }
+}
+
+action through_let {
+  let value = y + 1
+  require value == 1
+  next { x' = 1 }
+}
+
+action through_choose {
+  choose value in {y} {
+    next { y' = value }
+  }
+}
+
+action copies {
+  next { x' = y }
+}
+
+action hidden_only {
+  require x == 0
+  next { y' = (y + 1) % 3 }
+}
+
+action not_in_step {
+  require y == 2
+  next { x' = y }
+}
+
+step {
+  choose {
+    guarded
+    through_let
+    through_choose
+    copies
+    hidden_only
+    next {}
+  }
+}
+
+spec main { view shown }

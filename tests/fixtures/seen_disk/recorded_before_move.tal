@@ -1,0 +1,30 @@
+# A found invariant violation that was recorded (checked) before the seen move fails. The
+# initial states violate `small_i`; they are checked before level 0, and a run with a liveness
+# job (`live`) enters the candidate protocol with IDs at level 0, where the exact move runs. A
+# fault at that move (`TALIA_TEST_SEEN_FAULT=move-disk-limit`) is an engine error after the
+# violation was recorded.
+state lane: Int
+state x: Int
+
+init {
+  choose value in 0..5 {
+    lane = value
+    x    = 7
+  }
+}
+
+action advance {
+  require x < 10
+  next { x' = x + 1 }
+}
+
+step { advance }
+
+invariant small_i { x < 5 }
+
+temporal live { eventually { x == 100 } }
+
+spec main {
+  allow Deadlock
+  expect Counterexample for small_i
+}

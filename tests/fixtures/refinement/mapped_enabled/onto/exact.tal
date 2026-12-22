@@ -1,0 +1,9 @@
+use cell
+state y: Int
+init { y = 0 }
+inst c = cell() maps { n = y }
+step { next { y' = y } }
+spec main {
+  refines c
+  allow Deadlock
+}

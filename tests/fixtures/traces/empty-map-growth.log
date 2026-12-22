@@ -1,0 +1,24 @@
+@!@!@STARTMSG 2216:4 @!@!@
+1:
+/\ v_empty_list = <<>>
+/\ v_grown = << >>
+/\ v_empty_set = {}
+/\ v_empty_map = << >>
+
+@!@!@ENDMSG 2216 @!@!@
+@!@!@STARTMSG 2216:4 @!@!@
+2:
+/\ v_empty_list = <<>>
+/\ v_grown = (0 :> FALSE)
+/\ v_empty_set = {}
+/\ v_empty_map = << >>
+
+@!@!@ENDMSG 2216 @!@!@
+@!@!@STARTMSG 2216:4 @!@!@
+3:
+/\ v_empty_list = <<>>
+/\ v_grown = (0 :> FALSE @@ 1 :> TRUE)
+/\ v_empty_set = {}
+/\ v_empty_map = << >>
+
+@!@!@ENDMSG 2216 @!@!@

@@ -1,0 +1,17 @@
+# Scenario values that hold strings. "aq" and "aa" appear before the scenario, which writes
+# "zp" and "zz". The configuration that TLC reads first holds no string: each such value is
+# bound to a definition of the module.
+const first_words = {"aq", "aa"}
+param p: String
+param q: Set(String)
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks_aq { pick {"aq", p} == "aq" }
+invariant picks_aa { pick q == "aa" }
+invariant uses_words { first_words != {} }
+scenario sc {
+  p = "zp"
+  q = {"zz", "aa"}
+}
+spec main {}

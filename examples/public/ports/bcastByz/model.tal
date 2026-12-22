@@ -1,0 +1,182 @@
+# Port of tlaplus/Examples specifications/bcastByz/bcastByz.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+# License: the upstream file says "This file is a subject to the license that is bundled together
+# with this package and can be found in the file LICENSE." tlaplus/Examples bundles no such file with
+# it. What tlaplus/Examples states for its examples is the MIT License (LICENSE.md at the commit
+# above; see ../../upstream/LICENSE.md).
+
+type Location {
+  V0
+  V1
+  SE
+  AC
+}
+
+param n: Int
+param t: Int
+param f: Int
+
+# True selects InitNoBcast: every process starts in V0 (bcastByzNoBcast.cfg).
+param no_bcast: Bool
+
+assume ntf {
+  n > 3 * t && t >= f && f >= 0
+}
+
+const procs = 1..n
+const m     = {"ECHO"}
+
+# The correct processes and the faulty ones; both are chosen in init and never change.
+state corr: Set(Int)
+state faulty: Set(Int)
+state pc[procs]: Location
+state rcvd[procs]: Set((Int, String))
+state sent: Set((Int, String))
+
+derived byz_msgs = {(p, e) for p in faulty, e in m}
+
+init {
+  choose c in {s in set.subsets(procs) | s.size == n - f} {
+    corr   = c
+    faulty = procs - c
+  }
+  sent = {}
+  rcvd = {i in procs |-> { {} }}
+  # Each function from Proc to {V0, V1} is one subset of Proc (those starting in V1).
+  choose ones in set.subsets(procs) {
+    pc = {i in procs |-> if !no_bcast && i in ones { V1 } else { V0 }}
+  }
+}
+
+# Receive(self, include_byz) conjoined with one of the four Upon actions of Step(self).
+# Cardinality(rcvd'[self]) is the size of `received`.
+action step_of(self: Int, include_byz: Bool) {
+  choose new_messages in set.subsets(sent union (if include_byz { byz_msgs } else { {} })) {
+    let received = rcvd[self] union new_messages
+    choose {
+      # UponV1
+      action {
+        require pc[self] == V1
+        next {
+          rcvd'[self] = received
+          pc'[self]   = SE
+          sent'       = sent union {(self, "ECHO")}
+        }
+      }
+      # UponNonFaulty
+      action {
+        require pc[self] == V0 || pc[self] == V1
+        require received.size >= n - 2 * t
+        require received.size < n - t
+        next {
+          rcvd'[self] = received
+          pc'[self]   = SE
+          sent'       = sent union {(self, "ECHO")}
+        }
+      }
+      # UponAcceptNotSentBefore
+      action {
+        require pc[self] == V0 || pc[self] == V1
+        require received.size >= n - t
+        next {
+          rcvd'[self] = received
+          pc'[self]   = AC
+          sent'       = sent union {(self, "ECHO")}
+        }
+      }
+      # UponAcceptSentBefore
+      action {
+        require pc[self] == SE
+        require received.size >= n - t
+        next {
+          rcvd'[self] = received
+          pc'[self]   = AC
+        }
+      }
+    }
+  }
+}
+
+# The disjunction under WF_vars in Spec: receives come from correct senders only.
+action correct_progress {
+  choose self in corr {
+    step_of(self, False)
+  }
+}
+
+step {
+  choose {
+    choose self in corr {
+      step_of(self, True)
+    }
+    correct_progress
+    next {}
+  }
+}
+
+invariant type_ok {
+  map.keys(pc) == procs
+  && map.keys(rcvd) == procs
+  && corr subseteq procs
+  && faulty subseteq procs
+  && (all e in sent { e.0 in procs && e.1 in m })
+  && (all i in procs { rcvd[i] subseteq (sent union byz_msgs) })
+}
+
+invariant fc_constraints {
+  corr subseteq procs
+  && faulty subseteq procs
+  && (corr union faulty) == procs
+  && faulty == procs - corr
+  && corr.size >= n - t
+  && faulty.size <= t
+  && (all e in byz_msgs { e.0 in procs && e.1 in m })
+  && byz_msgs.size == faulty.size
+}
+
+invariant unforg {
+  all i in procs { i in corr => pc[i] != AC }
+}
+
+temporal corr_ltl {
+  (all i in corr { pc[i] == V1 }) => eventually { all i in corr { pc[i] == AC } }
+}
+
+temporal relay_ltl {
+  always {
+    (any i in corr { pc[i] == AC }) => eventually { all i in corr { pc[i] == AC } }
+  }
+}
+
+temporal unforg_ltl {
+  (all i in corr { pc[i] == V0 }) => always { all i in corr { pc[i] != AC } }
+}
+
+scenario bcast_byz {
+  n        = 4
+  t        = 1
+  f        = 1
+  no_bcast = False
+}
+
+scenario bcast_byz_no_bcast {
+  n        = 10
+  t        = 3
+  f        = 2
+  no_bcast = True
+}
+
+# Spec in bcastByz.cfg: INVARIANTS TypeOK FCConstraints; PROPERTIES CorrLtl RelayLtl UnforgLtl.
+# Unforg is not an invariant of this model (it is checked only by bcastByzNoBcast.cfg).
+spec main {
+  check type_ok, fc_constraints, corr_ltl, relay_ltl, unforg_ltl
+  fair correct_progress
+  run bcast_byz
+}
+
+# SpecNoBcast in bcastByzNoBcast.cfg: INVARIANTS TypeOK FCConstraints Unforg;
+# PROPERTIES CorrLtl RelayLtl; no fairness.
+spec spec_no_bcast {
+  check type_ok, fc_constraints, unforg, corr_ltl, relay_ltl
+  run bcast_byz_no_bcast
+}

@@ -1,0 +1,94 @@
+type Node {
+  N1
+  N2
+  N3
+}
+
+type Payload {
+  Payload(count: Int)
+}
+
+type Tuple(a, b) {
+  Pair(first: a, second: b)
+}
+
+fn generic_default(option: a?, default: a) -> a { option ?? default }
+
+const nodes            = {N1, N2, N3}
+const choices          = {Some(N1), None}
+const filtered         = {Some(value: value) in choices | value in nodes}
+const all_present      = all Some(value: value) in filtered { value in nodes }
+const any_missing      = any None in choices { True }
+const mapped           = option.map(Some(1), fn(value) { value + 1 })
+const mapped_none      = option.map(None, fn(value: Int) { value + 1 })
+const mapped_has_value = option.has_value(mapped)
+
+state parent[nodes]: Node?
+state nested: Int??
+state record_value: Payload?
+state tuple_value: (Int, Bool)?
+state named_tuple_value: Tuple(Int, Bool)?
+state unwrapped: Int
+
+init {
+  parent            |-> None
+  nested            = Some(None)
+  record_value      = Some(Payload(count: 7))
+  tuple_value       = Some((1, True))
+  named_tuple_value = Some(Pair(first: 1, second: True))
+  unwrapped         = option.unwrap_or(None, generic_default(None, 3))
+}
+
+action remember(node: Node) {
+  next {
+    parent'[node] = Some(node)
+  }
+}
+
+action refresh(node: Node) {
+  require parent[node] != None
+  next { parent'[node] = Some(parent[node].value) }
+}
+
+step {
+  choose node in nodes {
+    choose {
+      remember(node)
+      refresh(node)
+    }
+  }
+}
+
+invariant option_values {
+  all_present && any_missing && mapped_has_value && mapped == Some(2) && mapped_none == None &&
+    (option.has_value(mapped) && mapped.value == 2) &&
+    if option.has_value(mapped) { mapped.value == 2 } else { False } &&
+    unwrapped == (None ?? None ?? 3) &&
+    case nested {
+      Some(value: inner) -> case inner {
+        Some(value: value) -> value == value
+        None               -> True
+      }
+      None -> False
+    } &&
+    case record_value {
+      Some(payload) -> payload.count == 7
+      None          -> False
+    } &&
+    case tuple_value {
+      Some(value: value) -> value.0 == 1 && value.1
+      None               -> False
+    } &&
+    case named_tuple_value {
+      Some(value: value) -> value.first == 1 && value.second
+      None               -> False
+    }
+}
+
+invariant parent_is_optional {
+  all node in nodes {
+    parent[node] == None || parent[node].value in nodes
+  }
+}
+
+spec main {}

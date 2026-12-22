@@ -1,0 +1,25 @@
+pub type Option(a) {
+  Some(value: a)
+  None
+}
+
+pub fn unwrap_or(option: Option(a), default: a) -> a {
+  case option {
+    Some(value: value) -> value
+    None               -> default
+  }
+}
+
+pub fn has_value(option: Option(a)) -> Bool {
+  case option {
+    Some(value: _) -> True
+    None           -> False
+  }
+}
+
+pub fn map(option: Option(a), transform: fn(a) -> b) -> Option(b) {
+  case option {
+    Some(value: value) -> Some(transform(value))
+    None               -> None
+  }
+}

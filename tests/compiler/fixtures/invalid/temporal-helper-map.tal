@@ -1,0 +1,6 @@
+state ready
+init { ready = False }
+step { next {} }
+fn wrap(value: Bool) { { id in 0..0 |-> value } }
+spec main {}
+temporal bad { all id in 0..0 { wrap(eventually { ready })[id] } }

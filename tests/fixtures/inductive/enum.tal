@@ -1,0 +1,45 @@
+# --inductive must start the step from every member of Mode, and from nothing else
+# (tests/it/apalache/apalache/tool_apalache_inductive_types.rs).
+type Mode {
+  Idle
+  Busy
+  Done
+}
+
+state mode: Mode
+state hits: 0..1
+
+init {
+  mode = Idle
+  hits = 0
+}
+
+# Only a start with mode == Done takes this step.
+action from_done {
+  require mode == Done && hits == 0
+  next { hits' = 1 }
+}
+
+# No member of Mode takes this step; a start outside the type would.
+action outside {
+  require mode != Idle && mode != Busy && mode != Done
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_done
+    outside
+  }
+}
+
+# True on each reachable state (mode stays Idle), and not inductive: the step from
+# mode == Done breaks it.
+invariant no_hits { hits == 0 }
+
+# Inductive: no start of the type with mode != Done takes a step.
+invariant no_hits_unless_special { hits == 0 && mode != Done }
+
+spec main {
+  allow Deadlock
+}

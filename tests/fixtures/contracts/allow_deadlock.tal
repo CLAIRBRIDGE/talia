@@ -1,0 +1,12 @@
+state done: Bool
+init { done = False }
+action finish {
+  require !done
+  next { done' = True }
+}
+step { finish }
+invariant boolean_done { done == True || done == False }
+
+spec main {
+  allow Deadlock
+}

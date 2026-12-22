@@ -1,0 +1,10 @@
+# Port of tlaplus/Examples specifications/Disruptor/Disruptor_MPMC.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Disruptor_SPMC.tla declares the same two program counter values, `Access` and
+# `Advance`, so both Disruptor modules share this file.
+
+type Pc {
+  Access
+  Advance
+}

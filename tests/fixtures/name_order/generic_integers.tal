@@ -1,0 +1,12 @@
+# A generic function called only with integers (merge gate F1). The type variable `n` takes
+# the types of the reachable calls, here Int only, so no read counts.
+# Prediction: the TLA+ text has no `TaliaNameOrder`; native and TLC both hold `smallest`.
+fn first_of(xs: Set(n)) -> n { pick xs }
+const numbers = {3, 1, 2}
+const label   = "zz"
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant smallest { first_of(numbers) == 1 }
+invariant labelled { label == "zz" }
+spec main {}

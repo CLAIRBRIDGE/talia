@@ -1,0 +1,8 @@
+state ready
+init {
+  ready = all id in 0..1 { True }
+}
+step { next {} }
+
+# Companion spec used by generated conformance models.
+spec main {}

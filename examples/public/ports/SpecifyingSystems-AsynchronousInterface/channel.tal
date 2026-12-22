@@ -1,0 +1,53 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/AsynchronousInterface/Channel.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers APChannel.tla, which instantiates Channel with two data values.
+
+type Datum {
+  D1
+  D2
+  D3
+}
+
+type Chan {
+  Chan(val: Datum, rdy: 0..1, ack: 0..1)
+}
+
+param data: Set(Datum)
+
+state chan: Chan
+
+invariant type_invariant {
+  chan.val in data && chan.rdy in {0, 1} && chan.ack in {0, 1}
+}
+
+init {
+  choose d in data {
+    choose r in {0, 1} {
+      chan = Chan(val: d, rdy: r, ack: r)
+    }
+  }
+}
+
+action send(d: Datum) {
+  require chan.rdy == chan.ack
+  next { chan' = Chan(..chan, val: d, rdy: 1 - chan.rdy) }
+}
+
+action rcv {
+  require chan.rdy != chan.ack
+  next { chan' = Chan(..chan, ack: 1 - chan.ack) }
+}
+
+step {
+  choose {
+    choose d in data { send(d) }
+    rcv
+  }
+}
+
+scenario channel { data = {D1, D2, D3} }
+scenario ap_channel { data = {D1, D2} }
+
+spec main {
+  expect Holds for type_invariant
+}

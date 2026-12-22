@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github1037.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github1037.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "Liveness",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github1037Test.java",
+    "model": "Github1037",
+    "subdirectory": null,
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"Github1037\", ExitStatus.SUCCESS",
+    "inherited_driver": null,
+    "asserted_verdict": "holds",
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": ", ExitStatus.SUCCESS",
+    "check_deadlock": false
+  },
+  "notes": "Weak fairness of the original Next action is preserved, including its stutter at five. Java asserts liveness success, not a distinct-state count.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github1037.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github1037.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github1037Test.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github1037Test.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "Next": "next_value",
+    "Liveness": "liveness"
+  }
+}

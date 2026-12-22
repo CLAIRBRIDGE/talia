@@ -1,0 +1,77 @@
+# Derived from the modules Functions, Folds and FiniteSetsExt of TLA+ CommunityModules
+# (https://github.com/tlaplus/CommunityModules, MIT, Copyright (c) 2019 TLA+):
+# Range, IsInjective, AntiFunction, SumFunction, SumFunctionOnSet and the fold
+# operators, translated to Talia.
+# License text: LICENSE.CommunityModules in this folder.
+
+pub fn range(f: Map(k, v)) -> Set(v) { {f[key] for key in f.keys} }
+
+pub fn is_injective(f: Map(k, v)) -> Bool {
+  all left, right in f.keys { (f[left] == f[right]) => left == right }
+}
+
+fn intrinsic_inverse(f: Map(k, v)) -> Map(v, k) { {:} }
+
+pub fn inverse(f: Map(k, v)) -> Map(v, k) { intrinsic_inverse(f) }
+
+fn add_int(total: Int, value: Int) -> Int { total + value }
+
+pub fn sum(f: Map(k, Int)) -> Int {
+  fold_function(f, add_int, 0)
+}
+
+pub fn sum_on(f: Map(k, Int), keys: Set(k)) -> Int {
+  fold_function_on(f, keys, add_int, 0)
+}
+
+fn intrinsic_to_list(f: Map(Int, a), len: Int) -> List(a) { [] }
+
+pub fn to_list(f: Map(Int, a), len: Int) -> List(a)
+  requires len >= 0 && all index in 0..len - 1 { contains(f.keys, index) }
+{
+  intrinsic_to_list(f, len)
+}
+
+fn intrinsic_fold_set(values: Set(v), op: fn(a, v) -> a, base: a) -> a { base }
+
+fn intrinsic_fold_function_on(
+  values: Map(k, v),
+  keys: Set(k),
+  op: fn(a, v) -> a,
+  base: a,
+) -> a {
+  base
+}
+
+fn intrinsic_fold_function(values: Map(k, v), op: fn(a, v) -> a, base: a) -> a { base }
+
+fn intrinsic_sum_by(values: Set(v), project: fn(v) -> Int) -> Int { 0 }
+
+fn intrinsic_fold_list(values: List(v), op: fn(a, v) -> a, base: a) -> a { base }
+
+pub fn fold_set(values: Set(v), op: fn(a, v) -> a, base: a) -> a {
+  intrinsic_fold_set(values, op, base)
+}
+
+pub fn fold_function_on(
+  values: Map(k, v),
+  keys: Set(k),
+  op: fn(a, v) -> a,
+  base: a,
+) -> a {
+  intrinsic_fold_function_on(values, keys, op, base)
+}
+
+pub fn fold_function(values: Map(k, v), op: fn(a, v) -> a, base: a) -> a {
+  intrinsic_fold_function(values, op, base)
+}
+
+pub fn sum_by(values: Set(v), project: fn(v) -> Int) -> Int {
+  intrinsic_sum_by(values, project)
+}
+
+pub fn fold_list(values: List(v), op: fn(a, v) -> a, base: a) -> a {
+  intrinsic_fold_list(values, op, base)
+}
+
+fn private_identity(value: a) -> a { value }

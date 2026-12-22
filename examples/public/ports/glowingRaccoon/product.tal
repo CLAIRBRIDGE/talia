@@ -1,0 +1,170 @@
+# Port of tlaplus/Examples specifications/glowingRaccoon/product.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# PCR with a hi-res view of the product. Entry file for product.cfg (scenario product_cfg).
+# It refines stages.tal, instantiated as stages_instance.
+
+use stages_core
+
+# CONSTANTS DNA, PRIMER
+param dna_count: Int
+param primer_count: Int
+
+state tee: String
+state stage: String
+state cycle: Int
+state primer: Int
+state long_template: Int
+state short_template: Int
+state tiny_template: Int
+state long_hybrid: Int
+state short_hybrid: Int
+state tiny_hybrid: Int
+state long_long_double: Int
+state short_long_double: Int
+state tiny_short_double: Int
+state product: Int
+
+# templates, hybrids, doubles (the tuples of variables)
+derived templates = [long_template, short_template, tiny_template]
+derived hybrids   = [long_hybrid, short_hybrid, tiny_hybrid]
+derived doubles   = [long_long_double, short_long_double, tiny_short_double, product]
+
+fn nat_min(i: Int, j: Int) -> Int { if i < j { i } else { j } }
+
+# RECURSIVE sumList(_)
+fn sum_list(values: List(Int)) -> Int {
+  if list.is_empty(values) { 0 } else { list.first(values) + sum_list(list.rest(values)) }
+}
+
+init {
+  tee               = "Hot"
+  primer            = primer_count
+  long_long_double  = dna_count
+  long_template     = 0
+  short_template    = 0
+  tiny_template     = 0
+  long_hybrid       = 0
+  short_hybrid      = 0
+  tiny_hybrid       = 0
+  short_long_double = 0
+  tiny_short_double = 0
+  product           = 0
+  stage             = "init"
+  cycle             = 0
+}
+
+action heat {
+  require tee == "Hot"
+  require stage == "init" || stage == "extended"
+  next {
+    tee'               = "TooHot"
+    primer'            = primer + sum_list(hybrids)
+    long_long_double'  = 0
+    short_long_double' = 0
+    tiny_short_double' = 0
+    product'           = 0
+    long_hybrid'       = 0
+    short_hybrid'      = 0
+    tiny_hybrid'       = 0
+    long_template'     = long_template + long_hybrid + short_long_double + 2 * long_long_double
+    short_template'    = short_template + short_hybrid + short_long_double + tiny_short_double
+    tiny_template'     = tiny_template + tiny_hybrid + tiny_short_double + 2 * product
+    stage'             = "denatured"
+  }
+}
+
+action cool {
+  require tee == "TooHot"
+  require stage == "denatured"
+  next {
+    tee'   = "Hot"
+    stage' = "ready"
+  }
+}
+
+action anneal {
+  require tee == "Hot"
+  require stage == "ready"
+  choose k in 1..nat_min(primer, sum_list(templates)) {
+    choose a in 0..long_template, b in 0..short_template, c in 0..tiny_template {
+      require sum_list([a, b, c]) == k
+      next {
+        tee'            = "Warm"
+        primer'         = primer - k
+        long_template'  = long_template - a
+        long_hybrid'    = long_hybrid + a
+        short_template' = short_template - b
+        short_hybrid'   = short_hybrid + b
+        tiny_template'  = tiny_template - c
+        tiny_hybrid'    = tiny_hybrid + c
+        stage'          = "annealed"
+      }
+    }
+  }
+}
+
+action extend {
+  require tee == "Warm"
+  require stage == "annealed"
+  next {
+    tee'               = "Hot"
+    short_long_double' = short_long_double + long_hybrid
+    tiny_short_double' = tiny_short_double + short_hybrid
+    product'           = product + tiny_hybrid
+    long_hybrid'       = 0
+    short_hybrid'      = 0
+    tiny_hybrid'       = 0
+    stage'             = "extended"
+    cycle'             = cycle + 1
+  }
+}
+
+step {
+  choose {
+    heat
+    cool
+    anneal
+    extend
+  }
+}
+
+invariant type_ok {
+  tee in {"Warm", "Hot", "TooHot"} && primer >= 0 && stage in {"init", "ready", "annealed", "extended", "denatured"} && cycle >= 0 && long_template >= 0 && short_template >= 0 && tiny_template >= 0 && long_hybrid >= 0 && short_hybrid >= 0 && tiny_hybrid >= 0 && long_long_double >= 0 && short_long_double >= 0 && tiny_short_double >= 0 && product >= 0
+}
+
+invariant third_cycle_product { cycle < 3 => product == 0 }
+
+# stagesInstance == INSTANCE stages WITH template <- sumList(templates), hybrid <- sumList(hybrids),
+# dna <- sumList(doubles); the other variables map by name. stagesSpec == stagesInstance!Spec.
+# The sums are written out: a derived value or a sum_list call is rejected inside maps
+# (see PORT-NOTES.md).
+inst stages_instance = stages_core(dna_count = dna_count, primer_count = primer_count) maps {
+  tee      = tee
+  primer   = primer
+  stage    = stage
+  cycle    = cycle
+  template = long_template + short_template + tiny_template
+  hybrid   = long_hybrid + short_hybrid + tiny_hybrid
+  dna      = long_long_double + short_long_double + tiny_short_double + product
+}
+
+# primerDepleted == stagesInstance!primerDepleted == <>(primer = 0) under the mapping
+temporal primer_depleted { eventually { primer == 0 } }
+
+scenario product_cfg {
+  dna_count    = 5
+  primer_count = 5
+}
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars of all four actions; CHECK_DEADLOCK FALSE.
+spec main {
+  fair heat
+  fair cool
+  fair anneal
+  fair extend
+  allow Deadlock
+  refines stages_instance
+  run product_cfg
+  expect Holds for type_ok, third_cycle_product, primer_depleted
+}

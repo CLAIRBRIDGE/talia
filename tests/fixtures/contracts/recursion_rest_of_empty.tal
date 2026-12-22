@@ -1,0 +1,9 @@
+# The base case is never true: f([1, 2]) reaches list.rest([]). Before, Apalache
+# unrolled f to the length 2 and never read the argument of the last call.
+fn f(l: List(Int)) -> Int {
+  if list.length(l) == 99 { 0 } else { f(list.rest(l)) }
+}
+state result: Int
+init { result = f([1, 2]) }
+step { next {} }
+spec main {}

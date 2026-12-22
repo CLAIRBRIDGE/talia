@@ -1,0 +1,13 @@
+use abstract
+
+state flag: Bool
+
+init { flag = False }
+
+inst target = abstract() maps {
+  abstract_flag = flag
+}
+
+step { next {} }
+
+spec main { refines target }

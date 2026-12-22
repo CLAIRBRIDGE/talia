@@ -1,0 +1,7 @@
+# rule: range-entries
+# expect: m is outside its declared range
+const nodes = 0..2
+state m[nodes]: 0..3
+init { m = {i in nodes |-> 0} }
+step { choose k in nodes { next { m'[k] = 4 } } }
+spec main {}

@@ -1,0 +1,140 @@
+# The concrete side of `abs_deep` (a tuple pattern of a nested tuple and a wildcard, through an action group).
+# Each move(k) is the abstract t at the element of k. Scenarios: `all` moves
+# 1..3, `skip` moves 1..2, so the abstract t at k = 3 is never taken; `still`
+# keeps cg = 1, `toggle` flips cg for ever after the moves can run.
+# Expected, `a` holds in each spec; `a.fairness`:
+#   all_still, all_toggle: holds (weak and strong);
+#   skip_still: fails (weak and strong): t at 3 is enabled for ever;
+#   skip_toggle: holds under weak, fails under strong: t at 3 is enabled
+#     infinitely often, never for ever;
+#   unfair (no concrete fairness): fails: the run stutters at the start.
+use abs_deep
+
+param moved: Set(Int)
+param toggles: Bool
+
+state w[1..3]: Int
+state cg: Int
+
+inst a = abs_deep() maps {
+  v = w
+  g = cg
+}
+
+init {
+  w  = {k in 1..3 |-> 0}
+  cg = 1
+}
+
+action move(k: Int) {
+  require w[k] < 1 && cg == 1
+  next { w'[k] = 1 }
+}
+
+action toggle {
+  require toggles
+  next { cg' = 1 - cg }
+}
+
+step {
+  choose {
+    choose k in moved { move(k) }
+    toggle
+  }
+}
+
+scenario all_still {
+  moved   = {1, 2, 3}
+  toggles = False
+}
+
+scenario skip_still {
+  moved   = {1, 2}
+  toggles = False
+}
+
+scenario all_toggle {
+  moved   = {1, 2, 3}
+  toggles = True
+}
+
+scenario skip_toggle {
+  moved   = {1, 2}
+  toggles = True
+}
+
+spec weak_all_still {
+  run all_still
+  allow Deadlock
+  strong fair move
+  fair toggle
+  refines a.weak
+}
+
+spec weak_skip_still {
+  run skip_still
+  allow Deadlock
+  strong fair move
+  fair toggle
+  refines a.weak
+}
+
+spec weak_all_toggle {
+  run all_toggle
+  allow Deadlock
+  strong fair move
+  fair toggle
+  refines a.weak
+}
+
+spec weak_skip_toggle {
+  run skip_toggle
+  allow Deadlock
+  strong fair move
+  fair toggle
+  refines a.weak
+}
+
+spec weak_unfair {
+  run all_still
+  allow Deadlock
+  refines a.weak
+}
+
+spec strong_all_still {
+  run all_still
+  allow Deadlock
+  strong fair move
+  fair toggle
+  refines a.strong
+}
+
+spec strong_skip_still {
+  run skip_still
+  allow Deadlock
+  strong fair move
+  fair toggle
+  refines a.strong
+}
+
+spec strong_all_toggle {
+  run all_toggle
+  allow Deadlock
+  strong fair move
+  fair toggle
+  refines a.strong
+}
+
+spec strong_skip_toggle {
+  run skip_toggle
+  allow Deadlock
+  strong fair move
+  fair toggle
+  refines a.strong
+}
+
+spec strong_unfair {
+  run all_still
+  allow Deadlock
+  refines a.strong
+}

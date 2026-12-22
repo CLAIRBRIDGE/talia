@@ -1,0 +1,55 @@
+type Key {
+  A
+  B
+}
+type Item { Item(id: Int, route: (Key, Bool)) }
+type Box { Box(values: List(Int)) }
+
+param configured: List(Int)
+param configured_map: Map(Key, List(Int))
+
+const first   = Item(id: 1, route: (A, True))
+const second  = Item(id: 2, route: (B, False))
+const items   = {first, second}
+const numbers = [1, 2, 3]
+
+state table: Map(Key, List(Item))
+state queue: List(Int)
+state selected: Set(Item)
+state box: Box
+state list_set: Set(List(Int))
+
+init {
+  table    = {A: [first]}
+  queue    = numbers
+  selected = items
+  box      = Box(values: configured)
+  list_set = {[1], configured}
+}
+
+action advance {
+  next {
+    table'    = map.insert(table, B, list.append([], second))
+    queue'    = queue[1:] + [4]
+    selected' = selected union {first}
+    box'      = Box(values: box.values[0:2])
+  }
+}
+
+step { advance }
+
+invariant collections_hold {
+  table.size >= 1 && A in table && list.first(table[A]) == first &&
+    list.length(queue) == 3 && queue.size == 3 && queue[0] >= 1 &&
+    list.first(list.rest([0, 1])) == 1 &&
+    selected == items && items.size == 2 && {1, 2, 3}.size == 3 &&
+    {} in {A, B}.subsets && box.values == configured &&
+    configured in list_set && configured_map[A] == configured
+}
+
+spec main {}
+
+scenario configured_values {
+  configured     = [1, 2]
+  configured_map = {A: [1, 2]}
+}

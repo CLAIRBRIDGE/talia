@@ -1,0 +1,19 @@
+type Peer {
+  A
+  B
+}
+state held[Peer]: Option(Int)
+init { held = {p in Peer |-> None} }
+action grab(a: Peer, b: Peer, v: Int) {
+  require a != b && held[a] == None
+  next { held'[b] = Some(v) }
+}
+step {
+  choose a in Peer {
+    choose b in Peer {
+      choose v in {0, 1} { grab(a, b, v) }
+    }
+  }
+}
+invariant fine { held[A] == held[A] }
+spec main {}

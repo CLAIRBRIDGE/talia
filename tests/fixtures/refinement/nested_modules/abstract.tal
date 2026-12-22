@@ -1,0 +1,20 @@
+use base *
+use helper *
+use cell
+
+inst inner = cell()
+
+action advance_count {
+  require count < 2
+  next { bump_count() }
+}
+
+action advance_inner { inner.bump }
+
+step {
+  choose {
+    advance_count
+    advance_inner
+  }
+}
+spec behavior {}

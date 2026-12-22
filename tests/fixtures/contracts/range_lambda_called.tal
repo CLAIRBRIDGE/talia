@@ -1,0 +1,6 @@
+# A lambda that is called where it is written, with an argument outside its range.
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { (fn(v: 1..3) { v })(x) >= 0 }
+spec main {}

@@ -1,0 +1,22 @@
+# A lambda reads a quantifier binder `k` of a recursive function. Each call binds
+# `k` again, so the lambda must keep the `k` of the call that made it.
+# seen(1, id) = (k = 1) seen(0, y -> y + 1) = (k = 0) g(0) == 1, true.
+# A read of `k` where the lambda is applied gives 0 == 1, false.
+# Expected: `ok` holds, `bad` fails.
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn seen(n: 0..1, g: fn(Int) -> Int) -> Bool
+  decreases n
+{
+  any k in n..n { if n <= 0 { g(0) == 1 } else { seen(n - 1, fn(y) { y + k }) } }
+}
+
+invariant ok { seen(1, fn(y) { y }) || s > 5 }
+
+invariant bad { !seen(1, fn(y) { y }) || s > 5 }
+
+spec main {}

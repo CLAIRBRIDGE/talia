@@ -1,0 +1,62 @@
+# Liveness with a view: the counters of `live_edges.tal`, with a view
+# that keeps `a` and the parity of `b`. A graph with a view keeps its edge rows and the
+# generated successor of each edge (`GraphEdge::concrete_successor`); a step atom reads that
+# successor, not the stored representative. `settles` is a step atom.
+const side = 12
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action a_wrap {
+  require a == side
+  next { a' = 0 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action b_down {
+  require b > 0 && a % 2 == 0
+  next { b' = b - 1 }
+}
+
+step {
+  choose {
+    a_up
+    a_wrap
+    b_up
+    b_down
+  }
+}
+
+derived shape = a * 2 + b % 2
+
+temporal settles { eventually { always { b' >= b } } }
+
+temporal a_returns { always { eventually { a == 0 } } }
+
+spec view_unfair {
+  view shape
+  allow Deadlock
+  check settles, a_returns
+}
+
+spec view_fair {
+  view shape
+  fair a_up
+  fair a_wrap
+  allow Deadlock
+  check settles, a_returns
+}

@@ -1,0 +1,23 @@
+state v: Int
+state z: Int
+
+init {
+  v = 0
+  z = 0
+}
+
+pub action flip {
+  choose {
+    next { v' = 1 - v }
+    next {
+      v' = 1 - v
+      z' = 1 - z
+    }
+  }
+}
+
+step { flip }
+
+spec main {
+  fair flip on (z)
+}

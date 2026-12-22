@@ -1,0 +1,12 @@
+# A negative constant exponent and a divisor that folds to zero, each in a branch that no
+# state reaches (x stays 0): no error on any engine. Before, Apalache folded them itself and
+# stopped ("Negative power", "Division by zero").
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant power { if x >= 0 { True } else { 1 ^ (0 - 1) >= 0 } }
+invariant int_pow { if x >= 0 { True } else { int.pow(1, 0 - 1) >= 0 } }
+invariant division { if x >= 0 { True } else { 1 // (x - x + 0) >= 0 } }
+invariant modulo { if x >= 0 { True } else { 1 % (x - x) >= 0 } }
+invariant valid_power { (x + 2) ^ (3 - 1) == 4 }
+spec main {}

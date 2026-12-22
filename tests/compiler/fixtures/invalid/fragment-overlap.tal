@@ -1,0 +1,11 @@
+state value: Int
+init { value = 0 }
+update set_one() { value' = 1 }
+action advance {
+  next {
+    value' = 2
+    set_one()
+  }
+}
+step { advance }
+spec main {}

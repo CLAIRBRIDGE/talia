@@ -1,0 +1,16 @@
+param msg: Type
+param cap: Int
+
+pub state buffer: List(msg)
+
+init { buffer = [] }
+
+pub action send(message: msg) {
+  require buffer.size < cap
+  next { buffer' = buffer + [message] }
+}
+
+pub action receive() {
+  require buffer.size > 0
+  next { buffer' = buffer[1:] }
+}

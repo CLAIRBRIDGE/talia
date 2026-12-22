@@ -1,0 +1,33 @@
+type Node {
+  N1
+  N2
+  N3
+}
+
+const nodes = {N1, N2, N3}
+const edges = {(N1, N2), (N2, N3)}
+state link[(Node, Node)]: Bool
+
+init { link |-> False }
+
+action connect {
+  choose (from, to) in edges {
+    require !link[(from, to)]
+    next { link'[(from, to)] = True }
+  }
+}
+
+step {
+  choose {
+    connect
+    next {}
+  }
+}
+
+invariant link_type {
+  all from, to in nodes { link[(from, to)] == True || link[(from, to)] == False }
+}
+
+reach n1_reaches_n3 { link[(N1, N2)] && link[(N2, N3)] }
+
+spec main {}

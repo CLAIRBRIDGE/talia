@@ -1,0 +1,14 @@
+state x
+state y
+init {
+  x = 0
+  y = 1
+}
+step {
+  next {
+    x' = y
+    y' = x
+  }
+}
+
+spec main {}

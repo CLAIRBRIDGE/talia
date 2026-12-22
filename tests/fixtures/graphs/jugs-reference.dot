@@ -1,0 +1,7 @@
+strict digraph DiskGraph {
+10 [label="/\\ big = 0\n/\\ small = 0",style = filled];
+20 [label="/\\ big = 4\n/\\ small = 3"];
+10 -> 10;
+10 -> 20;
+20 -> 20;
+}

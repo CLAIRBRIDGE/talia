@@ -1,0 +1,134 @@
+// Selecting a report or a job, and running a check.
+import type { Report } from '../types';
+import { setDiagnostics } from './model';
+import { currentReport, pickJobIndex, runSummary } from './reports';
+import { getState, type ReportId } from './state';
+import { update } from './update';
+
+export function selectReport(id: ReportId): void {
+  const next = { ...getState(), reportId: id };
+  update({
+    reportId: id,
+    walk: null,
+    jobIndex: pickJobIndex(currentReport(next)),
+    step: null,
+    selection: null,
+  });
+}
+
+export function selectJob(jobIndex: number): void {
+  update({ walk: null, jobIndex, step: null, selection: null });
+}
+
+/** A graph request adds up the graphs of every scenario it runs, so the grid asks for one scenario at a time. The
+    server keeps the graph and sends the grid from `POST /api/grid`; a server that sends the graph is read as before. */
+export function checkRequest(options?: { property?: string[]; scenario?: string[] }): {
+  scenario?: string[];
+  property?: string[];
+  graph?: boolean;
+  graph_on_server?: boolean;
+  human: boolean;
+} {
+  const s = getState();
+  const graph = { graph: true, graph_on_server: true };
+  const prop = options?.property?.length ? { property: options.property } : {};
+  if (options?.scenario?.length) {
+    return { scenario: options.scenario, ...prop, ...graph, human: true };
+  }
+  if (s.scenarios.length < 2) return { ...prop, ...graph, human: true };
+  return s.scenario ? { scenario: [s.scenario], ...prop, ...graph, human: true } : { ...prop, human: true };
+}
+
+/** Puts a report in the run list and on show. */
+function addRun(report: Report, scope: string): void {
+  const s = getState();
+  const id = (s.runs.at(-1)?.id ?? 0) + 1;
+  const summary = runSummary(report);
+  const kept = report.report_file
+    ? `, from the result file ${report.report_file}`
+    : report.cached
+      ? ', a kept result with no new search'
+      : '';
+  update({
+    runs: [...s.runs, { id, gen: s.gen, scope, report }],
+    diagnostics: report.diagnostics || [],
+    reportId: id,
+    walk: null,
+    jobIndex: pickJobIndex(report),
+    step: null,
+    selection: null,
+    status: `Run ${id}: ${summary}${kept}.`,
+  });
+}
+
+/** Puts the report of an agent's check in the run list and on show, with the job the agent chose. */
+export function showAgentRun(report: Report, jobIndex: number): void {
+  addRun(report, "the agent's check");
+  update({ jobIndex, step: null, selection: null });
+}
+
+/** Gets the result that the server kept for the source as it is now, so that a page that opens needs no new search. */
+export async function loadKept(): Promise<void> {
+  const before = getState();
+  if (before.busy || before.runs.some((run) => run.gen === before.gen)) return;
+  try {
+    const response = await fetch('/api/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kept: true,
+        graph_on_server: true,
+        human: true,
+      }),
+    });
+    // A result file of another version of the model is refused with a diagnostic that names the file that differs.
+    if (response.status === 422) {
+      const refused = (await response.json()) as Report;
+      if (refused.diagnostics?.length) setDiagnostics(refused.diagnostics);
+      return;
+    }
+    if (response.status !== 200) return;
+    const report = (await response.json()) as Report;
+    const s = getState();
+    if (!Array.isArray(report.jobs) || s.gen !== before.gen || s.runs.some((run) => run.gen === s.gen))
+      return;
+    const scenarios = report.selection?.scenario || [];
+    addRun(report, scenarios.length === 1 ? (scenarios[0] as string) : '');
+  } catch {
+    // The page works without a kept result.
+  }
+}
+
+export async function runCheck(options?: { property?: string[]; scenario?: string[] }): Promise<void> {
+  if (getState().busy) return;
+  update({ busy: true });
+  try {
+    const response = await fetch('/api/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(checkRequest(options)),
+    });
+    const report = (await response.json()) as Report;
+    if (report.busy && !report.jobs?.length) {
+      setDiagnostics(
+        report.diagnostics?.length
+          ? report.diagnostics
+          : [{ message: 'A check is already running.', source: null }],
+      );
+      return;
+    }
+    if (!response.ok || !Array.isArray(report.jobs)) {
+      setDiagnostics(
+        report.diagnostics?.length
+          ? report.diagnostics
+          : [{ message: `The check could not run (${response.status}).`, source: null }],
+      );
+      return;
+    }
+    addRun(report, options?.scenario?.length === 1 ? (options.scenario[0] as string) : getState().scenario);
+  } catch (error) {
+    setDiagnostics([{ message: `The check could not run: ${(error as Error).message}`, source: null }]);
+  } finally {
+    update({ busy: false });
+  }
+}

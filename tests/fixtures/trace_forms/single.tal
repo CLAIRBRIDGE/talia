@@ -1,0 +1,8 @@
+# An instance with no index inside a module, for `m[i].b` in `nested.tal`.
+use counter
+
+pub state marker: Bool
+
+inst b = counter()
+
+init { marker = False }

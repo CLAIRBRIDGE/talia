@@ -1,0 +1,21 @@
+type Lease {
+  Lease(holder: Option(Int), ttl: Int)
+}
+
+state lease: Lease
+
+init { lease = Lease(holder: None, ttl: 0) }
+
+action take {
+  require lease.ttl == 0
+  next { lease' = Lease(holder: Some(1), ttl: 2) }
+}
+
+step { take }
+
+invariant fine { lease.ttl >= 0 }
+
+spec main {
+  check fine
+  allow Deadlock
+}

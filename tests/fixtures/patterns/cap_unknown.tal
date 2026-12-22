@@ -1,0 +1,11 @@
+# `N` is not a constructor, so the binder is rejected: a binder name starts
+# with a lower-case letter.
+state s: Set(Int)
+
+init { s = {1, 2} }
+
+step { next {} }
+
+invariant positive { all N in s { N > 0 } }
+
+spec main {}

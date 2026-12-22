@@ -1,0 +1,16 @@
+# The two classes. A string that is a TLA+ name or numeral ranks before every other string;
+# first appearance decides inside each class. "007" (not a numeral) and "a b" appear first,
+# yet "zz" and "7" rank before them. 2147483648 is too large for a TLA+ number token, so
+# it is an ordinary string. "WF_x" is not a TLA+ name.
+const odd   = {"007", "a b", "", "a-b", "a\"b", "4294967296", "WF_x"}
+const names = {"zz", "7", "0"}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant name_first { pick (odd union {"zz"}) == "zz" }
+invariant numeral_first { pick (odd union {"7"}) == "7" }
+invariant names_in_order { pick names == "zz" }
+invariant odd_in_order { pick odd == "007" }
+invariant large_number { pick {"4294967296", "2147483648", "a-b"} == "a-b" }
+invariant fairness_word { pick {"WF_x", "a-b"} == "a-b" }
+spec main {}

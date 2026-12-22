@@ -1,0 +1,28 @@
+# Gap test: a hidden read in the argument of a called action.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+action go(k: Int) {
+  require x == 0 && k == 1
+  next { x' = 1 }
+}
+
+step {
+  choose {
+    go(y)
+    next {}
+  }
+}
+
+invariant stays_zero { x == 0 }
+
+spec main { view v }

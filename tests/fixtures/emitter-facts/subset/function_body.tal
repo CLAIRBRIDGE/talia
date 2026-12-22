@@ -1,0 +1,11 @@
+# rule: subset
+# expect: map lookup key is absent
+const nodes = 0..2
+state m[nodes]: Int
+fn wider() -> Set(Int) {
+  0..3
+}
+init { m = {i in nodes |-> 0} }
+step { next {} }
+invariant ok { all k in wider() { m[k] >= 0 } }
+spec main {}

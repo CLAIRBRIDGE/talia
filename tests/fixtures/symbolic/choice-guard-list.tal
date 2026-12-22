@@ -1,0 +1,50 @@
+const none: List(Int) = []
+const some: List(Int) = [3]
+
+state x: Int
+state items: List(Int)
+
+init {
+  x     = 0
+  items = []
+}
+
+action from_none {
+  choose v in list.to_set(none) {
+    next { x' = v }
+  }
+}
+
+action from_some {
+  choose v in list.to_set(some) {
+    next { x' = v }
+  }
+}
+
+action from_state {
+  choose v in list.to_set(items) {
+    next { x' = v }
+  }
+}
+
+action grow {
+  require list.length(items) < 1
+  next { items' = list.append(items, 4) }
+}
+
+action reset { next { x' = 0 } }
+
+step {
+  choose {
+    reset
+    from_some
+    grow
+  }
+}
+
+temporal none_enabled { always { enabled from_none || x >= 0 } }
+temporal some_enabled { always { enabled from_some || x >= 0 } }
+
+temporal state_enabled { always { enabled from_state || x >= 0 } }
+
+spec main {}

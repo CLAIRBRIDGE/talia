@@ -1,0 +1,13 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action stay(k: Int) {
+  require k in 1..2
+  assert not_two { k != 2 }
+  next {}
+}
+
+step {
+  choose k in 1..2 { stay(k) }
+}

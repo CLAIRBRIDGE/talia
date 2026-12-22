@@ -1,0 +1,14 @@
+# A deep narrow ring (one state in each level) whose key differs from the state: a state constraint.
+state i: Int
+init {
+  i = 0
+}
+derived inside = i >= 0
+step {
+  next { i' = (i + 1) % 300 }
+}
+temporal back_to_zero { always { eventually { i == 0 } } }
+spec main {
+  constraint inside
+  expect Holds for back_to_zero
+}

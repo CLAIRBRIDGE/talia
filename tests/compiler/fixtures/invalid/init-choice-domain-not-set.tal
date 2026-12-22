@@ -1,0 +1,8 @@
+state target: Int
+init {
+  choose team in 3 {
+    target = team
+  }
+}
+step { next {} }
+spec main {}

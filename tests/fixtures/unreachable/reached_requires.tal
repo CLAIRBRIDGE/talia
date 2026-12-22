@@ -1,0 +1,19 @@
+# A state reaches unreachable("...") in the requires of a fn: the run stops with the located error.
+fn f(x: Int) -> Int
+  requires x < 2 || unreachable("requires")
+{ x }
+
+state n: Int
+
+init { n = 0 }
+
+action inc {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+invariant p { f(n) >= 0 }
+
+step { inc }
+
+spec main { allow Deadlock }

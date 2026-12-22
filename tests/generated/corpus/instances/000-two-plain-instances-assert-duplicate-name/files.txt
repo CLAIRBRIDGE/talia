@@ -1,0 +1,72 @@
+----- main.tal
+use cell
+
+inst cs[i in 0..2] = cell(id = i, k = 2)
+
+step {
+  choose {
+    choose i in 0..2 {
+      cs[i].inc
+    }
+    choose i in 0..2 {
+      cs[i].reset
+    }
+    choose i in 0..2, j in 1..2 {
+      cs[i].add(j)
+    }
+    next {}
+  }
+}
+
+spec main {
+  fair cs[i].inc
+}
+----- cell.tal
+param id: Int
+
+param k: Int
+
+const top = 3
+
+pub state n: Int
+
+init { n = 0 }
+
+pub action inc {
+  require max(n, 1) <= top - 1 && id != 1
+  assert a0_ok { n <= 0 }
+  next { n' = if id == 1 { n + 2 } else { n + 1 } }
+}
+
+pub action reset {
+  require n >= top
+  next { n' = 0 }
+}
+
+pub action add(j: Int) {
+  require j in 1..k && n + j <= top
+  next { n' = n + j }
+}
+
+step {
+  choose {
+    inc
+    reset
+    choose j in 1..2 { add(j) }
+    next {}
+  }
+}
+
+reach p0 { n == 2 }
+
+pub invariant p1 { n' > n || n' == 0 }
+
+temporal p2 { eventually { True } }
+
+temporal p3 { always { n <= 3 } }
+
+reach p4 { n == 3 }
+
+temporal p5 { always { n <= 3 } }
+
+pub invariant pi { n <= 0 }

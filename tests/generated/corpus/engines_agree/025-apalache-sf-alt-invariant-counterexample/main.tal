@@ -1,0 +1,31 @@
+type Kind0 {
+  A0
+  B0
+  C0
+}
+
+pub const c4 = False
+
+param k2: Int
+
+state v9[{A0, B0, C0}]: 0..1
+
+init {
+  v9 = {..{A0: 1, B0: 1, C0: 0}, A0: 0}
+}
+
+env action act17(q14: 0..2) {
+  next {}
+}
+
+step { choose q14 in (0..2) { act17(q14) } }
+
+invariant inv21 { c4 }
+
+scenario sc24 {
+  k2 = 1
+}
+
+spec alt25 {
+  fair act17
+}

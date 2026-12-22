@@ -1,0 +1,11 @@
+# Twins of the record copy errors: copies inside the range, and copies outside it in a
+# branch that no state reaches.
+type Slot { Slot(id: 0..1, n: Int) }
+state s: Slot
+state x: Int
+init { s = Slot(id: 0, n: 0)
+       x = 0 }
+step { next { x' = if x == 1 { Slot(..s, id: x + 5).n } else { Slot(..s, id: 1).n + x } } }
+invariant p { Slot(..Slot(id: 0, n: 0), id: 1).n >= 0 }
+invariant q { if x == 1 { Slot(..Slot(id: 0, n: 0), id: 5).n >= 0 } else { True } }
+spec main {}

@@ -1,0 +1,20 @@
+use mid
+
+state n: Int
+
+init { n = 0 }
+
+inst a = mid()
+
+inst b = mid()
+
+step {
+  choose {
+    a.inc
+    b.inc
+    next {}
+  }
+}
+
+spec main {
+}

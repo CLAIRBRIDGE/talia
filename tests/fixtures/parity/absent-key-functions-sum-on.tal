@@ -1,0 +1,7 @@
+# functions.sum_on reads a key that the map lacks: the error is at the fold in
+# the library (talia:functions), as on the native engine (tool_tlc.rs).
+use talia:functions
+state x: Int
+init { x = 3 }
+step { next {} }
+invariant total { functions.sum_on({1: 2}, {1, x}) == 2 }

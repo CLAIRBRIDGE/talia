@@ -1,0 +1,50 @@
+# `enabled` of an action whose choose has a constructor inside a tuple pattern.
+# `none` has no matching element; `one` has one. The twin `top` uses the
+# pattern at the top level.
+type Slot {
+  Used(k: Int)
+  Spare(k: Int)
+}
+
+state pairs: Set((Slot, Int))
+state slots: Set(Slot)
+state x: Int
+
+init {
+  pairs = {(Spare(k: 2), 9)}
+  slots = {Spare(k: 9)}
+  x     = 0
+}
+
+action none {
+  choose (Used(k), j) in pairs { next { x' = j } }
+}
+
+action one {
+  choose (Used(k), j) in pairs union {(Used(k: 1), 7)} { next { x' = j + k } }
+}
+
+action top {
+  choose Used(k) in slots { next { x' = k } }
+}
+
+step {
+  choose {
+    none
+    one
+    top
+    next {}
+  }
+}
+
+invariant none_disabled { !enabled none }
+
+invariant one_enabled { enabled one }
+
+invariant top_disabled { !enabled top }
+
+invariant only_eight { x == 0 || x == 8 }
+
+spec main {
+  expect Holds for none_disabled, one_enabled, top_disabled, only_eight
+}

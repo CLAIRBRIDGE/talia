@@ -1,0 +1,11 @@
+main.tal	<structural>	Holds
+main.tal	a.q1	Counterexample
+main.tal	a.q1c	Counterexample
+main.tal	a.q5	Counterexample
+main.tal	a.q3	Holds
+main.tal	a.q3c	Holds
+main.tal	b.q1	Holds
+main.tal	b.q1c	Holds
+main.tal	b.q5	Holds
+main.tal	b.q3	Counterexample
+main.tal	b.q3c	Counterexample

@@ -1,0 +1,36 @@
+# The model for the Apalache step names: the step block names the
+# actions in another order than the file declares them. Apalache numbers the
+# steps of `Next` (charlie, bravo, alpha); the decoder took that number as the
+# place of the declaration (alpha, bravo, charlie). bravo has the same place in
+# both orders, so only alpha and charlie had the name of the other.
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+action alpha { next { a' = 1 } }
+
+action bravo { next { b' = 1 } }
+
+action charlie { next { a' = 2 } }
+
+step {
+  choose {
+    charlie
+    bravo
+    alpha
+  }
+}
+
+invariant b_small { b < 1 }
+invariant not_one { a != 1 }
+invariant not_two { a != 2 }
+
+spec main {
+  expect Counterexample for b_small
+  expect Counterexample for not_one
+  expect Counterexample for not_two
+}

@@ -1,0 +1,33 @@
+# The trace on the symmetry path. The run flips c for ever under `fair flip`;
+# `a` stays 0, so `t` is enabled for ever and never taken: `fair t` fails.
+# Expected: `a.fairness` fails, and the trace flips c in its loop.
+use abs_trace
+
+type Worker {
+  W1
+  W2
+}
+
+const workers = Worker
+
+state c: Int
+state who: Worker
+
+inst a = abs_trace() maps {
+  a = 0
+}
+
+init {
+  c = 0
+  choose v in workers { who = v }
+}
+
+action flip { next { c' = 1 - c } }
+
+step { flip }
+
+spec main {
+  fair flip
+  refines a
+  symmetric workers
+}

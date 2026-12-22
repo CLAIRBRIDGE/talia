@@ -1,0 +1,376 @@
+# The ID that an edge gets for its target (src/explore/seen_edges.rs `resolve_edges_ram`, `resolve_edges_with`;
+# src/explore/seen_ids.rs; seen_runs.rs; worker_discovery.rs `take_ram_ids`; worker_live.rs `edges_level_end`).
+# One level of a search that keeps edges. A row is (source, t, fingerprint of the target; exact mode: and the full state
+# of the target). At the end of the level the row asks the lookup for the ID of its target, and the lookup reads the places
+# of the seen set: the memory map while the level is in memory; R and the runs after the move to disk. States that are
+# stored (not late) have their ID at once. After the move, the states of the level are candidates; phase B numbers them
+# (final IDs, in the order of the discovery key, which is the state number here) and the resolve runs after phase B.
+#
+# Built from run_ids.tal (R, runs, sweeps, merges, the move) and confirm.tal (param collide: the two twin pairs; late
+# states). Six states: 1 and 5 share a fingerprint, 3 and 4 share a fingerprint (the twins). States 1 and 3 are stored in
+# earlier levels. The level stores 4, 5 and 2 in any order, pushes five rows (the targets: 4, 3, 5, 1, 2) in the order of
+# their (source, t), and may leave memory at any join (action leave_memory) with rows already pushed and states already
+# stored: those rows are resolved by the lookup of the disk, with the IDs that the memory map held.
+#
+# Design (mutant 0): the row carries the full state (exact mode), so a hit is an entry of the same state. The lookup reads
+# every place before it decides (the code may stop at the first hit of a full state, because a state is stored once; that
+# is a speed gain and not a model step). A row that finds no entry is LOST (the engine says: "a state that has no ID").
+#
+# THIS MODEL IS A MODEL OF THE ALGORITHM, TIED TO THE CODE BY HAND ONLY. A trace check of its invariants on real runs is
+# tests/it/native/seen_disk/live_cov_trace.rs (see NOTES.md, "edge_target.tal"): it checks the IDs of the rows, not the steps.
+#
+# 0: the design.
+# 1: the lookup stops at the first hit and takes the hit by fingerprint: with twins in two places the ID of the twin.
+# 2: the lookup probes R only (the runs are never read).
+# 3: a merge folds the entries of the two runs by fingerprint (one entry for each fingerprint, the smallest state): a twin
+#    is lost (the twins of confirm.tal, mutant 9, on the side of the runs).
+# 4: the hand-over at the move drops the states stored in this level (the IDs of the current level).
+# 5: the hand-over numbers the entries by their place in the table (run_ids.tal, mutant 2) and not by the IDs that they hold.
+# 6: the resolve begins before phase B has numbered the candidates.
+# 7: phase B numbers the candidates in the order of arrival and not in the order of the discovery key.
+# 8: a row is answered twice (the pass does not move on after an answer).
+param mutant: Int
+
+const nodes = 0..5
+const rows  = 0..4
+const nrows = 5
+# The twins: 1 and 5, 3 and 4.
+const fp = {0: 0, 1: 1, 2: 2, 3: 3, 4: 3, 5: 1}
+# The true target of each row. The source and t of a row are its index (rows are pushed in (source, t) order).
+const tgt = {0: 4, 1: 3, 2: 5, 3: 1, 4: 2}
+
+# The place of a state among some states.
+fn rank(s: Int, among: Set(Int)) -> Int { set.size({t in among | t < s}) }
+# The final ID of a candidate: by the discovery key (mutant 7: by arrival).
+fn late_id(s: Int, base: Int, among: Set(Int), order: List(Int)) -> Int {
+  if mutant == 7 { base + list.index_of(order, s) } else { base + rank(s, among) }
+}
+# The entries of place p: 0 the memory map, 1 R, 2 and up the runs.
+fn contents(p: Int, ram: Set((
+                               Int,
+                               Int
+                             )), r: Set((Int, Int)), rs: List(Set((Int, Int)))) -> Set((Int, Int)) {
+                               if p == 0 { ram } else { if p == 1 { r } else { rs[p - 2] } }
+                             }
+# The places that exist: the memory map while in memory; R and every run after the move.
+fn all_places(moved: Bool, rs: List(Set((Int, Int)))) -> Set(Int) {
+  if moved { {p in 1..4 | p == 1 || p - 2 < list.length(rs)} } else { {0} }
+}
+
+# 0 the level expands; 1 phase B has numbered the candidates (after the move only); 2 the resolve; 3 the level ended.
+state stage: Int
+state moved: Bool
+state stored: Set(Int)
+# After the move: the states that this level found and that wait for phase B, in the order of their arrival.
+state cands: Set(Int)
+state arrival: List(Int)
+# The states that phase B numbered.
+state late: Set(Int)
+# The states that this level stored in memory (with their IDs).
+state cur: Set(Int)
+# The memory map: (state, ID).
+state ramset: Set((Int, Int))
+state pinned: Set((Int, Int))
+state runs: List(Set((Int, Int)))
+state next_id: Int
+state id[nodes]: Int
+state npushed: Int
+# The row that the lookup is on; the places read for it and the entries of its state found there.
+state at: Int
+state probed: Set(Int)
+state found: Set((Int, Int))
+state answer[rows]: Int
+state times[rows]: Int
+state lost: Set(Int)
+# The places read when a row was decided (answered or lost); {9}: not decided yet.
+state read_at[rows]: Set(Int)
+
+init {
+  stage   = 0
+  moved   = False
+  stored  = {1, 3}
+  cands   = {}
+  arrival = []
+  late    = {}
+  cur     = {}
+  ramset  = {(1, 0), (3, 1)}
+  pinned  = {}
+  runs    = []
+  next_id = 2
+  id      = {s in nodes |-> if s == 1 { 0 } else { if s == 3 { 1 } else { -1 } }}
+  npushed = 0
+  at      = 0
+  probed  = {}
+  found   = {}
+  answer  = {r in rows |-> -1}
+  times   = {r in rows |-> 0}
+  lost    = {}
+  read_at = {r in rows |-> set.of(9)}
+}
+
+fn is_ready(stage: Int, npushed: Int, stored: Set(Int), cands: Set(Int)) -> Bool {
+  stage == 0 && npushed == nrows && all r in rows { tgt[r] in stored || tgt[r] in cands }
+}
+
+# A state of this level, in memory: it gets its ID at once, in the order that it arrives.
+action store_ram(s) {
+  require stage == 0 && !moved && s in {2, 4, 5} && s notin stored
+  next { id'[s]   = next_id
+    next_id' = next_id + 1
+    stored'  = stored union {s}
+    cur'     = cur union {s}
+    ramset'  = ramset union {(s, next_id)} }
+}
+
+# A state of this level after the move: a candidate until phase B.
+action store_cand(s) {
+  require stage == 0 && moved && s in {2, 4, 5} && s notin stored && s notin cands
+  next { cands'   = cands union {s}
+    arrival' = arrival + [s] }
+}
+
+# A worker pushes the next row (its source is stored).
+action push {
+  require stage == 0 && npushed < nrows
+  next { npushed' = npushed + 1 }
+}
+
+# The seen set leaves memory at a join: the memory map is written as the first run, each state with the ID that it holds.
+action leave_memory {
+  require stage == 0 && !moved
+  let held = if mutant == 4 {
+    {e in ramset | e.0 notin cur}
+  } else {
+    if mutant == 5 { {(
+                                   e.0,
+                                   rank(e.0, {f.0 for f in ramset})
+                                 ) for e in ramset} } else { ramset }
+  }
+  next { moved' = True
+    ramset' = {}
+    runs'   = [held] }
+}
+
+# Phase B: the candidates get their final IDs, in the order of the discovery key; R holds them.
+action phase_b {
+  require is_ready(stage, npushed, stored, cands) && moved && cands != {}
+  next { id' = {s in nodes |-> if s in cands { late_id(s, next_id, cands, arrival) } else { id[s] }}
+    next_id' = next_id + set.size(cands)
+    stored'  = stored union cands
+    late'    = late union cands
+    pinned'  = pinned union {(s, late_id(s, next_id, cands, arrival)) for s in cands}
+    cands'   = {}
+    stage'   = 1 }
+}
+
+# Phase B had no candidate (or the level did not need it): the level goes on to the resolve.
+action no_phase_b {
+  require is_ready(stage, npushed, stored, cands) && moved && cands == {}
+  next { stage' = 1 }
+}
+
+# A level in memory ends: the resolve reads the memory map.
+action end_in_memory {
+  require is_ready(stage, npushed, stored, cands) && !moved
+  next { stage' = 2 }
+}
+
+action begin_resolve {
+  require (stage == 1 && npushed == nrows) || (mutant == 6 && is_ready(stage, npushed, stored, cands) && moved && cands != {})
+  next { stage' = 2 }
+}
+
+# A sweep: R becomes a new run.
+action sweep {
+  require moved && stage == 1 && pinned != {} && list.length(runs) < 3
+  next { runs'   = runs + [pinned]
+    pinned' = {} }
+}
+
+# A merge of two neighbouring runs. Mutant 3 folds the entries by fingerprint.
+action merge(i) {
+  require moved && stage == 1 && i >= 0 && i + 1 < list.length(runs)
+  let both    = runs[i] union runs[i + 1]
+  let merged  = if mutant == 3 { {e in both | all f in both { fp[f.0] != fp[e.0] || f.0 >= e.0 }} } else { both }
+  let rebuilt = [(if k < i { runs[k] } else { if k == i { merged } else { runs[k + 1] } }) for k in set.to_list(0..list.length(runs) - 2)]
+  next { runs' = rebuilt }
+}
+
+# The lookup reads one place for the row `at`. The hit is an entry of the same state; mutant 1 takes an entry of the same
+# fingerprint.
+action probe(p) {
+  require stage == 2 && at < nrows && p notin probed
+    && p in lookup_places(moved, runs)
+  let hits = {e in contents(p, ramset, pinned, runs) | if mutant == 1 { fp[e.0] == fp[tgt[at]] } else { e.0 == tgt[at] }}
+  next { probed' = probed union {p}
+    found' = found union hits }
+}
+
+fn lookup_places(moved: Bool, rs: List(Set((Int, Int)))) -> Set(Int) {
+  if mutant == 2 && moved { {1} } else { all_places(moved, rs) }
+}
+
+# The lookup decides when it has read every place (mutant 1: at the first hit).
+action decide_hit {
+  require stage == 2 && at < nrows && found != {}
+    && (probed == lookup_places(moved, runs) || (mutant == 1 && found != {}))
+  let hit = set.min(found)
+  next { answer'[at] = hit.1
+    times'[at]   = times[at] + 1
+    read_at'[at] = probed
+    probed'      = {}
+    found'       = {}
+    at'          = if mutant == 8 && at == 0 && times[0] == 0 { 0 } else { at + 1 }
+    stage'       = if at + 1 == nrows && !(mutant == 8 && at == 0 && times[0] == 0) { 3 } else { 2 } }
+}
+
+# No place holds the target: the row has no answer (an engine error).
+action decide_miss {
+  require stage == 2 && at < nrows && found == {} && probed == lookup_places(moved, runs)
+  next { lost' = lost union {at}
+    read_at'[at] = probed
+    probed'      = {}
+    found'       = {}
+    at'          = at + 1
+    stage'       = if at + 1 == nrows { 3 } else { 2 } }
+}
+
+step {
+  choose {
+    choose s in nodes { store_ram(s) }
+    choose s in nodes { store_cand(s) }
+    push
+    leave_memory
+    phase_b
+    no_phase_b
+    end_in_memory
+    begin_resolve
+    sweep
+    choose i in 0..1 { merge(i) }
+    choose p in 0..3 { probe(p) }
+    decide_hit
+    decide_miss
+  }
+}
+
+# Each answered row gets the ID of its true target.
+invariant answer_is_true { all r in rows { answer[r] == -1 || answer[r] == id[tgt[r]] } }
+# The lookup decides only when every place has been read.
+invariant decided_after_all_probes { all r in rows { read_at[r] == {9} || read_at[r] == all_places(moved, runs) } }
+# Each row is answered once.
+invariant each_row_once { all r in rows { times[r] <= 1 } }
+# No row is lost; at the end every row is answered.
+invariant no_row_lost { lost == {} && (stage == 3 => all r in rows { times[r] == 1 }) }
+# After the move, every run entry holds the ID that its state was given, and the move handed over the IDs that the memory
+# map held (a state stored in memory has its entry in R or in a run).
+invariant ids_survive { moved => all r in list.to_set(runs) { all e in r { e.1 == id[e.0] } } }
+invariant lookup_gives_the_id {
+  moved => all s in stored { any e in pinned { e == (
+                                                      s,
+                                                      id[s]
+                                                    ) } || any r in list.to_set(runs) { (s, id[s]) in r } }
+}
+# The resolve begins after phase B: no candidate is left.
+invariant resolve_after_phase_b { stage >= 2 => cands == {} }
+# Late states are numbered in the order of the discovery key; no two stored states have one ID.
+invariant late_ids_in_key_order { all s in late { all t in late { s < t => id[s] < id[t] } } }
+invariant ids_unique { set.size({id[s] for s in stored}) == set.size(stored) }
+
+# Witnesses: the rare cases that the model reaches.
+reach a_level_resolved_after_the_move_with_ram_targets { stage == 2 && moved && cur != {} }
+reach a_late_target_resolved { stage == 2 && late != {} }
+reach twins_in_two_runs { any r in list.to_set(runs) { any q in list.to_set(runs) { (
+                                                                                      3,
+                                                                                      1
+                                                                                    ) in r && (4, id[4]) in q && r != q } } }
+reach twins_after_a_merge { any r in list.to_set(runs) { (3, 1) in r && (4, id[4]) in r } }
+reach a_level_in_memory_ends { stage == 3 && !moved }
+reach a_level_on_disk_ends { stage == 3 && moved && late != {} }
+
+spec safety {
+  allow Deadlock
+  check answer_is_true, decided_after_all_probes, each_row_once, no_row_lost, ids_survive, lookup_gives_the_id,
+    resolve_after_phase_b, late_ids_in_key_order, ids_unique
+  run design
+}
+spec witnesses {
+  allow Deadlock
+  check a_level_resolved_after_the_move_with_ram_targets, a_late_target_resolved, twins_in_two_runs, twins_after_a_merge,
+    a_level_in_memory_ends, a_level_on_disk_ends
+  run design
+}
+spec first_hit {
+  allow Deadlock
+  check answer_is_true
+  expect Counterexample for answer_is_true
+  run m1
+}
+spec first_hit_early {
+  allow Deadlock
+  check decided_after_all_probes
+  expect Counterexample for decided_after_all_probes
+  run m1
+}
+spec r_only {
+  allow Deadlock
+  check no_row_lost
+  expect Counterexample for no_row_lost
+  run m2
+}
+spec r_only_early {
+  allow Deadlock
+  check decided_after_all_probes
+  expect Counterexample for decided_after_all_probes
+  run m2
+}
+spec merge_folds_twins {
+  allow Deadlock
+  check lookup_gives_the_id
+  expect Counterexample for lookup_gives_the_id
+  run m3
+}
+spec handover_drops_current_level {
+  allow Deadlock
+  check lookup_gives_the_id
+  expect Counterexample for lookup_gives_the_id
+  run m4
+}
+spec handover_loses_rows {
+  allow Deadlock
+  check no_row_lost
+  expect Counterexample for no_row_lost
+  run m4
+}
+spec handover_by_place {
+  allow Deadlock
+  check ids_survive
+  expect Counterexample for ids_survive
+  run m5
+}
+spec resolve_too_early {
+  allow Deadlock
+  check resolve_after_phase_b
+  expect Counterexample for resolve_after_phase_b
+  run m6
+}
+spec arrival_order_ids {
+  allow Deadlock
+  check late_ids_in_key_order
+  expect Counterexample for late_ids_in_key_order
+  run m7
+}
+spec row_answered_twice {
+  allow Deadlock
+  check each_row_once
+  expect Counterexample for each_row_once
+  run m8
+}
+scenario design { mutant = 0 }
+scenario m1 { mutant = 1 }
+scenario m2 { mutant = 2 }
+scenario m3 { mutant = 3 }
+scenario m4 { mutant = 4 }
+scenario m5 { mutant = 5 }
+scenario m6 { mutant = 6 }
+scenario m7 { mutant = 7 }
+scenario m8 { mutant = 8 }

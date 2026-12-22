@@ -1,0 +1,61 @@
+# lease_lock.tal with a second refines clause whose map forgets the expiry of a lease.
+use lock
+
+const clients = {1, 2}
+state holder: Option(Int)
+state ttl: 0..2
+
+inst spec_lock = lock(clients = clients) maps {
+  owner = if ttl > 0 { holder } else { None } # expired leases have no owner
+}
+
+inst naive_lock = lock(clients = clients) maps {
+  owner = holder
+}
+
+init {
+  holder = None
+  ttl    = 0
+}
+
+action acquire(c: Int) {
+  require ttl == 0
+  next {
+    holder' = Some(c)
+    ttl'    = 2
+  }
+}
+
+action renew(c: Int) {
+  require ttl > 0 && holder == Some(c)
+  next { ttl' = 2 } # internal step: owner stays Some(c)
+}
+
+action tick {
+  require ttl > 0
+  next { ttl' = ttl - 1 } # ttl 2 -> 1 is internal; ttl 1 -> 0 matches lock.release
+}
+
+action release(c: Int) {
+  require ttl > 0 && holder == Some(c)
+  next { ttl' = 0 } # matches lock.release
+}
+
+step {
+  choose {
+    tick
+    choose c in clients {
+      choose {
+        acquire(c)
+        renew(c)
+        release(c)
+      }
+    }
+  }
+}
+
+spec main {
+  allow Deadlock
+  refines spec_lock.main
+  refines naive_lock.main
+}

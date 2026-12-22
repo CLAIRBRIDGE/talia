@@ -1,0 +1,27 @@
+# An unsafe view with `refines`: the mapping reads hidden y.
+# The kept initial state maps to n = 0; the one with y = 1 maps to n = 1, which is not
+# an abstract initial state.
+use abs_plain
+
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+inst a = abs_plain() maps {
+  n = y
+}
+
+step { next {} }
+
+derived v = x
+
+spec main {
+  view v
+  refines a
+}

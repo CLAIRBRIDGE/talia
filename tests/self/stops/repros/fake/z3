@@ -1,0 +1,19 @@
+#!/bin/sh
+# A fake Z3 for the stop repros. FAKE_Z3 selects the answer to check-sat.
+while IFS= read -r line; do
+  case "$line" in
+    "(check-sat)")
+      case "$FAKE_Z3" in
+        crash) echo 'simulated Z3 crash' >&2; exit 3 ;;
+        memory) exit 101 ;;
+        hang) exec sleep 600 ;;
+        *) echo unknown ;;
+      esac ;;
+    "(get-info :reason-unknown)")
+      case "$FAKE_Z3" in
+        timeout) echo '(:reason-unknown "timeout")' ;;
+        *) echo '(:reason-unknown "incomplete quantifiers")' ;;
+      esac ;;
+    "(exit)") exit 0 ;;
+  esac
+done

@@ -1,0 +1,56 @@
+use m1
+
+state y: 0..2
+state c_y: 0..2
+state c_cs_n: Map(0..1, 0..2)
+
+inst c = m1() maps {
+  y = c_y
+  cs.n = c_cs_n
+}
+
+init {
+  y = 0
+  c_y = 0
+  c_cs_n = {0: 0, 1: 0}
+}
+
+pub action go(k: Int) {
+  require c_y < 2 && k in 1..2
+  next {
+    c_y' = c_y + 1
+  }
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+pub action bump0 {
+  require c_y < 2
+  next { c_y' = c_y + 1 }
+}
+
+pub action bump1 {
+  choose i0 in 0..1 {
+  require c_cs_n[i0] < 2
+  next { c_cs_n'[i0] = c_cs_n[i0] + 1 }
+  }
+}
+
+step {
+  choose {
+    choose k in 1..2 { go(k) }
+    bump0
+    bump1
+  }
+}
+
+invariant e_inv { y < 2 }
+invariant e_read { c.y <= 2 }
+
+spec main {
+  allow Deadlock
+  fair tick
+}

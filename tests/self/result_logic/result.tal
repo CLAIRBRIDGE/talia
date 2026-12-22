@@ -1,0 +1,1709 @@
+# TALIA result logic for native, native with --tlc-parity, and TLC. See NOTES.md.
+# The input gives the rank of each search fact; the model does not prove how the
+# engine finds it. One step computes the results for one search and its jobs.
+# See ../stops/report_paths.tal for stops after the last expansion, memory
+# reasons, and trace availability. Here a recorded outer state-only `always`
+# failure is distinct from a clause that still needs to be scanned.
+const never = 99
+# Which values the facts can take in a scenario.
+param search_ranks: Set(Int)
+param stops: Set(Stop)
+param allow_options: Set(Bool)
+param first_options: Set(Bool)
+# `--property` selects the jobs: the structural job is "not selected" and does not count.
+param selected_options: Set(Bool)
+param kinds: Set(Kind)
+param structural_ranks: Set(Int)
+param failure_ranks: Set(Int)
+param two_jobs: Bool
+# False only in the bounded replay of the old/no-guard 2253 response.
+param tlc_guard: Bool
+
+type Phase {
+  Facts
+  Done
+}
+
+# `Tautology` is a temporal job whose own formula is always true: native decides it
+# before the search, and TLC ends its run with message 2253. `TemporalAlways` has a
+# state-level `always` clause: both engines find its failure as a state check.
+# `OuterAlways` stands for a property consisting only of state-level `always`.
+# `AlwaysTautology` has a state-level `always` clause, and the rest of it is always
+# true (`always { p } && all id in set.empty() { ... }`): TLC first says 2253
+# before it reads a state, and the retry with a guard checks the state clause.
+type Kind {
+  Structural
+  Invariant
+  StepInvariant
+  Temporal
+  TemporalAlways
+  OuterAlways
+  AlwaysTautology
+  Tautology
+  Reach
+  Assert
+  Refinement
+}
+
+# src/trace/report_types.rs: Actual. An `expect` can name only the first five.
+type Outcome {
+  Holds
+  Counterexample
+  Witness
+  Unreachable
+  Deadlock
+  Timeout
+  ToolError
+  NotChecked
+}
+
+# A stop has a rank: the search reaches it there unless an error or `--stop-at-first`
+# ends the search first. Interrupted (Ctrl-C, SIGTERM) and BudgetStop (`--max-states`,
+# `--max-millis`) that the search does not reach, or with the rank `never`, come after
+# the search, while its jobs are reported (the late stop of checking.rs).
+type Stop {
+  NoStop
+  TimedOut
+  Interrupted
+  ConfiguredMemory
+  BudgetStop
+  LimitStop
+}
+
+# `rank` is the place of the job's fact in breadth-first order, or `never`. The
+# fact is a violation, or a witness for `Reach`. For `Temporal`, rank 0 is a
+# state-level failure in the initial state, and any other rank is a lasso. For
+# `TemporalAlways`, the rank is the failing state.
+type Job {
+  Job(kind: Kind, expected: Outcome, rank: Int)
+}
+
+type SearchFacts {
+  SearchFacts(
+    allow: Bool,
+    stop_at_first: Bool,
+    selected: Bool,
+    stop: Stop,
+    stop_rank: Int,
+    deadlock: Int,
+    structural: Int,
+    failure: Int,
+    jobs: List(Job),
+  )
+}
+
+const unknown_facts = SearchFacts(
+  allow: False,
+  stop_at_first: False,
+  selected: False,
+  stop: NoStop,
+  stop_rank: never,
+  deadlock: never,
+  structural: never,
+  failure: never,
+  jobs: [],
+)
+
+fn is_search_kind(kind: Kind) -> Bool {
+  kind != Temporal && kind != TemporalAlways && kind != OuterAlways && kind != AlwaysTautology && kind != Tautology
+}
+
+# liveness/checking.rs:start_decision, the list `always`: the job has a top-level
+# `always` of a state-level clause.
+fn has_always(kind: Kind) -> Bool {
+  kind == TemporalAlways || kind == OuterAlways || kind == AlwaysTautology
+}
+
+# src/check/specifications.rs: valid_outcome. A refinement job has no `expect`
+# (src/plan/jobs.rs, the refinement jobs keep `Outcome::Holds`).
+fn allowed_outcomes(kind: Kind) -> Set(Outcome) {
+  if kind == Reach {
+    {Witness, Unreachable}
+  } else if kind == Refinement {
+    {Holds}
+  } else {
+    {Holds, Counterexample, Deadlock}
+  }
+}
+
+fn rank_options(kind: Kind) -> Set(Int) {
+  if kind == Tautology {
+    {never}
+  } else if kind == Temporal {
+    {0, 1, never}
+  } else {
+    search_ranks union {never}
+  }
+}
+
+const job_options = {
+  Job(kind: k, expected: e, rank: r) for k in kinds, e in allowed_outcomes(k), r in rank_options(k)
+}
+
+const job_lists = if two_jobs {
+  {[a, b] for a in job_options, b in job_options}
+} else {
+  {[a] for a in job_options}
+}
+
+fn stop_rank_options(stop: Stop) -> Set(Int) {
+  if stop == TimedOut || stop == LimitStop || stop == ConfiguredMemory {
+    search_ranks
+  } else if stop == Interrupted || stop == BudgetStop {
+    search_ranks union {never}
+  } else {
+    {never}
+  }
+}
+
+const stop_pairs = {(s, r) for s in stops, r in stop_rank_options(s)}
+
+# `--property` is planned only with no `--stop-at-first` and no failure of types: the
+# type check (TaliaTypeOK) and the deadlock of `--stop-at-first` go to the structural job,
+# which `--property` leaves out. The run is here for a job that runs alone.
+fn selected_choices(stop_at_first: Bool, structural: Int) -> Set(Bool) {
+  if stop_at_first || structural != never { {False} } else { selected_options }
+}
+
+state phase: Phase
+state facts: SearchFacts
+state plan: List(Job)
+state native: List(Outcome)
+# JSON `matched` of each native job (default path).
+state native_match: List(Bool)
+state tlc: List(Outcome)
+state native_exit: Int
+state tlc_exit: Int
+# -1 when the flags of this run cannot go with `--engine parity`.
+state engine_parity_exit: Int
+# `--tlc-parity`: the first event in search order decides each job. -1 when the
+# flags of this run cannot go with it.
+state parity: List(Outcome)
+state parity_exit: Int
+
+init {
+  choose allow in allow_options,
+    stop_at_first in first_options,
+    pair in stop_pairs,
+    deadlock in search_ranks union {never},
+    structural in structural_ranks,
+    selected in selected_choices(stop_at_first, structural),
+    failure in failure_ranks,
+    jobs in job_lists {
+    facts = SearchFacts(
+      allow,
+      stop_at_first,
+      selected,
+      stop: pair.0,
+      stop_rank: pair.1,
+      deadlock,
+      structural,
+      failure,
+      jobs,
+    )
+  }
+  phase              = Facts
+  plan               = []
+  native             = []
+  native_match       = []
+  tlc                = []
+  native_exit        = 0
+  tlc_exit           = 0
+  parity             = []
+  parity_exit        = 0
+  engine_parity_exit = 0
+}
+
+# src/plan/jobs.rs: Planner::jobs. The structural job is first, and it expects
+# Deadlock when another job of this spec and scenario expects it. With `--property` the
+# structural job is "not selected": it is not checked and does not count
+# (report_wire.rs:Report::matched).
+fn planner_jobs(f: SearchFacts) -> List(Job) {
+  let expects_deadlock = any job in f.jobs {
+    job.expected == Deadlock
+  }
+  let expected = if expects_deadlock { Deadlock } else { Holds }
+  if f.selected { f.jobs } else { [Job(kind: Structural, expected, rank: f.structural)] + f.jobs }
+}
+
+# Native: the first fact that --stop-at-first stops on. search_level.rs:42-97
+# and ordered_search.rs:273-345. A temporal job is not a search fact.
+fn first_finding(f: SearchFacts, jobs: List(Job)) -> Int {
+  if !f.stop_at_first {
+    never
+  } else {
+    let job_ranks = {jobs[i].rank for i in job_ids(jobs) | is_search_kind(jobs[i].kind)}
+    let deadlock  = if f.allow { never } else { f.deadlock }
+    min(job_ranks union {deadlock, never})
+  }
+}
+
+# Native: the rank where the search ends. Within one rank, the order is the order
+# of search_level.rs:candidates: structural, properties, timeout, successors.
+fn native_end(f: SearchFacts, jobs: List(Job)) -> Int {
+  min({f.failure, f.stop_rank, first_finding(f, jobs)})
+}
+
+fn native_deadlock_found(f: SearchFacts, jobs: List(Job)) -> Bool {
+  f.deadlock != never
+  && f.deadlock < f.failure
+  && f.deadlock < f.stop_rank
+  && f.deadlock <= first_finding(f, jobs)
+}
+
+fn native_error_found(f: SearchFacts, jobs: List(Job)) -> Bool {
+  f.failure != never
+  && f.failure <= f.stop_rank
+  && f.failure <= first_finding(f, jobs)
+}
+
+# search_lifecycle.rs:check_stop and search_level.rs:25-27,78-81.
+fn native_stop_reached(f: SearchFacts, jobs: List(Job)) -> Bool {
+  f.stop_rank != never
+  && f.stop_rank <= f.failure
+  && f.stop_rank <= first_finding(f, jobs)
+}
+
+# result_order.rs:Stop. A budget or an interrupt carries the note of a kept result.
+fn noted_stop(f: SearchFacts) -> Bool {
+  f.stop == BudgetStop || f.stop == Interrupted
+}
+
+# result_order.rs:Stop::of: the search reached the budget or the interrupt.
+fn native_cut(f: SearchFacts, jobs: List(Job)) -> Bool {
+  (noted_stop(f) || f.stop == ConfiguredMemory) && native_stop_reached(f, jobs)
+}
+
+# checking.rs, `late`: the budget or the interrupt came after the search.
+fn native_late(f: SearchFacts, jobs: List(Job)) -> Bool {
+  noted_stop(f) && !native_stop_reached(f, jobs)
+}
+
+# The stop of the run, in the search or after it (checking.rs, `run_stopped`).
+fn native_any_stop(f: SearchFacts, jobs: List(Job)) -> Bool {
+  noted_stop(f) || ((f.stop == TimedOut || f.stop == ConfiguredMemory) && native_stop_reached(f, jobs))
+}
+
+# result_order.rs:after_stop: a recorded result stays.
+# The kind test names only "temporal": each job that is not a search kind here.
+fn after_stop(f: SearchFacts, job: Job, found: Bool) -> Bool {
+  found && (is_search_kind(job.kind) || f.stop == TimedOut)
+}
+
+# result_order.rs:undecided: the result of the stop.
+fn undecided(f: SearchFacts) -> Outcome {
+  if f.stop == TimedOut { Timeout } else if f.stop == BudgetStop { NotChecked } else { ToolError }
+}
+
+fn native_fact_found(f: SearchFacts, jobs: List(Job), job: Job) -> Bool {
+  is_search_kind(job.kind)
+  && job.rank != never
+  && job.rank <= native_end(f, jobs)
+}
+
+# liveness/checking.rs:start_decision: a tautology, or a state-level failure in the
+# initial state. The search cannot change it.
+fn decided_at_start(job: Job) -> Bool {
+  job.kind == Tautology || ((job.kind == Temporal || has_always(job.kind)) && job.rank == 0)
+}
+
+# result_order.rs:start_decision: a reachable deadlock or a run-time error pays for
+# the scan.
+fn native_scans_found_states(f: SearchFacts, jobs: List(Job)) -> Bool {
+  (!f.allow && native_deadlock_found(f, jobs)) || native_error_found(f, jobs)
+}
+
+# liveness/checking.rs:start_decision with scan_found_states: the scan of `always`
+# over the found states. Each found state comes before the stop.
+fn native_always_found(f: SearchFacts, jobs: List(Job), job: Job) -> Bool {
+  has_always(job.kind)
+  && job.rank != never
+  && job.rank <= native_end(f, jobs)
+  && native_scans_found_states(f, jobs)
+}
+
+# result_order.rs:own_rank: the job's own event counts.
+fn native_own(f: SearchFacts, jobs: List(Job), job: Job) -> Bool {
+  decided_at_start(job) || native_fact_found(f, jobs, job) || native_always_found(f, jobs, job)
+}
+
+# result_order.rs:mark_stopped_search and fail_stopped_run: an error or a stop ended
+# the search, or a stop came after it.
+fn native_stopped(f: SearchFacts, jobs: List(Job)) -> Bool {
+  native_error_found(f, jobs) || native_any_stop(f, jobs)
+}
+
+# search_lifecycle.rs:stop_job. Returns the job that --stop-at-first keeps, or -1.
+# A property stops before a deadlock in one state. A deadlock stops on the first
+# job of the group, which is the structural job.
+fn stopped_job(f: SearchFacts, jobs: List(Job)) -> Int {
+  let first   = first_finding(f, jobs)
+  let reached = first != never && first <= f.failure && first <= f.stop_rank
+  let found   = {i in job_ids(jobs) | is_search_kind(jobs[i].kind) && jobs[i].rank == first}
+  if !reached {
+    -1
+  } else if !set.is_empty(found) {
+    min(found)
+  } else if native_deadlock_found(f, jobs) {
+    0
+  } else {
+    -1
+  }
+}
+
+# liveness::check, on a complete graph with no deadlock result.
+fn liveness_check(job: Job) -> Outcome {
+  if job.kind == Tautology || job.rank == never {
+    Holds
+  } else {
+    Counterexample
+  }
+}
+
+# reporting.rs:256-285: the chain of the jobs with no liveness check.
+fn result_chain(job: Job, fact: Bool, deadlock: Bool) -> Outcome {
+  if job.kind == Structural {
+    if fact { Counterexample } else if deadlock { Deadlock } else { Holds }
+  } else if job.kind == Reach {
+    if fact { Witness } else if deadlock { Deadlock } else { Unreachable }
+  } else {
+    if fact { Counterexample } else if deadlock { Deadlock } else { Holds }
+  }
+}
+
+# always_stop.rs:52-84, stopped_reporting.rs:19-35. Only a published failure
+# of the eligible outer form is reported as a safety job. For an elapsed budget
+# or signal the report phase can recover that same fact (always_stop.rs:87-134).
+fn stopped_safety(f: SearchFacts, jobs: List(Job), job: Job) -> Job {
+  if job.kind == OuterAlways && job.rank != never && job.rank <= native_end(f, jobs)
+  && (native_any_stop(f, jobs) || (f.stop == LimitStop && native_stop_reached(f, jobs))) {
+    Job(..job, kind: Invariant)
+  } else {
+    job
+  }
+}
+
+# checking.rs: the report of one job, then a stop after the search
+# (`result_order.rs:after_late_stop`).
+fn report_job(f: SearchFacts, jobs: List(Job), i: Int) -> Outcome {
+  let searched = search_job(f, jobs, i)
+  if native_late(f, jobs) { after_late_stop(f, jobs, stopped_safety(f, jobs, jobs[i]), searched) } else { searched }
+}
+
+# result_order.rs:after_late_stop. A result that a run-time error already marked
+# (`mark_stopped_search`: a found result that is not a complete match) stays; otherwise
+# `after_stop` decides on the reported result: a counterexample, a witness or a deadlock
+# of a job that is not temporal stays, any other result is the result of the stop.
+fn after_late_stop(f: SearchFacts, jobs: List(Job), job: Job, searched: Outcome) -> Outcome {
+  let marked = native_error_found(f, jobs) && !no_result(searched) && !complete_match(job, searched)
+  let found  = searched == Counterexample || searched == Witness || searched == Deadlock
+  if marked || after_stop(f, job, found) { searched } else { undecided(f) }
+}
+
+# reporting.rs:job_result. Same branch order.
+fn search_job(f: SearchFacts, jobs: List(Job), i: Int) -> Outcome {
+  let job  = stopped_safety(f, jobs, jobs[i])
+  let fact = native_own(f, jobs, job)
+  # reporting.rs: `allowed_deadlock` guards every read of graph.deadlock.
+  let deadlock   = !f.allow && native_deadlock_found(f, jobs)
+  let timed_out  = f.stop == TimedOut && native_stop_reached(f, jobs)
+  let incomplete = f.stop == LimitStop && native_stop_reached(f, jobs)
+  let stopped    = stopped_job(f, jobs)
+  # reporting.rs: found_before_stop. A result found before the stop stays.
+  let found_before_stop = fact || deadlock
+  # reporting.rs: graph.stopped_job.
+  if stopped != -1 && stopped != i {
+    NotChecked
+    # reporting.rs: facts.stop, result_order.rs:after_stop and undecided.
+  } else if (timed_out || native_cut(f, jobs)) && !after_stop(f, job, found_before_stop) {
+    undecided(f)
+    # reporting.rs: facts.error.
+  } else if native_error_found(f, jobs) && !found_before_stop {
+    ToolError
+    # reporting.rs: temporal jobs. A decision at the start wins over the deadlock.
+  } else if !is_search_kind(job.kind) {
+    if incomplete {
+      NotChecked
+    } else if fact {
+      liveness_check(job)
+    } else if deadlock {
+      Deadlock
+    } else {
+      liveness_check(job)
+    }
+    # reporting.rs: an incomplete search with no state to show.
+  } else if incomplete && !fact && !deadlock {
+    NotChecked
+  } else {
+    result_chain(job, fact, deadlock)
+  }
+}
+
+# result_order.rs:types_rank.
+fn parity_types(f: SearchFacts, jobs: List(Job), job: Job) -> Int {
+  if job.kind != Structural && f.structural <= native_end(f, jobs) { f.structural } else { never }
+}
+
+fn parity_own(f: SearchFacts, jobs: List(Job), job: Job) -> Int {
+  if native_own(f, jobs, job) { job.rank } else { never }
+}
+
+fn parity_deadlock(f: SearchFacts, jobs: List(Job)) -> Int {
+  if !f.allow && native_deadlock_found(f, jobs) { f.deadlock } else { never }
+}
+
+# result_order.rs:Facts::new. As on TLC, a located error goes to each job whose
+# first event does not come before it. A job whose
+# own event, type failure or deadlock comes first keeps it.
+fn parity_error_first(f: SearchFacts, jobs: List(Job), job: Job) -> Bool {
+  native_error_found(f, jobs)
+  && job.kind != Tautology
+  && f.failure <= min({parity_own(f, jobs, job), parity_types(f, jobs, job), parity_deadlock(f, jobs)})
+}
+
+# checking.rs under --tlc-parity: the report of one job, then a stop after the search.
+# No job has the note of a stop (`mark_stopped_search` runs on the default path only),
+# so `after_late_stop` keeps a counterexample, a witness or a deadlock of a job that is
+# not temporal, and gives any other job the result of the stop.
+fn parity_report(f: SearchFacts, jobs: List(Job), i: Int) -> Outcome {
+  let searched = parity_job(f, jobs, i)
+  let found    = searched == Counterexample || searched == Witness || searched == Deadlock
+  if native_late(f, jobs) && !after_stop(f, stopped_safety(f, jobs, jobs[i]), found) { undecided(f) } else { searched }
+}
+
+# result_order.rs:Facts::new under --tlc-parity, with the chain of job_result. One
+# search as in `report_job`, but only the first event of the job counts. On a tie
+# the order is the order of classify_parsed: types, own event, deadlock. A budget or
+# an interrupt that the search reached has no rank: each found event is earlier, and
+# `after_stop` keeps the first event of a job that is not temporal (2026-11-14). The
+# search then decides no temporal job (`start` is Open).
+fn parity_job(f: SearchFacts, jobs: List(Job), i: Int) -> Outcome {
+  let job        = stopped_safety(f, jobs, jobs[i])
+  let timed_out  = f.stop == TimedOut && native_stop_reached(f, jobs)
+  let incomplete = f.stop == LimitStop && native_stop_reached(f, jobs)
+  let own        = parity_own(f, jobs, job)
+  let deadlock   = parity_deadlock(f, jobs)
+  let types      = parity_types(f, jobs, job)
+  let first      = min({types, own, deadlock})
+  if native_cut(f, jobs) {
+    if !is_search_kind(job.kind) || parity_error_first(f, jobs, job) || first == never || first == types {
+      undecided(f)
+    } else if first == own {
+      result_chain(job, True, False)
+    } else {
+      Deadlock
+    }
+  } else if parity_error_first(f, jobs, job) {
+    ToolError
+    # result_order.rs: a tautology returns before the ranks.
+  } else if job.kind == Tautology {
+    Holds
+  } else if first == never {
+    if timed_out {
+      Timeout
+    } else if incomplete {
+      NotChecked
+    } else if is_search_kind(job.kind) {
+      result_chain(job, False, False)
+    } else {
+      liveness_check(job)
+    }
+  } else if first == types {
+    ToolError
+  } else if first == own {
+    if is_search_kind(job.kind) { result_chain(job, True, False) } else { liveness_check(job) }
+  } else {
+    Deadlock
+  }
+}
+
+# reporting.rs: `matched: false` in each no-result branch, otherwise
+# `actual.name() == expected`. `parity_matched` has no stop: a later stop does not
+# count.
+fn parity_matched(actual: Outcome, expected: Outcome) -> Bool {
+  actual != Timeout && actual != ToolError && actual != NotChecked && actual == expected
+}
+
+# result_order.rs:complete_match: the job meets its expect with a result that no
+# deeper state changes: its own counterexample or witness, or a tautology.
+fn complete_match(job: Job, actual: Outcome) -> Bool {
+  parity_matched(actual, job.expected)
+  && (actual == Counterexample || actual == Witness || job.kind == Tautology)
+}
+
+# result_order.rs:mark_stop: after a stop a job keeps `matched` only for its own
+# counterexample or witness; a deeper violation can still replace a deadlock.
+fn kept_match(job: Job, actual: Outcome) -> Bool {
+  parity_matched(actual, job.expected) && (actual == Counterexample || actual == Witness)
+}
+
+# result_order.rs:mark_stopped_search, after_late_stop and fail_unshown_error, before
+# fail_stopped_run. After a run-time error a complete match stays matched while another
+# job of the search shows the error (a ToolError); with none, it gets the stop mark. A
+# budget or an interrupt comes before the error: no job then shows the error. After a
+# stop a kept counterexample or witness that the job expects stays matched.
+#
+fn native_job_matched(f: SearchFacts, jobs: List(Job), results: List(Outcome), i: Int) -> Bool {
+  if native_error_found(f, jobs) {
+    !noted_stop(f)
+    && complete_match(jobs[i], results[i])
+    && any j in job_ids(jobs) { results[j] == ToolError }
+  } else if native_any_stop(f, jobs) {
+    kept_match(jobs[i], results[i])
+  } else {
+    parity_matched(results[i], jobs[i].expected)
+  }
+}
+
+# The `matched` of each job is its own (2026-12-15): it does not depend on the other jobs of
+# the run. Before, fail_stopped_run cleared each kept match when each job matched.
+fn native_matches(f: SearchFacts, jobs: List(Job), results: List(Outcome)) -> List(Bool) {
+  [native_job_matched(f, jobs, results, i) for i in set.to_list(job_ids(jobs))]
+}
+
+# tlc.rs:check_with_execution_options and tlc_output.rs:classify_parsed for one job.
+# Each job is one TLC run that ends at its first event. Within one rank, TLC sees
+# a failure and a violation when it generates a state, and a deadlock when it
+# expands the state, so the deadlock is last.
+fn tlc_timeout(f: SearchFacts) -> Int {
+  if f.stop == TimedOut { f.stop_rank } else { never }
+}
+
+fn tlc_deadlock(f: SearchFacts) -> Int {
+  if f.allow { never } else { f.deadlock }
+}
+
+# liveness/checking.rs:holds_at_2253: message 2253 decides this job (Holds). A job
+# with a state-level part, or `always` of one, does not hold then: TLC took that
+# part out to check it apart, and message 2253 comes before that check.
+fn holds_at_2253(job: Job) -> Bool {
+  job.kind == Tautology
+}
+
+# TLC ends the run of this job alone with message 2253: what is left of the formula,
+# after the parts that TLC checks apart, is always true. That run reads no state.
+fn alone_2253(job: Job) -> Bool {
+  job.kind == Tautology || job.kind == AlwaysTautology
+}
+
+# shared_tlc.rs:run, the 2253 branch: the shared run of the temporal jobs of one
+# search says 2253 when what is left of each formula is always true. `TemporalAlways`
+# counts here as `always` alone, with nothing left. With another clause the shared
+# run does not say 2253 and each job has its own run: the same results.
+fn shared_2253(jobs: List(Job)) -> Bool {
+  any job in jobs { alone_2253(job) } && all job in jobs { job.kind != Temporal }
+}
+
+# shared_tlc.rs:run, the 2253 branch (2026-11-12): message 2253 names no property. A
+# job takes the 2253 result of the shared run only when it holds then; any other
+# temporal job runs alone.
+fn ends_at_2253(jobs: List(Job), job: Job) -> Bool {
+  (shared_2253(jobs) && holds_at_2253(job)) || alone_2253(job)
+}
+
+# Message 2108 comes from the check of the initial states, before the search.
+fn tlc_violation(job: Job) -> Int {
+  if job.kind == Temporal {
+    if job.rank == 0 { 0 } else { never }
+  } else if alone_2253(job) && !(tlc_guard && job.kind == AlwaysTautology) {
+    never
+  } else {
+    job.rank
+  }
+}
+
+fn tlc_first(f: SearchFacts, job: Job) -> Int {
+  min({tlc_timeout(f), f.failure, f.structural, tlc_violation(job), tlc_deadlock(f)})
+}
+
+# shared_tlc.rs:run. A located error in the run of one job reaches the scenario.
+fn tlc_scenario_error(f: SearchFacts, jobs: List(Job)) -> Bool {
+  f.failure != never && f.failure != tlc_timeout(f) && any i in job_ids(jobs) {
+    !alone_2253(jobs[i]) && tlc_first(f, jobs[i]) == f.failure
+  }
+}
+
+# shared_tlc.rs:run, the `failures` map (2026-11-11): a job whose own run ended at
+# its own violation, no deeper than the error, keeps it, as native. A tautology
+# keeps its result too: TLC decides it before it reads the model (message 2253),
+# and the rule names it (2026-11-12). Only a job that holds at 2253 is
+# one (`holds_at_2253`). Every other job of the scenario gets the error.
+fn tlc_keeps_own(f: SearchFacts, job: Job) -> Bool {
+  holds_at_2253(job)
+  || (tlc_violation(job) != never && tlc_first(f, job) == tlc_violation(job) && tlc_violation(job) < f.failure)
+}
+
+fn classify_parsed(f: SearchFacts, jobs: List(Job), i: Int) -> Outcome {
+  let job   = jobs[i]
+  let first = tlc_first(f, job)
+  # tlc.rs:121, tlc_output.rs interrupted_jobs: the rest of the jobs do not run.
+  if f.stop == Interrupted {
+    if i == 0 { ToolError } else { NotChecked }
+  } else if tlc_scenario_error(f, jobs) && !tlc_keeps_own(f, job) {
+    ToolError
+    # tlc.rs:170-200: retry with a guard when the first 2253 left a state
+    # clause unchecked. That run uses the ordinary result branches below.
+  } else if ends_at_2253(jobs, job) && !(tlc_guard && job.kind == AlwaysTautology) {
+    if holds_at_2253(job) { Holds } else { ToolError }
+    # tlc_output.rs:69.
+  } else if first == never {
+    if job.kind == Temporal && job.rank != never {
+      Counterexample
+    } else if job.kind == Reach {
+      Unreachable
+    } else {
+      Holds
+    }
+  } else if first == tlc_timeout(f) {
+    Timeout
+  } else if job.kind == AlwaysTautology && tlc_guard && first == f.failure {
+    ToolError
+    # The config of every job holds TaliaTypeOK, and only the structural job names
+    # it. Any other job falls to the last line of classify_parsed.
+  } else if first == f.structural {
+    if job.kind == Structural { Counterexample } else { ToolError }
+    # tlc_output.rs: exit 12, message 2110 or 2107; exit 13 with 2108 or 2112.
+  } else if first == tlc_violation(job) {
+    if job.kind == Reach { Witness } else { Counterexample }
+    # tlc_output.rs: exit 11, message 2114.
+  } else {
+    Deadlock
+  }
+}
+
+fn tlc_matched(actual: Outcome, expected: Outcome) -> Bool {
+  actual == expected
+}
+
+fn job_ids(jobs: List(Job)) -> Set(Int) {
+  0..list.length(jobs) - 1
+}
+
+# report_wire.rs:Report::matched, for one engine. On the default path the stop of the run
+# (`stopped` of the report, checking.rs `run_stopped`) fails it, whatever the jobs say.
+fn native_report_matched(f: SearchFacts, jobs: List(Job), results: List(Outcome)) -> Bool {
+  let matches = native_matches(f, jobs, results)
+  !native_any_stop(f, jobs) && all i in job_ids(jobs) {
+    matches[i]
+  }
+}
+
+fn parity_report_matched(jobs: List(Job), results: List(Outcome)) -> Bool {
+  all i in job_ids(jobs) {
+    parity_matched(results[i], jobs[i].expected)
+  }
+}
+
+fn tlc_report_matched(jobs: List(Job), results: List(Outcome)) -> Bool {
+  all i in job_ids(jobs) {
+    tlc_matched(results[i], jobs[i].expected)
+  }
+}
+
+# comparison.rs:compare_tlc_native, without the state counts and trace lengths.
+fn compare_tlc_native(jobs: List(Job), left: List(Outcome), right: List(Outcome)) -> Bool {
+  all i in job_ids(jobs) {
+    tlc_matched(left[i], jobs[i].expected)
+    && left[i] == right[i]
+    && parity_matched(right[i], jobs[i].expected)
+  }
+}
+
+# main.rs:44-50: interrupted first, then not matched.
+fn exit_code(interrupted: Bool, matched: Bool) -> Int {
+  if interrupted { 130 } else if !matched { 1 } else { 0 }
+}
+
+fn native_results(f: SearchFacts, jobs: List(Job)) -> List(Outcome) {
+  [report_job(f, jobs, i) for i in set.to_list(job_ids(jobs))]
+}
+
+fn tlc_results(f: SearchFacts, jobs: List(Job)) -> List(Outcome) {
+  [classify_parsed(f, jobs, i) for i in set.to_list(job_ids(jobs))]
+}
+
+# checking.rs, after the loop of the searches: when the budget ran out and no job has
+# `incomplete`, the budget report goes to the last job with no result
+# (`result_order.rs:takes_budget_report`, 2026-11-15). In one search such a job is
+# NotChecked already, on both paths: no outcome changes. Before, under --tlc-parity the
+# last job lost its first event when each job kept one (finding B, 2026-11-14).
+fn parity_results(f: SearchFacts, jobs: List(Job)) -> List(Outcome) {
+  [parity_report(f, jobs, i) for i in set.to_list(job_ids(jobs))]
+}
+
+# args.rs:check_tlc_parity: --tlc-parity cannot go with --stop-at-first.
+fn tlc_parity_possible(f: SearchFacts) -> Bool {
+  !f.stop_at_first && f.stop != ConfiguredMemory
+}
+
+# check_command.rs:97-99 and the budget checks: --stop-at-first and a budget need
+# the native engine alone. A LimitStop is not a CLI option.
+fn engine_parity_possible(f: SearchFacts) -> Bool {
+  !f.stop_at_first && f.stop != BudgetStop && f.stop != LimitStop && f.stop != ConfiguredMemory
+}
+
+# check_command.rs:run_check and main.rs: one step for one whole `talia check`.
+action run_check {
+  require phase == Facts
+  let jobs        = planner_jobs(facts)
+  let native_list = native_results(facts, jobs)
+  let tlc_list    = tlc_results(facts, jobs)
+  let parity_list = parity_results(SearchFacts(..facts, stop_at_first: False), jobs)
+  let interrupted = facts.stop == Interrupted
+  next {
+    phase'        = Done
+    plan'         = jobs
+    native'       = native_list
+    native_match' = native_matches(facts, jobs, native_list)
+    tlc'          = tlc_list
+    parity'       = parity_list
+    native_exit'  = exit_code(interrupted, native_report_matched(facts, jobs, native_list))
+    tlc_exit'     = exit_code(interrupted, tlc_report_matched(jobs, tlc_list))
+    parity_exit'  = if tlc_parity_possible(facts) {
+      exit_code(interrupted, parity_report_matched(jobs, parity_list))
+    } else {
+      -1
+    }
+    engine_parity_exit' = if engine_parity_possible(facts) {
+      exit_code(interrupted, compare_tlc_native(jobs, tlc_list, parity_list))
+    } else {
+      -1
+    }
+  }
+}
+
+step { run_check }
+
+derived done = phase == Done
+derived ids  = job_ids(plan)
+
+fn no_result(actual: Outcome) -> Bool {
+  actual == Timeout || actual == ToolError || actual == NotChecked
+}
+
+# The job's own fact exists in the full graph.
+fn has_violation(job: Job) -> Bool {
+  job.kind != Reach && job.kind != Tautology && job.rank != never
+}
+
+fn has_witness(job: Job) -> Bool {
+  job.kind == Reach && job.rank != never
+}
+
+# P1. Exit 0 if and only if every job matched its expected result, and on the
+# default path the search did not stop.
+invariant p1_native_exit {
+  done => (native_exit == 0 <=> (!native_stopped(facts, plan) && all i in ids {
+    native[i] == plan[i].expected
+  }))
+}
+
+# Under A each job keeps its first event after an interrupt (2026-11-14); the run still
+# exits 130.
+invariant p1_parity_exit {
+  (done && parity_exit != -1) => (parity_exit == 0 <=> (facts.stop != Interrupted && all i in ids {
+    parity[i] == plan[i].expected
+  }))
+}
+
+invariant p1_tlc_exit {
+  done => (tlc_exit == 0 <=> all i in ids {
+    tlc[i] == plan[i].expected
+  })
+}
+
+invariant p1_engine_parity_exit {
+  (done && engine_parity_exit != -1) => (engine_parity_exit == 0 <=> all i in ids {
+    tlc[i] == plan[i].expected && parity[i] == plan[i].expected
+  })
+}
+
+invariant p1_interrupt_exit {
+  done => (
+    (native_exit == 130 <=> facts.stop == Interrupted)
+      && (tlc_exit == 130 <=> facts.stop == Interrupted)
+  )
+}
+
+# P2. A violation never reports Holds, and a witness never reports Unreachable.
+invariant p2_native_no_false_holds {
+  done => all i in ids {
+    (has_violation(plan[i]) => native[i] != Holds)
+    && (has_witness(plan[i]) => native[i] != Unreachable)
+  }
+}
+
+invariant p2_tlc_no_false_holds {
+  done => all i in ids {
+    (has_violation(plan[i]) => tlc[i] != Holds)
+    && (has_witness(plan[i]) => tlc[i] != Unreachable)
+  }
+}
+
+invariant p2_parity_no_false_holds {
+  done => all i in ids {
+    (has_violation(plan[i]) => parity[i] != Holds)
+    && (has_witness(plan[i]) => parity[i] != Unreachable)
+  }
+}
+
+# P2. With a violation, a native job matches only when the user expected that
+# exact outcome: Counterexample, or Deadlock when native reports the deadlock in
+# place of the violation. That happens for a temporal job, and for a search that
+# stopped before it reached the violation.
+fn native_mask_is_exact(f: SearchFacts, jobs: List(Job), job: Job) -> Bool {
+  job.expected == Deadlock
+  && !f.allow
+  && native_deadlock_found(f, jobs)
+  && !native_own(f, jobs, job)
+}
+
+invariant p2_native_match_is_exact {
+  done => all i in ids {
+    (has_violation(plan[i]) && native[i] == plan[i].expected)
+    => (plan[i].expected == Counterexample || native_mask_is_exact(facts, plan, plan[i]))
+  }
+}
+
+invariant p2_native_witness_match_is_exact {
+  done => all i in ids {
+    (has_witness(plan[i]) && native[i] == plan[i].expected) => plan[i].expected == Witness
+  }
+}
+
+# P3. A job with no result never matches, and the run does not exit 0.
+invariant p3_no_result_never_exits_zero {
+  done => all i in ids {
+    (no_result(native[i]) => native_exit != 0)
+    && (no_result(tlc[i]) => tlc_exit != 0)
+    && (parity_exit != -1 && no_result(parity[i]) => parity_exit != 0)
+    && (
+      engine_parity_exit != -1 && (no_result(parity[i]) || no_result(tlc[i]))
+      => engine_parity_exit != 0
+    )
+  }
+}
+
+# P3. A search that stopped never claims a complete result. A tautology needs no
+# search.
+invariant p3_stopped_search_claims_nothing {
+  done => all i in ids {
+    (
+      (facts.stop != NoStop || stopped_job(facts, plan) != -1) && plan[i].kind != Tautology
+    ) => (native[i] != Holds && native[i] != Unreachable)
+  }
+}
+
+# P3 for a TLC stop. A run that timed out does not claim a complete result.
+invariant p3_tlc_stop_claims_nothing {
+  done => all i in ids {
+    (facts.stop == TimedOut && plan[i].kind != Tautology)
+    => (tlc[i] != Holds && tlc[i] != Unreachable)
+  }
+}
+
+# P3 for --tlc-parity: the job's first event is a stop, or the job has a result.
+invariant p3_parity_stop_claims_nothing {
+  done => all i in ids {
+    (facts.stop != NoStop && plan[i].kind != Tautology)
+    => (parity[i] != Holds && parity[i] != Unreachable)
+  }
+}
+
+# The stopped-run rule: a stopped run never passes on the default path. Option B
+# keeps a job matched after an error, never the run.
+invariant p3_stopped_run_never_exits_zero {
+  done => (!native_stopped(facts, plan) || native_exit != 0)
+}
+
+invariant p3_timeout_never_exits_zero {
+  done => (facts.stop != TimedOut || native_exit != 0)
+}
+
+# P11. After every stop, in the search or after it, a job that is not temporal reports
+# the result that the search recorded before the stop: its own counterexample or
+# witness, else the deadlock.
+#
+fn recorded(f: SearchFacts, jobs: List(Job), job: Job) -> Bool {
+  native_fact_found(f, jobs, job) || (!f.allow && native_deadlock_found(f, jobs))
+}
+
+invariant p11_found_result_kept_after_stop {
+  (done && native_any_stop(facts, plan) && stopped_job(facts, plan) == -1) => all i in ids {
+    (is_search_kind(plan[i].kind) && recorded(facts, plan, plan[i]))
+    => native[i] == result_chain(
+      plan[i],
+      native_fact_found(facts, plan, plan[i]),
+      !facts.allow && native_deadlock_found(facts, plan),
+    )
+  }
+}
+
+# P11 under A: after a budget or an interrupt, a job that is not temporal reports its
+# first event when that event came before the stop. Before 2026-11-15 the code broke it
+# when each job kept its first event after a budget stop: the last job was replaced
+# (finding B). NotChecked here: no first event before the stop.
+fn parity_first_event(f: SearchFacts, jobs: List(Job), job: Job) -> Outcome {
+  let own      = parity_own(f, jobs, job)
+  let deadlock = parity_deadlock(f, jobs)
+  let types    = parity_types(f, jobs, job)
+  let first    = min({types, own, deadlock})
+  if !is_search_kind(job.kind) || parity_error_first(f, jobs, job) || first == never || first == types {
+    NotChecked
+  } else if first == own {
+    result_chain(job, True, False)
+  } else {
+    Deadlock
+  }
+}
+
+invariant p11_parity_first_event_kept_after_stop {
+  (done && noted_stop(facts) && !facts.stop_at_first) => all i in ids {
+    parity_first_event(facts, plan, plan[i]) != NotChecked
+    => parity[i] == parity_first_event(facts, plan, plan[i])
+  }
+}
+
+# P12. After a stop with no run-time error, a kept deadlock is never matched, and a kept
+# counterexample or witness that the job expects is matched, whatever the other jobs say
+# (2026-12-15; before, `fail_stopped_run` cleared it when each job matched). The stop
+# itself fails the run (P3, P13).
+#
+invariant p12_kept_deadlock_never_matched {
+  (done && native_any_stop(facts, plan)) => all i in ids {
+    native[i] == Deadlock => !native_match[i]
+  }
+}
+
+invariant p12_kept_match_after_stop {
+  (done && native_any_stop(facts, plan) && !native_error_found(facts, plan)) => all i in ids {
+    kept_match(plan[i], native[i]) => native_match[i]
+  }
+}
+
+# P13. The stop of the run fails it on the default path, also when each job matched
+# (the `stopped` field of the report; 2026-12-15).
+invariant p13_a_stop_fails_the_run_by_itself {
+  (done && native_any_stop(facts, plan)) => native_exit != 0
+}
+
+# P14. A budget or an interrupt that the search reached decides no temporal job: a
+# stopped search has no lasso, and `report_job` does not scan the found states.
+invariant p14_temporal_undecided_after_cut {
+  (done && native_cut(facts, plan) && stopped_job(facts, plan) == -1) => all i in ids {
+    !is_search_kind(plan[i].kind) => native[i] == undecided(facts)
+  }
+}
+
+# The stopped-run rule, under A: an event after the deciding one does not count.
+reach c_parity_passes_after_timeout {
+  done && facts.stop == TimedOut && parity_exit == 0 && tlc_exit == 0
+}
+
+reach c_parity_passes_with_later_error {
+  done && facts.failure != never && facts.stop == NoStop && parity_exit == 0 && tlc_exit == 0
+}
+
+# P4. With allow Deadlock, a deadlock never changes a result.
+fn without_deadlock(f: SearchFacts) -> SearchFacts {
+  SearchFacts(..f, deadlock: never)
+}
+
+invariant p4_allow_means_no_change {
+  (done && facts.allow) => (
+    native == native_results(without_deadlock(facts), plan)
+      && tlc == tlc_results(without_deadlock(facts), plan)
+      && parity == parity_results(SearchFacts(..without_deadlock(facts), stop_at_first: False), plan)
+  )
+}
+
+# P5. `expect Deadlock` on every property of the run.
+fn expects_deadlock_everywhere(f: SearchFacts) -> Bool {
+  all job in f.jobs {
+    job.expected == Deadlock
+  }
+}
+
+fn clean_deadlock_run(f: SearchFacts) -> Bool {
+  !f.allow
+  && f.deadlock != never
+  && f.stop == NoStop
+  && !f.stop_at_first
+  && f.failure == never
+  && f.structural == never
+  && expects_deadlock_everywhere(f)
+}
+
+reach p5_expect_deadlock_exits_zero {
+  done
+    && clean_deadlock_run(facts)
+    && native_exit == 0
+    && tlc_exit == 0
+    && parity_exit == 0
+    && engine_parity_exit == 0
+}
+
+# P5 for every such run. A safety job must have no violation. A temporal job must
+# not be decided at the start: see `decided_at_start`.
+fn passes_expect_deadlock(job: Job) -> Bool {
+  (job.kind == Temporal && job.rank != 0) || (job.rank == never && job.kind != Tautology)
+}
+
+invariant p5_native_exact {
+  (done && clean_deadlock_run(facts) && all job in facts.jobs { passes_expect_deadlock(job) })
+  => native_exit == 0
+}
+
+# TLC has no result for a job that it cannot check (`class_tlc_cannot_check`).
+fn tlc_can_check(job: Job) -> Bool {
+  tlc_guard || job.kind != AlwaysTautology
+}
+
+invariant p5_tlc_exact {
+  (
+    done && clean_deadlock_run(facts) && all job in facts.jobs {
+      passes_expect_deadlock(job) && tlc_can_check(job)
+    }
+  ) => tlc_exit == 0
+}
+
+# P5 under A: a safety job may also fail after the deadlock.
+fn passes_expect_deadlock_under_parity(f: SearchFacts, job: Job) -> Bool {
+  tlc_can_check(job)
+  && (
+    passes_expect_deadlock(job)
+      || (job.kind != Tautology && job.kind != Temporal && f.deadlock < job.rank)
+  )
+}
+
+invariant p5_parity_exact {
+  (
+    done && clean_deadlock_run(facts) && all job in facts.jobs {
+      passes_expect_deadlock_under_parity(facts, job)
+    }
+  ) => (parity_exit == 0 && tlc_exit == 0 && engine_parity_exit == 0)
+}
+
+# P5, negative: a refinement or a `reach` with no witness keeps the run from
+# exit 0 when a deadlock is reachable. Neither job can expect Deadlock.
+fn blocks_expect_deadlock(job: Job) -> Bool {
+  job.kind == Refinement || (job.kind == Reach && job.rank == never)
+}
+
+invariant p5_blockers {
+  (
+    done && !facts.allow && facts.deadlock != never && any job in facts.jobs {
+      blocks_expect_deadlock(job)
+    }
+  ) => (native_exit != 0 && tlc_exit != 0 && (parity_exit == -1 || parity_exit != 0))
+}
+
+# P6. Native and TLC differ only in the cases that follow: a native
+# Counterexample or Witness where TLC stops first at the deadlock, for an
+# invariant and a `reach`.
+fn same_inputs(f: SearchFacts) -> Bool {
+  f.stop == NoStop && !f.stop_at_first
+}
+
+fn listed_in_v1_143(job: Job, left: Outcome, right: Outcome) -> Bool {
+  (job.kind == Invariant || job.kind == Reach)
+  && left == Deadlock
+  && (right == Counterexample || right == Witness)
+}
+
+invariant p6_only_v1_143 {
+  (done && same_inputs(facts)) => all i in ids {
+    tlc[i] == native[i] || listed_in_v1_143(plan[i], tlc[i], native[i])
+  }
+}
+
+# Each difference that the model finds. The classes are in NOTES.md.
+# TLC stops at a deadlock that comes before the failure. Native goes on (option B).
+fn class_deadlock_first(f: SearchFacts, job: Job, left: Outcome, right: Outcome) -> Bool {
+  (is_search_kind(job.kind) || has_always(job.kind))
+  && left == Deadlock
+  && (right == Counterexample || right == Witness)
+  && f.deadlock < job.rank
+}
+
+# One job reaches a located error, and TLC gives it to each job with no own
+# violation before it. Native keeps the result that this job found before the
+# error (option B), also a deadlock or a fact at the rank of the error.
+fn class_error_ends_scenario(f: SearchFacts, left: Outcome) -> Bool {
+  f.failure != never && left == ToolError
+}
+
+# Every TLC config names TaliaTypeOK, and only the structural job expects it.
+fn class_type_failure(f: SearchFacts, job: Job, left: Outcome) -> Bool {
+  f.structural != never && job.kind != Structural && left == ToolError
+}
+
+# The historical or no-retry case only: a 2253 that leaves a state clause unread.
+fn class_tlc_cannot_check(job: Job, left: Outcome) -> Bool {
+  !tlc_can_check(job) && left == ToolError
+}
+
+invariant p6_only_known_classes {
+  (done && same_inputs(facts)) => all i in ids {
+    tlc[i] == native[i]
+    || class_deadlock_first(facts, plan[i], tlc[i], native[i])
+    || class_error_ends_scenario(facts, tlc[i])
+    || class_type_failure(facts, plan[i], tlc[i])
+    || class_tlc_cannot_check(plan[i], tlc[i])
+  }
+}
+
+# P7. Under A, native gives TLC's result for each job. A stop: the same, unless TLC
+# itself reports the timeout. Finding 8 is fixed (2026-11-12): TLC keeps a tautology
+# beside a located error, as native B and `--tlc-parity` do
+# (`repros/tautology_error.tal`). One class (finding 9, 2026-11-12): a job that TLC
+# cannot check. Native under A does not copy that error
+# (`repros/tautology_inside_always.tal`).
+invariant p7_parity_equals_tlc {
+  (done && same_inputs(facts)) => all i in ids {
+    parity[i] == tlc[i] || class_tlc_cannot_check(plan[i], tlc[i])
+  }
+}
+
+# The statement without the class. The no-guard scenario shows finding 9.
+invariant p7_strict_parity_equals_tlc {
+  (done && same_inputs(facts)) => parity == tlc
+}
+
+invariant p7_parity_equals_tlc_on_timeout {
+  (
+    done && facts.stop == TimedOut && !facts.stop_at_first && facts.failure != facts.stop_rank
+  ) => all i in ids {
+    tlc[i] == Timeout || parity[i] == tlc[i] || class_tlc_cannot_check(plan[i], tlc[i])
+  }
+}
+
+invariant p7_engine_parity_passes_if_each_engine_passes {
+  (done && same_inputs(facts)) => (engine_parity_exit == 0 <=> tlc_exit == 0)
+}
+
+# P8. When native (B) exits 0, TLC also exits 0, unless a listed class says otherwise.
+fn tlc_fails_by_class(f: SearchFacts, jobs: List(Job), left: List(Outcome), right: List(Outcome)) -> Bool {
+  any i in job_ids(jobs) {
+    class_deadlock_first(f, jobs[i], left[i], right[i]) || class_tlc_cannot_check(jobs[i], left[i])
+  }
+}
+
+invariant p8_native_pass_means_tlc_pass {
+  (done && !facts.stop_at_first && native_exit == 0)
+  => (tlc_exit == 0 || tlc_fails_by_class(facts, plan, tlc, native))
+}
+
+# The exception of P8. It needs a second job that expects the deadlock.
+reach c_p8_deadlock_first {
+  done && !facts.stop_at_first && native_exit == 0 && tlc_exit != 0 && any i in ids {
+    class_deadlock_first(facts, plan[i], tlc[i], native[i])
+  }
+}
+
+# P9 (2026-11-12, result_order.rs:start_decision). A state-level `always` that fails
+# in a state before a run-time error has its counterexample on native: the error
+# pays for the scan of the found states.
+invariant p9_native_always_before_error {
+  (done && same_inputs(facts) && facts.failure != never) => all i in ids {
+    (has_always(plan[i].kind) && plan[i].rank < facts.failure) => native[i] == Counterexample
+  }
+}
+
+# P9 on each engine: when no deadlock and no failure of types comes before the
+# failing state, native, native under A and TLC report the counterexample. TLC
+# cannot check an `AlwaysTautology`.
+invariant p9_always_before_error_on_each_engine {
+  (done && same_inputs(facts) && facts.failure != never) => all i in ids {
+    (
+      plan[i].kind == TemporalAlways
+        && plan[i].rank < facts.failure
+        && plan[i].rank <= tlc_deadlock(facts)
+        && plan[i].rank < facts.structural
+    ) => (native[i] == Counterexample && parity[i] == Counterexample && tlc[i] == Counterexample)
+  }
+}
+
+# P10 (2026-11-12, shared_tlc.rs and tlc.rs). On TLC, Holds by message 2253 goes
+# only to a job whose own formula holds then. A job with an `always` part keeps the
+# result of its own run beside a tautology: with no error, no failure of types and
+# no stop, that result is never a tool error.
+invariant p10_tlc_job_keeps_its_result_beside_a_tautology {
+  (
+    done && same_inputs(facts) && facts.failure == never && facts.structural == never
+  ) => all i in ids {
+    plan[i].kind == TemporalAlways => tlc[i] != ToolError
+  }
+}
+
+# P10. Without a usable retry, 2253 does not prove the unread state clause.
+invariant p10_tlc_2253_holds_only_its_own_formula {
+  (done && !tlc_guard && facts.stop != Interrupted) => all i in ids {
+    (ends_at_2253(plan, plan[i]) && !holds_at_2253(plan[i])) => tlc[i] == ToolError
+  }
+}
+
+# The second exception of P8: native passes a job that TLC cannot check.
+reach c_p8_tlc_cannot_check {
+  done && !facts.stop_at_first && native_exit == 0 && tlc_exit != 0 && any i in ids {
+    class_tlc_cannot_check(plan[i], tlc[i])
+  }
+}
+
+# Controls: a property that holds because its case never occurs proves nothing.
+reach c_class_deadlock_first {
+  done && same_inputs(facts) && any i in ids {
+    tlc[i] != native[i] && class_deadlock_first(facts, plan[i], tlc[i], native[i])
+  }
+}
+
+reach c_class_error_ends_scenario {
+  done && same_inputs(facts) && any i in ids {
+    tlc[i] != native[i] && class_error_ends_scenario(facts, tlc[i])
+  }
+}
+
+reach c_class_type_failure {
+  done && same_inputs(facts) && any i in ids {
+    tlc[i] != native[i] && class_type_failure(facts, plan[i], tlc[i])
+  }
+}
+
+# Finding 9: native and native under A have the counterexample, TLC has no result.
+reach c_class_tlc_cannot_check {
+  done && same_inputs(facts) && facts.failure == never && any i in ids {
+    class_tlc_cannot_check(plan[i], tlc[i])
+    && native[i] == Counterexample
+    && parity[i] == Counterexample
+  }
+}
+
+# P9 occurs: an `always` that fails after the initial state and before the error,
+# with no deadlock.
+reach c_always_counterexample_before_error {
+  done && same_inputs(facts) && facts.failure != never && facts.deadlock == never && any i in ids {
+    plan[i].kind == TemporalAlways
+    && plan[i].rank != 0
+    && native[i] == Counterexample
+    && parity[i] == Counterexample
+    && tlc[i] == Counterexample
+  }
+}
+
+# P10 occurs: the shared run says 2253, the tautology holds, and the `always` job
+# beside it has its counterexample on TLC.
+reach c_tlc_always_fails_beside_tautology {
+  done && same_inputs(facts) && shared_2253(plan) && any i in ids {
+    plan[i].kind == Tautology && tlc[i] == Holds
+  } && any i in ids {
+    plan[i].kind == TemporalAlways && tlc[i] == Counterexample && native[i] == Counterexample
+  }
+}
+
+reach c_native_timeout { done && any i in ids { native[i] == Timeout } }
+reach c_native_counterexample_deep {
+  done
+    && facts.deadlock != never
+    && any i in ids {
+      native[i] == Counterexample && tlc[i] == Deadlock
+    }
+}
+reach c_native_result_with_error {
+  done && facts.stop == NoStop && native_error_found(facts, plan) && any i in ids {
+    native[i] == Deadlock || native[i] == Counterexample
+  }
+}
+# Option B occurs: a job matched after the error, in a run that fails.
+reach c_found_before_error_matched {
+  done && native_error_found(facts, plan) && native_exit == 1 && any i in ids {
+    native_job_matched(facts, plan, native, i)
+  }
+}
+# The TLC rule of 2026-11-11 occurs: a job keeps its violation, another gets the error.
+reach c_tlc_keeps_violation_before_error {
+  done && tlc_scenario_error(facts, plan) && any i in ids {
+    tlc[i] == Counterexample && tlc_keeps_own(facts, plan[i])
+  }
+}
+# Finding 8 fixed: a tautology keeps Holds on TLC beside the error of its scenario.
+reach c_tlc_keeps_tautology_before_error {
+  done && tlc_scenario_error(facts, plan) && any i in ids {
+    plan[i].kind == Tautology && tlc[i] == Holds && parity[i] == Holds
+  }
+}
+reach c_native_deadlock_timeout {
+  done && facts.stop == TimedOut && any i in ids { native[i] == Deadlock } && native_exit != 0
+}
+reach c_tautology_holds_with_deadlock {
+  done && facts.deadlock != never && !facts.allow && any i in ids {
+    plan[i].kind == Tautology && native[i] == Holds && tlc[i] == Holds
+  }
+}
+reach c_initial_temporal_with_deadlock {
+  done && facts.deadlock != never && !facts.allow && any i in ids {
+    plan[i].kind == Temporal && plan[i].rank == 0 && native[i] == Counterexample && tlc[i] == Counterexample
+  }
+}
+# Item 1 of 2026-11-05: `always` at any depth, and the other temporal jobs.
+reach c_always_counterexample_with_deadlock {
+  done && !facts.allow && facts.deadlock != never && same_inputs(facts) && any i in ids {
+    plan[i].kind == TemporalAlways
+    && plan[i].rank != 0
+    && native[i] == Counterexample
+    && parity[i] == Counterexample
+    && tlc[i] == Counterexample
+  }
+}
+
+reach c_lasso_keeps_the_deadlock {
+  done && !facts.allow && same_inputs(facts) && any i in ids {
+    plan[i].kind == Temporal
+    && plan[i].rank == 1
+    && native[i] == Deadlock
+    && parity[i] == Deadlock
+    && tlc[i] == Deadlock
+  }
+}
+
+reach c_parity_deadlock_masks_deep_failure {
+  done && same_inputs(facts) && any i in ids {
+    native[i] == Counterexample && parity[i] == Deadlock
+  }
+}
+reach c_stop_at_first_keeps_one { done && stopped_job(facts, plan) >= 0 }
+
+# The stop rule of 2026-11-14 occurs: a budget, an interrupt and a late stop keep a
+# recorded result; a stopped run in which each job kept its expected result fails.
+reach c_budget_keeps_counterexample {
+  done && facts.stop == BudgetStop && native_cut(facts, plan) && any i in ids {
+    native[i] == Counterexample && native_match[i]
+  }
+}
+
+reach c_interrupt_keeps_deadlock {
+  done && facts.stop == Interrupted && native_cut(facts, plan) && any i in ids {
+    native[i] == Deadlock
+  }
+}
+
+reach c_late_stop_keeps_result {
+  done && native_late(facts, plan) && any i in ids {
+    native[i] == Counterexample || native[i] == Witness
+  }
+}
+
+reach c_stopped_run_fails_with_each_job_kept {
+  done && facts.stop == BudgetStop && native_exit == 1 && all i in ids {
+    kept_match(plan[i], native[i])
+  }
+}
+
+reach c_parity_interrupt_keeps_first_event {
+  done && facts.stop == Interrupted && any i in ids {
+    parity[i] == Counterexample || parity[i] == Deadlock
+  }
+}
+
+# Finding B fixed: under A, each job kept its first event after a budget stop, and keeps
+# it. When each is the expected one the run exits 0 (the rule of `--tlc-parity`).
+reach c_parity_budget_keeps_each_first_event {
+  done && facts.stop == BudgetStop && !facts.stop_at_first && all i in ids {
+    parity_first_event(facts, plan, plan[i]) != NotChecked
+    && parity[i] == parity_first_event(facts, plan, plan[i])
+  }
+}
+
+reach c_parity_budget_passes {
+  done && facts.stop == BudgetStop && parity_exit == 0
+}
+
+scenario full {
+  tlc_guard     = True
+  search_ranks  = {0, 1}
+  stops         = {NoStop, TimedOut, Interrupted, BudgetStop, LimitStop}
+  allow_options = {False, True}
+  first_options = {False, True}
+  kinds         = {
+    Invariant,
+    StepInvariant,
+    Temporal,
+    TemporalAlways,
+    AlwaysTautology,
+    Tautology,
+    Reach,
+    Assert,
+    Refinement,
+  }
+  structural_ranks = {0, 99}
+  failure_ranks    = {1, 99}
+  two_jobs         = False
+  selected_options = {False, True}
+}
+
+scenario deep_order {
+  tlc_guard        = True
+  search_ranks     = {0, 1, 2}
+  stops            = {NoStop, TimedOut}
+  allow_options    = {False, True}
+  first_options    = {False}
+  kinds            = {Invariant, Reach}
+  structural_ranks = {1, 99}
+  failure_ranks    = {0, 1, 2, 99}
+  two_jobs         = False
+  selected_options = {False}
+}
+
+scenario two_properties {
+  tlc_guard        = True
+  search_ranks     = {0, 1}
+  stops            = {NoStop, TimedOut}
+  allow_options    = {False, True}
+  first_options    = {False, True}
+  kinds            = {Invariant, Temporal}
+  structural_ranks = {99}
+  failure_ranks    = {99}
+  two_jobs         = True
+  selected_options = {False}
+}
+
+# Two temporal jobs of one shared TLC run, and an error one rank after the last
+# search rank: an `always` can fail in a state before the error.
+scenario tautology_jobs {
+  tlc_guard        = True
+  search_ranks     = {0, 1}
+  stops            = {NoStop, TimedOut}
+  allow_options    = {False, True}
+  first_options    = {False}
+  kinds            = {TemporalAlways, AlwaysTautology, Tautology}
+  structural_ranks = {99}
+  failure_ranks    = {1, 2, 99}
+  two_jobs         = True
+  selected_options = {False}
+}
+
+scenario stopped_always {
+  tlc_guard        = True
+  search_ranks     = {0, 1}
+  stops            = {Interrupted, BudgetStop, LimitStop}
+  allow_options    = {False}
+  first_options    = {False}
+  kinds            = {OuterAlways, TemporalAlways}
+  structural_ranks = {99}
+  failure_ranks    = {99}
+  two_jobs         = False
+  selected_options = {True}
+}
+
+invariant p15_a_published_always_failure_survives_a_cut {
+  (done && facts.deadlock == never) => all i in ids {
+    (plan[i].kind == OuterAlways && plan[i].rank < facts.stop_rank)
+    => (native[i] == Counterexample && parity[i] == Counterexample)
+  }
+}
+
+invariant p15_no_published_failure_means_no_safety_conversion {
+  (done && native_cut(facts, plan)) => all i in ids {
+    (plan[i].kind == TemporalAlways || (plan[i].kind == OuterAlways && plan[i].rank > facts.stop_rank))
+    => (native[i] == undecided(facts) && parity[i] == undecided(facts))
+  }
+}
+
+reach c_outer_always_keeps_its_late_result {
+  done && facts.stop == Interrupted && facts.stop_rank == never && native_exit == 130
+  && any i in ids { plan[i].kind == OuterAlways && plan[i].rank == 1 && native[i] == Counterexample }
+}
+
+reach c_outer_always_keeps_its_early_result {
+  done && facts.stop == BudgetStop && facts.stop_rank == 1
+  && any i in ids { plan[i].kind == OuterAlways && plan[i].rank == 0 && native[i] == Counterexample }
+}
+
+reach c_mixed_always_does_not_convert {
+  done && facts.stop == BudgetStop && facts.stop_rank == 1
+  && any i in ids { plan[i].kind == TemporalAlways && plan[i].rank == 0 && native[i] == NotChecked }
+}
+
+scenario worker_memory {
+  tlc_guard        = True
+  search_ranks     = {0, 1}
+  stops            = {ConfiguredMemory}
+  allow_options    = {False}
+  first_options    = {False}
+  kinds            = {Invariant, Reach}
+  structural_ranks = {99}
+  failure_ranks    = {99}
+  two_jobs         = False
+  selected_options = {False, True}
+}
+
+invariant p16_configured_memory_is_local_and_cuts_the_search {
+  done => (native_exit == 1 && parity_exit == -1 && engine_parity_exit == -1 && tlc_exit != 130)
+}
+
+reach c_configured_memory_keeps_recorded_result_but_is_not_a_signal {
+  done && native_exit == 1
+  && any i in ids { plan[i].kind == Invariant && plan[i].rank < facts.stop_rank && native[i] == Counterexample }
+  && any i in ids { native[i] == ToolError }
+}
+
+spec worker_memory_reports {
+  allow Deadlock
+  run worker_memory
+  check p16_configured_memory_is_local_and_cuts_the_search, p11_found_result_kept_after_stop,
+    p3_stopped_search_claims_nothing, c_configured_memory_keeps_recorded_result_but_is_not_a_signal
+}
+
+spec stopped_always_reports {
+  allow Deadlock
+  run stopped_always
+  check p15_a_published_always_failure_survives_a_cut, p15_no_published_failure_means_no_safety_conversion,
+    c_outer_always_keeps_its_late_result, c_outer_always_keeps_its_early_result, c_mixed_always_does_not_convert
+}
+
+spec main {
+  allow Deadlock
+  run full, deep_order, two_properties, tautology_jobs
+  check p1_native_exit,
+    p1_parity_exit,
+    p1_tlc_exit,
+    p1_engine_parity_exit,
+    p1_interrupt_exit,
+    p2_native_no_false_holds,
+    p2_tlc_no_false_holds,
+    p2_parity_no_false_holds,
+    p2_native_match_is_exact,
+    p2_native_witness_match_is_exact,
+    p3_no_result_never_exits_zero,
+    p3_stopped_search_claims_nothing,
+    p3_tlc_stop_claims_nothing,
+    p3_parity_stop_claims_nothing,
+    p3_stopped_run_never_exits_zero,
+    p3_timeout_never_exits_zero,
+    p4_allow_means_no_change,
+    p5_native_exact,
+    p5_tlc_exact,
+    p5_parity_exact,
+    p5_blockers,
+    p5_expect_deadlock_exits_zero,
+    p6_only_known_classes,
+    p7_parity_equals_tlc,
+    p7_parity_equals_tlc_on_timeout,
+    p7_engine_parity_passes_if_each_engine_passes,
+    p8_native_pass_means_tlc_pass,
+    p9_native_always_before_error,
+    p9_always_before_error_on_each_engine,
+    p10_tlc_job_keeps_its_result_beside_a_tautology,
+    p10_tlc_2253_holds_only_its_own_formula,
+    p11_found_result_kept_after_stop,
+    p11_parity_first_event_kept_after_stop,
+    p12_kept_deadlock_never_matched,
+    p12_kept_match_after_stop,
+    p13_a_stop_fails_the_run_by_itself,
+    p14_temporal_undecided_after_cut
+}
+
+# The statements that the code breaks, and the controls. Each failure is a finding
+# in NOTES.md.
+spec findings {
+  allow Deadlock
+  run full
+  check p6_only_v1_143,
+    c_native_timeout,
+    c_native_counterexample_deep,
+    c_native_result_with_error,
+    c_native_deadlock_timeout,
+    c_tautology_holds_with_deadlock,
+    c_initial_temporal_with_deadlock,
+    c_parity_deadlock_masks_deep_failure,
+    c_parity_passes_after_timeout,
+    c_parity_passes_with_later_error,
+    c_always_counterexample_with_deadlock,
+    c_lasso_keeps_the_deadlock,
+    c_stop_at_first_keeps_one,
+    c_class_deadlock_first,
+    c_class_error_ends_scenario,
+    c_class_type_failure,
+    c_found_before_error_matched,
+    c_tlc_keeps_violation_before_error,
+    c_tlc_keeps_tautology_before_error,
+    c_budget_keeps_counterexample,
+    c_interrupt_keeps_deadlock,
+    c_late_stop_keeps_result,
+    c_stopped_run_fails_with_each_job_kept,
+    c_parity_interrupt_keeps_first_event,
+    c_parity_budget_keeps_each_first_event,
+    c_parity_budget_passes
+  expect Counterexample for p6_only_v1_143
+}
+
+# Uses `two_properties`: the structural job expects the deadlock only when another
+# job expects it.
+spec findings_two {
+  allow Deadlock
+  run two_properties
+  check c_p8_deadlock_first
+}
+
+# Uses `tautology_jobs`: the rules of 2026-11-12 occur.
+spec findings_tautology {
+  allow Deadlock
+  run tautology_jobs
+  check c_always_counterexample_before_error,
+    c_tlc_always_fails_beside_tautology,
+    c_tlc_keeps_tautology_before_error
+}
+
+scenario no_guard {
+  tlc_guard        = False
+  search_ranks     = {0, 1}
+  stops            = {NoStop}
+  allow_options    = {True}
+  first_options    = {False}
+  kinds            = {AlwaysTautology}
+  structural_ranks = {99}
+  failure_ranks    = {99}
+  two_jobs         = False
+  selected_options = {True}
+}
+
+spec findings_no_guard {
+  allow Deadlock
+  run no_guard
+  check p7_strict_parity_equals_tlc, p10_tlc_2253_holds_only_its_own_formula,
+    c_class_tlc_cannot_check, c_p8_tlc_cannot_check
+  expect Counterexample for p7_strict_parity_equals_tlc
+}
+
+scenario guarded_always {
+  tlc_guard        = True
+  search_ranks     = {0, 1}
+  stops            = {NoStop}
+  allow_options    = {True}
+  first_options    = {False}
+  kinds            = {AlwaysTautology}
+  structural_ranks = {99}
+  failure_ranks    = {99}
+  two_jobs         = False
+  selected_options = {True}
+}
+
+invariant p17_guard_retry_checks_the_unread_state_clause {
+  done => all i in ids {
+    tlc[i] == (if plan[i].rank == never { Holds } else { Counterexample })
+  }
+}
+
+reach c_guard_can_prove_or_refute_always {
+  done && any i in ids { plan[i].rank == never && tlc[i] == Holds }
+}
+
+reach c_guard_finds_always_failure_after_initial_state {
+  done && any i in ids { plan[i].rank == 1 && tlc[i] == Counterexample }
+}
+
+spec guard_retry {
+  allow Deadlock
+  run guarded_always
+  check p17_guard_retry_checks_the_unread_state_clause, p7_strict_parity_equals_tlc,
+    c_guard_can_prove_or_refute_always, c_guard_finds_always_failure_after_initial_state
+}

@@ -1,0 +1,23 @@
+# A fn reads p: a compile error. With s it compiles.
+state x: Int
+
+init { x = 0 }
+
+action a {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step { a }
+
+invariant p { x' == x + 1 }
+
+invariant s { x >= 0 }
+
+fn f(k: Int) -> Bool { k >= 0 && p }
+
+invariant reads_f { f(1) }
+
+spec main {
+  allow Deadlock
+}

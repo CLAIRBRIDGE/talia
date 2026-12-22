@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/echo/MCEcho.tla",
+  "upstream_config": "specifications/echo/MCEcho.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 75,
+  "comparison_property": "type_ok",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/echo/MCEcho.tla",
+      "upstream_config": "specifications/echo/MCEcho.cfg",
+      "scenario": "mc_echo",
+      "manifest_result": "success",
+      "manifest_distinct_states": 75,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 75,
+        "seconds": 1.7,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

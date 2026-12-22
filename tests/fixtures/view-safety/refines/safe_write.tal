@@ -1,0 +1,48 @@
+# A view that the rule proves safe in a spec that refines a module without
+# fairness. The view shows x and flag; it hides last, which only a write from shown
+# state changes. The mapping reads x only.
+use abs_plain
+
+state x: 0..2
+state flag: Bool
+state last: Int
+
+init {
+  x    = 0
+  flag = False
+  last = 0
+}
+
+inst a = abs_plain() maps {
+  n = x
+}
+
+action up {
+  require x < 2
+  next {
+    x'    = x + 1
+    last' = x
+  }
+}
+
+action raise {
+  require x == 2 && !flag
+  next { flag' = True }
+}
+
+step {
+  choose {
+    up
+    raise
+  }
+}
+
+derived shown = (x, flag)
+
+reach flagged { flag }
+
+spec main {
+  view shown
+  refines a
+  allow Deadlock
+}

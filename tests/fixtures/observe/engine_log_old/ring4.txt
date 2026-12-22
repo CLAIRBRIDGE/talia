@@ -1,0 +1,10 @@
+# The DIAG lines of an older build (TALIA_NATIVE_DIAG). The parents term and the estimate of the memory lines follow the 8-byte parent link. The limit of the memory line is the run's limit, no longer the limit divided over the 2 graphs. The visited term and the estimate of the first memory line follow the POLYVAL fingerprint: the shard of a state comes from its fingerprint, so the table sizes of the 1,024 shards changed (481,536 to 528,384 bytes at 4,096 states).
+DIAG initial scenario=safety states=4096 generate_ms=7.177 prepare_ms=16.023
+DIAG memory states=4096 limit=2147483648 resident=52535296 estimate=989824 state_bytes=98304 state_table=98304 key_table=0 parents=32768 adjacency=0 edges=0 edge_heap=0 labels=0 visited=528384 frontier=98304 arena=133760
+DIAG initial_checks scenario=safety states=4096 ms=7.212
+DIAG level=0 frontier=4096 states=4096 spilled=false ms=26.458 merge_ms=0.002 disk_compares=0 disk_compare_ms=0.000
+DIAG checks skipped=0 evaluated=4096
+DIAG initial scenario=live states=4096 generate_ms=5.508 prepare_ms=11.337
+DIAG publication_batch candidates=8192 conditions=2
+DIAG publication_prepare candidates=8192 workers=4
+DIAG phases expansion_ms=69.128 publication_ms=110.170

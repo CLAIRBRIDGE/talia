@@ -1,0 +1,25 @@
+# x climbs by one, then jump moves it from 3 to 6: the step invariant by_one fails on that step.
+state x: 0..6
+
+init { x = 0 }
+
+action up {
+  require x < 3
+  next { x' = x + 1 }
+}
+
+action jump {
+  require x == 3
+  next { x' = 6 }
+}
+
+step {
+  choose {
+    up
+    jump
+  }
+}
+
+invariant by_one { x' <= x + 1 }
+
+spec main { allow Deadlock }

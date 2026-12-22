@@ -1,0 +1,30 @@
+# step_jump.tal with a constraint that stops the state x = 6: the failing step leads out of the graph.
+state x: 0..6
+
+init { x = 0 }
+
+action up {
+  require x < 3
+  next { x' = x + 1 }
+}
+
+action jump {
+  require x == 3
+  next { x' = 6 }
+}
+
+step {
+  choose {
+    up
+    jump
+  }
+}
+
+invariant by_one { x' <= x + 1 }
+
+derived low = x <= 3
+
+spec main {
+  constraint low
+  allow Deadlock
+}

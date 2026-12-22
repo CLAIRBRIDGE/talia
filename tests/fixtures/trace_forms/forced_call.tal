@@ -1,0 +1,27 @@
+# `keep` does not read its argument, so `--strict-tla` forces it at the call:
+# `Next` is `IF f THEN action_keep(first) ELSE action_keep(first)`. TLC does not
+# split the `IF`, so it labels the step `Next`, a name of no action. `keep` writes
+# `g` two keys deep, and `reset` (in no step) is the one action that writes `g`
+# whole: the written roots name the wrong action. The native replay names the step.
+state xs: List(Int)
+state g: Map(Int, Map(Int, Int))
+derived first = list.first(xs)
+
+action keep(v: Int) {
+  next { g'[1][1] = 1 }
+}
+
+action reset() {
+  next { g' = {k in 1..2 |-> {j in 1..2 |-> 0}} }
+}
+
+init {
+  xs = [5]
+  g  = {k in 1..2 |-> {j in 1..2 |-> 0}}
+}
+
+step { keep(first) }
+
+invariant zero { g[1][1] == 0 }
+
+spec main {}

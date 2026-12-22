@@ -1,0 +1,16 @@
+# The abstract view: a count of finished jobs that grows by one at a time up to a limit.
+
+param limit: Int
+
+state done: Int
+
+init { done = 0 }
+
+action finish {
+  require done < limit
+  next { done' = done + 1 }
+}
+
+step { finish }
+
+spec main { allow Deadlock }

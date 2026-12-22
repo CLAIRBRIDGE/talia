@@ -1,0 +1,40 @@
+type Item {
+  A
+  B
+}
+
+const items    = set.of(A, B)
+const selected = set.filter(items, fn(item) { item != B })
+state ready: Bool
+
+init {
+  ready = False
+}
+
+env action deliver {
+  next {
+    ready' = True
+  }
+}
+
+step {
+  choose {
+    deliver
+    action { next {} }
+  }
+}
+
+invariant selection_is_stable {
+  selected == set.of(A)
+}
+
+temporal progress {
+  eventually { ready }
+}
+
+spec fair_main {
+  fair deliver
+  strong fair deliver
+  allow Deadlock
+  expect Holds for progress
+}

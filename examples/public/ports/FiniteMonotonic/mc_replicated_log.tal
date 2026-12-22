@@ -1,0 +1,112 @@
+# Port of tlaplus/Examples specifications/FiniteMonotonic/MCReplicatedLog.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# MCReplicatedLog EXTENDS ReplicatedLog (replicated_log.tal) and replaces Next
+# with ReductionNext. The ASSUME on the TLC action-composition flag is tooling
+# and is omitted; `\cdot` is written out as one step that computes the
+# intermediate log and counters with `let`.
+#
+# MCReplicatedLog.cfg: SPECIFICATION WriteFairSpec, Node = {n1, n2, n3},
+# Transaction = {tx1, tx2}, Next <- ReductionNext, INVARIANTS TypeOK Safety,
+# PROPERTIES Convergence, CONSTRAINT Constraint. The second conjunct of WriteFairSpec
+# is a step formula; it is the hypothesis of fair_convergence below.
+
+use replicated_log *
+
+# Constraint == /\ Len(log) < 5
+#               /\ \A n \in Node : Len(log) - executed[n] < 5
+# (the CONSTRAINT of MCReplicatedLog.cfg)
+derived constraint_ok = log.size < 5 && all n in nodes { log.size - executed[n] < 5 }
+
+# WriteTx(n, tx) and ExecuteTx(n) as in ReplicatedLog.tla.
+action write_tx(n: Node, tx: Transaction) {
+  require executed[n] == log.size
+  let written = log + [tx]
+  next {
+    log'         = written
+    executed'[n] = executed[n] + 1
+  }
+}
+
+action execute_tx(n: Node) {
+  require executed[n] < log.size
+  next { executed'[n] = executed[n] + 1 }
+}
+
+# Reduction == LET m == Min(Range(executed)) IN
+#   /\ executed' = [n \in Node |-> executed[n] - m]
+#   /\ log' = SubSeq(log, m + 1, Len(log))
+# WriteTxAndReduction(n, tx) == WriteTx(n, tx) \cdot Reduction
+action write_tx_and_reduction(n: Node, tx: Transaction) {
+  require executed[n] == log.size
+  let written     = log + [tx]
+  let m           = set.min({executed[k] + (if k == n { 1 } else { 0 }) for k in nodes})
+  let reduced_log = written[m:]
+  let reduced     = {k in nodes |-> executed[k] + (if k == n { 1 } else { 0 }) - m}
+  next {
+    log'      = reduced_log
+    executed' = reduced
+  }
+}
+
+# ExecuteTxAndReduction(n) == ExecuteTx(n) \cdot Reduction
+action execute_tx_and_reduction(n: Node) {
+  require executed[n] < log.size
+  let m           = set.min({executed[k] + (if k == n { 1 } else { 0 }) for k in nodes})
+  let reduced_log = log[m:]
+  let reduced     = {k in nodes |-> executed[k] + (if k == n { 1 } else { 0 }) - m}
+  next {
+    log'      = reduced_log
+    executed' = reduced
+  }
+}
+
+# ReductionNext == \E n \in Node :
+#   \/ ExecuteTx(n) \/ ExecuteTxAndReduction(n)
+#   \/ \E tx \in Transaction : WriteTx(n, tx) \/ WriteTxAndReduction(n, tx)
+step {
+  choose n in nodes {
+    choose {
+      execute_tx(n)
+      execute_tx_and_reduction(n)
+      choose tx in transactions {
+        choose {
+          write_tx(n, tx)
+          write_tx_and_reduction(n, tx)
+        }
+      }
+    }
+  }
+}
+
+invariant type_ok {
+  executed.keys == nodes
+    && all n in nodes { executed[n] >= 0 }
+    && list.to_set(log) subseteq transactions
+}
+
+# Repeatedly, every node has executed the whole log.
+temporal convergence {
+  always { eventually { all n in nodes { executed[n] == log.size } } }
+}
+
+scenario mc_replicated_log {
+  nodes        = {N1, N2, N3}
+  transactions = {Tx1, Tx2}
+}
+
+# WriteFairSpec => Convergence, with WriteFairSpec == Spec
+#   /\ (\A n, tx : WF_vars(WriteTx(n, tx)))  (fair write_tx)
+#   /\ (\A n, tx : <>[][WriteTx(n, tx)]_vars)  (the hypothesis below)
+temporal fair_convergence {
+  all n in nodes, tx in transactions { eventually { always { write_tx(n, tx) } } }
+    => always { eventually { all n in nodes { executed[n] == log.size } } }
+}
+
+spec main {
+  constraint constraint_ok
+  check type_ok, safety, fair_convergence
+  fair write_tx
+  expect Holds for type_ok, safety, fair_convergence
+  run mc_replicated_log
+}

@@ -1,0 +1,38 @@
+# Port of tlaplus/Examples specifications/sums_even/MC_sums_even.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Includes specifications/sums_even/sums_even.tla (EXTENDS sums_even).
+
+# MC_sums_even.tla: CONSTANT MaxNat, ASSUME MaxNat \in Nat.
+param max_nat: Int
+
+assume max_nat_is_nat { max_nat >= 0 }
+
+fn even(x: Int) -> Bool {
+  x % 2 == 0
+}
+
+fn odd(x: Int) -> Bool {
+  x % 2 == 1
+}
+
+# MC_sums_even.cfg: Nat <- NatOverride, where NatOverride == 0 .. MaxNat.
+const nat_override = 0..max_nat
+
+# sums_even.tla: T1 == \A x \in Nat : Even(x+x), checked as ASSUME T1 in MC_sums_even.tla.
+assume t1 { all x in nat_override { even(x + x) } }
+
+# Upstream has no variables, Init or Next; Talia needs a state, an init and a
+# step, so a single placeholder state stands in (see PORT-NOTES.md).
+state placeholder: Bool
+
+init {
+  placeholder = True
+}
+
+step {
+  next {}
+}
+
+scenario mc_sums_even {
+  max_nat = 1000000
+}

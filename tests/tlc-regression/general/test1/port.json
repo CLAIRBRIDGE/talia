@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "general/tests/test1.tla",
+  "upstream_config": "general/tests/test1.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 1,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "One initial state; Next is UNCHANGED x. All 15 Inv clauses retained. DOMAIN of a TLA sequence is one-based; record fields use String map keys.",
+  "models": [
+    {
+      "upstream_module": "general/tests/test1.tla",
+      "upstream_config": "general/tests/test1.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 1,
+        "source": "general/tests/README and paired .cfg; One initial state; Next is UNCHANGED x. All 15 Inv clauses retained. DOMAIN of a TLA sequence is one-based; record fields use String map keys.; identical suite model: tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test1.java"
+      }
+    }
+  ],
+  "property_renames": {
+    "Inv": "inv"
+  }
+}

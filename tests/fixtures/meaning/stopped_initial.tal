@@ -1,0 +1,17 @@
+# Each initial state fails the constraint, so the temporal graph has no state.
+state x: 0..3
+init { x = 3 }
+derived small = x < 2
+action inc {
+  next { x' = x }
+}
+step {
+  choose {
+    inc
+  }
+}
+temporal never { eventually { x == 99 } }
+temporal always_small { always { x < 2 } }
+spec main {
+  constraint small
+}

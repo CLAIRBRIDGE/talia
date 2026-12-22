@@ -1,0 +1,9 @@
+type Message {
+  Prepare(ballot: 0..1)
+}
+state messages: Set(Message)
+init { messages = {} }
+step {
+  next { messages' = messages union {Prepare(ballot: 2)} }
+}
+spec main {}

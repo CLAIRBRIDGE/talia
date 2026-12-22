@@ -1,0 +1,16 @@
+# A state key equals a literal key in a step, from the second state on.
+state x: 0..3
+state m: Map(Int, Int)
+init {
+  x = 0
+  m = {:}
+}
+action bump {
+  require x < 3
+  next {
+    x' = x + 1
+    m' = {x: 10, 1: 20}
+  }
+}
+step { bump }
+spec main { allow Deadlock }

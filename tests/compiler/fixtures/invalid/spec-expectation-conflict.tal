@@ -1,0 +1,8 @@
+state ready: Bool
+init { ready = True }
+step { next {} }
+invariant ready_holds { ready }
+spec main {
+  expect Counterexample for ready_holds
+  expect Holds for ready_holds
+}

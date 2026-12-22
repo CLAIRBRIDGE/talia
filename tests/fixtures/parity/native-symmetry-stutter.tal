@@ -1,0 +1,57 @@
+type Node {
+  N1
+  N2
+}
+
+type Data {
+  D1
+  D2
+}
+
+const nodes       = Node
+const data_values = Data
+
+state pending[nodes]: Bool
+state home: Node
+state data: Data
+
+init {
+  pending = {node in nodes |-> False}
+  choose node in nodes, value in data_values {
+    home = node
+    data = value
+  }
+}
+
+action request(node: Node) {
+  require node != home
+  require !pending[node]
+  next { pending'[node] = True }
+}
+
+action clear(node: Node) {
+  require pending[node]
+  next { pending'[node] = False }
+}
+
+step {
+  choose node in nodes {
+    choose {
+      request(node)
+      clear(node)
+    }
+  }
+}
+
+temporal progress {
+  all node in nodes {
+    always { pending[node] => eventually { !pending[node] } }
+  }
+}
+
+spec plain { expect Counterexample for progress }
+
+spec quotient {
+  symmetric nodes, data_values
+  expect Counterexample for progress
+}

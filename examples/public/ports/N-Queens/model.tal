@@ -1,0 +1,70 @@
+# Port of tlaplus/Examples specifications/N-Queens/Queens.toolbox/FourQueens/MC.tla (Queens.tla) at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+param n: Int
+
+# ASSUME N \in Nat \ {0}
+assume n_positive { n >= 1 }
+
+# Attacks(queens, i, j): TLA+ sequences are 1-based, Talia lists 0-based.
+fn attacks(queens: List(Int), i: Int, j: Int) -> Bool {
+  queens[i - 1] == queens[j - 1]
+  || queens[i - 1] - queens[j - 1] == i - j
+  || queens[j - 1] - queens[i - 1] == i - j
+}
+
+fn is_solution(queens: List(Int)) -> Bool {
+  all i in 1..(list.length(queens) - 1) {
+    all j in (i + 1)..list.length(queens) { !attacks(queens, i, j) }
+  }
+}
+
+# Solutions == { queens \in [1..N -> 1..N] : IsSolution(queens) }
+derived solutions = {queens in list.bounded(1..n, n) | list.length(queens) == n && is_solution(queens)}
+
+state todo: Set(List(Int))
+state sols: Set(List(Int))
+
+init {
+  todo = {[]}
+  sols = {}
+}
+
+action place_queen {
+  choose queens in todo {
+    let queen_no = list.length(queens) + 1
+    let cols     = {c in 1..n | !any i in 1..list.length(queens) { attacks(list.append(queens, c), i, queen_no) }}
+    let exts     = {list.append(queens, c) for c in cols}
+    next {
+      todo' = if queen_no == n { todo - {queens} } else { (todo - {queens}) union exts }
+      sols' = if queen_no == n { sols union exts } else { sols }
+    }
+  }
+}
+
+step { place_queen }
+
+invariant type_invariant {
+  (all s in todo { list.length(s) < n && all x in list.to_set(s) { x in 1..n } })
+    && (all s in sols { list.length(s) == n && all x in list.to_set(s) { x in 1..n } })
+}
+
+invariant solutions_ok {
+  sols subseteq solutions && (set.is_empty(todo) => solutions subseteq sols)
+}
+
+temporal termination { eventually { set.is_empty(todo) } }
+
+invariant no_solutions { set.is_empty(sols) }
+
+scenario four_queens { n = 4 }
+
+# Spec == Init /\ [][PlaceQueen]_vars /\ WF_vars(PlaceQueen); MC.cfg has CHECK_DEADLOCK FALSE
+# and checks only TypeInvariant, Invariant, NoSolutions.
+spec queens_spec {
+  fair place_queen
+  allow Deadlock
+  expect Holds for type_invariant, solutions_ok
+  expect Counterexample for no_solutions
+  run four_queens
+}

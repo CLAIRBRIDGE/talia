@@ -1,0 +1,17 @@
+# Literals and references coexist; previous reads count before count changes.
+state count
+state previous
+state enabled
+init {
+  count    = 0
+  previous = 0
+  enabled  = False
+}
+step {
+  next {
+    count'    = -7
+    previous' = count
+    enabled'  = True
+  }
+}
+spec main {}

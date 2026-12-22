@@ -1,0 +1,3 @@
+# MCWriteThroughCache.types
+MCSend(p: Proc, d: Req, oldMemInt: (Proc, Buf), newMemInt: (Proc, Buf)) -> Bool
+MCReply(p: Proc, d: Buf, oldMemInt: (Proc, Buf), newMemInt: (Proc, Buf)) -> Bool

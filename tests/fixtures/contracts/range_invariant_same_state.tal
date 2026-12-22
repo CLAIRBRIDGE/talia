@@ -1,0 +1,6 @@
+# The invariant fails in the state from which the next step leaves the range.
+state x: 0..1
+init { x = 0 }
+step { next { x' = x + 1 } }
+invariant small { x < 1 }
+spec main {}

@@ -1,0 +1,11 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action go { next { n' = 1 - n } }
+
+step { go }
+
+pub invariant ng { !go }
+
+pub invariant isgo { go }

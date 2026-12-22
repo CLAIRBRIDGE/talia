@@ -1,0 +1,7 @@
+state ready: Bool
+init { ready = True }
+step { next {} }
+reach ready_witness { ready }
+spec main {
+  expect Holds for ready_witness
+}

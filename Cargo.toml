@@ -1,0 +1,151 @@
+[package]
+name = "talia"
+version = "0.7.0"
+edition = "2024"
+# Remove only when the public README replaces the internal one (Publish session).
+publish = false
+description = "Talia: a modeling language and model checker for concurrent and distributed systems"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/CLAIRBRIDGE/talia"
+homepage = "https://talia.run"
+documentation = "https://talia.run/docs"
+autotests = false
+# Package only what a build needs (crates.io limit 10 MB). Tests, examples,
+# docs and the site stay in the repository.
+include = [
+    "/src/**",
+    "!/src/**/*.md",
+    "/grammar/talia.pest",
+    "/libraries/**",
+    "/proofs/translation/**",
+    "/build.rs",
+    "/tool-stack.conf",
+    "/Cargo.toml",
+    "/Cargo.lock",
+    "/LICENSE-APACHE",
+    "/LICENSE-MIT",
+    "/README.md",
+]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints.clippy]
+# Kept: existing types instead of refactoring them in this small cleanup.
+type_complexity = "allow"
+# Kept: existing signatures instead of introducing parameter structs in this small cleanup.
+too_many_arguments = "allow"
+
+[[bin]]
+name = "talia"
+path = "src/main.rs"
+required-features = ["native"]
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"
+
+[features]
+default = ["native"]
+counters = []
+# A diagnostic build: a value collection POISONS the arena allocations that it frees instead of freeing them (the
+# header mark gets `POISON_MARK`, the memory is kept), and any later read or mark of such an allocation panics with
+# "read of a collected value" (src/explore/value_arena.rs, collect.rs). Memory grows; for runs that look for a Value
+# that no root holds. Use it with TALIA_TEST_VALUE_GC_EVERY_LEVEL=1, so it implies test-hooks.
+gc-poison = ["test-hooks"]
+# The TALIA_TEST_* hooks of the test suite (src/test_hook.rs). Off, the default and the shipped binary: no hook is
+# read and no hook name is in the program. Every test run builds with it (scripts/testing/select_tests.ts, the justfile).
+test-hooks = []
+# The phase timeline of the worker search (src/observe/phase_trace.rs, scripts/ci/phase_timeline.ts).
+# Off: the hooks expand to nothing. On: spans are recorded under --engine-log-counters.
+phase-trace = []
+spec-trace = ["native"]
+native = ["dep:anstyle-query", "dep:rustc-hash", "dep:clap", "dep:libc", "dep:parquet", "dep:zstd", "dep:z3-sys", "pest/std", "pest_derive/std"]
+
+[dependencies]
+anstyle-query = { version = "=1.1.5", optional = true }
+rustc-hash = { version = "=2.1.3", optional = true }
+clap = { version = "=4.6.7", features = ["derive"], optional = true }
+pest = { version = "=2.9.4", default-features = false, features = ["memchr"] }
+pest_derive = { version = "=2.9.4", default-features = false }
+# The state fingerprint of the native search (`explore/encoding.rs`): RustCrypto POLYVAL.
+polyval = "=0.7.3"
+pretty = "=0.12.5"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.154", features = ["arbitrary_precision", "raw_value"] }
+toml_edit = "=0.19.15"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+stacker = "=0.1.25"
+z3-sys = { version = "=0.14.2", features = ["bundled"], optional = true }
+parquet = { version = "=60.1.0", default-features = false, features = ["zstd"], optional = true }
+zstd = { version = "=0.14.3", default-features = false, optional = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { version = "=0.2.191", optional = true }
+
+[build-dependencies]
+cranelift-isle = "=0.135.7"
+
+# Timings and shipped binaries. Tests keep the faster `release` link.
+# With the default 16 codegen units an unrelated edit moved the
+# instruction count of the native search by 1.5 to 2% (inlining across units), and one unit is
+# about 3% faster on the timing models. The cost is the build time of the crate.
+[profile.release]
+codegen-units = 1
+
+# Routine CI CLI verification without test-hooks: inherits `release` optimization and debug
+# settings with 16 codegen units for parallel LLVM compilation (56 s vs 228 s on 16 vCPU, +2.5 to
+# +3.3% native runtime, +11% binary size, identical model outcomes and Z3 CMake Release key).
+# Shipped binaries, release qualification, and benchmarks keep `release` (`codegen-units = 1`).
+[profile.ci-release]
+inherits = "release"
+codegen-units = 16
+
+# Correctness work: the tests that scripts/testing/select_tests.ts runs (`just test-changed`,
+# `just test-unit`). Measured 2026-11-28 (14 CPUs): a one-line edit rebuilds the test targets
+# in 52 s (release: 404 s); the tests took 0 to 2% more CPU time. It changes no answer of a
+# test. A timing or a shipped binary uses `release` (select_tests.ts --cargo-profile release).
+[profile.test-fast]
+inherits = "release"
+opt-level = 2
+codegen-units = 16
+incremental = true
+
+# The release build with the test hooks (`--features test-hooks`): the same settings as release in a folder of its
+# own, so that target/release/talia stays the shipped program and no switch of features rebuilds it.
+[profile.release-hooks]
+inherits = "release"
+
+[profile.dist]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[[example]]
+name = "inspect_backend"
+path = "tools/inspect_backend.rs"
+
+[[example]]
+name = "share_corpus"
+path = "tools/share_corpus.rs"
+
+[[example]]
+name = "ir_scan"
+path = "tools/ir_scan.rs"
+
+[[example]]
+name = "share_counts"
+path = "tools/share_counts.rs"
+
+[[example]]
+name = "mutant_texts"
+path = "tools/mutant_texts.rs"

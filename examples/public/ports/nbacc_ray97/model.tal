@@ -1,0 +1,135 @@
+# Port of tlaplus/Examples specifications/nbacc_ray97/nbacc_ray97.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+# License: the upstream file says "This file is a subject to the license that is bundled together
+# with this package and can be found in the file LICENSE." tlaplus/Examples bundles no such file with
+# it. What tlaplus/Examples states for its examples is the MIT License (LICENSE.md at the commit
+# above; see ../../upstream/LICENSE.md).
+
+type Vote {
+  Yes
+  No
+}
+
+type Pc {
+  VoteYes
+  VoteNo
+  Sent
+  Abort
+  Commit
+  Crash
+}
+
+param n: Int
+
+assume n_is_nat { n >= 0 }
+
+const procs    = 1..n
+const all_msgs = {(p, v) for p in procs, v in {Yes, No}}
+
+state pc[procs]: Pc
+state rcvd[procs]: Set((Int, Vote))
+state sent: Set((Int, Vote))
+state fd[procs]: Bool
+
+# Init: each process votes YES or NO, and fd is arbitrary. A choice of a
+# subset is a choice of the function.
+init {
+  choose yes_voters in set.subsets(procs) {
+    choose suspects in set.subsets(procs) {
+      sent = {}
+      pc   = {p in procs |-> if p in yes_voters { VoteYes } else { VoteNo }}
+      rcvd = {p in procs |-> set.empty()}
+      fd   = {p in procs |-> p in suspects}
+    }
+  }
+}
+
+# Receive(self) and UpdateFailureDetector(self).
+update receive_and_detect(self: Int, r: Set((Int, Vote)), suspected: Bool) {
+  rcvd'[self] = r
+  fd'[self]   = suspected
+}
+
+# Step(self) = Receive /\ UpdateFailureDetector /\ (UponYes \/ UponNo \/ UponCrash \/ UponSent \/ stutter)
+action step_process(self: Int) {
+  choose r in {s in set.subsets(sent) | rcvd[self] subseteq s} {
+    choose suspected in {False, True} {
+      choose {
+        # UponYes
+        action {
+          require pc[self] == VoteYes
+          next {
+            receive_and_detect(self, r, suspected)
+            pc'[self] = Sent
+            sent'     = sent union {(self, Yes)}
+          }
+        }
+        # UponNo
+        action {
+          require pc[self] == VoteNo
+          next {
+            receive_and_detect(self, r, suspected)
+            pc'[self] = Sent
+            sent'     = sent union {(self, No)}
+          }
+        }
+        # UponCrash
+        action {
+          require pc[self] != Crash
+          next {
+            receive_and_detect(self, r, suspected)
+            pc'[self] = Crash
+          }
+        }
+        # UponSent: abort because the failure detector fired
+        action {
+          require pc[self] == Sent
+          require suspected
+          next {
+            receive_and_detect(self, r, suspected)
+            pc'[self] = Abort
+          }
+        }
+        # UponSent: abort because a NO message was already received (old rcvd)
+        action {
+          require pc[self] == Sent
+          require any msg in rcvd[self] { msg.1 == No }
+          next {
+            receive_and_detect(self, r, suspected)
+            pc'[self] = Abort
+          }
+        }
+        # UponSent: commit on YES from every process and no suspicion
+        action {
+          require pc[self] == Sent
+          require !suspected
+          require {p in procs | any msg in r { msg.0 == p && msg.1 == Yes }} == procs
+          next {
+            receive_and_detect(self, r, suspected)
+            pc'[self] = Commit
+          }
+        }
+        # Do nothing but avoid deadlock
+        action {
+          next { receive_and_detect(self, r, suspected) }
+        }
+      }
+    }
+  }
+}
+
+step {
+  choose self in procs { step_process(self) }
+}
+
+invariant type_ok {
+  sent subseteq all_msgs
+    && (all i in procs { rcvd[i] subseteq all_msgs })
+}
+
+scenario n2 { n = 2 }
+
+spec main {
+  run n2
+  expect Holds for type_ok
+}

@@ -1,0 +1,19 @@
+# P5: every invariant and temporal property expects Deadlock. The temporal
+# property fails as a lasso, and the deadlock takes its place on both engines.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x == 0
+  next { x' = 1 }
+}
+
+step { go }
+
+invariant bounded { x < 5 }
+temporal reaches_nine { eventually { x == 9 } }
+
+spec main {
+  expect Deadlock for bounded, reaches_nine
+}

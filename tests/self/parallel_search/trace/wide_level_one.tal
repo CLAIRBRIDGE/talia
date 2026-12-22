@@ -1,0 +1,42 @@
+# Two levels of 260 states each: more than 256 states for 1 worker, so the ordered
+# expansion splits each level into two batches (256 and 4, expansion.rs:368-375).
+# A small model for one worker: its generated check model is small. Run with
+# --deterministic, so that the ordered path runs.
+const width = 260
+
+state phase: 0..2
+state x: 0..width - 1
+
+init {
+  phase = 0
+  x     = 0
+}
+
+action spread {
+  require phase == 0
+  choose v in 0..width - 1 {
+    next {
+      phase' = 1
+      x'     = v
+    }
+  }
+}
+
+action settle {
+  require phase == 1
+  next { phase' = 2 }
+}
+
+step {
+  choose {
+    spread
+    settle
+  }
+}
+
+invariant in_range { phase <= 2 }
+
+spec main {
+  allow Deadlock
+  check in_range
+}

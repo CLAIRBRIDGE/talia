@@ -1,0 +1,36 @@
+state open: Bool
+state taken: Bool
+
+init {
+  open  = False
+  taken = False
+}
+
+action take {
+  require open && !taken
+  next { taken' = True }
+}
+
+action toggle {
+  next { open' = !open }
+}
+
+step {
+  choose {
+    take
+    toggle
+  }
+}
+
+temporal eventually_taken { eventually { taken } }
+
+spec weak {
+  fair take
+  expect Counterexample for eventually_taken
+}
+
+spec strong {
+  fair toggle
+  strong fair take
+  expect Holds for eventually_taken
+}

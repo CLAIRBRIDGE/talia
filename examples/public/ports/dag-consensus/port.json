@@ -1,0 +1,86 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/dag-consensus/BlockDagTest.tla",
+  "upstream_config": "specifications/dag-consensus/BlockDagTest.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "rounds_are_positive_integers",
+  "not_covered": [
+    "model values n1..n4 of the TLC Sailfish modules are the integers 1..4, not enum constructors (a type declared in a used module cannot be returned by a function, and Option(var) inside a tuple breaks comprehensions in generic functions)",
+    "BlockDagTest.tla has no variables; the model carries a placeholder state because TaLiA requires state",
+    "TLCSailfish1.tla Falsy1, Falsy2, Falsy3 are not checked by TLCSailfish1.cfg and are not ported",
+    "Sailfish.tla ASSUME NodesAreFinite (IsFiniteSet(N)) has no TaLiA form; every set is finite",
+    "Sailfish.tla PlusCal algorithm text and pc-free translation chksum comments are tooling only; Spec is replaced by the per-model TerminatingSpec"
+  ],
+  "sources": [
+    "model.tal",
+    "block_dag.tal",
+    "digraph.tal",
+    "sailfish.tal",
+    "tlc_sailfish1.tal",
+    "tlc_sailfish2.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/dag-consensus/BlockDagTest.tla",
+      "upstream_config": "specifications/dag-consensus/BlockDagTest.cfg",
+      "scenario": "block_dag_test",
+      "entry": "model.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 0,
+        "seconds": 1.0,
+        "workers": 1
+      },
+      "compare": true,
+      "expected_difference": {
+        "native": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "tlc": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "reason": "The original checks ASSUMEs without state (0 states); the port requires one placeholder state (1 state)."
+      }
+    },
+    {
+      "upstream_module": "specifications/dag-consensus/TLCSailfish1.tla",
+      "upstream_config": "specifications/dag-consensus/TLCSailfish1.cfg",
+      "scenario": "tlc_sailfish1",
+      "entry": "tlc_sailfish1.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 109604,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 109604,
+        "seconds": 48.3,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/dag-consensus/TLCSailfish2.tla",
+      "upstream_config": "specifications/dag-consensus/TLCSailfish2.cfg",
+      "scenario": "tlc_sailfish2",
+      "entry": "tlc_sailfish2.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 4017591,
+        "seconds": 600.9,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.9 s; no TLC verdict."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+type Kind0 {
+  A0
+  B0
+  C0
+}
+
+type Kind1 {
+  A1
+  B1
+  C1
+}
+
+const c4 = True
+
+state v11[Kind0]: Kind0
+
+init {
+  v11 = {b14 in Kind0 |-> B0}
+}
+
+action act30 {
+  when (2 in list.to_set([2, 0])) {
+    next {}
+  } else {
+    next {}
+  }
+}
+
+step { act30 }
+
+spec main {}

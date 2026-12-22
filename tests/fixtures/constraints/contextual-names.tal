@@ -1,0 +1,13 @@
+param constraint: fn(Int, Int) -> Bool
+const view  = 1
+const check = constraint(view, view)
+
+state ready: Bool
+
+init { ready = check }
+
+step { next {} }
+
+invariant valid { ready }
+
+spec main { check valid }

@@ -1,0 +1,5 @@
+state flag
+init { flag = False }
+step { next { flag' = 1 } }
+
+spec main {}

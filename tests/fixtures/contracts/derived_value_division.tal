@@ -1,0 +1,7 @@
+# A zero divisor in a derived value that an invariant reads is an error.
+state x: Int
+init { x = 0 }
+step { next {} }
+derived ratio = 6 // x
+invariant ok { ratio >= 0 || x >= 0 }
+spec main {}

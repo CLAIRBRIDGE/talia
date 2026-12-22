@@ -1,0 +1,20 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action go(k: Int) {
+  require n == 0 && k in 1..2
+  assert not_two { k != 2 }
+  next { n' = 1 }
+}
+
+action relay(j: Int) {
+  choose k in set.of(j) { go(k) }
+}
+
+step {
+  choose {
+    choose j in 1..2 { relay(j) }
+    next {}
+  }
+}

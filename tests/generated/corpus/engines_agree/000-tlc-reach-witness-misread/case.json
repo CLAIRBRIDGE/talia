@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/000-tlc-reach-witness-misread",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["tlc", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "tlc",
+    "length": 3,
+    "property": "reach37",
+    "scenario": "sc40"
+  },
+  "signature": "tlc vs native: reachN tlc ToolError native Witness: The invariant of not_def_reachN is equal to FALSE",
+  "failure_mode": "tool-result-misread",
+  "root": "tlc-invariant-false-misread",
+  "count": 63,
+  "seeds": [0, 3, 7, 19, 26, 31, 58, 63, 65, 68, 70, 77, 81, 88, 96, 97, 106, 126, 129, 130, 131, 137, 141, 147, 149, 152, 154, 162, 163, 174, 189, 204, 227, 229, 241, 244, 250, 258, 261, 264, 272, 281, 286, 292, 298],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 0",
+  "first_finding": "0000-seed0-base",
+  "note": "TLC finds the reach witness ('invariant not_def_reach is equal to FALSE'); Talia reports ToolError."
+}

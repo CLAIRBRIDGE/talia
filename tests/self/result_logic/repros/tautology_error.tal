@@ -1,0 +1,21 @@
+# A tautology beside a division by zero at depth 2 (x = 2: 2 // (1 - 2)). Native,
+# --tlc-parity and TLC: the tautology holds and matches (option B); the structural
+# job has the error. Finding 8 (TLC gave the tautology the error) is fixed.
+# With --property vacuous (no structural job): native fails with the stop mark; TLC,
+# --tlc-parity and Z3 report Holds.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 5
+  next { x' = x + 2 // (1 - x) }
+}
+
+step { go }
+
+temporal vacuous { all id in set.empty() { eventually { x > 3 } } }
+
+spec main {
+  expect Holds for vacuous
+}

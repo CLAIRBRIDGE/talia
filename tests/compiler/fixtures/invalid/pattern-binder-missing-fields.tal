@@ -1,0 +1,7 @@
+type Message {
+  Accept(ballot: Int, value: Int)
+  Promise(ballot: Int)
+}
+
+const messages = {Accept(ballot: 1, value: 2)}
+const ballots  = {ballot for Accept(ballot) in messages}

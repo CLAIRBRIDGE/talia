@@ -1,0 +1,238 @@
+# Port of tlaplus/Examples specifications/KeyValueStore/ClientCentric.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+#
+# This file is a modified port of ClientCentric.tla, which is under the BSD 2-Clause
+# License (full text: ../../upstream/LICENSE.ClientCentric-BSD-2-Clause). Notice kept:
+#
+# BSD 2-Clause License for ClientCentric.tla
+#
+# Copyright (c) 2020, ING Bank / CWI
+# All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this
+#    list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+#    this list of conditions and the following disclaimer in the documentation
+#    and/or other materials provided with the distribution.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+# SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+# OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+#
+# Only the operators that KVsnap.tla reaches (SnapshotIsolation and what it
+# uses) are ported, together with the Util.tla operators they need.
+#
+# `INSTANCE ClientCentric WITH Keys <- Key, Values <- TxId \union {NoVal}` fixes
+# the key and value domains: this module declares the types Key, Id (= TxId \union
+# {NoVal}) and OpKind ("read" or "write"), and mckvsnap.tal reads them through
+# `use client_centric *`.
+
+use talia:functions
+
+type Key {
+  K1
+  K2
+}
+
+# Values are TxId \union {NoVal}; NoVal is the model value NoVal of the .cfg.
+type Id {
+  NoVal
+  T1
+  T2
+  T3
+}
+
+# The kind of an Operation: the "read" and "write" strings of ClientCentric.tla.
+type OpKind {
+  ReadOp
+  WriteOp
+}
+
+# An Operation: [op, key, value].
+type Operation {
+  Operation(op: OpKind, key: Key, value: Id)
+}
+
+# An ExecutionElem: [parentState, transaction].
+type ExecutionElem {
+  ExecutionElem(parent_state: Map(Key, Id), transaction: List(Operation))
+}
+
+# The accumulator record of `executions`.
+type ExecutionAcc {
+  ExecutionAcc(execution: List(ExecutionElem), next_state: Map(Key, Id))
+}
+
+# r(k, v) and w(k, v)
+pub fn r(key: Key, value: Id) -> Operation {
+  Operation(op: ReadOp, key, value)
+}
+
+pub fn w(key: Key, value: Id) -> Operation {
+  Operation(op: WriteOp, key, value)
+}
+
+# Util.Index(seq, e) is list.index_of (the least position holding e; zero-based here).
+
+fn execution_states(execution: List(ExecutionElem)) -> List(Map(Key, Id)) {
+  [element.parent_state for element in execution]
+}
+
+fn parent_state(
+  execution: List(ExecutionElem),
+  transaction: List(Operation),
+) -> Map(Key, Id) {
+  let transactions = [element.transaction for element in execution]
+  let ind          = list.index_of(transactions, transaction)
+  execution[ind].parent_state
+}
+
+fn earlier_in_transaction(
+  transaction: List(Operation),
+  op1: Operation,
+  op2: Operation,
+) -> Bool {
+  list.index_of(transaction, op1) < list.index_of(transaction, op2)
+}
+
+fn before_or_equal_in_execution(
+  execution: List(ExecutionElem),
+  state1: Map(Key, Id),
+  state2: Map(Key, Id),
+) -> Bool {
+  let states = execution_states(execution)
+  list.index_of(states, state1) <= list.index_of(states, state2)
+}
+
+fn read_states(
+  execution: List(ExecutionElem),
+  operation: Operation,
+  transaction: List(Operation),
+) -> Set(Map(Key, Id)) {
+  let se = list.to_set(execution_states(execution))
+  let sp = parent_state(execution, transaction)
+  {s in se | {
+    before_or_equal_in_execution(execution, s, sp) && (
+      s[operation.key] == operation.value ||
+        any write in list.to_set(transaction) {
+          write.op == WriteOp && write.key == operation.key &&
+            write.value == operation.value &&
+            earlier_in_transaction(transaction, write, operation)
+        } ||
+        operation.op == WriteOp
+    )
+  }}
+}
+
+# Complete: every operation of the transaction can read from the state.
+# Util.INTERSECTION(setOfSets) is the intersection of all member sets (the
+# UNION base only matters for the empty set of sets, which cannot occur
+# because readStatesForEmptyTransaction is always a member), so membership in
+# it is membership in every member.
+fn complete(
+  execution: List(ExecutionElem),
+  transaction: List(Operation),
+  db_state: Map(Key, Id),
+) -> Bool {
+  let read_states_for_empty_transaction = {
+    s in list.to_set(execution_states(execution)) | {
+      before_or_equal_in_execution(
+        execution,
+        s,
+        parent_state(execution, transaction),
+      )
+    }
+  }
+  let operations                          = list.to_set(transaction)
+  let set_of_all_read_states_of_operation = {read_states(execution, operation, transaction) for operation in operations}
+  db_state in read_states_for_empty_transaction &&
+    all states in set_of_all_read_states_of_operation { db_state in states }
+}
+
+fn write_set(transaction: List(Operation)) -> Set(Key) {
+  let writes = {
+    operation in list.to_set(transaction) | operation.op == WriteOp
+  }
+  {operation.key for operation in writes}
+}
+
+fn no_conf(
+  execution: List(ExecutionElem),
+  transaction: List(Operation),
+  db_state: Map(Key, Id),
+) -> Bool {
+  let sp    = parent_state(execution, transaction)
+  let delta = {k in map.keys(sp) | sp[k] != db_state[k]}
+  (delta intersect write_set(transaction)) == {}
+}
+
+# effects(state, transaction): apply the writes of the transaction in order.
+fn apply_operation(new_state: Map(Key, Id), o: Operation) -> Map(Key, Id) {
+  if o.op == WriteOp { {..new_state, o.key: o.value} } else { new_state }
+}
+
+fn effects(db_state: Map(Key, Id), transaction: List(Operation)) -> Map(Key, Id) {
+  functions.fold_list(transaction, apply_operation, db_state)
+}
+
+# LAMBDA t, acc: [execution |-> Append(acc.execution, ...), nextState |-> ...]
+fn add_to_execution(
+  acc: ExecutionAcc,
+  t: List(Operation),
+) -> ExecutionAcc {
+  ExecutionAcc(
+    execution: acc.execution + [
+      ExecutionElem(parent_state: acc.next_state, transaction: t),
+    ],
+    next_state: effects(acc.next_state, t),
+  )
+}
+
+fn accumulate(
+  ordering: List(List(Operation)),
+  accumulator: ExecutionAcc,
+) -> ExecutionAcc {
+  functions.fold_list(ordering, add_to_execution, accumulator)
+}
+
+# executions(initialState, transactions): one execution per ordering.
+fn executions(
+  initial_state: Map(Key, Id),
+  transactions: Set(List(Operation)),
+) -> Set(List(ExecutionElem)) {
+  let orderings   = list.permutations(transactions)
+  let accumulator = ExecutionAcc(execution: [], next_state: initial_state)
+  {accumulate(ordering, accumulator).execution for ordering in orderings}
+}
+
+# Snapshot Isolation
+fn ct_si(
+  transaction: List(Operation),
+  execution: List(ExecutionElem),
+) -> Bool {
+  any db_state in list.to_set(execution_states(execution)) {
+    complete(execution, transaction, db_state) &&
+      no_conf(execution, transaction, db_state)
+  }
+}
+
+pub fn satisfies_snapshot_isolation(
+  initial_state: Map(Key, Id),
+  transactions: Set(List(Operation)),
+) -> Bool {
+  # satisfyIsolationLevel(initialState, transactions, CT_SI)
+  any execution in executions(initial_state, transactions) {
+    all transaction in transactions { ct_si(transaction, execution) }
+  }
+}

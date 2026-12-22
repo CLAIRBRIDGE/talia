@@ -1,0 +1,40 @@
+type Phase {
+  Off
+  On
+}
+
+type Snapshot {
+  Snapshot(phase: Phase)
+}
+
+type Signal {
+  TurnOn(previous: Snapshot)
+  TurnOff(previous: Snapshot)
+}
+
+pub state phase: Phase
+pub state snapshot: Snapshot
+pub state signal: Signal
+
+init {
+  phase    = Off
+  snapshot = Snapshot(phase: Off)
+  signal   = TurnOn(previous: Snapshot(phase: Off))
+}
+
+pub action change(next_phase: Phase, next_signal: Signal) {
+  next {
+    phase'    = next_phase
+    snapshot' = Snapshot(phase: next_phase)
+    signal'   = next_signal
+  }
+}
+
+pub action choose_phase {
+  choose next_phase in {Off, On} {
+    next {
+      phase'    = next_phase
+      snapshot' = Snapshot(phase: next_phase)
+    }
+  }
+}

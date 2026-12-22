@@ -1,0 +1,49 @@
+# A map keyed by sets that is read and never written: `cap` is 5 for a key that holds 3 and 1
+# for the others, and `take` adds the cap of its key to `used`. `bounded` holds (the require
+# of `take`); `small` fails after a take of the key that holds 3 (or five takes of others).
+param keys: Set(Set(Int))
+
+state cap: Map(Set(Int), Int)
+
+state used: 0..20
+
+init {
+  cap  = {k in keys |-> if 3 in k { 5 } else { 1 }}
+  used = 0
+}
+
+action take(k: Set(Int)) {
+  require used + cap[k] <= 10
+  next { used' = used + cap[k] }
+}
+
+step {
+  choose k in keys {
+    take(k)
+  }
+}
+
+invariant bounded { used <= 10 }
+
+invariant small { used <= 4 }
+
+spec one {
+  run one_key
+  allow Deadlock
+}
+
+spec two {
+  run two_keys
+  allow Deadlock
+}
+
+spec three {
+  run three_keys
+  allow Deadlock
+}
+
+scenario one_key { keys = set.of({1, 3}) }
+
+scenario two_keys { keys = set.of({1}, {2, 3}) }
+
+scenario three_keys { keys = set.of({}, {1, 2}, {1, 2, 3}) }

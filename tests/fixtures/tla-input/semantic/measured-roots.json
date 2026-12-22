@@ -1,0 +1,2997 @@
+[
+ {
+  "root": "ActCon.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "AliasDrop.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Annot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "AnnotFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "AnnotInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "AnnotInstNamed.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ArgStop.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "BlockSig.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "BoundFn.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CaseAct.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CaseExpr.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastActionRead.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastAliasTarget.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastAliasTargetControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastAroundLet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastBlockAfter.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastBlockFunctionAfter.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastBlockFunctionAfterControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastCallBare.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastCallLet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastConflict.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastConflictControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastDead.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastDeclaredInput.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastDiscard.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastDiscardControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastDiscardLambda.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastDiscardLambdaControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastDiscardStop.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastDiscardStopControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastEmptyDeclared.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastEmptyInput.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastEmptyOrder.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastEmptyOrderDeclared.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastExpanded.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastExpandedArithmeticControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastExpandedControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastExpandedDiscardControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastExpandedMulti.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastExpandedSiblingControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastFairTarget.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastFairTargetControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastHigherOrder.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastHigherUnused.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastHigherWrong.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastInitBranchRead.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastInitDepthGate.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastInitLetTarget.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastInitLetTargetControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastInitRead.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastInstAssumeGate.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastInstStandaloneGate.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastJunction.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastLambda.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastLambdaApplied.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastLambdaAppliedControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastLambdaAppliedInt.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastLetInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastLetRec.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastLhs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastLhsIn.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastLhsInit.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastLhsInitIn.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastName.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastNameUnknown.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastNested.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastNestedConflictGate.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastNestedInstance.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastNestedInstanceControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastNextOnly.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastNextWrong.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastNoCastText.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastNonType.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastNotValue.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastOrderEarly.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastOrderLate.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastParameterActionTarget.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastParameterActionTargetControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastParameterTarget.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastParameterTargetControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastParen.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastRead.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastRecordRead.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastResultConflict.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastResultControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastRhs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastSelectKind.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastSelectLambda.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\nEncountered \"LAMBDA\" at line 6, column 45 and token \"(\" \n*** Abort messages: 1"
+ },
+ {
+  "root": "CastSelectLambdaControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastSelectLambdaResult.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastSelectLambdaUnknown.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\nEncountered \"LAMBDA\" at line 6, column 48 and token \"(\" \n*** Abort messages: 1"
+ },
+ {
+  "root": "CastSelectUnknown.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastStop.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastStopControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastStrongFairTarget.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastStrongFairTargetControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastSubscript.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastSubscriptControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastSumBack.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastSumRight.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastTuple.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastUnchanged.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastUnchangedControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastUndeclaredInput.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastUnknownType.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastUnused.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastUnusedControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastUnusedName.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastUnusedSibling.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastUnusedSiblingControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastValue.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastValueBare.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastWrong.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastWrongControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAct1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAct4.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAct7.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenActionArg.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAngle.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAsmExt.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAsmLocal.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAsmNest.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAssumeRef.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenCfg8.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenCh1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenChooseNone.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenCon1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenCon4.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenCon5.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenCtl1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenEquiv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenFun1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenFun4.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenFun6.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenFunDef.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenInitReads.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenInstExpr.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenInstExt.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenInstPlain.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenIsFinite.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenLabel.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenLemmaInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenLocalInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenLocalRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenMod1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenNatRepl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenOp1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenPrimeAll.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenPrimeExpr.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenScopeAsm.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenScopeRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenScopeTwice.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenSeq4.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenSet1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenSet10.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenSet3.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenSet4.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenSet6.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenTmp15.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenTmp18.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenTmp5.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenTmp8.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenTmp9.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenWriteSame.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CfgCons.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CfgUnread.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CfgUnreadConst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CfgUnreadDef.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CfgUnreadInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CfgUnreadRead.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ChooseOrder.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CommSeq.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CommSum.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CommSumErrors.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ConstAssume.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ConstAssumeFalse.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ConstInv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Counter.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "DomProof.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "DupDef.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EmptyStep.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Enabled.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstAlias.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstAliasNames.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstAliasNested.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstAngle.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstExtendedIdentity.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "module": "EnabledInstExtendedIdentity",
+    "place": [
+     3,
+     1,
+     3,
+     23
+    ],
+    "message": "Multiple declarations or definitions for symbol Inv.  \nThis duplicates the one at line 5, col 1 to line 5, col 17 of module EnabledInstAbs."
+   },
+   {
+    "severity": "warning",
+    "module": "EnabledInstExtendedIdentity",
+    "place": [
+     3,
+     1,
+     3,
+     23
+    ],
+    "message": "Multiple declarations or definitions for symbol A.  \nThis duplicates the one at line 4, col 1 to line 4, col 25 of module EnabledInstAbs."
+   }
+  ]
+ },
+ {
+  "root": "EnabledInstIdentity.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstIdentityNested.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstImplicit.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstLocal.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstNested.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstOuter.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstPlain.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstRename.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstStrong.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstUnused.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstWeak.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnumShare.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ErrOrder.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ExtAssume.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FactPriorAct.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FactPrior.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FairGroup.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FairReplace.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FieldRead.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasure.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureBare.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureConflict.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureNegative.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureNegativeComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureNonInt.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureNonIntComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureTrailing.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureTwinComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureTwinFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureUnknown.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureVariable.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureWrong.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FileMeasureWrongComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FilterNat.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnChoose.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "GuardKey.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "InitSet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "InitValue.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "InlineLineCast.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Inst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "InstAssume.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "InstNest.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "JavaOut.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "JudgeIsolation.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "JudgePaths.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Jugs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "KeyRange.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "LaterMods.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "File does not exist: <LIBRARY>/LaterModsLimit.tla while looking in these directories: <LIBRARY>/, jar:file:<JAR>!/tla2sany/StandardModules/\n*** Abort messages: 1\nUnknown location\nCannot find source file for module LaterModsLimit imported in module LaterMods."
+ },
+ {
+  "root": "LaterModsClash.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "LetInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "LetRec.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "LocalScope.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "LoneMember.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Mailbox.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Measure.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureChangedBranchFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureDeclaredNonRecursive.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureMutualFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureNoParamComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureNoParamControlComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureNoParamControlFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureNoParamFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureNonRecursive.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureOtherWrongComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureOtherWrongFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureUnchangedComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureUnchangedControlComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureUnchangedControlFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureUnchangedFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureUnfollowedFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureUnusedBool.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureUnusedName.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MeasureUnusedValid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Merge.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ModNest.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ModNestInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MultiMod.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "NamedAssume.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "NoneOne.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "NoneTwo.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "OpArg.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "OpParam.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "OptMap.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "OptRead.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "OptRecNone.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "OptVal.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "OwnMaxShipped.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "PCalCount.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "PCalProc.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ParamDom.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "PostCond.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "PrimeArg.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Procs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Queue.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RecFun.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RecOpt.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RecPoly.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Recur.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Refine.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseArgStop.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseAssertAct.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseAssertInv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseAssumeState.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "RefuseAssumeState",
+    "place": [
+     6,
+     1,
+     6,
+     13
+    ],
+    "message": "Level error: assumptions must be level 0 (Constant), \nbut this one has level 1."
+   }
+  ]
+ },
+ {
+  "root": "RefuseCdot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseChoose.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseChooseFree.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseChooseNone.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseChooseRec.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseChooseStop.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseDefValue.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseDivNeg.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops \\div in block line 6, col 22 to line 6, col 25 of module RefuseDivNeg and -..\n*** Abort messages: 1"
+ },
+ {
+  "root": "RefuseEE.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseEnabled.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseErrGuard.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseErrQuant.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseFairGroup.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseFnCompare.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseFnDom.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseGuardStop.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseHalf.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseInitWrite.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseInstSub.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseJavaOnly.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseLetFn.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseLetRecName.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutFacts.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutGuard.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutInit.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutKeys.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutOption.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutOrder.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutShapeClosed.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutShapeIf.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutShapeInit.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutShapeLost.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutShapeMeet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutShapeMember.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutTyped.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutWrite.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseMutual.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseNatEnum.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseOpArgShape.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "RefuseOpArgShape",
+    "place": [
+     7,
+     12,
+     7,
+     14
+    ],
+    "message": "The operator Inc requires 1 arguments."
+   },
+   {
+    "severity": "error",
+    "module": "RefuseOpArgShape",
+    "place": [
+     10,
+     14,
+     10,
+     20
+    ],
+    "message": "An expression appears as argument number 1 (counting from 1) to operator 'Twice', in a position an operator is required."
+   },
+   {
+    "severity": "error",
+    "module": "RefuseOpArgShape",
+    "place": [
+     10,
+     8,
+     10,
+     24
+    ],
+    "message": "Argument number 1 to operator 'Twice' \nshould be a 1-parameter operator."
+   }
+  ]
+ },
+ {
+  "root": "RefuseOptRead.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseParamInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefusePrefixOp.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\nWas expecting \"==== or more Module body\"\nEncountered \"x\" at line 8, column 11 and token \"-.\" \n*** Abort messages: 1"
+ },
+ {
+  "root": "RefusePropFair.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseQuantFree.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseQuantMany.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseQuantOrder.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseRandom.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseRealDiv.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "RefuseRealDiv",
+    "place": [
+     7,
+     10,
+     7,
+     10
+    ],
+    "message": "Could not find declaration or definition of symbol '/'."
+   },
+   {
+    "severity": "error",
+    "module": "RefuseRealDiv",
+    "place": [
+     7,
+     8,
+     7,
+     12
+    ],
+    "message": "Couldn't resolve infix operator symbol `/'."
+   }
+  ]
+ },
+ {
+  "root": "RefuseReals.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseRecFun.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseRecFunTop.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseRecIndex.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseRecOpt.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseScopeInner.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseShrink.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseStrOp.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseSymFiller.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseSymMember.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseTempConj.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseTlcGet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseTr2Mixed.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseWhilePlus.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseWriteKeep.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseWriteStop.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseWriteTwice.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplComm.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplConstraint.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplEnabled.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplFacts.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplForms.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplGuard.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplInit.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplLevel.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplNames.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplOpArg.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplQuant.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplRecAction.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplSym.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplTr1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReplWrite.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ReservedName.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10Assume.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10BoolAnnotated.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10BoolConst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10BoolConstantOnly.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10BoolDeclaredHelper.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10BoolDef.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10BoolHelper.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10BoolInferred.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10EnumGlobal.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10IntGlobal.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10Let.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10Local.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10Named.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10Select.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10SelectCfg.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10SelectLocal.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10SelectName.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10SelfMeasure.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10UserAppend.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10UserCardinality.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10UserHead.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10UserLen.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10UserSubSeq.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10UserTail.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10With.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10WithRenamed.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3BodyError.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "Round3BodyError",
+    "place": [
+     5,
+     9,
+     5,
+     15
+    ],
+    "message": "Unknown operator: `Missing'."
+   }
+  ]
+ },
+ {
+  "root": "Round3Hole.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "Round3HoleMid",
+    "place": [
+     5,
+     1,
+     5,
+     40
+    ],
+    "message": "Level error in instantiating module 'Round3HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+   }
+  ]
+ },
+ {
+  "root": "Round3Hole2.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "Round3Hole2Mid",
+    "place": [
+     5,
+     1,
+     5,
+     27
+    ],
+    "message": "Level error in instantiating module 'Round3HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+   }
+  ]
+ },
+ {
+  "root": "Round3IsolationBase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3IsolationMeasured.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LevelConstant.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LevelCustom.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LevelIgnored.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3Loc.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocInstance.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocLet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocNamed.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocOperator.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocPublic.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3MeasureCfg.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3MeasureLen.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3UnusedBadBody.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3UnusedFixedFold.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3UnusedFold.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3UnusedOpMeasure.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4Frame.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4N1.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "module": "Round4N1Mid",
+    "place": [
+     3,
+     1,
+     3,
+     22
+    ],
+    "message": "Multiple declarations or definitions for symbol a.  \nThis duplicates the one at line 2, col 1 to line 2, col 6 of module Round4E."
+   }
+  ]
+ },
+ {
+  "root": "Round4N1Reverse.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "module": "Round4N1ReverseMid",
+    "place": [
+     3,
+     1,
+     3,
+     22
+    ],
+    "message": "Multiple declarations or definitions for symbol a.  \nThis duplicates the one at line 2, col 1 to line 2, col 6 of module Round4B."
+   }
+  ]
+ },
+ {
+  "root": "Round4N2.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "Round4N2",
+    "place": [
+     4,
+     1,
+     4,
+     41
+    ],
+    "message": "Level error in instantiating module 'Round4N2Lib':\nThe level of the expression or operator substituted for 'C' \nmust be at most 0."
+   }
+  ]
+ },
+ {
+  "root": "Round4N3.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "Round4N3Mid",
+    "place": [
+     2,
+     1,
+     2,
+     16
+    ],
+    "message": "Substitution missing for symbol a declared at line 2, col 10 to line 2, col 10 of module Round4L \nand instantiated in module Round4N3Mid."
+   }
+  ]
+ },
+ {
+  "root": "Round4N3Control.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4PrivateLevel.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4UnusedMeasure.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4UnusedMeasureFalse.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4UnusedMeasureFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round5Unreached.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "File does not exist: <LIBRARY>/Hidden.tla while looking in these directories: <LIBRARY>/, jar:file:<JAR>!/tla2sany/StandardModules/\n*** Abort messages: 1\nUnknown location\nCannot find source file for module Hidden imported in module Round5Unreached."
+ },
+ {
+  "root": "Round5UnreachedInstance.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "File does not exist: <LIBRARY>/Hidden.tla while looking in these directories: <LIBRARY>/, jar:file:<JAR>!/tla2sany/StandardModules/\n*** Abort messages: 1\nUnknown location\nCannot find source file for module Hidden imported in module Round5UnreachedMid."
+ },
+ {
+  "root": "Round6LocalConstant.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round6LocalExplicit.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round6LocalFunction.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round6LocalNamedInstance.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round6LocalUnused.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round6MeasureUnusedBool.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round6MeasureUnusedName.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round7LocalExplicit.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round7LocalUnrelated.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G2After.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G2Before.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G3.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G4.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G4Diamond.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G5Expanded.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\nEncountered \"LAMBDA\" at line 5, column 49 and token \"(\" \n*** Abort messages: 1"
+ },
+ {
+  "root": "Round8G5Measure.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G5MeasureKind.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G6Function.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G6Let.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round9UnusedDeadBoolComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round9UnusedDeadBoolFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round9UnusedFixedComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round9UnusedFixedFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round9UnusedNonRecursive.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round9UnusedOpMeasureComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round9UnusedUnchangedComment.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round9UnusedUnchangedFile.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ScopedVal.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SelSeq.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SeqExcept.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SeqFun.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ShadowDom.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Shapes.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ShortCircuit.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SigMeasure.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SigMeasureReverse.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SpecNames.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Stuck.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SubExpr.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SubSeq.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumFields.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumKind.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumTag.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SymDef.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "TempIf.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "TlcFcn.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Tr1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Tr2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "VacuousFair.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:acp/ACP_NB_TLC.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:acp/ACP_NB_WRONG_TLC.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:acp/ACP_SB_TLC.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:barriers/Barrier.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:bcastByz/bcastByz.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:byihive/VoucherCancel.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:byihive/VoucherIssue.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:byihive/VoucherLifeCycle.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:byihive/VoucherRedeem.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:byihive/VoucherTransfer.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:byzpaxos/Consensus.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_1/MC.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:chang_roberts/MCChangRoberts.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:CigaretteSmokers/CigaretteSmokers.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:DieHard/DieHard.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:DieHard/MCDieHarder.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:DiningPhilosophers/DiningPhilosophers.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:DiningPhilosophers/DiningPhilosophersPCal.tla",
+  "clean": true,
+  "diagnostics": [],
+  "notices": [
+   "!! WARNING: The PlusCal algorithm in module DiningPhilosophersPCal has changed since its last translation."
+  ]
+ },
+ {
+  "root": "corpus:DiningPhilosophers/DiningPhilosophers_anim.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:ewd840/SyncTerminationDetection.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:ewd998/AsyncTerminationDetection.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:GermanProtocol/MCGermanCMPWithMutex.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:GermanProtocol/MCGermanControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:GermanProtocol/MCGermanData.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:glowingRaccoon/clean.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:glowingRaccoon/stages.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:LearnProofs/MCFindHighest.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:locks_auxiliary_vars/Lock.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:locks_auxiliary_vars/LockHS.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:locks_auxiliary_vars/Peterson.tla",
+  "clean": true,
+  "diagnostics": [],
+  "notices": [
+   "!! WARNING: The PlusCal algorithm in module Peterson has changed since its last translation."
+  ]
+ },
+ {
+  "root": "corpus:MissionariesAndCannibals/MissionariesAndCannibals.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:N-Queens/Queens.toolbox/FourQueens/MC.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:N-Queens/QueensPluscal.toolbox/FourQueens/MC.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:Paxos/MCConsensus.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:Paxos/MCVoting.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:PaxosHowToWinATuringAward/MCConsensus.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:PaxosHowToWinATuringAward/MCPaxos.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:PaxosHowToWinATuringAward/MCVoting.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:Prisoners_Single_Switch/Prisoner.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:SpanningTree/SpanTree.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:SpanningTree/SpanTreeTest.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:SpecifyingSystems/AsynchronousInterface/AsynchInterface.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:SpecifyingSystems/AsynchronousInterface/Channel.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:SpecifyingSystems/FIFO/MCInnerFIFO.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:SpecifyingSystems/HourClock/HourClock.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:SpecifyingSystems/HourClock/HourClock2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:SpecifyingSystems/Liveness/LiveHourClock.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:SpecifyingSystems/TLC/ABCorrectness.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:sums_even/MC_sums_even.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:tcp/MCtcp.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:TeachingConcurrency/Simple.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:tower_of_hanoi/Hanoi.toolbox/Model_1/MC.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:tower_of_hanoi/Hanoi_anim.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:transaction_commit/2PCwithBTM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:transaction_commit/TCommit.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:transaction_commit/TwoPhase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:TwoPhase/MCTwoPhase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:StaleViewShrink/StaleShrink.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:barriers/Barriers.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_2/MC.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:CoffeeCan/CoffeeCan.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:ewd426/TokenRing.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:FiniteMonotonic/MCDistributedReplicatedLog.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:GameOfLife/GameOfLife.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:LoopInvariance/MCBinarySearch.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:Majority/MCMajority.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:nbacg_guer01/nbacg_guer01.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:ReadersWriters/MC.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:SlidingPuzzles/SlidingPuzzles.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:TeachingConcurrency/SimpleRegular.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:Bakery-Boulangerie/MCBakery.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:lamport_mutex/MCLamportMutex.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:SlidingPuzzles/SlidingPuzzles_anim.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:SlushProtocol/Slush.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:KeyValueStore/MCKVS.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:Bakery-Boulangerie/MCBoulanger.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:bosco/bosco.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:ewd998/EWD998.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:c1cs/c1cs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "corpus:CarTalkPuzzle/CarTalkPuzzle.toolbox/Model_3/MC.tla",
+  "clean": true,
+  "diagnostics": []
+ }
+]

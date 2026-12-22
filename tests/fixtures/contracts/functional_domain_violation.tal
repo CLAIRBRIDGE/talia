@@ -1,0 +1,5 @@
+state flags[0..0]
+init { flags |-> False }
+step { next { flags' = map.insert(flags, 1, True) } }
+
+spec main {}

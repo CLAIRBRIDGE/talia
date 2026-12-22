@@ -1,0 +1,26 @@
+# An indexed plain instance of middle: mid[i] has its own inner, a mapped instance
+# of counter. refines_through_indexed_middle.tal refines n.mid.inner through it.
+use middle
+
+inst mid[i in 0..1] = middle()
+
+action inc(i: Int) {
+  mid[i].inc
+}
+
+action pass(i: Int) {
+  mid[i].pass
+}
+
+step {
+  choose i in 0..1 {
+    choose {
+      inc(i)
+      pass(i)
+    }
+  }
+}
+
+spec main {
+  allow Deadlock
+}

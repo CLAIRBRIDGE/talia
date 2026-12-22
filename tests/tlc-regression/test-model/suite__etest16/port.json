@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/etest16.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/etest16.cfg",
+  "manifest_result": "error",
+  "manifest_distinct_states": null,
+  "comparison_property": "",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "Semantic source identical to the reviewed general-suite port. Duplicate record field a; expected static duplicate-field diagnostic. Upstream has no transition system; inert Talia model/scenario context only prevents a missing-context diagnostic from masking the duplicate fields.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/etest16.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/etest16.cfg",
+      "scenario": "regression",
+      "manifest_result": "error",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "error",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/ETest16.java; constructor and inherited SuiteTestCase TLC_STATS assertion",
+        "error_pattern": "duplicate|field",
+        "phase": "static",
+        "exit_status": "ERROR_SPEC_PARSE"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/ETest16.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/ETest16.java",
+    "model": "etest16",
+    "subdirectory": "suite",
+    "exit_status": "ERROR_SPEC_PARSE",
+    "constructor_exit_status": "ERROR_SPEC_PARSE",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "ExitStatus.ERROR_SPEC_PARSE",
+    "inherited_driver": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/SuiteETestCase.java",
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": "ExitStatus.ERROR_SPEC_PARSE",
+    "check_deadlock": false
+  },
+  "upstream_dependencies": []
+}

@@ -1,0 +1,9 @@
+use red_light
+use blue_light
+
+inst red = red_light()
+inst blue = blue_light()
+
+step { next { red.phase' = blue.phase } }
+
+spec main {}

@@ -1,0 +1,30 @@
+use counter
+
+inst c = counter()
+
+state seen: Int
+
+init { seen = 0 }
+
+action advance {
+  require c.count < 2
+  next {
+    add(c, 1)
+    seen' = plus(c, 0)
+  }
+}
+
+step {
+  choose {
+    advance
+    next {}
+  }
+}
+
+invariant member_reads {
+  c.nonneg && c.doubled == c.count * 2
+}
+
+invariant function_call { plus(c, 0) >= 0 }
+
+spec main { expect Holds for c.nonneg }

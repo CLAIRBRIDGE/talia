@@ -1,0 +1,16 @@
+# A function parameter of type Map(Tree, 0..3) with a recursive record key: the write-out of map refinements must
+# stop at the record on its path and keep the quantifier (tests/it/symbolic/symbolic/tool_z3/map_refine_members.rs).
+type Tree {
+  Leaf
+  Node(child: Tree)
+}
+fn get(m: Map(Tree, 0..3), t: Tree) -> Int { m[t] }
+state x: 0..1
+init { x = 0 }
+action go { next { x' = 1 } }
+step { go }
+invariant p0 { get({Leaf: 1, Node(child: Leaf): 2}, Node(child: Leaf)) == 2 }
+invariant p1 { get({Leaf: 1, Node(child: Leaf): 2}, (if x == 0 { Leaf } else { Node(child: Leaf) })) == 1 }
+spec main {
+  allow Deadlock
+}

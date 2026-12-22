@@ -1,0 +1,25 @@
+# A fair step into a state that `constraint` stops still makes the action
+# enabled, although the stopped state itself is left out of the liveness graph.
+state counter: 0..3
+
+init { counter = 0 }
+
+derived below_three = counter <= 2
+
+action increment {
+  require counter < 3
+  next { counter' = counter + 1 }
+}
+
+step { increment }
+
+temporal reaches_two { eventually { counter == 2 } }
+
+temporal reaches_three { eventually { counter == 3 } }
+
+spec main {
+  constraint below_three
+  fair increment
+  expect Holds for reaches_two
+  expect Holds for reaches_three
+}

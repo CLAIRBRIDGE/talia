@@ -1,0 +1,20 @@
+use cell
+
+inst a = cell()
+
+inst b = cell()
+
+step { b.go }
+
+temporal e1 {
+  always {
+    eventually {
+      let d = a.n' - a.n
+      d == 0
+    }
+  }
+}
+
+temporal e1i { always { eventually { a.n' - a.n == 0 } } }
+
+spec main { fair b.go }

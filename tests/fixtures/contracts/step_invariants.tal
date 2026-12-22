@@ -1,0 +1,78 @@
+type Decision {
+  NoDecision
+  Final
+}
+type Kind {
+  Source
+  Internal
+}
+
+const procs = {0, 1}
+const nodes = {0, 1}
+
+state beans: 0..2
+state white: 0..2
+state decision: Decision
+state at_barrier: Map(Int, Bool)
+state kinds: Map(Int, Kind)
+state template: 0..2
+state primer: 0..2
+state dna: 0..2
+state hybrid: 0..2
+
+derived bean_count = beans
+fn pc(process: Int) -> Bool { at_barrier[process] }
+fn kind(node: Int) -> Kind { kinds[node] }
+derived total = template + primer + 2 * (dna + hybrid)
+
+init {
+  beans      = 2
+  white      = 0
+  decision   = NoDecision
+  at_barrier = {0: True, 1: True}
+  kinds      = {0: Source, 1: Internal}
+  template   = 2
+  primer     = 0
+  dna        = 0
+  hybrid     = 0
+}
+
+action consume {
+  require beans > 0 && template > 0
+  next {
+    beans'    = beans - 1
+    white'    = if white == 0 { 2 } else { 0 }
+    decision' = Final
+    template' = template - 1
+    primer'   = primer + 1
+  }
+}
+
+action refill {
+  require beans == 0
+  next { beans' = 1 }
+}
+
+step {
+  choose {
+    consume
+    refill
+    next {}
+  }
+}
+
+invariant beans_decrease { bean_count' < bean_count }
+invariant parity_kept { (white % 2 == 0) <=> (white' % 2 == 0) }
+invariant decision_final { decision' != decision => decision == NoDecision }
+invariant barrier_order {
+  all p, q in procs { pc(p) && pc(q) => pc(q)' }
+}
+invariant no_new_source {
+  all n in nodes { kind(n)' == Source => kind(n) == Source }
+}
+invariant total_kept { total' == total }
+
+spec main {
+  expect Counterexample for beans_decrease
+  expect Holds for parity_kept, decision_final, barrier_order, no_new_source, total_kept
+}

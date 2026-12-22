@@ -1,0 +1,71 @@
+# Steps inside temporal properties. An action name tests
+# the step and a primed value reads the state after it. TLC reads
+# always { eventually { S } } as []<><<S>>_vars and eventually { always { S } }
+# as <>[][S]_vars, so a step that changes no state is never an S step.
+state x: 0..2
+
+derived doubled = 2 * x
+
+init { x = 0 }
+
+action inc {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+action reset {
+  require x == 2
+  next { x' = 0 }
+}
+
+action pause { next {} }
+
+step {
+  choose {
+    inc
+    reset
+    pause
+  }
+}
+
+temporal resets_forever { always { eventually { reset } } }
+
+temporal grows_forever { always { eventually { x' > x } } }
+
+temporal doubled_grows_forever { always { eventually { doubled' > doubled } } }
+
+temporal settles_on_inc { eventually { always { inc } } }
+
+temporal never_shrinks_at_one { eventually { always { x == 1 => x' >= x } } }
+
+temporal resets_or_stays_at_zero {
+  always { eventually { reset } } || eventually { always { x == 0 } }
+}
+
+temporal each_value_is_left {
+  all v in 0..2 { always { eventually { x == v && x' != v } } }
+}
+
+temporal enabled_inc_is_taken {
+  always { eventually { enabled inc => inc } }
+}
+
+temporal resets_imply_growth {
+  always { eventually { reset } } => always { eventually { inc } }
+}
+
+temporal pause_is_not_a_step { always { eventually { pause } } }
+
+spec unfair {
+  expect Counterexample for resets_forever, grows_forever, doubled_grows_forever
+  expect Counterexample for settles_on_inc, resets_or_stays_at_zero
+  expect Counterexample for each_value_is_left, enabled_inc_is_taken
+  expect Counterexample for pause_is_not_a_step
+  expect Holds for never_shrinks_at_one, resets_imply_growth
+}
+
+spec fair_counter {
+  fair inc
+  fair reset
+  expect Counterexample for settles_on_inc, pause_is_not_a_step
+}

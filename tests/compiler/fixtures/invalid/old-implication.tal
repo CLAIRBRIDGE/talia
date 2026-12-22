@@ -1,0 +1,4 @@
+state ready
+init { ready = False }
+step { next {} }
+invariant old_spelling { ready implies True }

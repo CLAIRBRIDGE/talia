@@ -1,0 +1,9 @@
+# An indexed write outside the fixed key set of the state.
+state flags[0..0]
+state x: Int
+init {
+  flags |-> False
+  x     = 0
+}
+step { next { flags'[x + 1] = True } }
+spec main {}

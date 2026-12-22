@@ -1,0 +1,8 @@
+fn positive(n: Int) -> Bool
+  requires n > 0
+{ True }
+state ready: Bool
+init { ready = True }
+step { next {} }
+invariant safe { True || positive(0) }
+spec main {}

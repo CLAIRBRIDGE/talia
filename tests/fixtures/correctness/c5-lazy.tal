@@ -1,0 +1,6 @@
+const high = 9223372036854775807
+state x: Int
+init { x = 1 }
+step { next {} }
+invariant safe { x == 1 || high + 1 == 0 }
+spec main {}

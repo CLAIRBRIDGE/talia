@@ -1,0 +1,60 @@
+# Q4 of NOTES.md: fairness under a view. The view shows x and hides y.
+#
+# From x = 0, `set(1)` and `set(2)` both reach x = 1, with y = 1 and y = 2. `back` is
+# enabled only at (1, 1). At (1, 2) no action is enabled, so a run that takes `set(2)`
+# stays at x = 1 for ever, and `returns` fails (`without_view`). With the view the
+# search keeps (1, 1), found first; (1, 2) is never stored. `back` is enabled at the
+# kept state, and `fair back` then forces each run back to 0: native reports Holds.
+# The guard of `back` reads y, so the view warning fires.
+#
+# The expectation of `with_view` is the native result of today. It is NOT true of the
+# model: it is a missed violation.
+state x: 0..1
+state y: 0..2
+
+init {
+  x = 0
+  y = 0
+}
+
+action set(k: Int) {
+  require x == 0
+  next {
+    x' = 1
+    y' = k
+  }
+}
+
+action back {
+  require x == 1 && y == 1
+  next {
+    x' = 0
+    y' = 0
+  }
+}
+
+step {
+  choose {
+    choose k in 1..2 {
+      set(k)
+    }
+    back
+  }
+}
+
+derived shown = x
+
+temporal returns { always { eventually { x == 0 } } }
+
+spec with_view {
+  view shown
+  fair back
+  allow Deadlock
+  expect Holds for returns
+}
+
+spec without_view {
+  fair back
+  allow Deadlock
+  expect Counterexample for returns
+}

@@ -1,0 +1,153 @@
+{
+ "check": {
+  "command": "talia check handshake.tal --deterministic --max-states 100000 --max-millis 10000",
+  "lines": [
+   "handshake.tal, spec handshake, scenario aptcp: 100,000 states, 272,195 transitions (native)",
+   "stopped at 100000 states (incomplete)     handshake.tal:430",
+   "✓ both_established is reachable           handshake.tal:1",
+   "  0 init (handshake.tal:62)",
+   "     tcb: {A: False, B: False}",
+   "     connstate: {A: Closed, B: Closed}",
+   "     network: {A: [], B: []}",
+   "  1 active_open(A, B) (handshake.tal:99)",
+   "     tcb[A]: False → True",
+   "     connstate[A]: Closed → SynSent",
+   "     network[B]: [] → [Syn]",
+   "  2 passive_open(B, A) (handshake.tal:90)",
+   "     tcb[B]: False → True",
+   "     connstate[B]: Closed → Listen",
+   "  3 listen(B, A) (handshake.tal:231)",
+   "     connstate[B]: Listen → SynReceived",
+   "     network[A]: [] → [SynAck]",
+   "     network[B]: [Syn] → []",
+   "  4 syn_sent(A, B) (handshake.tal:187)",
+   "     connstate[A]: SynSent → Established",
+   "     network[A]: [SynAck] → []",
+   "     network[B]: [] → [Ack]",
+   "  5 syn_received(B, A) (handshake.tal:210)",
+   "     connstate[B]: SynReceived → Established",
+   "     network[B]: [Ack] → []",
+   "  trace replayed: state 0 is an initial state, the 5 steps are steps of the model, and the last state reaches both_established"
+  ]
+ },
+ "lsp": {
+  "lines": [
+   "action active_open(local: Peer, remote: Peer) {",
+   "  require local != remote",
+   "  require connstate[local] == Closed",
+   "  let after = push(network, remote, Syn)",
+   "  next {",
+   "    network'          = after",
+   "    connstate'[local] = SynSent",
+   "    tcb'[local]       = 3",
+   "  }",
+   "}"
+  ],
+  "first": 89,
+  "changed": {
+   "line": 96,
+   "from": "True",
+   "to": "3"
+  },
+  "diagnostic": {
+   "line": 96,
+   "column": 25,
+   "message": "incompatible types: Bool and Int"
+  },
+  "hover": {
+   "line": 92,
+   "word": "after",
+   "text": "let after: Map(Peer, List(Msg))"
+  }
+ },
+ "mcp": {
+  "request": [
+   "{",
+   " \"name\": \"check\",",
+   " \"arguments\": {",
+   "  \"property\": [",
+   "   \"both_established\"",
+   "  ],",
+   "  \"timeout_seconds\": 5",
+   " }",
+   "}"
+  ],
+  "response": [
+   "{",
+   " \"format\": \"talia-check-v1\",",
+   " \"selection\": {",
+   "  \"scenario\": [],",
+   "  \"property\": [",
+   "   \"both_established\"",
+   "  ],",
+   "  \"selected\": 1,",
+   "  \"total\": 8",
+   " },",
+   " \"jobs\": [",
+   "  {",
+   "   \"property\": \"both_established\",",
+   "   \"scenario\": \"aptcp\",",
+   "   \"actual\": \"Witness\",",
+   "   \"expected\": \"Witness\",",
+   "   \"matched\": true,",
+   "   \"reason\": \"search stopped\"",
+   "  }",
+   " ]",
+   "}"
+  ]
+ },
+ "compile": {
+  "command": "talia compile tcp.tal --out comp --module tcp",
+  "said": "Compiled 1 sources into comp (6 checking jobs)",
+  "tla": [
+   "action_active_open(local_generated_64, local_generated_65) ==",
+   "  (IF (local_generated_64 # local_generated_65)",
+   "    THEN (IF ((v_connstate)[local_generated_64] = ConnState_Closed)",
+   "      THEN (((v_tcb' = [v_tcb EXCEPT ![local_generated_64] = TRUE])) /\\",
+   "      ((v_connstate' = [v_connstate EXCEPT ![local_generated_64] = ConnState_SynSent])) /\\",
+   "      (v_network' = def_push(v_network, local_generated_65, Msg_Syn)) /\\",
+   "      Assert(((DOMAIN v_network') = v_peers),",
+   "      \"Talia tcp.tal:94:5: network does not have its declared fixed key set\"))",
+   "      ELSE FALSE)"
+  ],
+  "tlaFirst": 257,
+  "cfgName": "aptcp__inv.cfg",
+  "cfg": [
+   "SPECIFICATION spec_ap",
+   "...",
+   "CONSTANT v_peers = {Peer_A, Peer_B}",
+   "CONSTANT v_mc_init = FALSE",
+   "INVARIANTS TaliaTypeOK def_inv"
+  ],
+  "files": [
+   "aptcp__inv.cfg",
+   "aptcp__types.cfg",
+   "manifest.json",
+   "mctcp__inv.cfg",
+   "mctcp__prop.cfg",
+   "mctcp__type_ok.cfg",
+   "mctcp__types.cfg",
+   "tcp.tla"
+  ]
+ },
+ "init": {
+  "command": "talia init proj",
+  "said": "Initialized Talia project in proj",
+  "toml": [
+   "[project]",
+   "name = \"proj\"",
+   "minimum-talia-version = \"0.7.0\""
+  ],
+  "model": [
+   "state count: Int",
+   "",
+   "init { count = 0 }",
+   "",
+   "step { next { count' = count + 1 } }",
+   "",
+   "invariant nonnegative { count >= 0 }",
+   "",
+   "spec main {}"
+  ]
+ }
+}

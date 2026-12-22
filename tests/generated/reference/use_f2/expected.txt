@@ -1,0 +1,3 @@
+main.tal	<structural>	Holds
+main.tal	cs.up	Holds
+main.tal	cs.small	Counterexample	cs[0].small, cs[1].small

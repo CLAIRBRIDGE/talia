@@ -1,0 +1,68 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/examples/ewd840/SyncTerminationDetection.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesSyncTerminationDetectionTest.java.
+fn functions(keys: Set(k), values: Set(v)) -> Set(Map(k, v)) {
+  if keys == {} {
+    {{:}}
+  } else {
+    let key = pick keys
+    {map.insert(rest, key, value) for rest in functions(keys - {key}, values), value in values}
+  }
+}
+
+param n: Int
+const node = 0..(n - 1)
+assume n_assumption { n >= 1 }
+state active: Map(Int, Bool)
+state termination_detected: Bool
+init {
+  choose a in functions(node, {False, True}), detected in {False, all n in node { !a[n] }} {
+    active               = a
+    termination_detected = detected
+  }
+}
+derived terminated = all n in node { !active[n] }
+action terminate(i: Int) {
+  require active[i]
+  let after = map.insert(active, i, False)
+  choose detected in {termination_detected, all n in node { !after[n] }} {
+    next {
+  active'               = after
+  termination_detected' = detected }
+  }
+}
+action wakeup(i: Int, j: Int) {
+  require active[i]
+  next {
+  active'[j] = True } }
+action detect_termination {
+  require terminated
+  next {
+  termination_detected' = True } }
+step {
+  choose { action {
+  choose i in node { terminate(i) } }
+  action {
+  choose i, j in node { wakeup(i, j) } }
+  detect_termination } }
+invariant type_ok { active.keys == node && termination_detected in {True, False} }
+invariant td_correct {
+  termination_detected => terminated }
+temporal quiescence { always {
+  terminated => always { terminated } } }
+temporal liveness { always {
+  terminated => eventually { termination_detected } } }
+temporal detection_leads_to_reactivation {
+  always {
+  termination_detected => eventually { any n in node { active[n] } } }
+}
+scenario regression {
+  n = 7 }
+spec regression_spec {
+  run regression
+  check type_ok, td_correct, quiescence, liveness, detection_leads_to_reactivation
+  expect Holds for type_ok, td_correct, quiescence, liveness
+  expect Counterexample for detection_leads_to_reactivation
+  fair detect_termination
+  allow Deadlock
+}

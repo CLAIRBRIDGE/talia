@@ -1,0 +1,42 @@
+# guarded.tal where a, evaluated alone at x = 2, divides by zero. The search never
+# evaluates a alone there (no step from x = 2 changes x). The diagnosis has no line for a.
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+action a {
+  require x >= 2
+  require 10 // (2 - x) > 0
+  next { x' = x + 1 }
+}
+
+action guarded {
+  require x < 2
+  a
+}
+
+action idle { next {} }
+
+step {
+  choose {
+    up
+    guarded
+    idle
+  }
+}
+
+temporal live { eventually { x == 3 } }
+
+spec main {
+  fair a on (x)
+  fair up
+}

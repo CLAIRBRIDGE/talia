@@ -1,0 +1,120 @@
+# Fairness with computed arguments, no symmetry. `tick(i)` is
+# an action with a parameter; `fair tick(1)`, `fair tick(1) on (...)`, `strong fair tick`, and
+# so on, each give a different set of fair conditions. Three counters 0..5 and a flag `w`
+# that toggles give 6*6*6*2 = 432 states with many cycles (the stutter-free graph has back
+# edges through `w`). `reset` returns a counter to 0, so no counter is stuck at 5.
+state c[0..2]: Int
+state w: Int
+state g[0..1]: Int
+
+init {
+  c = {k in 0..2 |-> 0}
+  w = 0
+  g = {k in 0..1 |-> 0}
+}
+
+action tick(i: Int) {
+  require c[i] < 5
+  next { c'[i] = c[i] + 1 }
+}
+
+action flip { next { w' = 1 - w } }
+
+# Enabled only while `w` is 1, so it is enabled infinitely often but not continuously: weak
+# fairness does not force it, strong fairness does.
+action gate(i: Int) {
+  require w == 1 && g[i] == 0
+  next { g'[i] = 1 }
+}
+
+action reset {
+  require c[0] == 5 && c[1] == 5 && c[2] == 5
+  next { c' = {k in 0..2 |-> 0} }
+}
+
+step {
+  choose {
+    choose i in 0..2 { tick(i) }
+    choose i in 0..1 { gate(i) }
+    flip
+    reset
+  }
+}
+
+temporal c0_full { eventually { c[0] == 5 } }
+temporal c1_full { eventually { c[1] == 5 } }
+temporal all_full { eventually { c[0] == 5 && c[1] == 5 && c[2] == 5 } }
+temporal c1_recurs { always { eventually { c[1] == 0 } } }
+temporal w_recurs { always { eventually { w == 1 } } }
+temporal g1_set { eventually { g[1] == 1 } }
+temporal g_both { eventually { g[0] == 1 && g[1] == 1 } }
+
+spec weak_all {
+  fair tick
+  allow Deadlock
+}
+
+spec weak_one {
+  fair tick(1)
+  allow Deadlock
+}
+
+spec strong_all {
+  strong fair tick
+  allow Deadlock
+}
+
+spec strong_one {
+  strong fair tick(1)
+  allow Deadlock
+}
+
+spec weak_all_on {
+  fair tick on (c)
+  allow Deadlock
+}
+
+spec weak_one_on {
+  fair tick(2) on (c)
+  allow Deadlock
+}
+
+spec strong_one_on {
+  strong fair tick(0) on (c)
+  allow Deadlock
+}
+
+spec strong_flip_weak_tick {
+  fair tick
+  strong fair flip
+  allow Deadlock
+}
+
+spec weak_gate_arg {
+  fair gate(1)
+  fair tick
+  fair flip
+  allow Deadlock
+}
+
+spec strong_gate_arg {
+  strong fair gate(1)
+  fair tick
+  fair flip
+  allow Deadlock
+}
+
+spec strong_gate_all_on {
+  strong fair gate on (g)
+  fair tick
+  fair flip
+  allow Deadlock
+}
+
+spec strong_gate_one_on {
+  strong fair gate(0) on (g)
+  strong fair gate(1) on (g)
+  fair tick
+  fair flip
+  allow Deadlock
+}

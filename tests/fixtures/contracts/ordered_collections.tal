@@ -1,0 +1,35 @@
+type Phase {
+  Zebra
+  Alpha
+  Middle
+}
+
+fn typed_int_list(value: List(Int)) -> List(Int) { value }
+
+state ready: Bool
+
+init { ready = True }
+step { next {} }
+
+invariant numbers_use_value_order {
+  set.to_list(set.empty()) == typed_int_list([]) &&
+    set.to_list({3, -2, 1}) == [-2, 1, 3] &&
+    set.min({3, -2, 1}) == -2 &&
+    set.max({3, -2, 1}) == 3 &&
+    list.min([3, -2, 1]) == -2 &&
+    list.max([3, -2, 1]) == 3
+}
+invariant bools_use_false_first {
+  set.to_list({True, False}) == [False, True] &&
+    set.min({True, False}) == False &&
+    set.max({True, False}) == True &&
+    list.min([True, False]) == False &&
+    list.max([False, True]) == True
+}
+invariant enums_use_declaration_order {
+  set.to_list({Alpha, Middle, Zebra}) == [Zebra, Alpha, Middle] &&
+    set.min({Alpha, Middle, Zebra}) == Zebra &&
+    set.max({Alpha, Middle, Zebra}) == Middle
+}
+
+spec main {}

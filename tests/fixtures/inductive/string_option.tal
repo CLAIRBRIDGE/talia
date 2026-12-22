@@ -1,0 +1,37 @@
+# --inductive on Apalache must start an Option(String) state from None and from Some of each
+# string literal of the model, and from nothing else (tool_apalache_inductive_strings.rs).
+state slot: Option(String)
+state hits: 0..1
+
+init {
+  slot = Some("a")
+  hits = 0
+}
+
+action from_special {
+  require slot == Some("b") && hits == 0
+  next { hits' = 1 }
+}
+
+action outside {
+  require case slot {
+    Some(value: v) -> v != "a" && v != "b"
+    None           -> False
+  }
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special { hits == 0 && slot != Some("b") }
+
+spec main {
+  allow Deadlock
+}

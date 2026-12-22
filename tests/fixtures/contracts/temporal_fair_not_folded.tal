@@ -1,0 +1,11 @@
+# The negated form is a tautology; TLC 2.19 misjudges a negated <>FALSE, so it stays folded.
+state x: 0..2
+init { x = 0 }
+action up { require x < 2
+  next { x' = x + 1 } }
+step { up }
+temporal t { always { !eventually { False } } }
+spec main {
+  allow Deadlock
+  fair up
+}

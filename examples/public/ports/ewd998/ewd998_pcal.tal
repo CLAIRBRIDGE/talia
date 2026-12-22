@@ -1,0 +1,185 @@
+# Port of tlaplus/Examples specifications/ewd998/EWD998PCal.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Model: EWD998PCal.cfg (scenario ewd998_pcal): CONSTANT N = 3; CONSTRAINT StateConstraint;
+# SPECIFICATION Spec; PROPERTIES EWD998Spec. The port is of the generated TLA+ translation
+# (BEGIN TRANSLATION to END TRANSLATION), not of the PlusCal text. The refinement of EWD998 is
+# ewd998.tal (spec safety: EWD998Spec has no fairness). A message is the tuple (type, q, color)
+# with type "tok" or "pl": the token message is ("tok", q, color) and the payload message
+# [type |-> "pl"] is ("pl", 0, ""), as in ewd998_chan.tal; a bag is talia:bags, a map from
+# message to count.
+
+use ewd998
+use talia:bags
+
+# N, ASSUME NAssumption == N \in Nat \ {0}
+param n: Int
+
+# Node == 0 .. N-1
+const nodes = 0..(n - 1)
+
+# StateConstraint == \A i \in DOMAIN counter : counter[i] < 3 (the CONSTRAINT of EWD998PCal.cfg)
+derived state_constraint = all i in nodes { counter[i] < 3 }
+
+# Initiator == 0
+const initiator = 0
+
+# network[n]: the bag of messages in node n's channel
+state network[nodes]: Map((String, Int, String), Int)
+# Process node: variables active \in BOOLEAN, color = "black", counter = 0
+state active[nodes]: Bool
+state color[nodes]: String
+state counter[nodes]: Int
+
+# passMsg(net, from, oldMsg, to, newMsg) == [ net EXCEPT ![from] = BagRemove(@, oldMsg),
+#                                                        ![to] = BagAdd(@, newMsg) ]
+# sendMsg(net, to, msg) == [ net EXCEPT ![to] = BagAdd(@, msg) ]
+# dropMsg(net, to, msg) == [ net EXCEPT ![to] = BagRemove(@, msg) ]
+# pendingMsgs(net, rcv) == DOMAIN net[rcv]
+# are written inline in the actions below.
+
+init {
+  choose awake in set.subsets(nodes) {
+    network = {
+      i in nodes |-> if i == initiator { bags.from_set({(
+                                                          "tok",
+                                                          0,
+                                                          "black"
+                                                        )}) } else { bags.empty() }
+    }
+    active  = {i in nodes |-> i in awake}
+    color   = {i in nodes |-> "black"}
+    counter = {i in nodes |-> 0}
+  }
+}
+
+# send some payload message to some other node.
+action send_msg(self: Int) {
+  require active[self]
+  choose to in nodes - {self} {
+    next {
+      network'[to]   = bags.add(network[to], ("pl", 0, ""))
+      counter'[self] = counter[self] + 1
+    }
+  }
+}
+
+# receive a payload message. Reactivates the node.
+action recv_msg(self: Int) {
+  choose message in network[self].keys {
+    require message.0 == "pl"
+    next {
+      counter'[self] = counter[self] - 1
+      active'[self]  = True
+      color'[self]   = "black"
+      network'[self] = bags.remove(network[self], message)
+    }
+  }
+}
+
+# terminate the current node.
+action terminate(self: Int) {
+  next { active'[self] = False }
+}
+
+# pass the token to the next node.
+action pass_token(self: Int) {
+  require self != initiator
+  choose tok in network[self].keys {
+    require tok.0 == "tok" && !active[self]
+    let previous = self - 1
+    next {
+      network'[self]     = bags.remove(network[self], tok)
+      network'[previous] = bags.add(
+        network[previous],
+        ("tok", tok.1 + counter[self], if color[self] == "black" { "black" } else { tok.2 }),
+      )
+      color'[self] = "white"
+    }
+  }
+}
+
+# Initiate token.
+action initiate_token(self: Int) {
+  require self == initiator
+  choose tok in network[self].keys {
+    require tok.0 == "tok" && (color[self] == "black" || tok.1 + counter[self] != 0 || tok.2 == "black")
+    let last = n - 1
+    next {
+      network'[self] = bags.remove(network[self], tok)
+      network'[last] = bags.add(network[last], ("tok", 0, "white"))
+      color'[self]   = "white"
+    }
+  }
+}
+
+# node(self) == \/ send \/ receive \/ terminate \/ pass the token \/ initiate the token
+action node(self: Int) {
+  choose {
+    send_msg(self)
+    recv_msg(self)
+    terminate(self)
+    pass_token(self)
+    initiate_token(self)
+  }
+}
+
+step { choose self in nodes { node(self) } }
+
+# EWD998 == INSTANCE EWD998, with the operators token and pending of this module:
+#   pending == [n \in Node |-> IF [type|->"pl"] \in DOMAIN network[n] THEN network[n][[type|->"pl"]] ELSE 0]
+#   token == LET tpos == CHOOSE i \in Node : \E m \in DOMAIN network[i]: m.type = "tok"
+#                tok == CHOOSE m \in DOMAIN network[tpos] : m.type = "tok"
+#            IN [pos |-> tpos, q |-> tok.q, color |-> tok.color]
+# There is exactly one token message. A mapped value cannot contain pick or a call that reads
+# state, so token.pos and token.q are counted instead of picked (see mc_ewd998_chan.tal and
+# PORT-NOTES.md):
+#   token.pos is the number of nodes that have a token-holding node after them;
+#   token.q is #{level in 0..B : q > level} - #{level in 1..B : q <= -level} with B = 3*N*N.
+inst abstract = ewd998(n = n, init_kind = "default") maps {
+  active  = active
+  color   = color
+  counter = counter
+  pending = {
+    owner in nodes |-> if ("pl", 0, "") in network[owner].keys { network[owner][(
+                                                                                  "pl",
+                                                                                  0,
+                                                                                  ""
+                                                                                )] } else { 0 }
+  }
+  token_pos = {
+    before in nodes | any holder in nodes {
+      holder > before && any message in network[holder].keys { message.0 == "tok" }
+    }
+  }.size
+  token_q = {
+    level in 0..(3 * n * n) | any owner in nodes {
+      any message in network[owner].keys { message.0 == "tok" && message.1 > level }
+    }
+  }.size - {
+    level in 1..(3 * n * n) | any owner in nodes {
+      any message in network[owner].keys { message.0 == "tok" && message.1 <= 0 - level }
+    }
+  }.size
+  token_color = if any owner in nodes {
+    any message in network[owner].keys { message.0 == "tok" && message.2 == "black" }
+  } {
+    "black"
+  } else {
+    "white"
+  }
+}
+
+scenario ewd998_pcal { n = 3 }
+
+# Spec == Init /\ [][Next]_vars /\ \A self \in Node : WF_vars(node(self));
+# EWD998Spec == EWD998!Init /\ [][EWD998!Next]_EWD998!vars is refines abstract.safety.
+spec main {
+  constraint state_constraint
+  fair node
+  refines abstract.safety
+  run ewd998_pcal
+}
+
+# The assumptions are at the end of the file.
+assume n_assumption { n >= 1 }

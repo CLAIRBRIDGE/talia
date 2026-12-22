@@ -1,0 +1,17 @@
+# go counts n up to 2. ready says where go is enabled: below 2, and not at 2.
+pub state n: Int
+
+init { n = 0 }
+
+pub action go {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+step { go }
+
+invariant ready { (enabled go) == (n < 2) }
+
+spec main {
+  allow Deadlock
+}

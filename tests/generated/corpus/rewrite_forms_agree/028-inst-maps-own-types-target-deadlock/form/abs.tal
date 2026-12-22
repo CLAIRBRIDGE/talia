@@ -1,0 +1,21 @@
+pub type Kind0 {
+  A0
+  B0
+}
+
+pub state v9: Bool
+
+init {
+  choose b16 in (0..1) {
+  }
+  v9 = False
+}
+
+pub action act28 {
+  require v9
+  next {}
+}
+
+step { act28 }
+
+spec main {}

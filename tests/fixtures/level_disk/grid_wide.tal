@@ -1,0 +1,48 @@
+# The grid of grid.tal with sides of 1500 (2,253,001 states), spec main only: a run on disk
+# that takes long enough for a timeout and an interrupt to come inside a level.
+const side = 1500
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+derived off_line = a != 20 || b == 0
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action both_up {
+  require a < side && b < side
+  next {
+    a' = a + 1
+    b' = b + 1
+  }
+}
+
+step {
+  choose {
+    a_up
+    b_up
+    both_up
+  }
+}
+
+invariant bounded { a <= side && b <= side }
+invariant corner { !(a == side && b == side) }
+
+spec main {
+  allow Deadlock
+  constraint off_line
+  check bounded, corner
+}

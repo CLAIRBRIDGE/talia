@@ -1,0 +1,217 @@
+# Port of tlaplus/Examples specifications/btree/kvstore.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# A separate entry file: Talia allows one init and one step per loaded model, and
+# kvstore.cfg checks this module on its own.
+
+# The model values X, Y, Z of Vals.
+type Val {
+  X
+  Y
+  Z
+}
+
+# Ops == {"get", "insert", "delete", "update"} and the initial NIL
+type Op {
+  NilOp
+  Get
+  Insert
+  Delete
+  Update
+}
+
+# args \in {<<k>>: k \in Keys} \union {<<k, v>>: k \in Keys, v \in Vals} \union {NIL}
+type Args {
+  NilArgs
+  KeyArgs(key: String)
+  KeyValArgs(key: String, val: Val)
+}
+
+# ret \in Vals \union {"ok", "error", MISSING, NIL}; MISSING = "missing" in the .cfg
+type Ret {
+  NilRet
+  Missing
+  Ok
+  Error
+  Value(val: Val)
+}
+
+# state \in {"ready", "working"}
+type Phase {
+  Ready
+  Working
+}
+
+param keys: Set(String)
+param vals: Set(Val)
+
+# dict maps each key to a value, or to MISSING (None).
+state op: Op
+state args: Args
+state ret: Ret
+state dict[keys]: Option(Val)
+state phase: Phase
+
+fn args_key(a: Args) -> String {
+  case a {
+    KeyArgs(key: k)        -> k
+    KeyValArgs(key: k, ..) -> k
+    NilArgs                -> ""
+  }
+}
+
+fn args_val(a: Args) -> Val {
+  case a {
+    KeyValArgs(val: v, ..) -> v
+    KeyArgs(..)            -> X
+    NilArgs                -> X
+  }
+}
+
+fn as_ret(v: Option(Val)) -> Ret {
+  case v {
+    Some(x) -> Value(x)
+    None    -> Missing
+  }
+}
+
+fn present(key: String) -> Bool { dict[key] != None }
+
+fn absent(key: String) -> Bool { dict[key] == None }
+
+init {
+  op    = NilOp
+  args  = NilArgs
+  ret   = NilRet
+  dict  |-> None
+  phase = Ready
+}
+
+action get_req {
+  choose key in keys {
+    require phase == Ready
+    next {
+      op'    = Get
+      args'  = KeyArgs(key)
+      ret'   = NilRet
+      phase' = Working
+    }
+  }
+}
+
+action get_resp {
+  require op == Get
+  let key = args_key(args)
+  next {
+    ret'   = as_ret(dict[key])
+    phase' = Ready
+  }
+}
+
+action insert_req {
+  choose key in keys, val in vals {
+    require phase == Ready
+    next {
+      op'    = Insert
+      args'  = KeyValArgs(key, val)
+      ret'   = NilRet
+      phase' = Working
+    }
+  }
+}
+
+action insert_resp {
+  require op == Insert
+  require phase == Working
+  let key = args_key(args)
+  let val = args_val(args)
+  next {
+    if absent(key) {
+      dict'[key] = Some(val)
+    }
+    ret'   = if absent(key) { Ok } else { Error }
+    phase' = Ready
+  }
+}
+
+action update_req {
+  choose key in keys, val in vals {
+    require phase == Ready
+    next {
+      op'    = Update
+      args'  = KeyValArgs(key, val)
+      ret'   = NilRet
+      phase' = Working
+    }
+  }
+}
+
+action update_resp {
+  require op == Update
+  let key = args_key(args)
+  let val = args_val(args)
+  next {
+    ret' = if present(key) { Ok } else { Error }
+    if present(key) {
+      dict'[key] = Some(val)
+    }
+    phase' = Ready
+  }
+}
+
+action delete_req {
+  choose key in keys {
+    require phase == Ready
+    next {
+      op'    = Delete
+      args'  = KeyArgs(key)
+      ret'   = NilRet
+      phase' = Working
+    }
+  }
+}
+
+# we permit deleting keys that aren't there
+action delete_resp {
+  require op == Delete
+  let key = args_key(args)
+  next {
+    ret'       = Ok
+    phase'     = Ready
+    dict'[key] = None
+  }
+}
+
+step {
+  choose {
+    get_req
+    delete_req
+    insert_req
+    update_req
+    get_resp
+    insert_resp
+    update_resp
+    delete_resp
+  }
+}
+
+fn key_in_domain(a: Args) -> Bool {
+  case a {
+    KeyArgs(key: k)            -> k in keys
+    KeyValArgs(key: k, val: v) -> k in keys && v in vals
+    NilArgs                    -> True
+  }
+}
+
+invariant type_ok { key_in_domain(args) }
+
+scenario kvstore {
+  keys = {"A", "B", "C"}
+  vals = {X, Y, Z}
+}
+
+spec main {
+  fair delete_req on (op)
+  run kvstore
+  expect Holds for type_ok
+}

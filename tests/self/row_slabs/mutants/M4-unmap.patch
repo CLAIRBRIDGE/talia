@@ -1,0 +1,10 @@
+--- slabs.tal
++++ slabs.tal
+@@ -759,6 +759,6 @@
+ env action unmap_success(s) {
+-  require !debug_panicked && mapped_count > 0 && slab_state[s] == Pending && header_count[s] == 0
++  require !debug_panicked && mapped_count > 0 && (slab_state[s] == Pending || slab_state[s] == Closed)
+   next {
+     slab_state'[s] = Free
+     mapped_count'  = mapped_count - 1
+     premature_unmap' = premature_unmap || header_count[s] != 0

@@ -1,0 +1,13 @@
+fn gsame(n: Int, k: Int) -> Int
+  decreases n
+{
+  if k == 0 { 1 } else { gsame(n, k - 1) }
+}
+derived d = gsame(3, (x - x + 1))
+state x: Int
+init { x = 0 }
+step {
+  next { x' = 1 - x }
+}
+invariant p { d >= 1 }
+spec main {}

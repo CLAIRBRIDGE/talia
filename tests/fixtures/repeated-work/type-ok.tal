@@ -1,0 +1,7 @@
+state table: Map(Int, Int)
+state flag: Bool
+init { table = {1: 7, 2: 8}
+flag = False }
+step { next { flag' = !flag } }
+invariant okay { table[1] == 7 }
+spec main {}

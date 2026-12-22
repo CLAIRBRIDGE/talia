@@ -1,0 +1,72 @@
+# Keys that hold a set: inside a record, a tuple, an option and a variant with a payload.
+# Each `put_*` writes 2 for the set that holds 2 and 1 for the other, so `within` holds and
+# each `*_below` fails at the write of its own map.
+type Tag {
+  Tag(items: Set(Int), n: Int)
+}
+
+type Box {
+  Full(items: Set(Int))
+  Empty
+}
+
+state recs: Map(Tag, Int)
+
+state tups: Map((Set(Int), Int), Int)
+
+state opts: Map(Option(Set(Int)), Int)
+
+state boxes: Map(Box, Int)
+
+init {
+  recs  = {Tag(items: {1}, n: 1): 0, Tag(items: {1, 2}, n: 1): 0}
+  tups  = {({1}, 1): 0, ({1, 2}, 1): 0}
+  opts  = {Some({1}): 0, Some({1, 2}): 0, None: 0}
+  boxes = {Full(items: {1}): 0, Full(items: {1, 2}): 0, Empty: 0}
+}
+
+action put_rec(s: Set(Int)) {
+  require recs[Tag(items: s, n: 1)] == 0
+  next { recs'[Tag(items: s, n: 1)] = if 2 in s { 2 } else { 1 } }
+}
+
+action put_tup(s: Set(Int)) {
+  require tups[(s, 1)] == 0
+  next { tups'[(s, 1)] = if 2 in s { 2 } else { 1 } }
+}
+
+action put_opt(s: Set(Int)) {
+  require opts[Some(s)] == 0
+  next { opts'[Some(s)] = if 2 in s { 2 } else { 1 } }
+}
+
+action put_box(s: Set(Int)) {
+  require boxes[Full(items: s)] == 0
+  next { boxes'[Full(items: s)] = if 2 in s { 2 } else { 1 } }
+}
+
+step {
+  choose s in set.of({1}, {1, 2}) {
+    choose {
+      put_rec(s)
+      put_tup(s)
+      put_opt(s)
+      put_box(s)
+    }
+  }
+}
+
+invariant within {
+  recs[Tag(items: {1, 2}, n: 1)] <= 2 && tups[({1, 2}, 1)] <= 2
+    && opts[Some({1, 2})] <= 2 && boxes[Full(items: {1, 2})] <= 2
+}
+
+invariant rec_below { recs[Tag(items: {1, 2}, n: 1)] <= 1 }
+
+invariant tup_below { tups[({1, 2}, 1)] <= 1 }
+
+invariant opt_below { opts[Some({1, 2})] <= 1 }
+
+invariant box_below { boxes[Full(items: {1, 2})] <= 1 }
+
+spec main { allow Deadlock }

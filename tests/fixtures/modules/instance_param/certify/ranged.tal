@@ -1,0 +1,5 @@
+param limit: 0..2
+
+pub state value: Int
+
+init { value = limit }

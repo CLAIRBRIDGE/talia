@@ -1,0 +1,28 @@
+# Parent 2 runs first. Both parents revisit 0 and reach the shared child 3.
+# In logical order, children 4 and 5 follow the first revisit. A revisit of 1
+# must still block child 6 after all occurrences of 0 have been resolved.
+state n: Int
+init { n = 0 }
+action from_to(source: Int, target: Int) {
+  require n == source
+  next { n' = target }
+}
+step {
+  choose {
+    from_to(0, 1)
+    from_to(0, 2)
+    from_to(1, 3)
+    from_to(1, 0)
+    from_to(1, 4)
+    from_to(2, 0)
+    from_to(2, 3)
+    from_to(2, 5)
+    from_to(2, 1)
+    from_to(2, 6)
+  }
+}
+invariant safe { n <= 6 }
+spec main {
+  allow Deadlock
+  check safe
+}

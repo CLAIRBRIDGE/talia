@@ -1,0 +1,16 @@
+state net_size: 0..4
+
+init { net_size = 0 }
+
+derived current_net_size = net_size
+
+step { next { net_size' = net_size + 1 } }
+
+invariant never_four { net_size <= 3 }
+
+reach three_is_checked { net_size == 3 }
+
+spec main {
+  action constraint current_net_size' <= 2
+  expect Witness for three_is_checked
+}

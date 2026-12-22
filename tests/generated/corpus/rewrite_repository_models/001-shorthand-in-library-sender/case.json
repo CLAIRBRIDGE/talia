@@ -1,0 +1,20 @@
+{
+  "id": "rewrite_repository_models/001-shorthand-in-library-sender",
+  "test": "rewrite_repository_models",
+  "form": "split_star",
+  "engines": ["native", "native"],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "split_star rejected: <loc> no field named sender in Envelope",
+  "failure_mode": "rewrite-rejected",
+  "root": "constructor-shorthand-imported-type",
+  "count": 1,
+  "seeds": [208],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": false,
+  "origin": "tests/fixtures/contracts/constructor_punning.tal",
+  "first_finding": "0001-seed208-split_star",
+  "note": "Constructor shorthand `Envelope(value, sender: sender, ballot)` is rejected once moved to gen_lib.tal (contracts/constructor_punning.tal)."
+}

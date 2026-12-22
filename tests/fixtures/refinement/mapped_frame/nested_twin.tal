@@ -1,0 +1,50 @@
+# The twin of nested.tal: jump takes x from 1 to 3, so outer.inner.by_one fails.
+# The shortest trace is inc, then jump.
+use middle
+
+state x: Int
+state t: Bool
+
+inst outer = middle() maps {
+  y    = x
+  turn = t
+}
+
+init {
+  x = 0
+  t = False
+}
+
+action inc {
+  require x < 3 && !t
+  next {
+    x' = x + 1
+    t' = True
+  }
+}
+
+action pass {
+  require t
+  next { t' = False }
+}
+
+action jump {
+  require t && x == 1
+  next {
+    x' = 3
+    t' = False
+  }
+}
+
+step {
+  choose {
+    inc
+    pass
+    jump
+  }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for outer.inner.by_one
+}

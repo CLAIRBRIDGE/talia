@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/TransitiveClosure/TransitiveClosure.tla",
+  "upstream_config": "specifications/TransitiveClosure/TransitiveClosure.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 0,
+  "comparison_property": "not_solved",
+  "sources": ["model.tal"],
+  "not_covered": [
+    "TC(R) (unbounded Seq(S), TransitiveClosure.tla lines 41-47) is not ported: TLC cannot evaluate it and no ASSUME uses it",
+    "Upstream has no variables, Init or Next (0 distinct states); TaLiA requires state, so the port adds a placeholder state with one state"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/TransitiveClosure/TransitiveClosure.tla",
+      "upstream_config": "specifications/TransitiveClosure/TransitiveClosure.cfg",
+      "scenario": "transitive_closure",
+      "manifest_result": "success",
+      "manifest_distinct_states": 0,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 0,
+        "seconds": 1.5,
+        "workers": 1
+      },
+      "compare": true,
+      "expected_difference": {
+        "native": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "tlc": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "reason": "The original checks ASSUMEs without state (0 states); the port requires one placeholder state (1 state)."
+      }
+    }
+  ]
+}

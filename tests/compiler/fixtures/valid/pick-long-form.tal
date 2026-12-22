@@ -1,0 +1,7 @@
+fn smallest(values: Set(Int)) -> Int { set.pick(values) }
+
+state value: Int
+init { value = smallest({4, 2, 8}) }
+step { next { value' = set.pick({n in {2, 5, 9} | n > 1}) } }
+invariant bounded { value >= 2 }
+spec main {}

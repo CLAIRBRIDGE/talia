@@ -1,0 +1,8 @@
+# A zero divisor in a const value that an invariant reads is an error.
+state x: Int
+const zero  = 0
+const ratio = 6 // zero
+init { x = 0 }
+step { next {} }
+invariant ok { x + ratio >= 0 || x >= 0 }
+spec main {}

@@ -1,0 +1,14 @@
+# A divisor that becomes zero in a reachable state is an error.
+state divisor: Int
+state value: Int
+init {
+  divisor = 1
+  value   = 0
+}
+step {
+  next {
+    divisor' = 0
+    value'   = value % divisor
+  }
+}
+spec main {}

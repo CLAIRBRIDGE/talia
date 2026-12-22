@@ -1,0 +1,12 @@
+use outer
+
+inst o = outer()
+
+step {
+  choose {
+    o.up
+    next {}
+  }
+}
+
+spec main {}

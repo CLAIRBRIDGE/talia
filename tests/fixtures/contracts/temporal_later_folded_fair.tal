@@ -1,0 +1,11 @@
+# With fairness: TLC must print a behavior with a lasso, so the property keeps eventually { False }.
+state x: 0..2
+init { x = 0 }
+action up { require x < 2
+  next { x' = x + 1 } }
+step { up }
+temporal t { always { x < 2 || eventually { False } } }
+spec main {
+  allow Deadlock
+  fair up
+}

@@ -1,0 +1,38 @@
+state n: Int
+init { n = 0 }
+
+action parent(p: Int) {
+  require n == 0
+  next { n' = p }
+}
+action late_revisit {
+  require n == 2
+  next { n' = 0 }
+}
+action shared_child {
+  require n == 1 || n == 2
+  next { n' = 3 }
+}
+action early_revisit {
+  require n == 1
+  next { n' = 0 }
+}
+action suffix {
+  require n == 1
+  next { n' = 4 }
+}
+step {
+  choose {
+    choose p in 1..2 { parent(p) }
+    late_revisit
+    shared_child
+    early_revisit
+    suffix
+  }
+}
+invariant avoids_shared { n != 3 }
+spec main {
+  allow Deadlock
+  check avoids_shared
+  expect Counterexample for avoids_shared
+}

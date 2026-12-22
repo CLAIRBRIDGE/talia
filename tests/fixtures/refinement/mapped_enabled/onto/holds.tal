@@ -1,0 +1,9 @@
+use idle
+state x: Int
+init { x = 0 }
+inst c = idle() maps { n = 0 }
+step { next { x' = x } }
+spec main {
+  refines c
+  allow Deadlock
+}

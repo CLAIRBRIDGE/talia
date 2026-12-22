@@ -1,0 +1,25 @@
+# `fair t` in a module whose step also calls an action of its own instance.
+use cell_mod
+
+inst inner = cell_mod()
+
+state v[1..2]: Int
+
+init { v = {k in 1..2 |-> 0} }
+
+pub action t(k: Int) {
+  require v[k] < 1
+  next { v'[k] = 1 }
+}
+
+step {
+  choose {
+    choose k in 1..2 { t(k) }
+    inner.bump
+  }
+}
+
+spec main {
+  allow Deadlock
+  fair t
+}

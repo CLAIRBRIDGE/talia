@@ -1,0 +1,32 @@
+# An indexed instance with maps: c[i] puts n on xs[i], one element of a state for
+# each index. enabled c[i].go is ENABLED of go of index i: xs[i] < 2.
+# hand_indexed.tal is the same model with no instance.
+use cell
+
+state xs[0..1]: Int
+
+inst c[i in 0..1] = cell() maps {
+  n = xs[i]
+}
+
+init { xs |-> 0 }
+
+action up(i: Int) {
+  require xs[i] < 2
+  next { xs'[i] = xs[i] + 1 }
+}
+
+step {
+  choose i in 0..1 { up(i) }
+}
+
+invariant own {
+  all i in 0..1 { (enabled c[i].go) == (xs[i] < 2) }
+}
+
+spec main {
+  allow Deadlock
+  refines c
+  expect Holds for c.ready
+  expect Holds for own
+}

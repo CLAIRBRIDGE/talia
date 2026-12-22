@@ -1,0 +1,16 @@
+# Refined by `model_mapped`. The parameter `limit` of `t` has the name of the
+# parameter that the model passes as `cap`.
+param cap: Int
+
+state v: Int
+
+init { v = 0 }
+
+pub action t(limit: Int) {
+  require v < cap
+  next { v' = v + limit }
+}
+
+step { t(1) }
+
+spec main { allow Deadlock }

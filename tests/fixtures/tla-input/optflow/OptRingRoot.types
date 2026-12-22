@@ -1,0 +1,2 @@
+slots: Map(Int, Option(Int))
+none NULL

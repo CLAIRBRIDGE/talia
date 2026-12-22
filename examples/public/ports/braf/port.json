@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/braf/BufferedRandomAccessFile.tla",
+  "upstream_config": "specifications/braf/BufferedRandomAccessFile.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 3316,
+  "comparison_property": "type_ok_holds",
+  "not_covered": [
+    "ALIAS Alias (trace display only; the cfg line has no effect on the checked states)"
+  ],
+  "sources": ["model.tal", "random_access_file.tal", "braf_types.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/braf/BufferedRandomAccessFile.tla",
+      "upstream_config": "specifications/braf/BufferedRandomAccessFile.cfg",
+      "scenario": "small",
+      "manifest_result": "success",
+      "manifest_distinct_states": 3316,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: TLC threw an unexpected exception. The exception was a tlc2.tool.ConfigFileException; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "holds",
+        "distinct_states": 3316,
+        "seconds": 62.165,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

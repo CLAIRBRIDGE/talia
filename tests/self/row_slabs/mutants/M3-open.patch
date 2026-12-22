@@ -1,0 +1,11 @@
+--- slabs.tal
++++ slabs.tal
+@@ -684,7 +684,7 @@
+ # Mutation hook M3: release the open owner's count without clearing open_slab.
+ action premature_open_release(w) {
+-  require False
++  require True
+   require !debug_panicked && open_slab[w] != none && !early_open_loss[w]
+   require !settle_started[w] && memo_pending[w] == none
+   let s = open_slab[w]
+   require slab_state[s] == Open && header_count[s] > 1

@@ -1,0 +1,18 @@
+# Port of tlaplus/Examples specifications/lamport_mutex/APLamportMutex.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# APLamportMutex.cfg: N = 3, maxClock = 10, INVARIANT Mutex, SPECIFICATION Spec.
+# There is no CONSTRAINT. TypeOK is not checked (Seq(Message) is unbounded for Apalache).
+# APLamportMutex.tla only adds Apalache type annotations to an INSTANCE of LamportMutex.
+
+use lamport_mutex *
+
+scenario ap_lamport_mutex {
+  n         = 3
+  max_clock = 10
+}
+
+spec main {
+  run ap_lamport_mutex
+  expect Holds for mutex
+}

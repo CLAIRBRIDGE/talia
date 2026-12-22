@@ -1,0 +1,15 @@
+# rule: distinct-paths
+# expect: indexed update targets overlap
+const nodes = 0..2
+state m[nodes]: Int
+
+init { m = {i in nodes |-> 0} }
+action both(p: Int, q: Int) {
+  next {
+    m'[p] = 1
+    m'[q] = 2
+  }
+}
+
+step { choose p in nodes { choose q in nodes { both(p, q) } } }
+spec main {}

@@ -1,0 +1,25 @@
+type Kind0 {
+  A0
+  B0
+  C0
+}
+
+state v4: Kind0
+
+init {
+  choose b7 in ({A0, B0, C0}) {
+    v4 = b7
+  }
+}
+
+action act15(q11: Bool) {
+  next {}
+}
+
+step { choose q11 in ({True, False}) { act15(q11) } }
+
+invariant inv22 { True }
+
+spec main {
+  strong fair act15
+}

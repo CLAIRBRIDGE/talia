@@ -1,0 +1,87 @@
+v 2
+node 523 360 0 0
+node 2433 360 0 0
+node 1366 360 0 0
+node 1973 360 0 0
+node 1413 360 0 0
+node 1918 360 0 0
+node 822 360 0 0
+node 1555 360 0 0
+node 1784 360 0 0
+node 2344 360 0 0
+node 1277 360 0 0
+node 1428 360 0 0
+node 1078 360 0 0
+node 1562 360 1 0
+node 610 360 0 0
+node 2192 360 1 0
+node 595 360 0 0
+node 1704 360 0 0
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 0 0 0 0 1
+node 100 100 0 0 0 1
+edge 0 1 2645 180
+edge 1 2 404 180
+edge 2 3 1800 180
+edge 3 4 2733 180
+edge 4 5 934 180
+edge 5 6 1195 180
+edge 6 7 271 180
+edge 7 8 1372 180
+edge 8 9 930 180
+edge 11 12 1434 180
+edge 13 14 1625 180
+edge 14 15 630 180
+edge 15 16 998 180
+edge 16 17 934 180
+edge 7 14 2383 180
+edge 18 14 169 180
+edge 19 7 784 180
+edge 20 6 689 180
+edge 21 11 1215 180
+edge 22 5 1992 180
+edge 23 17 913 180
+edge 24 8 1454 180
+edge 25 3 939 180
+edge 26 15 1838 180
+edge 27 0 1379 180
+edge 28 2 1927 180
+edge 29 1 1569 180
+edge 30 13 361 180
+edge 31 2 1614 180
+edge 32 17 1043 180
+edge 33 6 1918 180
+edge 34 0 1194 180
+edge 35 12 125 180
+edge 36 8 729 180
+edge 37 11 1072 180
+edge 38 5 1345 180
+edge 39 9 1760 180
+edge 40 4 1132 180
+edge 41 10 1901 180
+edge 42 7 1367 180
+edge 43 13 0 0
+edge 43 15 0 0

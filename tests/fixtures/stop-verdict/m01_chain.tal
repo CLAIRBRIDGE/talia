@@ -1,0 +1,10 @@
+# chain 0..7; invariant and always fail at x=4 (state 5 in BFS order); deadlock at the end
+state x: 0..7
+init { x = 0 }
+action up { require x < 7
+  next { x' = x + 1 } }
+step { up }
+invariant inv_small { x < 4 }
+temporal alw_small { always { x < 4 } }
+temporal alw_ok { always { x < 9 } }
+spec main { allow Deadlock }

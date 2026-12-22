@@ -1,0 +1,13 @@
+main.tal	<structural>	Holds
+main.tal	a.often	Counterexample
+main.tal	a.idle	Counterexample
+main.tal	a.mine	Counterexample
+main.tal	a.mine2	Counterexample
+main.tal	a.up	Holds
+main.tal	a.mup	Holds
+main.tal	b.often	Holds
+main.tal	b.mine	Holds
+main.tal	b.idle	Counterexample
+main.tal	b.mine2	Counterexample
+main.tal	b.up	Counterexample
+main.tal	b.mup	Counterexample

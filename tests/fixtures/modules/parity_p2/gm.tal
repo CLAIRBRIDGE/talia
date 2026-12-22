@@ -1,0 +1,6 @@
+fn first_of(xs: Set(n)) -> n { pick xs }
+pub const n = first_of({2})
+pub state x: Int
+init { x = 0 }
+action tick { next { x' = x } }
+step { tick }

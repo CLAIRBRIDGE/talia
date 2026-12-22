@@ -1,0 +1,28 @@
+# The twins of the range_update_*argument_violation fixtures: each argument that a state
+# reaches is in its range; the call set_n(9) is in an action that no state enables.
+state n: Int
+state ids: Set(Int)
+init {
+  n   = 0
+  ids = {0}
+}
+update set_n(v: 0..3) { n' = v }
+update put(s: Set(0..1)) { ids' = s }
+action never {
+  require n > 100
+  next { set_n(9) }
+}
+step {
+  require n < 3
+  choose {
+    never
+    next {
+      set_n(n + 1)
+      put({0, 1})
+    }
+  }
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

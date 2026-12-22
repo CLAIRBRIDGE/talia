@@ -1,0 +1,9 @@
+[
+  {
+    "name": "all lists up to length 3",
+    "definitions": "RECURSIVE Lex(_, _, _, _)\nLex(a, b, i, o) == IF i >= Len(a) THEN o ELSE Lex(a, b, i + 1, IF o = 0 THEN (IF i < Len(b) THEN (IF a[i + 1] < b[i + 1] THEN -1 ELSE IF a[i + 1] > b[i + 1] THEN 1 ELSE 0) ELSE 1) ELSE o)\nLs == UNION {[1..n -> 1..2] : n \\in 0..3}",
+    "left": "Lex(v[1], v[2], 0, 0) <= 0",
+    "right": "LET a == v[1]\n b == v[2]\n n == IF Len(a) < Len(b) THEN Len(a) ELSE Len(b)\n i == CHOOSE i \\in 0..n: i = n \\/ a[i + 1] # b[i + 1]\n IN IF i = n THEN Len(a) <= Len(b) ELSE a[i + 1] < b[i + 1]",
+    "value_set": "Ls \\X Ls"
+  }
+]

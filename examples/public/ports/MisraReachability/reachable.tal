@@ -1,0 +1,90 @@
+# Port of tlaplus/Examples specifications/MisraReachability/Reachable.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Misra's reachability algorithm (the translated PlusCal), as a module that
+# mc_reachable.tal instantiates for MCReachable.cfg and model.tal instantiates
+# as the abstract spec that ParReach refines (R == INSTANCE Reachable ...).
+
+use graph *
+
+param nodes: Set(Int)
+param succ: Map(Int, Set(Int))
+param root: Int
+
+# SuccAssump == Succ \in [Ints -> SUBSET Ints]
+assume succ_assump { map.keys(succ) == nodes && all n in nodes { succ[n] subseteq nodes } }
+assume root_assump { root in nodes }
+
+# Reachable == ReachableFrom({Root})
+pub const reachable = reachable_from(nodes, succ, {root})
+
+pub state marked: Set(Int)
+pub state vroot: Set(Int)
+pub state pc: String
+
+init {
+  marked = {}
+  vroot  = {root}
+  pc     = "a"
+}
+
+pub action a {
+  require pc == "a"
+  when vroot != {} {
+    choose v in vroot {
+      when v notin marked {
+        next {
+          marked' = marked union {v}
+          vroot'  = vroot union succ[v]
+          pc'     = "a"
+        }
+      } else {
+        next {
+          vroot' = vroot - {v}
+          pc'    = "a"
+        }
+      }
+    }
+  } else {
+    next { pc' = "Done" }
+  }
+}
+
+# Allow infinite stuttering to prevent deadlock on termination.
+pub action terminating {
+  require pc == "Done"
+  next {}
+}
+
+step {
+  choose {
+    a
+    terminating
+  }
+}
+
+# The state predicates of Reachable.tla. A property of an instance cannot be named from the
+# instantiating model, so they are public derived values that mc_reachable.tal turns into
+# the invariants of MCReachable.cfg.
+pub derived type_ok = (
+  marked subseteq nodes
+  && vroot subseteq nodes
+  && pc in {"a", "Done"}
+  && (pc == "Done" => vroot == {})
+)
+
+pub derived inv1 = type_ok && all n in marked { succ[n] subseteq (marked union vroot) }
+
+pub derived inv2 = (
+  (marked union reachable_from(nodes, succ, vroot)) == reachable_from(nodes, succ, marked union vroot)
+)
+
+pub derived inv3 = reachable == (marked union reachable_from(nodes, succ, vroot))
+
+pub derived partial_correctness = pc == "Done" => marked == reachable
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(Next); Terminating never changes the state, so
+# the fairness is that of a.
+spec main {
+  fair a
+}

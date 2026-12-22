@@ -1,0 +1,16 @@
+type Message {
+  Prepare(ballot: Int)
+  Promise(ballot: Int, accepted: Int)
+  Ack
+}
+
+fn ballot_of(message: Message) -> Int {
+  case message {
+    Prepare(ballot: ballot)     -> ballot
+    Promise(ballot: ballot, ..) -> ballot
+  }
+}
+
+state message: Message
+init { message = Ack }
+step { next {} }

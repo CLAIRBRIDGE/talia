@@ -1,0 +1,7 @@
+state value: Int
+init { value = 0 }
+update first() { second() }
+update second() { first() }
+action advance { next { first() } }
+step { advance }
+spec main {}

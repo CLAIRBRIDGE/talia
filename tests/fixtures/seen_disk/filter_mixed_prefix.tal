@@ -1,0 +1,30 @@
+state n: Int
+
+init { n = 0 }
+
+action seed {
+  require n == 0
+  next { n' = 1 }
+}
+
+action child(value: Int) {
+  require n == 1
+  next { n' = value }
+}
+
+step {
+  choose {
+    seed
+    child(2)
+    child(3)
+    child(4)
+  }
+}
+
+invariant avoids_last { n != 4 }
+
+spec main {
+  allow Deadlock
+  check avoids_last
+  expect Counterexample for avoids_last
+}

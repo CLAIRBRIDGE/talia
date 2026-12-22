@@ -1,0 +1,732 @@
+# TALIA stop and spill lifecycle. See NOTES.md.
+# Each of at most two levels has one representative item per worker. A worker
+# finishes an item only after a successful merge. The first level can queue the
+# second; its intermediate publication is atomic at the join. A repeat starts
+# another unfinished item. The full graph and liveness result completion are
+# outside this model.
+param worker_count: Int
+# 0: ExploreLimit cancellation; 1: shared deadline; 2: memory failure; 3: state budget.
+param cause: Int
+param reserve: Bool
+const workers = 0..worker_count - 1
+fn deadline_passed(clock: Int, early: Bool) -> Bool {
+  cause == 1 && clock >= (if early { 1 } else { 2 })
+}
+state now: 0..2
+state end: 1..2
+state update_pending: Bool
+state reserved: Bool
+state cancelled: Bool
+state budget_stop: 0..2
+state stop_flag: Bool
+state incomplete: Bool
+state deadline_done: Bool
+state budget_dropped: Bool
+state shared: Int
+state shard: Int
+state pc[workers]: 0..18
+state seen_stop[workers]: Bool
+state work_done[workers]: Bool
+state repeats[workers]: 0..1
+state level: 0..1
+state next_pending: Bool
+state writer: 0..16
+state writer_used: Bool
+state writer_stop: Bool
+state chunks: 0..2
+state main_pc: 0..19
+state main_seen_stop: Bool
+state cleanup_pc: 0..3
+state cleanup_ran: Bool
+state complete: Bool
+state reported: Bool
+state stopped_at_report: Bool
+state late_stop: Bool
+state budget_snapshot: Bool
+
+init {
+  now               = 0
+  end               = 2
+  update_pending    = False
+  reserved          = False
+  cancelled         = False
+  budget_stop       = 0
+  stop_flag         = False
+  incomplete        = False
+  deadline_done     = cause != 1
+  budget_dropped    = False
+  shared            = -1
+  shard             = -1
+  pc                |-> 0
+  seen_stop         |-> False
+  work_done         |-> False
+  repeats           |-> 0
+  level             = 0
+  next_pending      = False
+  writer            = 0
+  writer_used       = False
+  writer_stop       = False
+  chunks            = 0
+  main_pc           = 0
+  main_seen_stop    = False
+  cleanup_pc        = 0
+  cleanup_ran       = False
+  complete          = False
+  reported          = False
+  stopped_at_report = False
+  late_stop         = False
+  budget_snapshot   = False
+}
+# src/explore/search_lifecycle.rs:14: external ExploreLimit.cancelled store.
+env action search_lifecycle_stop_request {
+  require cause == 0 && !cancelled && !reported
+  next { cancelled' = True }
+}
+# src/budget.rs:153: monotonic clock reaches an abstract deadline.
+env action budget_deadline_clock {
+  require cause == 1 && now < 2 && !reported
+  next { now' = now + 1 }
+}
+# src/explore/storage.rs:353-357 and budget.rs:69: cleanup OnceLock succeeds.
+action budget_reserve_cleanup {
+  require writer == 5 && !reserved
+  next { reserved' = True }
+}
+# src/budget.rs:73: unbounded channel send does not wait on the deadline thread.
+action budget_reserve_cleanup_send {
+  require writer == 5 && reserved
+  next { update_pending' = !deadline_done
+    writer' = 1 }
+}
+# src/budget.rs:152-154: receive an earlier deadline.
+action budget_deadline_signal_receive {
+  require update_pending && !deadline_done
+  next { end' = 1
+    update_pending' = False }
+}
+# src/budget.rs:155-158: timeout compare_exchange; no graph mutex.
+action budget_deadline_signal {
+  require cause == 1 && now >= end && !deadline_done
+  next { budget_stop' = if budget_stop == 0 { 2 } else { budget_stop }
+    deadline_done' = True }
+}
+# src/budget.rs:161: sender drop wakes recv_timeout, even before the deadline.
+action budget_deadline_signal_disconnected {
+  require budget_dropped && !deadline_done
+  next { deadline_done' = True }
+}
+# src/explore/worker_search.rs:285: stopped.load(Relaxed).
+action worker_search_should_stop(w) {
+  require main_pc == 0 && pc[w] == 0
+  next { seen_stop'[w] = stop_flag
+    pc'[w] = 1 }
+}
+# src/budget.rs:92, via search_lifecycle.rs:54: one budget flag load.
+action budget_expired(w) {
+  require main_pc == 0 && pc[w] == 1
+  next { seen_stop'[w] = seen_stop[w] || budget_stop != 0
+    pc'[w] = 2 }
+}
+# src/explore/search_lifecycle.rs:59: one clock read (original graph deadline).
+action search_lifecycle_stop_reason_clock(w) {
+  require main_pc == 0 && pc[w] == 2
+  next { seen_stop'[w] = seen_stop[w] || (cause == 1 && now == 2)
+    pc'[w] = 3 }
+}
+# src/explore/search_lifecycle.rs:14: cancellation load, after earlier guards.
+action search_lifecycle_time_limit_reached(w) {
+  require main_pc == 0 && pc[w] == 3
+  next { seen_stop'[w] = seen_stop[w] || cancelled
+    pc'[w] = if seen_stop[w] || cancelled { 5 } else { 10 } }
+}
+# src/explore/visited.rs:195: visited shard acquire for a disk comparison.
+action claim_fingerprint_until_lock(w) {
+  require pc[w] == 10 && shard == -1
+  next { shard' = w
+    pc'[w] = 11 }
+}
+# src/explore/visited.rs:165; worker_search.rs:259-261: lock-free stop callback.
+action claim_fingerprint_until_stop_budget(w) {
+  require pc[w] == 11
+  next { seen_stop'[w] = seen_stop[w] || budget_stop != 0
+    pc'[w] = 12 }
+}
+# src/explore/storage.rs:154: one clock read in the comparison stop callback.
+action claim_fingerprint_until_stop_clock(w) {
+  require pc[w] == 12
+  next { seen_stop'[w] = seen_stop[w] || (cause == 1 && now == 2)
+    pc'[w] = 13 }
+}
+# src/explore/search_lifecycle.rs:14: one cancellation flag load in callback.
+action claim_fingerprint_until_stop_cancel(w) {
+  require pc[w] == 13
+  next { seen_stop'[w] = seen_stop[w] || cancelled
+    pc'[w] = 14 }
+}
+# src/explore/visited.rs:231: shard guard drop before acquiring shared.
+action claim_fingerprint_until_unlock(w) {
+  require pc[w] == 14
+  next { shard' = -1
+    pc'[w] = 5 }
+}
+# src/explore/worker_search.rs:290 / :195: shared mutex acquire.
+action worker_search_stop_with_shared_lock(w) {
+  require pc[w] == 5 && shared == -1
+  next { shared' = w
+    pc'[w] = 15 }
+}
+# src/explore/worker_search.rs:265: recheck local flag after acquiring shared.
+action worker_search_stop_with_shared_local(w) {
+  require pc[w] == 15
+  next { seen_stop'[w] = seen_stop[w] || stop_flag
+    pc'[w] = 16 }
+}
+# src/explore/search_lifecycle.rs:54: budget load while shared is held.
+action worker_search_stop_with_shared_budget(w) {
+  require pc[w] == 16
+  next { seen_stop'[w] = seen_stop[w] || budget_stop != 0
+    pc'[w] = 17 }
+}
+# src/explore/search_lifecycle.rs:59: clock read while shared is held.
+action worker_search_stop_with_shared_clock(w) {
+  require pc[w] == 17
+  next { seen_stop'[w] = seen_stop[w] || (cause == 1 && now == 2)
+    pc'[w] = 18 }
+}
+# src/explore/search_lifecycle.rs:14: cancellation load while shared is held.
+action worker_search_stop_with_shared_cancel(w) {
+  require pc[w] == 18
+  next { seen_stop'[w] = seen_stop[w] || cancelled
+    pc'[w] = 6 }
+}
+# src/explore/worker_search.rs:264-280: stop classification while shared held.
+action worker_search_stop_with_shared(w) {
+  require pc[w] == 6 && seen_stop[w]
+  next { incomplete' = True
+    pc'[w] = 8 }
+}
+# src/explore/worker_search.rs:278: atomic local stop store.
+action worker_search_stop_with_shared_store(w) {
+  require pc[w] == 8 && seen_stop[w] && !stop_flag
+  next { stop_flag' = True }
+}
+# src/explore/worker_search.rs:195-199: merge one worker's local store.
+action worker_store_merge_worker(w) {
+  require pc[w] == 6 && !seen_stop[w]
+  next { work_done'[w] = True
+    next_pending' = next_pending || (level == 0 && w == 0)
+    pc'[w]        = 8 }
+}
+# src/budget.rs:109-111: compare_exchange stop=1 after a failed allowance CAS.
+# The small allowance has already been consumed by the initial graph rows.
+action budget_take_state(w) {
+  require cause == 3 && pc[w] == 5 && !seen_stop[w] && budget_stop == 0
+  next { budget_stop' = 1
+    seen_stop'[w] = True }
+}
+# src/explore/worker_search.rs:200: shared guard drop and scoped worker return.
+action worker_search_run_return(w) {
+  require pc[w] == 8
+  require !seen_stop[w] || stop_flag
+  next { shared' = -1
+    seen_stop'[w] = False
+    pc'[w]        = 9 }
+}
+# src/explore/worker_search.rs:171-172: another work item may remain.
+# At most one extra item per worker and level.
+action worker_search_run_repeat(w) {
+  require pc[w] == 8 && repeats[w] == 0 && !seen_stop[w] && !stop_flag && !writer_stop
+  next { shared' = -1
+    work_done'[w] = False
+    repeats'[w]   = 1
+    pc'[w]        = 0 }
+}
+# src/explore/storage.rs:272; memory.rs:54-57: one budget stop read per chunk.
+action storage_spill_until_budget {
+  require writer == 1
+  next { writer_stop' = writer_stop || budget_stop != 0
+    writer' = 2 }
+}
+# src/explore/memory.rs:53: clock read; cancellation flag is absent from closure.
+action storage_spill_until_clock {
+  require writer == 2
+  next { writer_stop' = writer_stop || (cause == 1 && now == 2)
+    writer' = if writer_stop || (cause == 1 && now == 2) { 12 } else { 3 } }
+}
+# src/explore/storage.rs:284: enter write_all (shared held, no visited lock).
+action storage_spill_until_write {
+  require writer == 3
+  next { writer' = 4 }
+}
+# src/explore/storage.rs:284-287: write_all returns; finite 64 KiB chunks.
+action storage_spill_until_write_return {
+  require writer == 4
+  next { chunks' = chunks + 1
+    writer' = if chunks + 1 < 2 { 1 } else { 6 } }
+}
+# src/explore/storage.rs:284-294: write or flush returns an I/O error.
+# writer_stop abstracts an aborted write; the caller records an incomplete/error result.
+action storage_spill_until_io_error {
+  require writer == 4 || writer == 7
+  next { writer_stop' = True
+    writer' = 11 }
+}
+# src/explore/storage.rs:292-294: enter BufWriter.into_inner (flush).
+action storage_spill_until_flush {
+  require writer == 6
+  next { writer' = 7 }
+}
+# src/explore/storage.rs:292-294: flush returns (fair file I/O assumption).
+action storage_spill_until_flush_return {
+  require writer == 7
+  next { writer' = 8 }
+}
+# src/explore/storage.rs:297, memory.rs:57: last budget stop read.
+action storage_spill_until_final_budget {
+  require writer == 8
+  next { writer_stop' = writer_stop || budget_stop != 0
+    writer' = 9 }
+}
+# src/explore/storage.rs:297, memory.rs:53: last clock read.
+action storage_spill_until_final_clock {
+  require writer == 9
+  next { writer_stop' = writer_stop || (cause == 1 && now == 2)
+    writer' = 10 }
+}
+# src/explore/storage.rs:305-311: table replacement or cancelled return.
+action storage_spill_until_return {
+  require writer == 10
+  next { writer' = if writer_stop { 11 } else { 13 } }
+}
+# src/explore/visited.rs:353, memory.rs:57: stop poll before a shard cleanup.
+action visited_spill_until_budget {
+  require writer == 13
+  next { writer_stop' = writer_stop || budget_stop != 0
+    writer' = 14 }
+}
+# src/explore/memory.rs:53: the same callback reads the clock, without shared.
+action visited_spill_until_clock {
+  require writer == 14
+  next { writer_stop' = writer_stop || (cause == 1 && now == 2)
+    writer' = 15 }
+}
+# src/explore/visited.rs:356: shared owner takes one visited shard to release keys.
+# worker_count is a writer tag, not an index into the worker maps.
+action visited_spill_until_lock {
+  require writer == 15 && !writer_stop && shard == -1
+  next { shard' = worker_count
+    writer' = 16 }
+}
+# src/explore/visited.rs:354: a stop skips the remaining key-release pass.
+action visited_spill_until_cancel {
+  require writer == 15 && writer_stop
+  next { writer' = 11 }
+}
+# src/explore/visited.rs:373-374: free keys and drop the shard guard.
+action visited_spill_until_unlock {
+  require writer == 16
+  next { shard' = -1
+    writer' = 11 }
+}
+# src/explore/storage.rs:23-27: into_parts discards buffered tail, no flush.
+action storage_abandon_write {
+  require writer == 12
+  next { writer' = 11 }
+}
+# src/explore/worker_search.rs:203-214: scope join, merge, then final frontier.
+action worker_search_run_join {
+  require main_pc == 0 && all w in workers { pc[w] == 9 }
+  when next_pending && !incomplete {
+    next { level'        = 1
+      next_pending' = False
+      work_done'    = {w in workers |-> False}
+      repeats'      = {w in workers |-> 0}
+      pc'           = {w in workers |-> 0} }
+  } else {
+    next { main_pc' = 11 }
+  }
+}
+# src/explore/worker_search.rs:216: acquire shared only after scope join.
+action worker_store_merge_states_lock {
+  require main_pc == 11 && shared == -1
+  next { shared' = worker_count
+    main_pc' = 13 }
+}
+# src/explore/worker_search.rs:265: local stop load in maybe_spill.
+action worker_store_merge_states_local {
+  require main_pc == 13
+  next { main_seen_stop' = stop_flag
+    main_pc' = 14 }
+}
+# src/explore/search_lifecycle.rs:54: budget read in stop_with_shared.
+action worker_store_merge_states_budget {
+  require main_pc == 14
+  next { main_seen_stop' = main_seen_stop || budget_stop != 0
+    main_pc' = 15 }
+}
+# src/explore/search_lifecycle.rs:59: original graph deadline read.
+action worker_store_merge_states_clock {
+  require main_pc == 15
+  next { main_seen_stop' = main_seen_stop || (cause == 1 && now == 2)
+    main_pc' = 16 }
+}
+# src/explore/search_lifecycle.rs:14: cancellation read in maybe_spill.
+action worker_store_merge_states_cancel {
+  require main_pc == 16
+  next { main_seen_stop' = main_seen_stop || cancelled
+    main_pc' = 17 }
+}
+# src/explore/worker_search.rs:268-278: classify stop before/after a spill.
+action worker_store_merge_states_stopped {
+  require main_pc == 17 && (main_seen_stop || incomplete)
+  next { incomplete' = True
+    main_pc' = 19 }
+}
+# src/explore/worker_search.rs:278: one atomic stop store.
+action worker_store_merge_states_stop_store {
+  require main_pc == 19
+  next { stop_flag' = True
+    main_pc' = 18 }
+}
+# src/explore/search_lifecycle.rs:142-159: below threshold, or spill already done.
+action search_lifecycle_maybe_spill_noop {
+  require main_pc == 17 && !main_seen_stop && !incomplete
+  next { main_pc' = 18 }
+}
+# src/explore/memory.rs:46-48: own the directory before the first write.
+action memory_spill_state_tables {
+  require main_pc == 17 && !main_seen_stop && !incomplete && !writer_used
+  next { writer_used' = True
+    writer'  = if cause == 1 && reserve { 5 } else { 1 }
+    main_pc' = 12 }
+}
+# src/explore/storage.rs:348-359: reserve can fail after directory allocation.
+action search_lifecycle_maybe_spill_memory {
+  require cause == 2 && main_pc == 17 && !main_seen_stop && !incomplete && !writer_used
+  next { incomplete' = True
+    writer_used' = True
+    main_pc'     = 19 }
+}
+# src/explore/worker_search.rs:314: repeat stop_with_shared after spill returns.
+action memory_spill_state_tables_return {
+  require main_pc == 12 && writer == 11
+  next { incomplete' = incomplete || writer_stop
+    main_seen_stop' = False
+    main_pc'        = 13 }
+}
+# src/explore/worker_search.rs:240-244: move the final frontier, drop shared.
+action worker_store_merge_states_unlock {
+  require main_pc == 18
+  next { shared' = -1
+    main_pc' = 1 }
+}
+# src/explore/search_setup.rs:296: finish on a safety-only graph.
+fn work_exhausted() -> Bool {
+  !next_pending && all w in workers { work_done[w] && pc[w] == 9 }
+}
+action search_setup_finish {
+  require main_pc == 1
+  next { main_pc' = 2 }
+}
+# src/explore/checking.rs:200: budget check after explore_graph.
+action checking_check_with_options_budget {
+  require main_pc == 2
+  next { incomplete' = incomplete || (budget_stop != 0 && !work_exhausted())
+    main_pc' = 3 }
+}
+# src/explore/checking.rs:204-216: budget.details / expired before report_job.
+action checking_check_with_options_details {
+  require main_pc == 3
+  next { incomplete' = incomplete || (budget_stop != 0 && !work_exhausted())
+    main_pc' = 4 }
+}
+# src/explore/reporting.rs:253-288: safety Holds if no error or stop was recorded.
+action reporting_report_job {
+  require main_pc == 4
+  next { complete' = !incomplete
+    main_pc' = 5 }
+}
+# A late budget observation does not replace a completed safety result.
+action checking_check_with_options_recheck {
+  require main_pc == 5
+  next { main_pc' = 6 }
+}
+# src/explore/checking.rs:272-276: final shared-budget details load.
+# This is the completion observation point; later requests are in flight.
+action checking_check_with_options_final {
+  require main_pc == 6
+  next { budget_snapshot' = budget_stop != 0
+    stopped_at_report' = cancelled || budget_stop != 0 || deadline_passed(now, reserved)
+    main_pc'           = 7 }
+}
+# src/explore/checking.rs:317: close spill files before retiring its directory.
+action memory_close_cli_spill {
+  require main_pc == 7
+  next { cleanup_pc' = if writer_used { 1 } else { 3 }
+    cleanup_ran' = !writer_used
+    main_pc'     = 8 }
+}
+# src/explore/memory.rs:171-177: background deletion receives owned directory.
+action memory_retire_cli_spill {
+  require cleanup_pc == 1
+  next { cleanup_pc' = 2 }
+}
+# src/explore/storage.rs:32-36: remove_dir_all returns (including an error).
+action storage_spill_directory_drop {
+  require cleanup_pc == 2
+  next { cleanup_pc' = 3
+    cleanup_ran' = True }
+}
+# src/explore/memory.rs:184-188: CLI joins background cleanup before exit.
+action memory_wait_for_cli_spills {
+  require main_pc == 8 && cleanup_ran
+  next { main_pc' = 9 }
+}
+# src/budget.rs:27,161: budget owner drops its channel sender.
+action budget_drop {
+  require main_pc == 9
+  next { budget_dropped' = True
+    main_pc' = 10 }
+}
+# src/explore/checking.rs:85-90: evaluation join returns the report; latch late stops.
+action checking_check_with_options_return {
+  require main_pc == 10 && !reported
+  next { reported' = True
+    late_stop' = !stopped_at_report && (cancelled || budget_stop != 0 || deadline_passed(now, reserved))
+    complete'  = complete }
+}
+# src/explore/checking.rs:85-90: returned invocation; terminal stutter, no deadlock exemption.
+action checking_check_with_options_done {
+  require reported && deadline_done
+  next {}
+}
+action worker_progress(w) {
+  choose {
+    worker_search_should_stop(w)
+    budget_expired(w)
+    search_lifecycle_stop_reason_clock(w)
+    search_lifecycle_time_limit_reached(w)
+    claim_fingerprint_until_lock(w)
+    claim_fingerprint_until_stop_budget(w)
+    claim_fingerprint_until_stop_clock(w)
+    claim_fingerprint_until_stop_cancel(w)
+    claim_fingerprint_until_unlock(w)
+    worker_search_stop_with_shared_lock(w)
+    worker_search_stop_with_shared_local(w)
+    worker_search_stop_with_shared_budget(w)
+    worker_search_stop_with_shared_clock(w)
+    worker_search_stop_with_shared_cancel(w)
+    worker_search_stop_with_shared(w)
+    worker_search_stop_with_shared_store(w)
+    worker_store_merge_worker(w)
+    budget_take_state(w)
+    worker_search_run_return(w)
+    worker_search_run_repeat(w)
+  }
+}
+action writer_progress {
+  choose {
+    budget_reserve_cleanup
+    budget_reserve_cleanup_send
+    storage_spill_until_budget
+    storage_spill_until_clock
+    storage_spill_until_write
+    storage_spill_until_write_return
+    storage_spill_until_io_error
+    storage_spill_until_flush
+    storage_spill_until_flush_return
+    storage_spill_until_final_budget
+    storage_spill_until_final_clock
+    storage_spill_until_return
+    storage_abandon_write
+    visited_spill_until_budget
+    visited_spill_until_clock
+    visited_spill_until_lock
+    visited_spill_until_cancel
+    visited_spill_until_unlock
+  }
+}
+action main_progress {
+  choose {
+    worker_search_run_join
+    worker_store_merge_states_lock
+    worker_store_merge_states_local
+    worker_store_merge_states_budget
+    worker_store_merge_states_clock
+    worker_store_merge_states_cancel
+    worker_store_merge_states_stopped
+    worker_store_merge_states_stop_store
+    search_lifecycle_maybe_spill_noop
+    memory_spill_state_tables
+    search_lifecycle_maybe_spill_memory
+    memory_spill_state_tables_return
+    worker_store_merge_states_unlock
+    search_setup_finish
+    checking_check_with_options_budget
+    checking_check_with_options_details
+    reporting_report_job
+    checking_check_with_options_recheck
+    checking_check_with_options_final
+    memory_close_cli_spill
+    memory_wait_for_cli_spills
+    budget_drop
+    checking_check_with_options_return
+  }
+}
+action deadline_progress {
+  choose {
+    budget_deadline_signal_receive
+    budget_deadline_signal
+    budget_deadline_signal_disconnected
+  }
+}
+action cleanup_progress {
+  choose {
+    memory_retire_cli_spill
+    storage_spill_directory_drop
+  }
+}
+step {
+  choose {
+    deadline_progress
+    cleanup_progress
+    search_lifecycle_stop_request
+    budget_deadline_clock
+    choose w in workers { worker_progress(w) }
+    writer_progress
+    main_progress
+    checking_check_with_options_done
+  }
+}
+# Inductive strengthening: phase relations exclude impossible arbitrary pre-states.
+fn inductive_chunk_bound() -> Bool {
+  (writer <= 5 => chunks < 2)
+  && (!writer_used => chunks == 0)
+  && (writer > 0 => writer_used)
+}
+invariant inductive_chunks { inductive_chunk_bound() }
+# Inductive strengthening: only the final report poll sets budget_snapshot.
+fn inductive_budget_snapshot() -> Bool {
+  budget_snapshot => main_pc >= 7 && main_pc <= 10
+}
+invariant inductive_budget_relation {
+  inductive_chunk_bound() && inductive_budget_snapshot()
+}
+# Joint induction must include the strengthening in the selected invariant.
+invariant inductive_budget {
+  inductive_chunk_bound() && inductive_budget_snapshot()
+  && (complete => work_exhausted())
+}
+# Inductive strengthening: join freezes workers; active writer owns shared.
+fn inductive_join_relation() -> Bool {
+  main_pc != 0 || writer > 0 => all w in workers { pc[w] == 9 }
+}
+fn inductive_writer_relation() -> Bool {
+  writer > 0 && writer != 11 => main_pc == 12 && shared == worker_count
+}
+invariant inductive_join { inductive_chunk_bound() && inductive_join_relation() }
+invariant inductive_writer {
+  inductive_chunk_bound() && inductive_join_relation()
+  && inductive_writer_relation()
+  && (main_pc >= 12 && main_pc <= 19 => shared == worker_count)
+}
+# Inductive strengthening: report return occurs only after the cleanup join.
+fn inductive_cleanup_relation() -> Bool {
+  (reported => main_pc == 10 && cleanup_ran)
+  && (main_pc == 9 || main_pc == 10 => cleanup_ran)
+}
+invariant inductive_cleanup {
+  inductive_chunk_bound() && inductive_cleanup_relation()
+  && (reported => cleanup_ran)
+}
+# Joint proofs include the original safety property and the needed relations.
+invariant inductive_locks {
+  inductive_chunk_bound() && inductive_join_relation()
+  && inductive_writer_relation()
+  && (main_pc >= 12 && main_pc <= 19 => shared == worker_count)
+  && (all w in workers { shard == w => pc[w] >= 11 && pc[w] <= 14 })
+  && (shard == worker_count => writer == 16 && shared == worker_count)
+}
+invariant inductive_spill {
+  inductive_chunk_bound() && inductive_join_relation()
+  && (writer > 0 => all w in workers { pc[w] == 9 })
+}
+# Inductive strengthening: only ExploreLimit mode can set cancelled.
+invariant inductive_cancel_cause {
+  inductive_chunk_bound() && (cause == 0 || !cancelled)
+}
+# Inductive strengthening: only the final poll records stopped_at_report.
+fn inductive_stop_phase() -> Bool {
+  stopped_at_report => main_pc >= 7 && main_pc <= 10
+}
+invariant inductive_stop_record {
+  inductive_chunk_bound() && inductive_stop_phase()
+}
+# A stop recorded before work ends must not produce a complete result.
+invariant inductive_completed_work {
+  inductive_chunk_bound() && (cause == 0 || !cancelled) && inductive_stop_phase()
+  && (complete => work_exhausted())
+}
+invariant no_lock_inversion {
+  (all w in workers { shard == w => pc[w] >= 11 && pc[w] <= 14 })
+  && (shard == worker_count => writer == 16 && shared == worker_count)
+}
+invariant spill_after_join {
+  writer > 0 => all w in workers { pc[w] == 9 }
+}
+invariant no_complete_before_work_done { complete => work_exhausted() }
+invariant queued_work_not_complete { next_pending => !complete }
+invariant cleanup_before_return { reported => cleanup_ran }
+reach early_stop_recorded { reported && stopped_at_report && !work_exhausted() && !complete }
+reach queued_stop_recorded { reported && stopped_at_report && next_pending && !complete }
+reach late_stop_kept { reported && stopped_at_report && work_exhausted() && complete }
+temporal workers_and_writer_stop {
+  always { cancelled || budget_stop != 0 || stop_flag || deadline_passed(now, reserved) => eventually {
+    (all w in workers { pc[w] == 9 }) && (writer == 0 || writer == 11)
+  } }
+}
+temporal cleanup_always_runs {
+  always { cancelled || budget_stop != 0 || stop_flag || deadline_passed(now, reserved)
+    || (all w in workers { pc[w] == 9 }) => eventually { cleanup_ran && reported && deadline_done } }
+}
+spec fair_stop {
+  check inductive_chunks, inductive_budget_relation, inductive_budget, inductive_join
+  check inductive_writer, inductive_cleanup, inductive_locks, inductive_spill
+  check inductive_cancel_cause, inductive_stop_record, inductive_completed_work
+  check no_lock_inversion, spill_after_join, no_complete_before_work_done, queued_work_not_complete
+  check cleanup_before_return
+  check workers_and_writer_stop, cleanup_always_runs
+  fair worker_progress
+  fair writer_progress
+  fair main_progress
+  fair deadline_progress
+  fair cleanup_progress
+}
+spec stop_witnesses {
+  check early_stop_recorded, queued_stop_recorded, late_stop_kept
+  run cancel_two
+}
+scenario cancel_two { worker_count = 2
+  cause   = 0
+  reserve = False }
+scenario deadline_two { worker_count = 2
+  cause   = 1
+  reserve = False }
+scenario reserve_two { worker_count = 2
+  cause   = 1
+  reserve = True }
+scenario memory_two { worker_count = 2
+  cause   = 2
+  reserve = False }
+scenario cancel_three { worker_count = 3
+  cause   = 0
+  reserve = False }
+scenario reserve_three { worker_count = 3
+  cause   = 1
+  reserve = True }
+scenario smoke { worker_count = 1
+  cause   = 0
+  reserve = False }
+scenario allowance_two { worker_count = 2
+  cause   = 3
+  reserve = False }

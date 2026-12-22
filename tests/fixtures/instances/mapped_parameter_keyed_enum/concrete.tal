@@ -1,0 +1,14 @@
+use abstract { Phase, B0, B1 }
+
+param procs: Set(Int)
+state flags[procs]: Bool
+init { flags = {proc in procs |-> False} }
+step { choose chosen in procs { next { flags'[chosen] = True } } }
+inst target = abstract(procs = procs) maps {
+  pc = {proc in procs |-> if flags[proc] { B1 } else { B0 }}
+}
+scenario pair { procs = {1, 2} }
+spec main {
+  refines target
+  run pair
+}

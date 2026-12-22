@@ -1,0 +1,11 @@
+# A guard with a constant that folds to 10000000000, outside TLC's 32-bit range: native and the
+# symbolic engine give the same outside_tlc_range warning (tests/it/symbolic/symbolic/tool_z3/folded_range.rs).
+state x: 0..2
+init { x = 0 }
+action inc {
+  require x < 2 && x < 100000 * 100000
+  next { x' = x + 1 }
+}
+step { inc }
+invariant ok { x <= 2 }
+spec main { allow Deadlock }

@@ -1,0 +1,8 @@
+state ready: Bool
+init { ready = False }
+step { next { ready' = True } }
+temporal eventually_ready { eventually { ready } }
+spec fair_main {
+  fair eventually_ready
+}
+spec main {}

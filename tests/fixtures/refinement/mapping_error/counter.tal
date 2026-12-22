@@ -1,0 +1,4 @@
+state v: Int
+init { v = 0 }
+step { next { v' = v } }
+spec main {}

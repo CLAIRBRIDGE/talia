@@ -1,0 +1,7 @@
+# "+" is an operator symbol that TLC knows before it reads any module.
+const words = {"aa", "+"}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks { pick words == "aa" }
+spec main {}

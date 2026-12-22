@@ -1,0 +1,5 @@
+---- MODULE Mid ----
+EXTENDS E
+LOCAL INSTANCE B
+INSTANCE L
+====

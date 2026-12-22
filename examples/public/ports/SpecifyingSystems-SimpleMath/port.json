@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SpecifyingSystems/SimpleMath/SimpleMath.tla",
+  "upstream_config": "specifications/SpecifyingSystems/SimpleMath/SimpleMath.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 0,
+  "comparison_property": "assumptions",
+  "not_covered": [
+    "zero-state model: TaLiA requires state, init and step, so a placeholder state gives one state"
+  ],
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/SpecifyingSystems/SimpleMath/SimpleMath.tla",
+      "upstream_config": "specifications/SpecifyingSystems/SimpleMath/SimpleMath.cfg",
+      "scenario": "simple_math",
+      "manifest_result": "success",
+      "manifest_distinct_states": 0,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 0,
+        "seconds": 1.0,
+        "workers": 1
+      },
+      "compare": true,
+      "expected_difference": {
+        "native": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "tlc": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "reason": "The original checks ASSUMEs without state (0 states); the port requires one placeholder state (1 state)."
+      }
+    }
+  ]
+}

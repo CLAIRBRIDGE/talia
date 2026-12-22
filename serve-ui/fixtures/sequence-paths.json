@@ -1,0 +1,2204 @@
+[
+ {
+  "name": "GermanProtocol, model",
+  "source": "talia serve walk, scenario mc_german_cmp_with_mutex, walk 0, steps 1-2 of 40; machine variables only",
+  "machines": [
+   {
+    "state": "cache",
+    "domain": "node",
+    "map": true
+   },
+   {
+    "state": "chan1",
+    "domain": "node",
+    "map": true
+   },
+   {
+    "state": "chan2",
+    "domain": "node",
+    "map": true
+   },
+   {
+    "state": "chan3",
+    "domain": "node",
+    "map": true
+   },
+   {
+    "state": "cur_cmd",
+    "domain": null,
+    "map": false
+   },
+   {
+    "state": "cur_ptr",
+    "domain": null,
+    "map": false
+   }
+  ],
+  "actions": [
+   {
+    "name": "send_req",
+    "reads": [
+     "cache",
+     "chan1"
+    ],
+    "writes": [
+     "chan1"
+    ]
+   },
+   {
+    "name": "recv_req",
+    "reads": [
+     "chan1",
+     "cur_cmd",
+     "shr_set"
+    ],
+    "writes": [
+     "chan1",
+     "cur_cmd",
+     "cur_ptr",
+     "inv_set"
+    ]
+   },
+   {
+    "name": "send_inv",
+    "reads": [
+     "chan2",
+     "cur_cmd",
+     "ex_gntd",
+     "inv_set"
+    ],
+    "writes": [
+     "chan2",
+     "inv_set"
+    ]
+   },
+   {
+    "name": "send_inv_ack",
+    "reads": [
+     "chan2",
+     "chan3"
+    ],
+    "writes": [
+     "cache",
+     "chan2",
+     "chan3"
+    ]
+   },
+   {
+    "name": "recv_inv_ack",
+    "reads": [
+     "chan3",
+     "cur_cmd",
+     "shr_set"
+    ],
+    "writes": [
+     "chan3",
+     "ex_gntd",
+     "shr_set"
+    ]
+   },
+   {
+    "name": "send_gnt",
+    "reads": [
+     "chan2",
+     "cur_cmd",
+     "cur_ptr",
+     "ex_gntd",
+     "shr_set"
+    ],
+    "writes": [
+     "chan2",
+     "cur_cmd",
+     "cur_ptr",
+     "ex_gntd",
+     "shr_set"
+    ]
+   },
+   {
+    "name": "recv_gnt",
+    "reads": [
+     "chan2"
+    ],
+    "writes": [
+     "cache",
+     "chan2"
+    ]
+   },
+   {
+    "name": "abs_recv_req",
+    "reads": [
+     "cur_cmd",
+     "shr_set"
+    ],
+    "writes": [
+     "cur_cmd",
+     "cur_ptr",
+     "inv_set"
+    ]
+   },
+   {
+    "name": "abs_send_gnt",
+    "reads": [
+     "cur_cmd",
+     "cur_ptr",
+     "ex_gntd",
+     "shr_set"
+    ],
+    "writes": [
+     "cur_cmd",
+     "cur_ptr",
+     "ex_gntd"
+    ]
+   },
+   {
+    "name": "abs_recv_inv_ack",
+    "reads": [
+     "cache",
+     "chan2",
+     "chan3",
+     "cur_cmd",
+     "ex_gntd"
+    ],
+    "writes": [
+     "ex_gntd"
+    ]
+   }
+  ],
+  "initial": [
+   {
+    "name": "cache",
+    "value": {
+     "map": [
+      {
+       "key": "N1",
+       "value": "I"
+      },
+      {
+       "key": "N2",
+       "value": "I"
+      }
+     ]
+    }
+   },
+   {
+    "name": "chan1",
+    "value": {
+     "map": [
+      {
+       "key": "N1",
+       "value": "Empty"
+      },
+      {
+       "key": "N2",
+       "value": "Empty"
+      }
+     ]
+    }
+   },
+   {
+    "name": "chan2",
+    "value": {
+     "map": [
+      {
+       "key": "N1",
+       "value": "Empty"
+      },
+      {
+       "key": "N2",
+       "value": "Empty"
+      }
+     ]
+    }
+   },
+   {
+    "name": "chan3",
+    "value": {
+     "map": [
+      {
+       "key": "N1",
+       "value": "Empty"
+      },
+      {
+       "key": "N2",
+       "value": "Empty"
+      }
+     ]
+    }
+   },
+   {
+    "name": "cur_cmd",
+    "value": "Empty"
+   },
+   {
+    "name": "cur_ptr",
+    "value": "NoNode"
+   }
+  ],
+  "steps": [
+   {
+    "action": "abs_recv_req",
+    "arguments": [
+     {
+      "name": "c",
+      "value": "ReqE"
+     }
+    ],
+    "changes": [
+     {
+      "path": "cur_cmd",
+      "before": "Empty",
+      "after": "ReqE"
+     },
+     {
+      "path": "cur_ptr",
+      "before": "NoNode",
+      "after": "Other"
+     }
+    ]
+   },
+   {
+    "action": "send_req",
+    "arguments": [
+     {
+      "name": "i",
+      "value": "N1"
+     },
+     {
+      "name": "c",
+      "value": "ReqE"
+     }
+    ],
+    "changes": [
+     {
+      "path": "chan1[N1]",
+      "before": "Empty",
+      "after": "ReqE"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "GermanProtocol, control",
+  "source": "talia serve walk, scenario ap_german_control, walk 0, steps 1-1 of 40; machine variables only",
+  "machines": [
+   {
+    "state": "cache",
+    "domain": "node",
+    "map": true
+   },
+   {
+    "state": "chan1",
+    "domain": "node",
+    "map": true
+   },
+   {
+    "state": "chan2",
+    "domain": "node",
+    "map": true
+   },
+   {
+    "state": "chan3",
+    "domain": "node",
+    "map": true
+   },
+   {
+    "state": "cur_cmd",
+    "domain": null,
+    "map": false
+   },
+   {
+    "state": "cur_ptr",
+    "domain": null,
+    "map": false
+   }
+  ],
+  "actions": [
+   {
+    "name": "send_req",
+    "reads": [
+     "cache",
+     "chan1"
+    ],
+    "writes": [
+     "chan1"
+    ]
+   },
+   {
+    "name": "recv_req",
+    "reads": [
+     "chan1",
+     "cur_cmd",
+     "shr_set"
+    ],
+    "writes": [
+     "chan1",
+     "cur_cmd",
+     "cur_ptr",
+     "inv_set"
+    ]
+   },
+   {
+    "name": "send_inv",
+    "reads": [
+     "chan2",
+     "cur_cmd",
+     "ex_gntd",
+     "inv_set"
+    ],
+    "writes": [
+     "chan2",
+     "inv_set"
+    ]
+   },
+   {
+    "name": "send_inv_ack",
+    "reads": [
+     "chan2",
+     "chan3"
+    ],
+    "writes": [
+     "cache",
+     "chan2",
+     "chan3"
+    ]
+   },
+   {
+    "name": "recv_inv_ack",
+    "reads": [
+     "chan3",
+     "cur_cmd",
+     "ex_gntd",
+     "shr_set"
+    ],
+    "writes": [
+     "chan3",
+     "ex_gntd",
+     "shr_set"
+    ]
+   },
+   {
+    "name": "send_gnt",
+    "reads": [
+     "chan2",
+     "cur_cmd",
+     "cur_ptr",
+     "ex_gntd",
+     "shr_set"
+    ],
+    "writes": [
+     "chan2",
+     "cur_cmd",
+     "cur_ptr",
+     "ex_gntd",
+     "shr_set"
+    ]
+   },
+   {
+    "name": "recv_gnt",
+    "reads": [
+     "chan2"
+    ],
+    "writes": [
+     "cache",
+     "chan2"
+    ]
+   }
+  ],
+  "initial": [
+   {
+    "name": "cache",
+    "value": {
+     "map": [
+      {
+       "key": "N1",
+       "value": "I"
+      },
+      {
+       "key": "N2",
+       "value": "I"
+      }
+     ]
+    }
+   },
+   {
+    "name": "chan1",
+    "value": {
+     "map": [
+      {
+       "key": "N1",
+       "value": "Empty"
+      },
+      {
+       "key": "N2",
+       "value": "Empty"
+      }
+     ]
+    }
+   },
+   {
+    "name": "chan2",
+    "value": {
+     "map": [
+      {
+       "key": "N1",
+       "value": "Empty"
+      },
+      {
+       "key": "N2",
+       "value": "Empty"
+      }
+     ]
+    }
+   },
+   {
+    "name": "chan3",
+    "value": {
+     "map": [
+      {
+       "key": "N1",
+       "value": "Empty"
+      },
+      {
+       "key": "N2",
+       "value": "Empty"
+      }
+     ]
+    }
+   },
+   {
+    "name": "cur_cmd",
+    "value": "Empty"
+   },
+   {
+    "name": "cur_ptr",
+    "value": "NoNode"
+   }
+  ],
+  "steps": [
+   {
+    "action": "send_req",
+    "arguments": [
+     {
+      "name": "i",
+      "value": "N1"
+     },
+     {
+      "name": "c",
+      "value": "ReqS"
+     }
+    ],
+    "changes": [
+     {
+      "path": "chan1[N1]",
+      "before": "Empty",
+      "after": "ReqS"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "GermanProtocol, mc_german_control",
+  "source": "talia serve walk, scenario mc_german_control, walk 0, steps 1-1 of 40; machine variables only",
+  "machines": [
+   {
+    "state": "control.cache",
+    "domain": "control.node",
+    "map": true
+   },
+   {
+    "state": "control.chan1",
+    "domain": "control.node",
+    "map": true
+   },
+   {
+    "state": "control.chan2",
+    "domain": "control.node",
+    "map": true
+   },
+   {
+    "state": "control.chan3",
+    "domain": "control.node",
+    "map": true
+   },
+   {
+    "state": "control.cur_cmd",
+    "domain": null,
+    "map": false
+   },
+   {
+    "state": "control.cur_ptr",
+    "domain": null,
+    "map": false
+   }
+  ],
+  "actions": [
+   {
+    "name": "control.send_req",
+    "reads": [
+     "control.cache",
+     "control.chan1"
+    ],
+    "writes": [
+     "control.chan1"
+    ]
+   },
+   {
+    "name": "control.recv_req",
+    "reads": [
+     "control.chan1",
+     "control.cur_cmd",
+     "control.shr_set"
+    ],
+    "writes": [
+     "control.chan1",
+     "control.cur_cmd",
+     "control.cur_ptr",
+     "control.inv_set"
+    ]
+   },
+   {
+    "name": "control.send_inv",
+    "reads": [
+     "control.chan2",
+     "control.cur_cmd",
+     "control.ex_gntd",
+     "control.inv_set"
+    ],
+    "writes": [
+     "control.chan2",
+     "control.inv_set"
+    ]
+   },
+   {
+    "name": "control.send_inv_ack",
+    "reads": [
+     "control.chan2",
+     "control.chan3"
+    ],
+    "writes": [
+     "control.cache",
+     "control.chan2",
+     "control.chan3"
+    ]
+   },
+   {
+    "name": "control.recv_inv_ack",
+    "reads": [
+     "control.chan3",
+     "control.cur_cmd",
+     "control.ex_gntd",
+     "control.shr_set"
+    ],
+    "writes": [
+     "control.chan3",
+     "control.ex_gntd",
+     "control.shr_set"
+    ]
+   },
+   {
+    "name": "control.send_gnt",
+    "reads": [
+     "control.chan2",
+     "control.cur_cmd",
+     "control.cur_ptr",
+     "control.ex_gntd",
+     "control.shr_set"
+    ],
+    "writes": [
+     "control.chan2",
+     "control.cur_cmd",
+     "control.cur_ptr",
+     "control.ex_gntd",
+     "control.shr_set"
+    ]
+   },
+   {
+    "name": "control.recv_gnt",
+    "reads": [
+     "control.chan2"
+    ],
+    "writes": [
+     "control.cache",
+     "control.chan2"
+    ]
+   }
+  ],
+  "initial": [
+   {
+    "name": "control.cache",
+    "value": {
+     "map": [
+      {
+       "key": "N1",
+       "value": "I"
+      },
+      {
+       "key": "N2",
+       "value": "I"
+      }
+     ]
+    }
+   },
+   {
+    "name": "control.chan1",
+    "value": {
+     "map": [
+      {
+       "key": "N1",
+       "value": "Empty"
+      },
+      {
+       "key": "N2",
+       "value": "Empty"
+      }
+     ]
+    }
+   },
+   {
+    "name": "control.chan2",
+    "value": {
+     "map": [
+      {
+       "key": "N1",
+       "value": "Empty"
+      },
+      {
+       "key": "N2",
+       "value": "Empty"
+      }
+     ]
+    }
+   },
+   {
+    "name": "control.chan3",
+    "value": {
+     "map": [
+      {
+       "key": "N1",
+       "value": "Empty"
+      },
+      {
+       "key": "N2",
+       "value": "Empty"
+      }
+     ]
+    }
+   },
+   {
+    "name": "control.cur_cmd",
+    "value": "Empty"
+   },
+   {
+    "name": "control.cur_ptr",
+    "value": "NoNode"
+   }
+  ],
+  "steps": [
+   {
+    "action": "control.send_req",
+    "arguments": [
+     {
+      "name": "i",
+      "value": "N1"
+     },
+     {
+      "name": "c",
+      "value": "ReqS"
+     }
+    ],
+    "changes": [
+     {
+      "path": "control.chan1[N1]",
+      "before": "Empty",
+      "after": "ReqS"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "chang_roberts, model",
+  "source": "talia serve walk, scenario ap_chang_roberts, walk 0, steps 1-1 of 9; machine variables only",
+  "machines": [
+   {
+    "state": "pc",
+    "domain": "1 .. n",
+    "map": true
+   },
+   {
+    "state": "status",
+    "domain": "1 .. n",
+    "map": true
+   }
+  ],
+  "actions": [
+   {
+    "name": "n0",
+    "reads": [
+     "initiator",
+     "msgs",
+     "pc"
+    ],
+    "writes": [
+     "msgs",
+     "pc"
+    ]
+   },
+   {
+    "name": "n1",
+    "reads": [
+     "msgs",
+     "pc",
+     "status"
+    ],
+    "writes": [
+     "msgs",
+     "pc",
+     "status"
+    ]
+   },
+   {
+    "name": "node_step",
+    "reads": [
+     "initiator",
+     "msgs",
+     "pc",
+     "status"
+    ],
+    "writes": [
+     "msgs",
+     "pc",
+     "status"
+    ]
+   }
+  ],
+  "initial": [
+   {
+    "name": "pc",
+    "value": {
+     "map": [
+      {
+       "key": 1,
+       "value": "N0"
+      },
+      {
+       "key": 2,
+       "value": "N0"
+      },
+      {
+       "key": 3,
+       "value": "N0"
+      }
+     ]
+    }
+   },
+   {
+    "name": "status",
+    "value": {
+     "map": [
+      {
+       "key": 1,
+       "value": "Cand"
+      },
+      {
+       "key": 2,
+       "value": "Cand"
+      },
+      {
+       "key": 3,
+       "value": "Cand"
+      }
+     ]
+    }
+   }
+  ],
+  "steps": [
+   {
+    "action": "n0",
+    "arguments": [
+     {
+      "name": "self",
+      "value": 2
+     }
+    ],
+    "changes": [
+     {
+      "path": "pc[2]",
+      "before": "N0",
+      "after": "N1"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "tcp handshake witness",
+  "source": "talia check --json, examples/public/ports/tcp/model.tal with the reach both_established (every peer Established) under the constraint no_retransmission, scenario aptcp (5 steps)",
+  "machines": [
+   {
+    "state": "connstate",
+    "domain": "peers",
+    "map": true
+   }
+  ],
+  "actions": [
+   {
+    "name": "passive_open",
+    "reads": [
+     "connstate"
+    ],
+    "writes": [
+     "connstate",
+     "tcb"
+    ]
+   },
+   {
+    "name": "active_open",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network",
+     "tcb"
+    ]
+   },
+   {
+    "name": "close_syn_sent",
+    "reads": [
+     "connstate"
+    ],
+    "writes": [
+     "connstate",
+     "tcb"
+    ]
+   },
+   {
+    "name": "close_syn_received",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "send",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "close_listen",
+    "reads": [
+     "connstate"
+    ],
+    "writes": [
+     "connstate",
+     "tcb"
+    ]
+   },
+   {
+    "name": "close_established",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "close_close_wait",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "user",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network",
+     "tcb"
+    ]
+   },
+   {
+    "name": "syn_sent",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "syn_received",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "listen",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "established",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "fin_wait_1",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "fin_wait_2",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "closing",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "last_ack",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "time_wait",
+    "reads": [
+     "connstate",
+     "tcb"
+    ],
+    "writes": [
+     "connstate",
+     "tcb"
+    ]
+   },
+   {
+    "name": "note2",
+    "reads": [
+     "connstate",
+     "network"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "system",
+    "reads": [
+     "connstate",
+     "network",
+     "tcb"
+    ],
+    "writes": [
+     "connstate",
+     "network",
+     "tcb"
+    ]
+   },
+   {
+    "name": "note3",
+    "reads": [
+     "network",
+     "tcb"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "reset",
+    "reads": [
+     "network",
+     "tcb"
+    ],
+    "writes": [
+     "connstate",
+     "network"
+    ]
+   },
+   {
+    "name": "close_syn_sent_any",
+    "reads": [
+     "connstate"
+    ],
+    "writes": [
+     "connstate",
+     "tcb"
+    ]
+   }
+  ],
+  "initial": [
+   {
+    "name": "tcb",
+    "value": {
+     "map": [
+      {
+       "key": "A",
+       "value": false
+      },
+      {
+       "key": "B",
+       "value": false
+      }
+     ]
+    }
+   },
+   {
+    "name": "connstate",
+    "value": {
+     "map": [
+      {
+       "key": "A",
+       "value": "Closed"
+      },
+      {
+       "key": "B",
+       "value": "Closed"
+      }
+     ]
+    }
+   },
+   {
+    "name": "network",
+    "value": {
+     "map": [
+      {
+       "key": "A",
+       "value": {
+        "list": []
+       }
+      },
+      {
+       "key": "B",
+       "value": {
+        "list": []
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "steps": [
+   {
+    "action": "active_open",
+    "arguments": [
+     {
+      "name": "local",
+      "value": "A"
+     },
+     {
+      "name": "remote",
+      "value": "B"
+     }
+    ],
+    "changes": [
+     {
+      "path": "tcb[A]",
+      "before": false,
+      "after": true
+     },
+     {
+      "path": "connstate[A]",
+      "before": "Closed",
+      "after": "SynSent"
+     },
+     {
+      "path": "network[B]",
+      "before": {
+       "list": []
+      },
+      "after": {
+       "list": [
+        "Syn"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "action": "passive_open",
+    "arguments": [
+     {
+      "name": "local",
+      "value": "B"
+     },
+     {
+      "name": "remote",
+      "value": "A"
+     }
+    ],
+    "changes": [
+     {
+      "path": "tcb[B]",
+      "before": false,
+      "after": true
+     },
+     {
+      "path": "connstate[B]",
+      "before": "Closed",
+      "after": "Listen"
+     }
+    ]
+   },
+   {
+    "action": "listen",
+    "arguments": [
+     {
+      "name": "local",
+      "value": "B"
+     },
+     {
+      "name": "remote",
+      "value": "A"
+     }
+    ],
+    "changes": [
+     {
+      "path": "connstate[B]",
+      "before": "Listen",
+      "after": "SynReceived"
+     },
+     {
+      "path": "network[A]",
+      "before": {
+       "list": []
+      },
+      "after": {
+       "list": [
+        "SynAck"
+       ]
+      }
+     },
+     {
+      "path": "network[B]",
+      "before": {
+       "list": [
+        "Syn"
+       ]
+      },
+      "after": {
+       "list": []
+      }
+     }
+    ]
+   },
+   {
+    "action": "syn_sent",
+    "arguments": [
+     {
+      "name": "local",
+      "value": "A"
+     },
+     {
+      "name": "remote",
+      "value": "B"
+     }
+    ],
+    "changes": [
+     {
+      "path": "connstate[A]",
+      "before": "SynSent",
+      "after": "Established"
+     },
+     {
+      "path": "network[A]",
+      "before": {
+       "list": [
+        "SynAck"
+       ]
+      },
+      "after": {
+       "list": []
+      }
+     },
+     {
+      "path": "network[B]",
+      "before": {
+       "list": []
+      },
+      "after": {
+       "list": [
+        "Ack"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "action": "syn_received",
+    "arguments": [
+     {
+      "name": "local",
+      "value": "B"
+     },
+     {
+      "name": "remote",
+      "value": "A"
+     }
+    ],
+    "changes": [
+     {
+      "path": "connstate[B]",
+      "before": "SynReceived",
+      "after": "Established"
+     },
+     {
+      "path": "network[B]",
+      "before": {
+       "list": [
+        "Ack"
+       ]
+      },
+      "after": {
+       "list": []
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "two-phase commit witness",
+  "source": "talia check --json, examples/public/ports/transaction_commit/two_phase.tal with the reach all_committed (every resource manager Committed), scenario two_phase (10 steps)",
+  "machines": [
+   {
+    "state": "rm_state",
+    "domain": "rms",
+    "map": true
+   },
+   {
+    "state": "tm_state",
+    "domain": null,
+    "map": false
+   }
+  ],
+  "actions": [
+   {
+    "name": "tm_rcv_prepared",
+    "reads": [
+     "msgs",
+     "tm_prepared",
+     "tm_state"
+    ],
+    "writes": [
+     "tm_prepared"
+    ]
+   },
+   {
+    "name": "tm_commit",
+    "reads": [
+     "msgs",
+     "tm_prepared",
+     "tm_state"
+    ],
+    "writes": [
+     "msgs",
+     "tm_state"
+    ]
+   },
+   {
+    "name": "tm_abort",
+    "reads": [
+     "msgs",
+     "tm_state"
+    ],
+    "writes": [
+     "msgs",
+     "tm_state"
+    ]
+   },
+   {
+    "name": "rm_prepare",
+    "reads": [
+     "msgs",
+     "rm_state"
+    ],
+    "writes": [
+     "msgs",
+     "rm_state"
+    ]
+   },
+   {
+    "name": "rm_choose_to_abort",
+    "reads": [
+     "rm_state"
+    ],
+    "writes": [
+     "rm_state"
+    ]
+   },
+   {
+    "name": "rm_rcv_commit_msg",
+    "reads": [
+     "msgs"
+    ],
+    "writes": [
+     "rm_state"
+    ]
+   },
+   {
+    "name": "rm_rcv_abort_msg",
+    "reads": [
+     "msgs"
+    ],
+    "writes": [
+     "rm_state"
+    ]
+   }
+  ],
+  "initial": [
+   {
+    "name": "rm_state",
+    "value": {
+     "map": [
+      {
+       "key": "R1",
+       "value": "Working"
+      },
+      {
+       "key": "R2",
+       "value": "Working"
+      },
+      {
+       "key": "R3",
+       "value": "Working"
+      }
+     ]
+    }
+   },
+   {
+    "name": "tm_state",
+    "value": "TmInit"
+   },
+   {
+    "name": "tm_prepared",
+    "value": {
+     "set": []
+    }
+   },
+   {
+    "name": "msgs",
+    "value": {
+     "set": []
+    }
+   }
+  ],
+  "steps": [
+   {
+    "action": "rm_prepare",
+    "arguments": [
+     {
+      "name": "rm",
+      "value": "R1"
+     }
+    ],
+    "changes": [
+     {
+      "path": "rm_state[R1]",
+      "before": "Working",
+      "after": "Prepared"
+     },
+     {
+      "path": "msgs",
+      "before": {
+       "set": []
+      },
+      "after": {
+       "set": [
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R1"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "action": "tm_rcv_prepared",
+    "arguments": [
+     {
+      "name": "rm",
+      "value": "R1"
+     }
+    ],
+    "changes": [
+     {
+      "path": "tm_prepared",
+      "before": {
+       "set": []
+      },
+      "after": {
+       "set": [
+        "R1"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "action": "rm_prepare",
+    "arguments": [
+     {
+      "name": "rm",
+      "value": "R2"
+     }
+    ],
+    "changes": [
+     {
+      "path": "rm_state[R2]",
+      "before": "Working",
+      "after": "Prepared"
+     },
+     {
+      "path": "msgs",
+      "before": {
+       "set": [
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R1"
+         }
+        }
+       ]
+      },
+      "after": {
+       "set": [
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R1"
+         }
+        },
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R2"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "action": "rm_prepare",
+    "arguments": [
+     {
+      "name": "rm",
+      "value": "R3"
+     }
+    ],
+    "changes": [
+     {
+      "path": "rm_state[R3]",
+      "before": "Working",
+      "after": "Prepared"
+     },
+     {
+      "path": "msgs",
+      "before": {
+       "set": [
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R1"
+         }
+        },
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R2"
+         }
+        }
+       ]
+      },
+      "after": {
+       "set": [
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R1"
+         }
+        },
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R2"
+         }
+        },
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R3"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "action": "tm_rcv_prepared",
+    "arguments": [
+     {
+      "name": "rm",
+      "value": "R2"
+     }
+    ],
+    "changes": [
+     {
+      "path": "tm_prepared",
+      "before": {
+       "set": [
+        "R1"
+       ]
+      },
+      "after": {
+       "set": [
+        "R1",
+        "R2"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "action": "tm_rcv_prepared",
+    "arguments": [
+     {
+      "name": "rm",
+      "value": "R3"
+     }
+    ],
+    "changes": [
+     {
+      "path": "tm_prepared",
+      "before": {
+       "set": [
+        "R1",
+        "R2"
+       ]
+      },
+      "after": {
+       "set": [
+        "R1",
+        "R2",
+        "R3"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "action": "tm_commit",
+    "arguments": [],
+    "changes": [
+     {
+      "path": "tm_state",
+      "before": "TmInit",
+      "after": "TmCommitted"
+     },
+     {
+      "path": "msgs",
+      "before": {
+       "set": [
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R1"
+         }
+        },
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R2"
+         }
+        },
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R3"
+         }
+        }
+       ]
+      },
+      "after": {
+       "set": [
+        {
+         "record": "CommitMsg",
+         "fields": {}
+        },
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R1"
+         }
+        },
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R2"
+         }
+        },
+        {
+         "record": "PreparedMsg",
+         "fields": {
+          "rm": "R3"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "action": "rm_rcv_commit_msg",
+    "arguments": [
+     {
+      "name": "rm",
+      "value": "R2"
+     }
+    ],
+    "changes": [
+     {
+      "path": "rm_state[R2]",
+      "before": "Prepared",
+      "after": "Committed"
+     }
+    ]
+   },
+   {
+    "action": "rm_rcv_commit_msg",
+    "arguments": [
+     {
+      "name": "rm",
+      "value": "R3"
+     }
+    ],
+    "changes": [
+     {
+      "path": "rm_state[R3]",
+      "before": "Prepared",
+      "after": "Committed"
+     }
+    ]
+   },
+   {
+    "action": "rm_rcv_commit_msg",
+    "arguments": [
+     {
+      "name": "rm",
+      "value": "R1"
+     }
+    ],
+    "changes": [
+     {
+      "path": "rm_state[R1]",
+      "before": "Prepared",
+      "after": "Committed"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "bosco, model",
+  "source": "talia serve walk of the example, scenario bosco, walk 0, steps 1-2 of 40; only pc, rcvd",
+  "machines": [
+   {
+    "state": "pc",
+    "domain": "1 .. (n - f)",
+    "map": true
+   }
+  ],
+  "actions": [
+   {
+    "name": "upon_v0",
+    "reads": [
+     "pc",
+     "sent"
+    ],
+    "writes": [
+     "pc",
+     "rcvd",
+     "sent"
+    ]
+   },
+   {
+    "name": "upon_v1",
+    "reads": [
+     "pc",
+     "sent"
+    ],
+    "writes": [
+     "pc",
+     "rcvd",
+     "sent"
+    ]
+   },
+   {
+    "name": "upon_one_step0",
+    "reads": [
+     "pc",
+     "sent"
+    ],
+    "writes": [
+     "pc",
+     "rcvd",
+     "sent"
+    ]
+   },
+   {
+    "name": "upon_one_step1",
+    "reads": [
+     "pc",
+     "sent"
+    ],
+    "writes": [
+     "pc",
+     "rcvd",
+     "sent"
+    ]
+   },
+   {
+    "name": "upon_underlying0",
+    "reads": [
+     "pc",
+     "sent"
+    ],
+    "writes": [
+     "pc",
+     "rcvd",
+     "sent"
+    ]
+   },
+   {
+    "name": "upon_underlying1",
+    "reads": [
+     "pc",
+     "sent"
+    ],
+    "writes": [
+     "pc",
+     "rcvd",
+     "sent"
+    ]
+   },
+   {
+    "name": "upon_underlying_undecided",
+    "reads": [
+     "pc",
+     "sent"
+    ],
+    "writes": [
+     "pc",
+     "rcvd",
+     "sent"
+    ]
+   },
+   {
+    "name": "only_receive",
+    "reads": [],
+    "writes": [
+     "rcvd"
+    ]
+   },
+   {
+    "name": "step_of",
+    "reads": [
+     "pc",
+     "rcvd",
+     "sent"
+    ],
+    "writes": [
+     "pc",
+     "rcvd",
+     "sent"
+    ]
+   }
+  ],
+  "initial": [
+   {
+    "name": "pc",
+    "value": {
+     "map": [
+      {
+       "key": 1,
+       "value": "V0"
+      },
+      {
+       "key": 2,
+       "value": "V0"
+      },
+      {
+       "key": 3,
+       "value": "V0"
+      }
+     ]
+    }
+   },
+   {
+    "name": "rcvd",
+    "value": {
+     "map": [
+      {
+       "key": 1,
+       "value": {
+        "set": []
+       }
+      },
+      {
+       "key": 2,
+       "value": {
+        "set": []
+       }
+      },
+      {
+       "key": 3,
+       "value": {
+        "set": []
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "steps": [
+   {
+    "action": "upon_v0",
+    "arguments": [
+     {
+      "name": "self",
+      "value": 3
+     },
+     {
+      "name": "r",
+      "value": {
+       "set": [
+        {
+         "tuple": [
+          4,
+          "Echo0"
+         ]
+        },
+        {
+         "tuple": [
+          4,
+          "Echo1"
+         ]
+        }
+       ]
+      }
+     }
+    ],
+    "changes": [
+     {
+      "path": "pc[3]",
+      "before": "V0",
+      "after": "S0"
+     },
+     {
+      "path": "rcvd[3]",
+      "before": {
+       "set": []
+      },
+      "after": {
+       "set": [
+        {
+         "tuple": [
+          4,
+          "Echo0"
+         ]
+        },
+        {
+         "tuple": [
+          4,
+          "Echo1"
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "action": "only_receive",
+    "arguments": [
+     {
+      "name": "self",
+      "value": 2
+     },
+     {
+      "name": "r",
+      "value": {
+       "set": []
+      }
+     }
+    ],
+    "changes": []
+   }
+  ]
+ },
+ {
+  "name": "paxos_commit, model",
+  "source": "talia serve walk of the example, scenario paxos_commit, walk 0, steps 1-4 of 40; only rm_state",
+  "machines": [
+   {
+    "state": "rm_state",
+    "domain": "rms",
+    "map": true
+   }
+  ],
+  "actions": [
+   {
+    "name": "rm_prepare",
+    "reads": [
+     "msgs",
+     "rm_state"
+    ],
+    "writes": [
+     "msgs",
+     "rm_state"
+    ]
+   },
+   {
+    "name": "rm_choose_to_abort",
+    "reads": [
+     "msgs",
+     "rm_state"
+    ],
+    "writes": [
+     "msgs",
+     "rm_state"
+    ]
+   },
+   {
+    "name": "rm_rcv_commit_msg",
+    "reads": [
+     "msgs"
+    ],
+    "writes": [
+     "rm_state"
+    ]
+   },
+   {
+    "name": "rm_rcv_abort_msg",
+    "reads": [
+     "msgs"
+    ],
+    "writes": [
+     "rm_state"
+    ]
+   },
+   {
+    "name": "phase1a",
+    "reads": [
+     "msgs"
+    ],
+    "writes": [
+     "msgs"
+    ]
+   },
+   {
+    "name": "phase2a",
+    "reads": [
+     "msgs"
+    ],
+    "writes": [
+     "msgs"
+    ]
+   },
+   {
+    "name": "decide",
+    "reads": [
+     "msgs"
+    ],
+    "writes": [
+     "msgs"
+    ]
+   },
+   {
+    "name": "phase1b",
+    "reads": [
+     "a_state",
+     "msgs"
+    ],
+    "writes": [
+     "a_state",
+     "msgs"
+    ]
+   },
+   {
+    "name": "phase2b",
+    "reads": [
+     "a_state",
+     "msgs"
+    ],
+    "writes": [
+     "a_state",
+     "msgs"
+    ]
+   }
+  ],
+  "initial": [
+   {
+    "name": "rm_state",
+    "value": {
+     "map": [
+      {
+       "key": "R1",
+       "value": "Working"
+      },
+      {
+       "key": "R2",
+       "value": "Working"
+      }
+     ]
+    }
+   }
+  ],
+  "steps": [
+   {
+    "action": "rm_prepare",
+    "arguments": [
+     {
+      "name": "rm",
+      "value": "R1"
+     }
+    ],
+    "changes": [
+     {
+      "path": "rm_state[R1]",
+      "before": "Working",
+      "after": "Prepared"
+     }
+    ]
+   },
+   {
+    "action": "phase2b",
+    "arguments": [
+     {
+      "name": "acc",
+      "value": "A3"
+     },
+     {
+      "name": "Phase2a(ins, bal, val)",
+      "value": {
+       "record": "Phase2a",
+       "fields": {
+        "ins": "R1",
+        "bal": 0,
+        "val": "PreparedValue"
+       }
+      }
+     }
+    ],
+    "changes": []
+   },
+   {
+    "action": "rm_choose_to_abort",
+    "arguments": [
+     {
+      "name": "rm",
+      "value": "R2"
+     }
+    ],
+    "changes": [
+     {
+      "path": "rm_state[R2]",
+      "before": "Working",
+      "after": "Aborted"
+     }
+    ]
+   },
+   {
+    "action": "phase1a",
+    "arguments": [
+     {
+      "name": "bal",
+      "value": 1
+     },
+     {
+      "name": "rm",
+      "value": "R2"
+     }
+    ],
+    "changes": []
+   }
+  ]
+ }
+]

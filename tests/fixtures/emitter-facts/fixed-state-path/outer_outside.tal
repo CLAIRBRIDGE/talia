@@ -1,0 +1,11 @@
+# rule: fixed-state-path
+# expect: indexed update is outside the fixed domain
+const nodes = 1..3
+state grid[nodes]: Map(Int, Int)
+init { grid = {p in nodes |-> {q in 1..2 |-> 0}} }
+
+action mark(p: Int, q: Int) {
+  next { grid'[p][q] = 1 }
+}
+step { choose p in 1..4 { choose q in 1..2 { mark(p, q) } } }
+spec main {}

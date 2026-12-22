@@ -1,0 +1,16 @@
+# --inductive on a model with no initial state: init chooses from an empty set. Each
+# engine reports an error, never a proof
+# (tests/it/apalache/apalache/tool_apalache_inductive_specs.rs).
+state value: Int
+
+init {
+  choose selected in set.empty() {
+    value = selected
+  }
+}
+
+step { next {} }
+
+invariant seven { value == 7 }
+
+spec main {}

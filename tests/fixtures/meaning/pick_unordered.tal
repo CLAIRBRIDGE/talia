@@ -1,0 +1,58 @@
+# `pick` takes the least element of TLC's value order, for each element type:
+# a message with fewer fields first, a shorter list first, a smaller set first,
+# record fields and message constructors in the order of their first appearance
+# in the model (Talia's order of names; TLC follows it).
+type M {
+  Q(n: Int)
+  P
+}
+type K {
+  A(b: Bool)
+  B
+}
+type R {
+  R(z: Int, a: Int)
+}
+type T {
+  U(n: Int)
+  V(n: Int)
+}
+type F {
+  F(b: Int, a: Int)
+}
+const ts       = {V(n: 1), U(n: 2)}
+const fs       = {F(b: 2, a: 1), F(b: 1, a: 2)}
+const ms       = {Q(n: 2), P, Q(n: 1)}
+const qs       = {Q(n: 2), Q(n: 1)}
+const ls       = {[2], [1, 3]}
+const ls_other = {[1, 3], [2]}
+const es       = {{2}, {1, 3}}
+const rs       = {R(z: 1, a: 2), R(z: 2, a: 1)}
+state x: 0..3
+state s: Set(K)
+init {
+  x = 0
+  s = {A(b: True), B}
+}
+action a {
+  next { x' = x }
+}
+step {
+  choose {
+    a
+  }
+}
+invariant filter_message { pick {m in ms | x == 0} == P }
+invariant filter_same_tag { pick {m in qs | x == 0} == Q(n: 1) }
+invariant filter_list { pick {m in ls | x == 0} == [2] }
+invariant filter_list_order { pick {m in ls_other | x == 0} == [2] }
+invariant filter_set { pick {m in es | x == 0} == {2} }
+invariant filter_record { pick {m in rs | x == 0} == R(z: 1, a: 2) }
+invariant filter_tag_first { pick {m in ts | x == 0} == U(n: 2) }
+invariant filter_written_field { pick {m in fs | x == 0} == F(b: 1, a: 2) }
+invariant constant_message { pick ms == P }
+invariant state_message { pick s == B }
+invariant built_message { pick {Q(n: x + 2), P, Q(n: x + 1)} == P }
+invariant built_same_tag { pick {Q(n: x + 2), Q(n: x + 1)} == Q(n: x + 1) }
+invariant built_list { pick {[x + 2], [x + 1, 3]} == [x + 2] }
+invariant built_record { pick {R(z: x + 1, a: 2), R(z: x + 2, a: 1)} == R(z: x + 1, a: 2) }

@@ -1,0 +1,19 @@
+# A state reaches unreachable("...") in a record place: the run stops with the located error.
+type Pt {
+  Pt(x: Int)
+}
+
+state n: Int
+
+init { n = 0 }
+
+action inc {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+invariant p { (if n < 2 { Pt(x: n) } else { unreachable("record") }).x >= 0 }
+
+step { inc }
+
+spec main { allow Deadlock }

@@ -1,0 +1,110 @@
+# Port of tlaplus/Examples specifications/ReadersWriters/ReadersWriters.tla (via MC.tla and APReadersWriters.tla) at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+type Access {
+  Read
+  Write
+}
+
+param num_actors: Int
+
+state readers: Set(Int)
+state writers: Set(Int)
+state waiting: List((Access, Int))
+
+derived actors = 1..num_actors
+
+derived waiting_to_read = {p.1 for p in list.to_set(waiting) | p.0 == Read}
+
+derived waiting_to_write = {p.1 for p in list.to_set(waiting) | p.0 == Write}
+
+init {
+  readers = {}
+  writers = {}
+  waiting = []
+}
+
+action try_read(actor: Int) {
+  require actor notin waiting_to_read
+  next { waiting' = list.append(waiting, (Read, actor)) }
+}
+
+action try_write(actor: Int) {
+  require actor notin waiting_to_write
+  next { waiting' = list.append(waiting, (Write, actor)) }
+}
+
+action read_or_write {
+  require waiting != []
+  require writers == {}
+  let pair  = list.first(waiting)
+  let actor = pair.1
+  when pair.0 == Read {
+    next {
+      readers' = readers union {actor}
+      waiting' = list.rest(waiting)
+    }
+  } else {
+    require readers == {}
+    next {
+      writers' = writers union {actor}
+      waiting' = list.rest(waiting)
+    }
+  }
+}
+
+action stop {
+  choose actor in readers union writers {
+    next {
+      if actor in readers {
+        readers' = readers - {actor}
+      } else {
+        writers' = writers - {actor}
+      }
+    }
+  }
+}
+
+step {
+  choose {
+    choose actor in actors { try_read(actor) }
+    choose actor in actors { try_write(actor) }
+    read_or_write
+    stop
+  }
+}
+
+invariant type_ok {
+  readers subseteq actors && writers subseteq actors && all p in list.to_set(waiting) { p.1 in actors }
+}
+
+invariant safety {
+  !(readers != {} && writers != {}) && writers.size <= 1
+}
+
+temporal liveness {
+  all actor in actors { always { eventually { actor in readers } } }
+    && all actor in actors { always { eventually { actor in writers } } }
+    && all actor in actors { always { eventually { actor notin readers } } }
+    && all actor in actors { always { eventually { actor notin writers } } }
+}
+
+scenario ap_readers_writers { num_actors = 3 }
+
+scenario mc { num_actors = 3 }
+
+spec main {
+  fair try_read
+  fair try_write
+  fair read_or_write
+  fair stop
+  check type_ok, safety, liveness
+  expect Holds for type_ok, safety, liveness
+  run mc
+}
+
+# APReadersWriters.cfg uses INIT/NEXT without the fairness conjunction.
+spec ap {
+  check safety
+  run ap_readers_writers
+}

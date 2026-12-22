@@ -1,0 +1,5 @@
+# Init writes a state outside its declared range.
+state x: 0..1
+init { x = 2 }
+step { next {} }
+spec main {}

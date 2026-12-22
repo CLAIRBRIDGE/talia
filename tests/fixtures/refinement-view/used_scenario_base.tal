@@ -1,0 +1,38 @@
+param limit: Int
+
+state count: Int
+
+init {
+  count = 0
+}
+
+action inc {
+  require count < limit
+  next { count' = count + 1 }
+}
+
+action reset {
+  require count == limit
+  next { count' = 0 }
+}
+
+step {
+  choose {
+    inc
+    reset
+  }
+}
+
+invariant within_limit {
+  count <= limit
+}
+
+scenario small {
+  limit = 1
+}
+
+spec base_spec {
+  check within_limit
+  run small
+  expect Holds for within_limit
+}

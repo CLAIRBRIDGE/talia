@@ -1,0 +1,17 @@
+# A long expand-only tail scan whose decoded sets pass the arena's collection threshold.
+# The failed assertion of lane 3 keeps a set-valued step witness from before the tail.
+state lane: Int
+state phase: Int
+state marks: Set(Int)
+init { choose value in 0..79999 { lane = value
+  phase = 0
+  marks = {value, value + 80000, value + 160000} } }
+action move { require phase < 2
+  assert first { lane != 3 || phase != 0 }
+  next { phase' = phase + 1
+    marks' = marks union {phase + 240000} } }
+step { move }
+temporal finishes { eventually { phase == 2 } }
+spec main { check first, finishes
+  fair move
+  expect Counterexample for first }

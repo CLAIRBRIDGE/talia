@@ -1,0 +1,54 @@
+# Each comprehension form with a capitalized binder takes only the elements that
+# are that constructor. `s` and `l` hold no Idle; the twins over `s2` and `l2`
+# hold one, so they fail.
+type Mode {
+  Idle
+  Busy
+}
+
+const c_filter = {Idle in {Busy} | True}
+const c_image  = {1 for Idle in {Busy}}
+const c_tuple  = {j for (Idle, j) in {(Busy, 1), (Idle, 2)}}
+
+state s: Set(Mode)
+state l: List(Mode)
+state s2: Set(Mode)
+state l2: List(Mode)
+
+init {
+  s  = {Busy}
+  l  = [Busy]
+  s2 = {Idle, Busy}
+  l2 = [Busy, Idle]
+}
+
+step { next {} }
+
+invariant any_none { !(any Idle in s { True }) }
+
+invariant all_none { all Idle in s { False } }
+
+invariant set_filter { Busy notin {Idle in s | True} }
+
+invariant list_filter { [Idle in l | True] == [] }
+
+invariant list_image { [1 for Idle in l] == [] }
+
+invariant set_image { {1 for Idle in s} == {} }
+
+invariant map_keys { {Idle in s |-> 1} == {:} }
+
+invariant constants { c_filter == {} && c_image == {} && c_tuple == {2} }
+
+invariant twin_any { !(any Idle in s2 { True }) }
+
+invariant twin_set_filter { Idle notin {Idle in s2 | True} }
+
+invariant twin_list_filter { [Idle in l2 | True] == [] }
+
+invariant twin_list_image { [1 for Idle in l2] == [] }
+
+spec main {
+  expect Holds for any_none, all_none, set_filter, list_filter, list_image, set_image, map_keys, constants
+  expect Counterexample for twin_any, twin_set_filter, twin_list_filter, twin_list_image
+}

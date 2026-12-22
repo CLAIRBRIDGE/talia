@@ -1,0 +1,20 @@
+{
+  "id": "rewrite_repository_models/004-shorthand-pattern-type-module-started",
+  "test": "rewrite_repository_models",
+  "form": "type_module",
+  "engines": ["native", "native"],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "type_module rejected: <loc> unknown name Started",
+  "failure_mode": "rewrite-rejected",
+  "root": "constructor-shorthand-imported-type",
+  "count": 1,
+  "seeds": [396],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": false,
+  "origin": "tests/fixtures/symbolic/records-tuples-witness.tal",
+  "first_finding": "0004-seed396-type_module",
+  "note": "`choose Started(id, route) in pending { finish(Started(id, route)) }`: unknown name Started once Event is in gen_types.tal."
+}

@@ -1,0 +1,53 @@
+# The twin of string.tal for the cross-check, with no Apalache and no start generator: init
+# holds every typed state of string.tal (name in its literals "a" and "b", hits in 0..1),
+# each with whether it holds each invariant; one step follows (stepped). Each invariant here
+# holds after the step from each start that held it, exactly when the step of string.tal
+# proves it.
+state name: String
+state hits: 0..1
+state held_no_hits: Bool
+state held_unless_special: Bool
+state stepped: Bool
+
+init {
+  choose n in {"a", "b"}, h in 0..1 {
+    name                = n
+    hits                = h
+    held_no_hits        = h == 0
+    held_unless_special = h == 0 && n != "b"
+    stepped             = False
+  }
+}
+
+action from_special {
+  require !stepped && name == "b" && hits == 0
+  next {
+    hits'    = 1
+    stepped' = True
+  }
+}
+
+action outside {
+  require !stepped && name != "a" && name != "b"
+  next {
+    hits'    = 1
+    stepped' = True
+  }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { stepped && held_no_hits => hits == 0 }
+
+invariant no_hits_unless_special {
+  stepped && held_unless_special => hits == 0 && name != "b"
+}
+
+spec main {
+  allow Deadlock
+}

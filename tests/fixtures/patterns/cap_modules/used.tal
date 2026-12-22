@@ -1,0 +1,15 @@
+use tones
+
+state x: Int
+
+init { x = 0 }
+
+step { next {} }
+
+invariant filters { tones.no_low({tones.High}) }
+
+invariant body_reads_the_constructor { tones.low_is_low({tones.Low, tones.High}) }
+
+invariant twin_low_found { tones.no_low({tones.Low}) }
+
+spec main {}

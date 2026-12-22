@@ -1,0 +1,20 @@
+pub state n: Int
+
+init { n = 0 }
+
+action inner(k: Int) {
+  assert not_two { k != 2 }
+  next { n' = 1 }
+}
+
+pub action go(k: Int) {
+  require n == 0 && k in 1..2
+  inner(k)
+}
+
+step {
+  choose {
+    choose k in 1..2 { go(k) }
+    next {}
+  }
+}

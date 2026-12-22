@@ -1,0 +1,26 @@
+# A fault-heavy level: the first level has 4000 edges. The even
+# targets are constraint-stopped, and the step atom of `settles` divides by zero on a step to
+# an even state. Such an edge is no edge of the liveness graph, so the atom is not read there
+# and the verdict is the one of the RAM run. A worker that makes the facts of an edge before
+# it knows the target must keep the 2000 errors until the level end: their count and size are
+# the worst case of the fault list (`EdgeBuilder`).
+state x: 0..4000
+
+derived odd = x == 0 || x % 2 == 1
+
+init { x = 0 }
+
+action go(i: 1..4000) {
+  require x == 0
+  next { x' = i }
+}
+
+step { choose i in 1..4000 { go(i) } }
+
+temporal settles { eventually { always { 1 // (x' % 2) >= 0 } } }
+
+spec main {
+  constraint odd
+  allow Deadlock
+  expect Holds for settles
+}

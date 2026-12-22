@@ -1,0 +1,3 @@
+# DijkstraMutex.types
+type Temp = Unset as defaultInitValue | One(Proc) | Many(Set(Proc)) by kind
+temp: Map(Proc, Temp)

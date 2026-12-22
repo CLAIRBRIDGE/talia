@@ -1,0 +1,10 @@
+param id: (Int, Int)
+
+pub state total: Int
+
+init { total = 0 }
+
+pub action add {
+  require total == 0
+  next { total' = id.0 * 10 + id.1 }
+}

@@ -1,0 +1,36 @@
+main.tal	<structural>	Holds
+main.tal	a.s1	Holds
+main.tal	a.s1c	Holds
+main.tal	a.s2	Counterexample
+main.tal	a.s2c	Counterexample
+main.tal	a.si	Counterexample
+main.tal	a.sic	Counterexample
+main.tal	b.s1	Holds
+main.tal	b.s1c	Holds
+main.tal	b.s2	Counterexample
+main.tal	b.s2c	Counterexample
+main.tal	b.si	Counterexample
+main.tal	b.sic	Counterexample
+alone.tal	<structural>	Holds
+alone.tal	si	Counterexample
+alone.tal	sic	Counterexample
+idx.tal	<structural>	Holds
+idx.tal	cs.s1	Holds
+idx.tal	cs.s1c	Holds
+idx.tal	cs.s2	Counterexample	cs[0].s2, cs[1].s2
+idx.tal	cs.s2c	Counterexample	cs[0].s2c, cs[1].s2c
+idx.tal	cs.si	Counterexample	cs[0].si, cs[1].si
+idx.tal	cs.sic	Counterexample	cs[0].sic, cs[1].sic
+maps.tal	<structural>	Holds
+maps.tal	a.s1	Holds
+maps.tal	a.s1c	Holds
+maps.tal	a.s2	Counterexample
+maps.tal	a.s2c	Counterexample
+maps.tal	a.si	Counterexample
+maps.tal	a.sic	Counterexample
+maps.tal	b.s1	Holds
+maps.tal	b.s1c	Holds
+maps.tal	b.s2	Counterexample
+maps.tal	b.s2c	Counterexample
+maps.tal	b.si	Counterexample
+maps.tal	b.sic	Counterexample

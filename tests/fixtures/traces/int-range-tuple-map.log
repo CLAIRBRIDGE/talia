@@ -1,0 +1,8 @@
+@!@!@STARTMSG 2217:4 @!@!@
+State 1: <Initial predicate>
+v_status = <<"Status.Placed", "Status.Placed">>
+@!@!@ENDMSG 2217 @!@!@
+@!@!@STARTMSG 2216:4 @!@!@
+State 2: <action_pay(1) line 10, col 1 to line 13, col 1 of module Model>
+v_status = <<"Status.Paid", "Status.Placed">>
+@!@!@ENDMSG 2216 @!@!@

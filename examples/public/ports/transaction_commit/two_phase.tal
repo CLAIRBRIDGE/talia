@@ -1,0 +1,136 @@
+# Port of tlaplus/Examples specifications/transaction_commit/TwoPhase.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# TwoPhase.cfg: CONSTANT RM = {r1, r2, r3}; INVARIANT TPTypeOK; SPECIFICATION TPSpec.
+
+type Rm {
+  R1
+  R2
+  R3
+}
+
+type RmStatus {
+  Working
+  Prepared
+  Committed
+  Aborted
+}
+
+type TmStatus {
+  TmInit
+  TmCommitted
+  TmAborted
+}
+
+# Message == [type : {"Prepared"}, rm : RM] \cup [type : {"Commit", "Abort"}]
+type Message {
+  PreparedMsg(rm: Rm)
+  CommitMsg
+  AbortMsg
+}
+
+# The set of resource managers.
+param rms: Set(Rm)
+
+# rm_state[rm] is the state of resource manager rm.
+state rm_state[rms]: RmStatus
+# The state of the transaction manager.
+state tm_state: TmStatus
+# The set of RMs from which the TM has received "Prepared" messages.
+state tm_prepared: Set(Rm)
+# The set of all messages that have been sent.
+state msgs: Set(Message)
+
+# TPInit
+init {
+  rm_state    |-> Working
+  tm_state    = TmInit
+  tm_prepared = {}
+  msgs        = {}
+}
+
+# The TM receives a "Prepared" message from resource manager rm.
+action tm_rcv_prepared(rm: Rm) {
+  require tm_state == TmInit
+  require PreparedMsg(rm) in msgs
+  next { tm_prepared' = tm_prepared union {rm} }
+}
+
+# The TM commits the transaction; enabled iff the TM is in its initial state and
+# every RM has sent a "Prepared" message.
+action tm_commit {
+  require tm_state == TmInit
+  require tm_prepared == rms
+  next {
+    tm_state' = TmCommitted
+    msgs'     = msgs union {CommitMsg}
+  }
+}
+
+# The TM spontaneously aborts the transaction.
+action tm_abort {
+  require tm_state == TmInit
+  next {
+    tm_state' = TmAborted
+    msgs'     = msgs union {AbortMsg}
+  }
+}
+
+# Resource manager rm prepares.
+action rm_prepare(rm: Rm) {
+  require rm_state[rm] == Working
+  next {
+    rm_state'[rm] = Prepared
+    msgs'         = msgs union {PreparedMsg(rm)}
+  }
+}
+
+# Resource manager rm spontaneously decides to abort.
+action rm_choose_to_abort(rm: Rm) {
+  require rm_state[rm] == Working
+  next { rm_state'[rm] = Aborted }
+}
+
+# Resource manager rm is told by the TM to commit.
+action rm_rcv_commit_msg(rm: Rm) {
+  require CommitMsg in msgs
+  next { rm_state'[rm] = Committed }
+}
+
+# Resource manager rm is told by the TM to abort.
+action rm_rcv_abort_msg(rm: Rm) {
+  require AbortMsg in msgs
+  next { rm_state'[rm] = Aborted }
+}
+
+# TPNext
+step {
+  choose {
+    tm_commit
+    tm_abort
+    choose rm in rms {
+      choose {
+        tm_rcv_prepared(rm)
+        rm_prepare(rm)
+        rm_choose_to_abort(rm)
+        rm_rcv_commit_msg(rm)
+        rm_rcv_abort_msg(rm)
+      }
+    }
+  }
+}
+
+# The type-correctness invariant.
+invariant tp_type_ok {
+  all rm in rms { rm_state[rm] in {Working, Prepared, Committed, Aborted} } &&
+    tm_state in {TmInit, TmCommitted, TmAborted} &&
+    tm_prepared subseteq rms &&
+    all PreparedMsg(rm: sender) in msgs { sender in rms }
+}
+
+scenario two_phase { rms = {R1, R2, R3} }
+
+spec main {
+  run two_phase
+  expect Holds for tp_type_ok
+}

@@ -1,0 +1,36 @@
+# Several initial states: the IDs of the initial states at the entry of the candidate protocol.
+const side = 12
+
+state a: Int
+state b: Int
+
+init {
+  choose x in 0..5 {
+    a = x
+    b = 0
+  }
+}
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action b_up {
+  require b < 9
+  next { b' = b + 1 }
+}
+
+step {
+  choose {
+    a_up
+    b_up
+  }
+}
+
+invariant bounded { a <= side && b <= 9 }
+
+spec main {
+  allow Deadlock
+  check bounded
+}

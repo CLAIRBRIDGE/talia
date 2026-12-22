@@ -1,0 +1,26 @@
+use cell
+
+fn size(xs: Set(Int)) -> Int { 0 }
+
+const z = size({1, 2})
+
+assume z_zero { z == 0 }
+
+derived dz = size({a.n}) + a.n
+
+inst a = cell()
+
+step {
+  choose {
+    a.go
+    next {}
+  }
+}
+
+invariant own { z == 0 && dz == a.n && size({7}) == 0 }
+
+invariant never_two { a.n != 2 }
+
+temporal stays { always { size({a.n}) == 0 } }
+
+spec main {}

@@ -1,0 +1,25 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/suite/test42.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+fn plus(a: Int, b: Int) -> Int { a + b }
+fn times(a: Int, b: Int) -> Int { a * b }
+fn plus_plus(a: Int, b: Int) -> Int { a + b }
+fn foo(a: Int, op: fn(Int, Int) -> Int) -> Int { op(a, 0) }
+fn foo_bar(a: Int, op: fn(Int, Int) -> Int) -> Int { op(a, 0) }
+state x: Int
+init {
+  x = 1 }
+step {
+  next {
+  x' = x } }
+invariant inv {
+  foo_bar(7, plus) == 7 && foo_bar(7, fn(a, b) { a + b }) == 7 &&
+  foo(7, times) == 0 && foo(7, plus) == 7 && foo(7, plus_plus) == 7
+}
+
+scenario regression {}
+
+spec regression_spec {
+  allow Deadlock
+  run regression
+  expect Holds for inv
+}

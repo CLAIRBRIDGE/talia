@@ -1,0 +1,26 @@
+use abs_keys
+state c: Map(1..9, 0..9)
+state t: 0..1
+init {
+  c = {1: 0}
+  t = 0
+}
+inst abstract = abs_keys() maps {
+  m = c
+}
+action z {
+  require t == 0
+  next {
+    c' = map.insert(c, 3, 0)
+    t' = 1
+  }
+}
+step {
+  choose {
+    z
+    next {}
+  }
+}
+spec main {
+  refines abstract
+}

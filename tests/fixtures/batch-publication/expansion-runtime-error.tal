@@ -1,0 +1,18 @@
+# Batch one publishes an assertion witness before the later source errors.
+state lane: Int
+state phase: Int
+init { choose value in 0..5 { lane = value
+  phase = 0 } }
+action advance { require phase < 2
+  assert accepted { phase == 0 || lane != 0 }
+  next { phase' = phase + 1 } }
+action pause { next {} }
+step { choose { advance
+  pause } }
+invariant first_source { phase == 0 || lane != 0 }
+invariant source_ok { phase == 0 || if lane == 5 {
+  1 % (5 - lane) == 0
+} else { 1 // (4 - lane) >= 0 } }
+temporal finishes { eventually { phase == 2 } }
+spec main { check accepted, first_source, source_ok, finishes
+  fair advance }

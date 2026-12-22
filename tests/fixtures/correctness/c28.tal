@@ -1,0 +1,26 @@
+use c28_abstract
+
+state values[0..1]: 0..2
+init { values |-> 0 }
+action advance(node: Int) {
+  require node in 0..1 && values[node] < 2
+  next { values'[node] = values[node] + 1 }
+}
+
+inst targets[node in 0..1] = c28_abstract() maps {
+  value = values[node]
+}
+
+step {
+  choose {
+    action { choose node in 0..1 { advance(node) } }
+    next {}
+  }
+}
+invariant abstract_state { all node in 0..1 { targets[node].nonnegative } }
+invariant abstract_step { all node in 0..1 { advance(node) => targets[node].moves_forward } }
+temporal abstract_temporal { all node in 0..1 { targets[node].eventually_nonnegative } }
+
+spec main {
+  refines targets
+}

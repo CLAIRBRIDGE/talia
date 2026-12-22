@@ -1,0 +1,26 @@
+# Form 1: a pattern binder in the abstract step. Expected (definition):
+# `a.fairness` holds, since `fair move` sets each w[i] to 1.
+use abs_pattern
+
+state w[1..2]: Int
+
+inst a = abs_pattern() maps {
+  v = w
+}
+
+init { w = {k in 1..2 |-> 0} }
+
+action move(i: Int) {
+  require w[i] < 1
+  next { w'[i] = 1 }
+}
+
+step {
+  choose i in 1..2 { move(i) }
+}
+
+spec main {
+  allow Deadlock
+  fair move
+  refines a
+}

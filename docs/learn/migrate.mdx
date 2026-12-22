@@ -1,0 +1,403 @@
+# Migrate to Talia
+
+When you move a model from TLA+ or Quint to Talia, start by translating one atomic step.
+Compare when the step can run and which values it changes before you port the rest of the
+model.
+
+For a TLA+ model, you can keep the same states, invariants, fairness assumptions and temporal
+properties. The syntax and types change, and some checker defaults affect how you interpret a
+verdict.
+
+## What differs from TLA+ and Quint
+
+### How to write guards and updates and leave variables unchanged
+
+A TLA+ action can combine guards, primed updates and `UNCHANGED` clauses in one conjunction.
+Quint can group guards and explicit assignments in an `all` block. In Talia, put the guards in
+`require` and the writes in `next`.
+
+In the prepare step below, you can omit `tmState` and `tmPrepared` because any variable missing
+from `next` keeps its incoming value. Every index and right-hand side reads the state before
+the step.
+
+<Compare left="TLA+" right="Talia">
+
+```tla
+RMPrepare(rm) ==
+  /\ rmState[rm] = "working"
+  /\ rmState' = [rmState EXCEPT ![rm] = "prepared"]
+  /\ msgs' = msgs \cup {[type |-> "Prepared", rm |-> rm]}
+  /\ UNCHANGED <<tmState, tmPrepared>>
+```
+
+```talia fragment
+action rm_prepare(rm: Rm) {
+  require rm_state[rm] == Working
+  next {
+    rm_state'[rm] = Prepared
+    msgs'         = msgs union {PreparedMsg(rm)}
+  }
+}
+```
+
+</Compare>
+
+When a step should change nothing, write `next {}`. Use `require` to disable a branch
+when a condition is false. Use `assert` if that same failure should produce a
+counterexample ending on this step.
+
+```talia fragment
+action release(owner: Node) {
+  require holder == Some(owner)
+  assert still_positive { ttl > 0 } # fails the check if ttl <= 0
+  next { holder' = None }
+}
+```
+
+### Types and declared ranges
+
+States and messages use enum and sum-type constructors rather than strings, so
+a misspelled tag fails to compile. Talia checks integer ranges when it writes state,
+constructs values and passes values into or out of functions. An out-of-range value
+stops the run with a `ToolError` that points to the source.
+
+<Compare left="TLA+" right="Talia">
+
+```tla
+CONSTANT RM
+
+Message ==
+  [type : {"Prepared"}, rm : RM]
+    \cup [type : {"Commit", "Abort"}]
+```
+
+```talia fragment
+type Message {
+  PreparedMsg(rm: Rm)
+  CommitMsg
+  AbortMsg
+}
+
+param limit: 1..5
+state count: 0..limit
+```
+
+</Compare>
+
+### Specs and scenarios live in the `.tal` file
+
+Once you've translated the actions, move the run settings into the `.tal` file. Settings you
+might have kept in a separate `.cfg` file or passed as CLI flags include fairness, symmetry,
+constraints, views, deadlock policy and refinement targets.
+
+Use a scenario to supply parameter values and a spec to name the scenario and expected
+verdicts. To keep a known bug as a regression test in [CI](check-in-ci-and-with-agents.md),
+declare `expect Counterexample` for the property it violates.
+
+```talia fragment
+param nodes: Set(Node)
+
+scenario small { nodes = {N1, N2} }
+
+spec main {
+  run small
+  fair deliver
+  allow Deadlock
+  expect Holds for safety
+}
+```
+
+### Engines and TLA+ export
+
+The default `talia check` runs Talia's parallel Rust explorer. For symbolic or inductive
+checks, `--engine symbolic` and `--inductive` use the built-in Z3 solver.
+
+Before comparing results with TLC, check for constructs you'll need to replace. Talia omits
+PlusCal, TLAPS proofs and TLC's side-effecting operators (`Print`, `TLCGet`, `RandomElement`).
+For real numbers that you can represent as dyadic rationals, use `talia:dyadic`. For unbounded
+`CHOOSE`, consider `Option` or an enum.
+
+To check the same model with TLC, use `--engine tlc` or `--engine parity`. You can also export
+plain TLA+ and a TLC configuration with `talia compile`. See [Export to
+TLA+](export-to-tla.md).
+
+## Before you rely on a result
+
+When you compare a port with the original, match the scenario sizes and check how far each
+engine searched.
+
+| Verdict | Scope |
+| --- | --- |
+| `Holds` | Exhaustive for the parameter values in that `scenario`. Does not cover larger bounds or unbounded `N`. |
+| `BoundedHolds`, `BoundedUnreachable` | Symbolic or Apalache check found no failure within `--length`. Not a proof beyond that depth. |
+| `NotViolatedInSimulation` | None of the `--simulate` traces failed. Not a proof. |
+| Stopped native run (`--max-states`, `--max-millis`, `--timeout`, `--memory-limit`) | Exits `1` and sets `stopped`. Earlier decided jobs keep their verdicts, and undecided jobs report `NotChecked`, `Timeout`, or `ToolError`. |
+
+Even an exhaustive `Holds` applies only to the model. If you combine two operations in
+one action, check that the implementation really performs them atomically. See
+[Hidden assumptions](hidden-assumptions.mdx).
+
+The native engine normally stores 128-bit fingerprints and prints a collision reference
+calculation. Pass `--exact` to keep full states. Liveness jobs and unverified `view` clauses
+already keep them. For repeatable state numbering and traces across threads, add
+`--deterministic`.
+
+If the port needs more memory than you have available, `--memory-limit` caps resident memory.
+Near the budget, the native engine spills exact state tables to disk. [Scale up a
+model](scale-up-a-model.mdx) covers ways to shrink the search with symmetry, views or
+constraints.
+
+When a protocol has a small abstract specification, check `refines abstract`
+through a mapped instance instead of encoding the same guarantees as separate
+invariants. See
+[Refinement](../reference/modules-and-refinement.md#refinement-refines).
+
+Because `talia view` and the top state-machine sheets in `talia serve` are
+derived from syntax, they can draw transitions that guards make unreachable at
+runtime. The State graph and Refinement sheets appear only after a check, and
+they show the states and edges the checker reached.
+
+## Common mistakes
+
+### `all { a, b }` does not short-circuit
+
+`all S` without a binder tests whether every element of a Boolean set or list
+`S` is true. Because Talia evaluates every element of a literal before running
+`all`, a missing key or bad index on the right still raises a `ToolError`:
+
+```talia fragment
+state table: Map(Int, Int)
+
+# evaluates table[2] even when 2 is missing
+invariant crashes { all {2 in table.keys, table[2] > 0} }
+
+# stops at the first false side
+invariant safe { 2 in table.keys && table[2] > 0 }
+```
+
+In an action, write one `require` per line so evaluation stops at the first
+false guard:
+
+```talia fragment
+state table: Map(Int, Int)
+state hits: Int
+
+action use_key(k: 1..2) {
+  require k in table.keys
+  require table[k] > 0
+  next { hits' = hits + 1 }
+}
+```
+
+### `choose` and `pick` are reversed from TLA+
+
+In Talia, `choose` branches over every element of a set (like `\E` in TLA+
+`Next`), while `pick` returns one fixed element without branching (like TLA+
+`CHOOSE`):
+
+<Compare left="TLA+" right="Talia">
+
+```tla
+\* branch over every rm
+Next == \E rm \in RM : RMPrepare(rm)
+
+\* pick one fixed element
+First == CHOOSE x \in S : P(x)
+```
+
+```talia fragment
+# branch over every rm
+step { choose rm in rms { rm_prepare(rm) } }
+
+# pick one fixed element
+const first = pick {x in s | p(x)}
+```
+
+</Compare>
+
+All engines use the same order for `pick`. If the set is empty, Talia reports
+`ToolError`.
+Strings and record fields rank by first appearance in the model rather than
+alphabetically, so if `"b"` appears before `"a"` in your file, `pick {"a", "b"}`
+returns `"b"`. See
+[Picking one element](../reference/language.md#picking-one-element).
+
+### What happens when `choose` has no candidates?
+
+If the domain reads no state, action parameter or outer `choose` binding, an empty set
+raises `ToolError` (`choose has no candidates`) even if other branches exist. If the
+domain reads state, an empty set disables just that branch.
+
+```talia fragment
+state pending: Set(Int)
+
+action fails {
+  choose x in {} { next {} } # ToolError: constant empty set
+}
+
+action serve {
+  choose x in pending { next { pending' = pending - {x} } } # disabled when empty
+}
+```
+
+### 0-based lists, floor division, and `-2 ^ 2`
+
+Shift indices down by one when porting 1-based TLA+ sequence operations (`s[1]`, `SubSeq`,
+`RemoveAt`) to 0-based lists.
+
+Check arithmetic expressions separately. Plain `/` does not compile. Use `//` for division that
+rounds toward negative infinity, as TLA+ `\div` does. In expressions with a leading minus sign,
+`^` binds tighter than unary `-`.
+
+```talia fragment
+const head      = xs[0] # 0-based, unlike TLA+ s[1]
+const floor_div = -7 // 2 # -4, rounds down rather than toward zero
+const modulo    = -7 % 2 # 1, always in 0..divisor - 1
+const negated   = -2 ^ 2 # -4, parsed as -(2 ^ 2)
+```
+
+A divisor `<= 0` for `//` or `%`, or `0 ^ 0`, raises a `ToolError`.
+
+### `fair a` includes the guards in `step`
+
+In TLA+, `WF_vars(A)` considers the action on its own. Talia checks whether
+the action can run through `step`. It translates `fair a` to `WF_vars(a /\ Step)`.
+
+In this example the `when` guard blocks the call while `ready` is false.
+Fairness cannot force a blocked call to run.
+
+```talia fragment
+step {
+  when ready { work } else { wait } # work is unreachable while ready is False
+}
+
+spec main {
+  fair work # does not force work while ready is False
+}
+```
+
+A step that changes no state variable (such as `next {}`) never counts as a
+fair step or satisfies `always { eventually { S } }`.
+
+Declare fault and external-input actions as `env action` so fairness stays off
+them (adding `fair` to an `env` action triggers a warning). Putting `env` on a
+system action hides starvation bugs, and making a fault fair can force that
+fault to happen. See [Fairness](fairness.mdx).
+
+### Step invariants skip stuttering
+
+An `invariant` that reads a primed variable is a step invariant (`[][P]_vars`
+in TLA+), so it runs only on transitions that change at least one state
+variable and skips stuttering steps:
+
+```talia fragment
+state count: Int
+
+invariant monotone { count' >= count } # next {} and unchanged writes are skipped
+```
+
+### `let` is computed once
+
+TLA+ `LET` substitutes textually, while Talia `let` evaluates once in the
+current state. Priming a `let` name is a compile error, so use `derived` when
+you need a named state expression that can be primed:
+
+```talia fragment
+derived total = left + right
+
+invariant non_decreasing { total' >= total } # re-evaluated on the next state
+
+invariant uses_let {
+  let i = index
+  phase[i]' == phase'[i] # i stays at its pre-step value
+}
+```
+
+### Deadlock checking is on by default
+
+A state with no enabled action fails as `Deadlock`, including a terminal state
+where the protocol has finished. Add an idle self-step (`next {}`) or opt out
+in the `spec`:
+
+```talia fragment
+spec main {
+  allow Deadlock
+}
+```
+
+### `inst ... maps` creates no state
+
+Plain `inst` creates state variables for the instance, whereas a mapped
+instance adds no state and serves only as an abstraction view for `refines`.
+Updates cannot run on a mapped instance, and `assert` blocks inside the
+abstract module are not checked through `maps`:
+
+<Compare left="Stateful instance" right="Mapped view (no state)">
+
+```talia fragment
+inst left = counter(limit = 3)
+inst right = counter(limit = 3)
+
+# updates run on live instances
+step {
+  choose {
+    tick(left)
+    tick(right)
+  }
+}
+```
+
+```talia fragment
+inst abstract = lock(nodes = nodes) maps {
+  holder = if ttl > 0 { holder } else { None }
+}
+
+spec main {
+  refines abstract
+}
+```
+
+</Compare>
+
+### Set order in `any`, `all`, and `pick`
+
+Native and TLC visit sets of `Int`, `Bool`, and enums in the same order, while
+sets of records, strings, tuples, sets, or maps can be visited in different
+orders across engines. Z3 evaluates every element instead of stopping early, so
+guard partial operations inside the predicate with `&&` or `=>`:
+
+```talia fragment
+# guard the lookup and divisor so element visit order cannot trigger an error
+invariant safe_ratio {
+  all k in keys {
+    k in divisor.keys && divisor[k] > 0 => 10 // divisor[k] > 0
+  }
+}
+```
+
+See [Evaluation order](../reference/semantics.md#evaluation-order).
+
+## Syntax map
+
+Use the table to look up individual expressions once you've decided whether the original step
+branches or makes a fixed choice.
+
+| Concept | Talia | TLA+ | Quint |
+| --- | --- | --- | --- |
+| Unchanged state | omit from `next` | `UNCHANGED <<y, z>>` | `y' = y, z' = z` |
+| Guard and update | `require g` then `next { x' = e }` | `/\ g /\ x' = e` | `all { g, x' = e }` |
+| Branching step | `choose { ... }`, `choose x in S { a(x) }` | `A \/ B`, `\E x \in S : A(x)` | `any { A, B }`, `nondet x = S.oneOf()` |
+| Fixed element | `pick {x in S \| P}` | `CHOOSE x \in S : P` | none |
+| Action check | `assert name { c }` | `Assert(c, msg)` | `assert(c)` in tests |
+| One-key map write | `m'[k] = v` | `[m EXCEPT ![k] = v]` | `m.set(k, v)` |
+| State-level helper | `derived total = ...` | `Total == ...` | `val total = ...` |
+| Quantifiers | `all x in S { P }`, `any x in S { P }` | `\A x \in S : P`, `\E x \in S : P` | `S.forall(x => P)`, `S.exists(x => P)` |
+| Set filter / map | `{x in S \| P}`, `{e for x in S}` | `{x \in S : P}`, `{e : x \in S}` | `S.filter(...)`, `S.map(...)` |
+| Non-membership | `x notin S` | `x \notin S` | `not(S.contains(x))` |
+| Step invariant | `invariant p { ... x' ... }` | `[][P]_vars` | action invariant |
+| Reachability | `reach r { P }` | `~P` as invariant | `run` / negated invariant |
+| Fairness | `fair a`, `strong fair a` in `spec` | `WF_vars(A)`, `SF_vars(A)` | `weakFair` / `strongFair` |
+| Parameters and runs | `param` + `scenario` + `spec` | `CONSTANT` + `.cfg` | `const` + `import` |
+| Symmetry | `symmetric s` in `spec` | `SYMMETRY Perms` | none |
+| Refinement | `inst m = mod(...) maps { ... }` + `refines m` | `INSTANCE M WITH ...` + `Spec => M!Spec` | none |
+| Constant eval | `talia eval model.tal 'expr' --scenario s` | Toolbox evaluator | `quint` REPL |

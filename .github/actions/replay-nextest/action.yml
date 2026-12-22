@@ -1,0 +1,58 @@
+name: Replay archived Nextest checks
+description: Use the producer's exact archive and run one scheduled row on the same native platform.
+inputs:
+  mode:
+    required: true
+    description: ci, release or hooks
+  row:
+    required: true
+    description: Exact row ID from the producer
+  label:
+    required: true
+    description: Short display name of the scheduled checks
+  group:
+    required: true
+    description: Stable measurement group for budget comparisons
+  jvm:
+    required: true
+    description: Requires JVM tools
+  lean:
+    required: true
+    description: Requires the Lean reference
+  budgets:
+    required: false
+    description: Optional phase budgets
+runs:
+  using: composite
+  steps:
+    - name: Restore executable modes
+      shell: bash
+      run: |
+        chmod +x "$RUNNER_TEMP/suite/bun"
+        echo "$RUNNER_TEMP/suite" >> "$GITHUB_PATH"
+    - uses: ./.github/actions/setup-jvm
+      if: inputs.jvm == 'true'
+    - uses: ./.github/actions/setup-lean
+      if: inputs.lean == 'true'
+    - name: Build the Lean reference for selected tests
+      if: inputs.lean == 'true'
+      shell: bun scripts/ci/measure.ts lean-reference "{0}"
+      run: |
+        ref=$(bash scripts/lean/build_talia_ref.sh)
+        echo "TALIA_REF_BIN=$ref" >> "$GITHUB_ENV"
+    - name: Replay the selected checks
+      env:
+        MODE: ${{ inputs.mode }}
+        ROW: ${{ inputs.row }}
+        TALIA_REQUIRE_TOOLS: '1'
+      shell: bun scripts/ci/measure.ts replay "{0}"
+      run: bun scripts/testing/suite.ts replay
+    - name: Report step times and resource use
+      if: always()
+      continue-on-error: true
+      shell: bash
+      env:
+        TALIA_STEP_BUDGETS: ${{ inputs.budgets }}
+        TALIA_STEP_GROUP: ${{ inputs.group }}
+        TALIA_REPLAY_LABEL: ${{ inputs.label }}
+      run: bun scripts/ci/measure.ts report

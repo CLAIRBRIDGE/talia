@@ -1,0 +1,33 @@
+# Gap test: `fair go on (x, y)` with y hidden and read
+# by the guard of go. The kept initial state has y = 0, where go is enabled; from y = 1
+# go is never enabled and x stays 0.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+action go {
+  require x == 0 && y == 0
+  next { x' = 1 }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+temporal reaches_one { eventually { x == 1 } }
+
+spec main {
+  view v
+  fair go on (x, y)
+}

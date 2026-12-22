@@ -1,0 +1,52 @@
+# `pick` over enum values takes the element TLC's CHOOSE takes. On TLC every enum
+# value is a model value, and TLC orders model values by its configuration: the enum
+# types by name, then each type's values in declared order. The order in the text and
+# the alphabetical order of the names play no part.
+type Shade {
+  Red
+  Green
+  Blue
+}
+type Ab {
+  Zed
+  Alpha
+}
+# One letter: `T_Q` is a typed model value on TLC.
+type T {
+  Q
+  P
+}
+type Node {
+  N2
+  N1
+}
+type Spot {
+  Spot(shade: Shade, n: Int)
+}
+const nodes  = Node
+const shades = {Blue, Red, Green}
+state x: 0..1
+state owner: Node
+state seen: Set(Shade)
+init {
+  x    = 0
+  seen = {Blue, Green}
+  choose n in nodes {
+    owner = n
+  }
+}
+step { next {} }
+invariant constant_set { pick shades == Red }
+invariant two_values { pick {Blue, Green} == Green }
+invariant filtered { pick {s in shades | x == 0} == Red }
+invariant state_set { pick seen == Green }
+invariant state_filter { pick {s in seen | x == 0} == Green }
+invariant declared_not_alphabetic { pick {Alpha, Zed} == Zed }
+invariant typed_model_value { pick {P, Q} == Q }
+invariant tuples { pick {(Blue, 1), (Green, 1)} == (Green, 1) }
+invariant built_tuples { pick {(Blue, x), (Green, x)} == (Green, x) }
+invariant records { pick {Spot(shade: Blue, n: 1), Spot(shade: Red, n: 1)} == Spot(shade: Red, n: 1) }
+invariant sets { pick {{Blue}, {Green}} == {Green} }
+spec main {
+  symmetric nodes
+}

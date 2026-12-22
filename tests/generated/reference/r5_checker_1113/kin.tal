@@ -1,0 +1,11 @@
+const k: 0..1 = 1
+
+state n: Int
+
+init { n = 0 }
+
+action go { next { n' = 1 - n } }
+
+step { go }
+
+invariant small { n <= k }

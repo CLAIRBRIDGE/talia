@@ -1,0 +1,10 @@
+fn range(values: Map(k, v)) -> Set(v) {
+  {values[key] for key in map.keys(values)}
+}
+
+state flags: Map(Int, Bool)
+
+init { flags = {1: True, 2: False} }
+step { next {} }
+invariant values { range(flags) == {True, False} }
+spec main {}

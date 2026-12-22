@@ -1,0 +1,22 @@
+{
+  "property": "small_t",
+  "expected": "Counterexample",
+  "actual": "Counterexample",
+  "matched": true,
+  "reason": "search stopped",
+  "error": "the search stopped at the timeout; this result is what it found before the stop",
+  "states": 4,
+  "transitions": 3,
+  "replay": { "checked": true, "steps": 1 },
+  "trace": {
+    "steps": [
+      { "index": 0, "initial": true, "action": "init", "changes": [
+        { "path": "x", "before": null, "after": 0 }
+      ] },
+      { "index": 1, "initial": false, "action": "jump", "changes": [
+        { "path": "x", "before": 0, "after": 7 }
+      ] }
+    ],
+    "end": null
+  }
+}

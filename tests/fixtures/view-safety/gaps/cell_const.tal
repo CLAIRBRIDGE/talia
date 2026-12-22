@@ -1,0 +1,9 @@
+# A module for the gap tests: its state starts at 0 and none
+# of its own actions writes it.
+pub state val: Int
+
+init { val = 0 }
+
+step { next {} }
+
+spec main {}

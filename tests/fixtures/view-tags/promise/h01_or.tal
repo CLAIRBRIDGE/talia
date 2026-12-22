@@ -1,0 +1,25 @@
+state holder: Option(Int)
+state ttl: 0..2
+init {
+  holder = None
+  ttl    = 0
+}
+action take(c: Int) {
+  require holder == None || ttl == 0
+  next {
+    holder' = Some(c)
+    ttl'    = 2
+  }
+}
+action tick {
+  require ttl > 0
+  next { ttl' = ttl - 1 }
+}
+step {
+  choose {
+    tick
+    choose c in {1, 2} { take(c) }
+  }
+}
+invariant fine { ttl >= 0 }
+spec main {}

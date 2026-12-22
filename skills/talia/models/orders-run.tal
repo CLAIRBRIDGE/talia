@@ -1,0 +1,22 @@
+use orders *
+
+spec main {
+  allow Deadlock
+  expect Counterexample for paid_orders_leave_paid
+  run two_orders
+}
+
+scenario two_orders {
+  order_count = 2
+}
+
+spec warehouse_works {
+  fair ship
+  allow Deadlock
+  expect Holds for paid_orders_leave_paid
+  run two_orders_fair
+}
+
+scenario two_orders_fair {
+  order_count = 2
+}

@@ -1,0 +1,30 @@
+# Gap test: a hidden read through a derived value in a constraint.
+# The constraint stops the kept branch (y = 0) at x = 1; the model reaches x = 2 from y = 1.
+state x: 0..2
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+derived ok = y != 0 || x < 1
+
+action inc {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step { inc }
+
+invariant below_two { x < 2 }
+
+spec main {
+  view v
+  constraint ok
+  allow Deadlock
+}

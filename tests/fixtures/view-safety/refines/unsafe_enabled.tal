@@ -1,0 +1,28 @@
+# An unsafe view with `refines`: hidden y decides the abstract
+# enabledness of the fair abstract action up. The kept initial state (y = 0) maps to
+# n = 2, where up is not enabled; the state with y = 1 maps to n = 0, where up is
+# enabled forever and never taken.
+use abs_any
+
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+inst a = abs_any() maps {
+  n = if y == 1 { x } else { 2 }
+}
+
+step { next {} }
+
+derived v = x
+
+spec main {
+  view v
+  refines a
+}

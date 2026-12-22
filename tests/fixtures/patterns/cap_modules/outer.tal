@@ -1,0 +1,11 @@
+use mode_cell
+
+param s: mode_cell.Mode
+
+inst b = mode_cell(start = s)
+
+pub action go { b.pick }
+
+pub action go_busy { b.pick_busy }
+
+step { next {} }

@@ -1,0 +1,12 @@
+use cell
+
+inst cells[i in 1..2] = cell(limit = i)
+
+step {
+  choose {
+    choose i in 1..2 { cells[i].inc }
+    next {}
+  }
+}
+
+spec main {}

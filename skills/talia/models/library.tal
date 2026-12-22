@@ -1,0 +1,113 @@
+# A library lends 2 copies of one title to members.
+# 1. A member that holds no copy and is not in the line can borrow a free copy.
+# 2. When no copy is free, a member that holds none and is not in the line can
+#    join the end of the line.
+# 3. A member that returns a copy hands it to the first member of the line. With
+#    an empty line the copy becomes free.
+# Checks: the copies add up (1); nobody holds a copy and waits (2); a waiting
+# member gets a copy if every holder returns (3); both copies on loan and a
+# member waiting is possible (2).
+
+param member_count
+
+const members = 1..member_count
+
+state free: 0..2
+state held[members]: Bool
+state line: List(Int)
+
+init {
+  free = 2
+  held |-> False
+  line = []
+}
+
+action borrow(m) {
+  require free > 0 && !held[m] && !list.contains(line, m)
+  next {
+    held'[m] = True
+    free'    = free - 1
+  }
+}
+
+action join(m) {
+  require free == 0 && !held[m] && !list.contains(line, m)
+  next {
+    line' = list.append(line, m)
+  }
+}
+
+action return_copy(m) {
+  require held[m]
+  next {
+    held'[m] = False
+    if list.is_empty(line) {
+      free' = free + 1
+    } else {
+      held'[list.first(line)] = True
+      line' = list.rest(line)
+    }
+  }
+}
+
+step {
+  choose m in members {
+    choose {
+      borrow(m)
+      join(m)
+      return_copy(m)
+    }
+  }
+}
+
+# 1
+invariant copies_add_up {
+  free + {m in members | held[m]}.size == 2
+}
+
+# 2
+invariant holder_does_not_wait {
+  all m in members { held[m] => !list.contains(line, m) }
+}
+
+# 3
+temporal waiting_gets_copy {
+  all m in members {
+    always { list.contains(line, m) => eventually { held[m] } }
+  }
+}
+
+# 2
+reach full_with_waiter {
+  free == 0 && line.size >= 1
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for waiting_gets_copy
+  run three_members
+}
+
+# With 2 members nobody can wait: both copies need 2 holders, and the third
+# member of the line does not exist. So the checks have other results than at 3.
+spec two {
+  allow Deadlock
+  expect Holds for waiting_gets_copy
+  expect Unreachable for full_with_waiter
+  run two_members
+}
+
+spec holders_return {
+  allow Deadlock
+  fair return_copy
+  expect Holds for waiting_gets_copy
+  run three_members
+}
+
+scenario two_members {
+  member_count = 2
+}
+
+scenario three_members {
+  member_count = 3
+}

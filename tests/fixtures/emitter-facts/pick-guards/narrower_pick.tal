@@ -1,0 +1,10 @@
+# rule: pick-guards
+# expect: pick has no element to choose (empty set)
+state s: Set(Int)
+state y: Int
+init {
+  s = {1, 2}
+  y = 0
+}
+step { next { y' = if any x in s { x > 1 } { pick {x in s | x > 2} } else { 0 } } }
+spec main {}

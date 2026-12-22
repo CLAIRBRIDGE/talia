@@ -1,0 +1,9 @@
+fn sum_to(n: Int) -> Int {
+  if n == 0 { 0 } else { n + sum_to(n - 1) }
+}
+
+state total: Int
+init { total = sum_to(4) }
+step { next {} }
+invariant correct { total == 10 }
+spec main {}

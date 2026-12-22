@@ -1,0 +1,15 @@
+# rule: fixed-read-key
+# expect: map lookup key is absent
+# at: 7:3
+const nodes = 0..2
+state m[nodes]: Int
+fn get(k: Int) -> Int {
+  m[k]
+}
+init { m = {i in nodes |-> 0} }
+action bump {
+  next { m'[0] = m[0] + 1 }
+}
+step { bump }
+invariant ok { get(3)' >= 0 }
+spec main {}

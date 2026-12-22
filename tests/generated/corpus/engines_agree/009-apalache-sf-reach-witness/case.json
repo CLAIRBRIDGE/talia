@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/009-apalache-sf-reach-witness",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["apalache", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "apalache",
+    "length": 3,
+    "property": "reach23",
+    "scenario": "main"
+  },
+  "signature": "apalache vs native: reach reachN expects Witness, got ToolError: Operator spec_main of N arguments is defined as: (Init() ∧ □([Next()]_",
+  "failure_mode": "engine-rejects-emitted",
+  "root": "apalache-quantified-fairness",
+  "count": 6,
+  "seeds": [19, 151, 165, 204, 272, 292],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 19",
+  "first_finding": "0025-seed19-base",
+  "note": "Apalache rejects spec_main (quantified SF) on a reach job."
+}

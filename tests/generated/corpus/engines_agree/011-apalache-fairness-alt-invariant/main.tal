@@ -1,0 +1,50 @@
+type Kind0 {
+  A0
+  B0
+  C0
+}
+
+type Rec0 {
+  Rec0(fld1: Kind0, fld2: 0..1)
+}
+
+const c3 = Rec0(fld1: B0, fld2: 0).fld2 < (1 % 4)
+
+derived d6 = 0 % 3
+
+state v4: Kind0
+state v5: 0..3
+
+init {
+  choose b7 in ({A0, B0, C0}) {
+    v4 = b7
+  }
+  v5 = 3
+}
+
+action act8 {
+  next {}
+}
+
+action act21(q16: Bool, q17: Bool) {
+  next {
+    if (q16 || c3) {
+      v4' = {b20 in Kind0 |-> b20}[Rec0(fld1: B0, fld2: 0).fld1]
+    }
+  }
+}
+
+step {
+  choose {
+    choose q16 in ({True, False}), q17 in ({True, False}) { act21(q16, q17) }
+    act8
+  }
+}
+
+invariant inv22 { v4 in Kind0 }
+
+spec alt25 {
+  fair act21
+  fair act8
+  expect Holds for inv22
+}

@@ -1,0 +1,23 @@
+# A small model with a fairness clause and a temporal property, for path_report.sh:
+# at 2 or more workers this run takes parallel_publication.rs, not the worker search.
+state n: Int
+init { n = 0 }
+action tick {
+  require n < 3
+  next { n' = n + 1 }
+}
+action rest {
+  require n == 3
+  next {}
+}
+step {
+  choose {
+    tick
+    rest
+  }
+}
+temporal ends { eventually { n == 3 } }
+spec main {
+  check ends
+  fair tick
+}

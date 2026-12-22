@@ -1,0 +1,17 @@
+type Kind0{A0
+  B0}
+fn within_7(x3:Set(a),x4x8:List(Bool))->Bool{False}
+fn head_or_14(x10:List(a),x11:a){if(x10.size>0){x10[0]}else{x11}}
+param k1:Set(Kind0)
+state v15:0..1
+state v16:Kind0
+state v17:0..1
+state v18
+init{v15={A0:0}[A0]
+  v16 = if True{B0}else{A0}
+  v18 = case B0{A0->{{}}
+  B0 -> k1}
+  choose b19 in(0..1){v17=b19}}
+action act21act31(q22:Kind0){choose{when(False in{}){next{}}else{next{}}}}
+action act34(q32:Kind0,q33:Kind0){next{}}
+step{choose{choose q32 in Kind0,q33 in Kind0{act34(q32,q33)}}}

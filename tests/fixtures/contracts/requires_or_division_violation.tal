@@ -1,0 +1,12 @@
+# The twin of requires_short_circuit_holds.tal where the left side of `||` is false:
+# the right side is read and divides by zero.
+fn f(x: Int) -> Int
+  requires x > 5 || 10 // (2 - x) > 0
+{
+  x
+}
+state s: Int
+init { s = 0 }
+step { next { s' = f(2) } }
+invariant p { s >= 0 }
+spec main {}

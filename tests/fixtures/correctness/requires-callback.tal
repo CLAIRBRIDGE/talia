@@ -1,0 +1,8 @@
+use talia:functions { sum_by }
+fn positive(n: Int) -> Int
+  requires n > 0
+{ n }
+state x: Int
+init { x = sum_by({0}, positive) }
+step { next {} }
+spec main {}

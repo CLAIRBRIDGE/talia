@@ -1,0 +1,20 @@
+type Node {
+  N1
+  N2
+  N3
+}
+
+type Point {
+  Point(x: Int, y: Int)
+}
+
+type Envelope {
+  Envelope(id: Int, edge: (Node, Node), point: Point, flags: (Bool, Int))
+}
+
+const edges      = {(N1, N2), (N2, N3)}
+const candidates = {
+  Envelope(id: 1, edge: (N1, N2), point: Point(x: 3, y: 4), flags: (True, 0)),
+  Envelope(id: 2, edge: (N2, N3), point: Point(x: 5, y: 6), flags: (False, 1)),
+}
+

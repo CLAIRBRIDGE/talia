@@ -1,0 +1,16 @@
+# `t` is enabled at a == 0.
+state a: Int
+
+init { a = 0 }
+
+pub action t {
+  require a == 0
+  next { a' = 1 }
+}
+
+step { t }
+
+spec main {
+  allow Deadlock
+  fair t
+}

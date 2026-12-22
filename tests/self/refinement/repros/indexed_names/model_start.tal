@@ -1,0 +1,23 @@
+# An indexed mapped instance of `abs_start` whose index is named like its state
+# `i`. The mapped state w[1] starts at 5, and the abstract i starts at 1, so
+# `a` must fail at the first state. A read of the index (1) in place of the
+# state gave a false "Holds".
+use abs_start
+
+state w[1..1]: Int
+state t: Int
+
+inst a[i in 1..1] = abs_start() maps {
+  i = w[i]
+}
+
+init {
+  w = {k in 1..1 |-> 5}
+  t = 0
+}
+
+action tick { next { t' = 1 - t } }
+
+step { tick }
+
+spec main { refines a }

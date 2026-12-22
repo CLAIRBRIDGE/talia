@@ -1,0 +1,32 @@
+state a: Bool
+state b: Bool
+init {
+  a = False
+  b = False
+}
+action one {
+  require a != True || b
+  next { a' = True }
+}
+action two {
+  require a == b
+  next { b' = !b }
+}
+action three {
+  require !(a && b)
+  next { a' = False }
+}
+action four {
+  require (a || !a) && b
+  next { b' = False }
+}
+step {
+  choose {
+    one
+    two
+    three
+    four
+  }
+}
+invariant fine { a || !a }
+spec main {}

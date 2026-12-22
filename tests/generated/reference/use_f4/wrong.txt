@@ -1,0 +1,3 @@
+main.tal	up	Counterexample	a build before its fix [base, native]
+main.tal	small	Holds	a build before its fix [base, native]
+main.tal	o.up	Counterexample	a build before its fix [base, native]

@@ -1,0 +1,44 @@
+# The twin of temporal.tal: c and d loop between 1 and 2, where a is never
+# enabled, so a fair run can stop entering 1 from 0.
+state x: Int
+
+init { x = 0 }
+
+action a {
+  require x == 0
+  next { x' = 1 }
+}
+
+action b {
+  require x == 1
+  next { x' = 0 }
+}
+
+action c {
+  require x == 1
+  next { x' = 2 }
+}
+
+action d {
+  require x == 2
+  next { x' = 1 }
+}
+
+step {
+  choose {
+    a
+    b
+    c
+    d
+  }
+}
+
+invariant enters_one { x' == 1 && x == 0 }
+
+temporal enters_one_forever { always { eventually { enters_one } } }
+
+spec main {
+  fair a
+  check enters_one_forever
+  expect Counterexample for enters_one_forever
+}

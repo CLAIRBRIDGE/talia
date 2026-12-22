@@ -1,0 +1,7 @@
+param count: Int
+assume positive { count > 0 }
+state value
+init { value = 0 }
+step { next {} }
+spec main {}
+scenario invalid { count = 0 }

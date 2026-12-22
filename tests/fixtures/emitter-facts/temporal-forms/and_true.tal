@@ -1,0 +1,26 @@
+# rule: temporal-forms
+# expect: verdict
+state x: 0..5
+
+init { x = 0 }
+
+derived small = x < 2
+
+action inc {
+  require x < 5
+  next { x' = x + 1 }
+}
+
+step {
+  choose {
+    inc
+    next {}
+  }
+}
+
+temporal a5 { always { x < 2 } && True }
+
+spec main {
+  constraint small
+  allow Deadlock
+}

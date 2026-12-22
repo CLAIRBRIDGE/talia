@@ -1,0 +1,26 @@
+# Port of tlaplus/tlaplus general/tests/test31.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+state x: Int
+state y: Int
+init {
+  x = 1
+  y = 1 }
+step {
+  choose {
+    action {
+  choose value in {1, 2, 3} {
+  next {
+  x' = value
+  y' = 1 } } }
+    action {
+  next {} }
+  }
+}
+invariant inv { True }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  expect Holds for inv
+}

@@ -1,0 +1,107 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/examples/SingleLaneBridge/MC.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesSingleLaneBridgeTest.java.
+param cars_right: Set(String)
+param cars_left: Set(String)
+param bridge: Set(Int)
+param positions: Set(Int)
+const start_pos          = min(positions)
+const end_pos            = max(positions)
+const start_bridge       = min(bridge)
+const end_bridge         = max(bridge)
+const cars               = cars_right union cars_left
+const cars_before_bridge = {car in cars_right | end_pos - end_bridge == 1} union {car in cars_left | start_bridge - start_pos == 1}
+assume disjoint_cars { (cars_right intersect cars_left) == {} }
+assume some_cars { cars.size != 0 }
+assume bridge_inside_positions { start_pos < start_bridge && end_pos > end_bridge && bridge.size < positions.size }
+fn seq_from_set(values: Set(String)) -> List(String) {
+  if values == {} { [] } else {
+    let first = pick values
+    [first] + seq_from_set(values - {first})
+  }
+}
+state location: Map(String, Int)
+state waiting_before_bridge: List(String)
+derived cars_in_bridge = {car in cars | location[car] in bridge}
+fn r_move(pos: Int) -> Int { if pos > start_pos { pos - 1 } else { end_pos } }
+fn l_move(pos: Int) -> Int { if pos < end_pos { pos + 1 } else { start_pos } }
+fn next_location(car: String) -> Int { if car in cars_right { r_move(location[car]) } else { l_move(location[car]) } }
+fn have_same_direction(car: String) -> Bool {
+  (car in cars_right && all c in cars_in_bridge { c in cars_right }) ||
+  (car in cars_left && all c in cars_in_bridge { c in cars_left })
+}
+init {
+  location              = {car in cars |-> if car in cars_right { end_pos } else { start_pos }}
+  waiting_before_bridge = seq_from_set(cars_before_bridge)
+}
+update change_location(car: String) {
+  next {
+    location'[car] = next_location(car)
+    if (car in cars_right && next_location(car) == end_bridge + 1) || (car in cars_left && next_location(car) == start_bridge - 1) {
+      waiting_before_bridge' = waiting_before_bridge + [car]
+    }
+  }
+}
+action move_outside_bridge(car: String) {
+  require next_location(car) notin bridge
+  next { change_location(car) }
+}
+action move_inside_bridge(car: String) {
+  require car in cars_in_bridge
+  require all c in cars { location[c] != next_location(car) }
+  next { change_location(car) }
+}
+action enter_empty_bridge {
+  require cars_in_bridge == {} && waiting_before_bridge.size != 0
+  let car = waiting_before_bridge[0]
+  next {
+  location'[car]         = next_location(car)
+  waiting_before_bridge' = list.rest(waiting_before_bridge) }
+}
+action enter_same_direction {
+  require waiting_before_bridge.size != 0
+  let car = waiting_before_bridge[0]
+  require car notin cars_in_bridge && have_same_direction(car)
+  require all c in cars { location[c] != next_location(car) }
+  next {
+  location'[car]         = next_location(car)
+  waiting_before_bridge' = list.rest(waiting_before_bridge) }
+}
+action enter_bridge {
+  choose { enter_empty_bridge
+  enter_same_direction } }
+step {
+  choose car in cars {
+  choose { enter_bridge
+  move_outside_bridge(car)
+  move_inside_bridge(car) } } }
+invariant invariants {
+  all a, b in cars { (location[a] in bridge && location[a] == location[b]) => a == b } &&
+  cars_in_bridge.size < bridge.size + 1 &&
+  all r in cars_right, l in cars_left { !(location[r] in bridge && location[l] in bridge) }
+}
+temporal cars_in_bridge_exit_bridge { all car in cars { always { location[car] in
+  bridge => eventually { location[car] notin bridge } } } }
+temporal cars_enter_bridge { all car in cars { always { location[car] notin
+  bridge => eventually { location[car] in bridge } } } }
+temporal cars_inf_often_on_bridge { all car in cars_right { always { eventually { location[car] in bridge } } } }
+scenario regression {
+  cars_right = {"r1", "r2"}
+  cars_left  = {"l1", "l2"}
+  bridge     = {4, 5}
+  positions  = {1, 2, 3, 4, 5, 6, 7, 8}
+}
+spec regression_spec {
+  run regression
+  check invariants, cars_in_bridge_exit_bridge, cars_enter_bridge, cars_inf_often_on_bridge
+  allow Deadlock
+  fair enter_bridge
+  fair move_outside_bridge("r1")
+  fair move_outside_bridge("r2")
+  fair move_outside_bridge("l1")
+  fair move_outside_bridge("l2")
+  fair move_inside_bridge("r1")
+  fair move_inside_bridge("r2")
+  fair move_inside_bridge("l1")
+  fair move_inside_bridge("l2")
+}

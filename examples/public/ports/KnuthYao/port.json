@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/KnuthYao/SimKnuthYao.tla",
+  "upstream_config": "specifications/KnuthYao/SimKnuthYao.cfg",
+  "manifest_result": "unknown",
+  "manifest_distinct_states": null,
+  "comparison_property": "not_solved",
+  "sources": [
+    "model.tal"
+  ],
+  "not_covered": [
+    "CONSTRAINT Stats (CSV logging, TLCSet counters, IOExec of Rscript; SimKnuthYao.tla lines 76-85)",
+    "POSTCONDITION PostCondition (ChiSquare sampling test; lines 91-98)",
+    "ASSUME clauses requiring TLC generate mode (lines 55-70)",
+    "generate-mode random simulation (-generate -depth -1); the port describes the full behavior set",
+    "exhaustive search of the unbounded original: the port adds a Talia-only bound p.den <= 1024 (constraint bounded); no TLC equivalent, not compared with TLC"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/KnuthYao/SimKnuthYao.tla",
+      "upstream_config": "specifications/KnuthYao/SimKnuthYao.cfg",
+      "scenario": "sim_knuth_yao_bounded",
+      "manifest_result": "unknown",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "error",
+        "distinct_states": null,
+        "seconds": 0.214,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Statistics spec uses TLC -generate and has no model-checking verdict or exact distinct-state count."
+    }
+  ]
+}

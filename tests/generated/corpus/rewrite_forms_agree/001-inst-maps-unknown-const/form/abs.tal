@@ -1,0 +1,16 @@
+use lib *
+
+pub state v22: 0..2
+
+init {
+  v22 = 1
+}
+
+pub action act24 {
+  require v22 == c5
+  next {}
+}
+
+step { act24 }
+
+spec main {}

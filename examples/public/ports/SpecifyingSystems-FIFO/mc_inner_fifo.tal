@@ -1,0 +1,34 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/FIFO/MCInnerFIFO.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers MCInnerFIFO.cfg; InnerFIFOInstanced.tla is in inner_fifo_instanced.tal.
+
+use inner_fifo_instanced *
+use msg *
+
+param q_len: Int
+
+# qConstraint == Len(q) <= qLen (the CONSTRAINT of MCInnerFIFO.cfg)
+derived q_constraint = q.size <= q_len
+
+step {
+  choose {
+    choose msg in messages { s_send(msg) }
+    buf_rcv
+    buf_send
+    r_rcv
+  }
+}
+
+# INVARIANT TypeInvariant
+invariant type_invariant_holds { type_invariant }
+
+scenario mc_inner_fifo {
+  messages = {M1, M2, M3}
+  q_len    = 3
+}
+
+spec main {
+  constraint q_constraint
+  check type_invariant_holds
+  expect Holds for type_invariant_holds
+}

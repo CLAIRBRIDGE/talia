@@ -1,0 +1,130 @@
+# Port of tlaplus/Examples specifications/Prisoners_Single_Switch/Prisoner.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+type Prisoner {
+  Alice
+  Bob
+  Eve
+}
+
+type Light {
+  Off
+  On
+}
+
+param prisoner: Set(Prisoner)
+param light_unknown: Bool
+
+const signal_limit = if light_unknown { 2 } else { 1 }
+
+const victory_threshold = if light_unknown { size(prisoner) * 2 - 1 } else { size(prisoner) }
+
+const designated_counter = pick prisoner
+
+const normal_prisoner = prisoner - {designated_counter}
+
+const initial_lights = if light_unknown { {Off, On} } else { {Off} }
+
+state count: Int
+state announced: Bool
+state signalled[normal_prisoner]: Int
+state light: Light
+state has_visited: Set(Prisoner)
+
+init {
+  count     = 1
+  announced = False
+  signalled = {p in normal_prisoner |-> 0}
+  choose l in initial_lights {
+    light = l
+  }
+  has_visited = {}
+}
+
+update visit(p: Prisoner) {
+  has_visited' = has_visited union {p}
+}
+
+action counter_action(p: Prisoner) {
+  require p == designated_counter
+  when light == On {
+    next {
+      light'     = Off
+      count'     = count + 1
+      announced' = count + 1 >= victory_threshold
+      visit(p)
+    }
+  } else {
+    next {
+      announced' = count >= victory_threshold
+      visit(p)
+    }
+  }
+}
+
+action standard_action(p: Prisoner) {
+  require p in normal_prisoner
+  when light == Off && signalled[p] < signal_limit {
+    next {
+      light'        = On
+      signalled'[p] = signalled[p] + 1
+      visit(p)
+    }
+  } else {
+    next {
+      visit(p)
+    }
+  }
+}
+
+action warden_action(p: Prisoner) {
+  choose {
+    counter_action(p)
+    standard_action(p)
+  }
+}
+
+step {
+  choose p in prisoner {
+    warden_action(p)
+  }
+}
+
+temporal terminating {
+  eventually { announced }
+}
+
+invariant type_ok {
+  count >= 1 && count <= victory_threshold + 1
+    && (all p in normal_prisoner { signalled[p] >= 0 && signalled[p] <= 2 })
+    && has_visited subseteq prisoner
+}
+
+invariant victory_ok {
+  announced => (has_visited == prisoner)
+}
+
+scenario prisoner_light_off {
+  prisoner      = {Alice, Bob, Eve}
+  light_unknown = False
+}
+
+scenario prisoner_light_unknown {
+  prisoner      = {Alice, Bob, Eve}
+  light_unknown = True
+}
+
+scenario prisoner_solo {
+  prisoner      = {Alice}
+  light_unknown = False
+}
+
+scenario prisoner_solo_light_unknown {
+  prisoner      = {Alice}
+  light_unknown = True
+}
+
+spec main {
+  fair warden_action
+  expect Holds for type_ok, victory_ok, terminating
+}

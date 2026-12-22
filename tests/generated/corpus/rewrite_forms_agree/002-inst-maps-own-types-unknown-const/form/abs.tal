@@ -1,0 +1,22 @@
+pub type Kind0 {
+  A0
+  B0
+  C0
+}
+
+pub const c5 = 3
+
+pub state v22: 0..2
+
+init {
+  v22 = 1
+}
+
+pub action act24 {
+  require v22 == c5
+  next {}
+}
+
+step { act24 }
+
+spec main {}

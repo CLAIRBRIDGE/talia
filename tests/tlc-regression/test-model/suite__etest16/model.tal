@@ -1,0 +1,13 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/suite/etest16.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+type Foo { Foo(a: Int, b: Int, a: Int) }
+const value: Foo = Foo(a: 1, b: 2, a: 1)
+state context: Int
+init {
+  context = 0 }
+step {
+  next {} }
+scenario regression {}
+spec regression_spec {
+  allow Deadlock
+  run regression }

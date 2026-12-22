@@ -1,0 +1,18 @@
+use cell
+
+inst left = cell(initial = False)
+inst right = cell(initial = True)
+
+step {
+  choose {
+    left.flip
+    right.flip
+    next {}
+  }
+}
+
+invariant opposite_or_equal {
+  left.value == right.value || left.value != right.value
+}
+
+spec main { expect Holds for opposite_or_equal }

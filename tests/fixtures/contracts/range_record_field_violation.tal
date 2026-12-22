@@ -1,0 +1,5 @@
+type Box { Box(value: 0..1) }
+state box: Box
+init { box = Box(value: 2) }
+step { next {} }
+spec main {}

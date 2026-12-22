@@ -1,0 +1,63 @@
+# An option or message value where no declared name gives the value a type.
+# Each engine checks each form. `below_one` fails when n = 1.
+type Msg {
+  Ping(id: Int)
+  Pong
+}
+
+type Holder {
+  Holder(slot: Int?)
+}
+
+state n: Int
+
+init { n = 0 }
+
+action go { next { n' = 1 - n } }
+
+step { go }
+
+invariant case_value {
+  case Some(n) {
+    Some(value: v) -> v >= 0
+    None           -> False
+  }
+}
+
+invariant pattern_any { any Some(value: v) in {Some(n)} { v >= 0 } }
+
+invariant pattern_all { all Some(value: v) in {Some(n), None} { v >= 0 } }
+
+invariant pattern_filter { {Some(value: v) in {Some(n), None} | v >= 0} == {Some(n)} }
+
+invariant image { {o != None for o in {Some(n), None}} == {True, False} }
+
+invariant member { Some(n) in {Some(n), None} }
+
+invariant compared { Some(n) != None }
+
+invariant counted { set.size({Some(n), None}) == 2 }
+
+invariant local {
+  let o = Some(n)
+  o != None
+}
+
+invariant nested { Some(Some(n)) != Some(None) }
+
+invariant message {
+  case Ping(id: n) {
+    Ping(id: v) -> v >= 0
+    Pong        -> False
+  }
+}
+
+invariant message_compared { Pong != Ping(id: n) }
+
+invariant field { Holder(slot: Some(n)).slot != None }
+
+invariant below_one { any Some(value: v) in {Some(n)} { v < 1 } }
+
+spec main {
+  expect Counterexample for below_one
+}

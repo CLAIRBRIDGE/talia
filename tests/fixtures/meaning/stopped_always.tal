@@ -1,0 +1,26 @@
+# Entry 1: `constraint` stops x == 2. The six forms of the table.
+state x: 0..5
+init { x = 0 }
+derived small = x < 2
+action inc {
+  require x < 5
+  next { x' = x + 1 }
+}
+step {
+  choose {
+    inc
+    next {}
+  }
+}
+temporal a1 { always { x < 2 } }
+temporal a2 { !eventually { x >= 2 } }
+temporal a3 { always { x < 2 } || False }
+temporal a4 { always { x < 2 } && always { x < 9 } }
+temporal a5 { always { x == 2 => False } }
+temporal a6 { always { x < 2 } || eventually { x == 9 } }
+temporal a7 { always { x < 9 } && eventually { x == 0 } }
+temporal a8 { always { x < 9 } }
+spec main {
+  constraint small
+  allow Deadlock
+}

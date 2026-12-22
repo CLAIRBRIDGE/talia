@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "general/tests/test42.tla",
+  "upstream_config": "general/tests/test42.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 1,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "All five higher-order operator assertions preserved; user-defined infix ++ is a named plus_plus function.",
+  "models": [
+    {
+      "upstream_module": "general/tests/test42.tla",
+      "upstream_config": "general/tests/test42.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 1,
+        "source": "general/tests/README and paired .cfg; All five higher-order operator assertions preserved; user-defined infix ++ is a named plus_plus function.; identical suite model: tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test42.java"
+      }
+    }
+  ],
+  "property_renames": {
+    "Foo": "foo",
+    "FooBar": "foo_bar",
+    "Inv": "inv"
+  }
+}

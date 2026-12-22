@@ -1,0 +1,13 @@
+# 20 initial states x = 0..19, each expanded x reaches x + 20; keep fails on the multiples of 3: a state limit cuts a level.
+state x: 0..2000
+init { choose v in 0..19 { x = v } }
+action a { require x < 2000
+  next { x' = x + 20 } }
+step { a }
+derived keep = x % 3 != 0
+invariant ok { x >= 0 }
+spec main {
+  check ok
+  constraint keep
+  allow Deadlock
+}

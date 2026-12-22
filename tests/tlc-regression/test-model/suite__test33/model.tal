@@ -1,0 +1,26 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/suite/test33.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+fn functions(keys: Set(k), values: Set(v)) -> Set(Map(k, v)) {
+  if keys == {} {
+    {{:}}
+  } else {
+    let key = pick keys
+    {map.insert(rest, key, value) for rest in functions(keys - {key}, values), value in values}
+  }
+}
+
+state x: Map(Int, Int)
+init {
+  choose value in functions(1..6, 1..7) {
+  x = value } }
+step {
+  next {} }
+invariant inv { True }
+
+scenario regression {}
+
+spec regression_spec {
+  allow Deadlock
+  run regression
+  expect Holds for inv
+}

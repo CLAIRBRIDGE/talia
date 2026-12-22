@@ -1,0 +1,49 @@
+# The abstract module of fair_refine.tal. `up` and `down` make a
+# cycle of x; `bump(k)` raises each cell c[k] up to 2, and `unbump` clears both. Fairness has no
+# argument on `up` and `down` and one instance for each k on `bump`.
+state x: Int
+state c[1..2]: Int
+
+init {
+  x = 0
+  c = {k in 1..2 |-> 0}
+}
+
+pub action up {
+  require x < 4
+  next { x' = x + 1 }
+}
+
+pub action down {
+  require x == 4
+  next { x' = 0 }
+}
+
+pub action bump(k: Int) {
+  require c[k] < 2
+  next { c'[k] = c[k] + 1 }
+}
+
+pub action unbump {
+  require c[1] == 2 && c[2] == 2
+  next { c' = {k in 1..2 |-> 0} }
+}
+
+step {
+  choose {
+    up
+    down
+    choose k in 1..2 { bump(k) }
+    unbump
+  }
+}
+
+temporal x_returns { always { eventually { x == 0 } } }
+
+spec main {
+  fair up
+  fair down
+  fair bump
+  fair unbump
+  allow Deadlock
+}

@@ -1,0 +1,24 @@
+state x: Int
+
+init { x = 0 }
+
+action a {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step { a }
+
+invariant i1 { x <= 2 }
+
+invariant i2 { x >= 0 }
+
+spec main {
+  allow Deadlock
+  check i1
+}
+
+spec other {
+  allow Deadlock
+  check i2
+}

@@ -1,0 +1,19 @@
+# Choice regression: each alternative contains both a write and preservation.
+state left
+state right
+init {
+  left  = False
+  right = False
+}
+step {
+  choose {
+    next { left' = True }
+    next { right' = True }
+  }
+}
+reach only_left { left && !right }
+reach only_right { !left && right }
+reach both { left && right }
+
+# Companion spec used by generated conformance models.
+spec main {}

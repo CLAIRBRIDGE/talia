@@ -1,0 +1,13 @@
+state count: Int
+
+init { count = 0 }
+
+action increase { next { count' = count + 1 } }
+
+step { increase }
+
+invariant stays_zero { count == 0 }
+
+spec main {
+  expect Counterexample for stays_zero
+}

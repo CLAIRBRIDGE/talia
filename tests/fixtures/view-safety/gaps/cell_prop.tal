@@ -1,0 +1,15 @@
+# A module for the gap tests: its state starts at 0 or 1, and
+# its property val_zero reads it.
+pub state val: Int
+
+init {
+  choose k in 0..1 {
+    val = k
+  }
+}
+
+pub invariant val_zero { val == 0 }
+
+step { next {} }
+
+spec main {}

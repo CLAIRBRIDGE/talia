@@ -1,0 +1,59 @@
+# A model for the Lean reference at many workers.
+# One step from the start gives 600 states at once, and a counter then turns each of them through
+# 4 values: 2401 states, 4 levels of 600. A level of more than 512 states leaves the memory phase
+# on 2 workers or more (`leave_ram_if_wide`, rule "wide"), so the edges of the next levels come
+# from the file protocol. The five shapes of temporal property that `talia-ref` reads, each with
+# a verdict that holds for the unfair and for the fair spec.
+state phase: 0..1
+state x: 0..599
+state y: 0..3
+
+init {
+  phase = 0
+  x     = 0
+  y     = 0
+}
+
+action fan(i) {
+  require phase == 0
+  next {
+    phase' = 1
+    x'     = i
+  }
+}
+
+action turn {
+  require phase == 1
+  next { y' = (y + 1) % 4 }
+}
+
+step {
+  choose {
+    choose i in 0..599 { fan(i) }
+    turn
+  }
+}
+
+# shape 1: always { eventually { F } } with F a step
+temporal turns_forever { always { eventually { turn } } }
+# shape 2: eventually { always { F } } with F a step
+temporal y_settles { eventually { always { y' == y } } }
+# shape 3: always { Q }
+temporal x_below_top { always { x < 599 } }
+temporal y_in_range { always { y < 4 } }
+# shape 4: eventually { Q }
+temporal y_reaches_three { eventually { y == 3 } }
+# shape 5: always { A => eventually { B } }
+temporal one_leads_to_three { always { y == 1 => eventually { y == 3 } } }
+
+spec unfair {
+  expect Counterexample for turns_forever, y_settles, x_below_top, y_reaches_three, one_leads_to_three
+  expect Holds for y_in_range
+}
+
+spec fair_all {
+  fair fan
+  fair turn
+  expect Holds for turns_forever, y_reaches_three, one_leads_to_three, y_in_range
+  expect Counterexample for y_settles, x_below_top
+}

@@ -1,0 +1,28 @@
+# Gap test: a hidden read inside a lambda in a guard.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+action go {
+  require x == 0 && any({1}, fn(k) { k == y })
+  next { x' = 1 }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant stays_zero { x == 0 }
+
+spec main { view v }

@@ -1,0 +1,26 @@
+param order_count: Int
+type Status {
+  Placed
+  Paid
+}
+const orders = 1..order_count
+state status[orders]: Status
+
+init { status |-> Placed }
+action pay(order) {
+  require status[order] == Placed
+  next { status'[order] = Paid }
+}
+step {
+  choose {
+    action {
+      choose order in orders { pay(order) }
+    }
+    action { next {} }
+  }
+}
+invariant valid_status {
+  all order in orders { status[order] == Placed || status[order] == Paid }
+}
+spec main {}
+scenario two_orders { order_count = 2 }

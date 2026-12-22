@@ -1,0 +1,34 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/AsynchronousInterface/PrintValues.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# The module has no variables and no spec; its only content is an ASSUME that
+# prints two values through TLC's Print. Print has no counterpart; the printed
+# values are kept as constants.
+
+type Game {
+  Game(game: String, player: String, homers: Int)
+}
+
+type Pet {
+  Pet(cat: Int, dog: String)
+}
+
+const three_more_cats = Pet(cat: 1, dog: "d").cat + 3
+const record          = Game(game: "baseball", player: "Marris", homers: 61)
+const updated         = Game(..record, player: "McGuire", homers: record.homers + 9)
+
+state done: Bool
+
+init { done = True }
+
+step { next {} }
+
+invariant printed_values_hold {
+  three_more_cats == 4 && updated.player == "McGuire" && updated.homers == 70
+}
+
+scenario print_values {}
+
+spec main {
+  allow Deadlock
+  expect Holds for printed_values_hold
+}

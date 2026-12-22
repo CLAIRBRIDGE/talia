@@ -1,0 +1,21 @@
+use sub
+
+param id: Int
+
+pub state n: Int
+
+init { n = 0 }
+
+inst ds[j in 0..1] = sub(id = j)
+
+pub action up {
+  require n == 0
+  next { n' = 1 }
+}
+
+step {
+  choose {
+    up
+    choose j in {0, id} { choose k in 1..2 { ds[j].go(k) } }
+  }
+}

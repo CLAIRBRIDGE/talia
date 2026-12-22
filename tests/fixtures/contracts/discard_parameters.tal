@@ -1,0 +1,8 @@
+# Each ignored parameter still needs its own target-language binding.
+state count
+fn ignored(_: Int, _: Int) { 0 }
+action preserve(_: Int, _: Bool) { next {} }
+init { count = ignored(1, 2) }
+step { preserve(count, True) }
+invariant zero { count == 0 }
+spec main {}

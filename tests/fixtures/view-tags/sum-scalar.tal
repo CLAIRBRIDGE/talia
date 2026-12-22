@@ -1,0 +1,57 @@
+type Door {
+  Open
+  Shut
+  Locked(code: Int)
+}
+
+state door: Door
+state bell: Bool
+
+fn chosen(d: Door) -> Door { d }
+
+init {
+  door = Shut
+  bell = False
+}
+
+action open {
+  require door == Shut
+  next { door' = Open }
+}
+
+action close {
+  require door != Shut
+  next { door' = Shut }
+}
+
+action lock {
+  require door == Shut
+  next { door' = Locked(code: 1) }
+}
+
+action jam {
+  next { door' = if bell { Shut } else { Open } }
+}
+
+action pick {
+  next { door' = chosen(door) }
+}
+
+action ring {
+  next { bell' = True }
+}
+
+step {
+  choose {
+    open
+    close
+    lock
+    jam
+    pick
+    ring
+  }
+}
+
+invariant fine { bell || !bell }
+
+spec main { check fine }

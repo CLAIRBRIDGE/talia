@@ -1,0 +1,21 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Github725d.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/Github725dTest.java.
+state a: Int
+init {
+  a = 0 }
+action assigned_zero {
+  next {
+  a' = 0 } }
+step {
+  next {} }
+invariant inv { enabled assigned_zero }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  check inv
+  expect Holds for inv
+  allow Deadlock
+}

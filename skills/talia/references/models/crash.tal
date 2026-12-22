@@ -1,0 +1,88 @@
+# A store takes one write and acknowledges it to the client. A crash loses what is
+# only in memory; what is on disk stays.
+# 1. The fast path keeps the write in memory, acknowledges it, and flushes it later.
+# 2. The safe path writes it to disk first, and acknowledges it after.
+# 3. A crash clears memory and leaves the disk unchanged.
+# Checks: an acknowledged fast write still exists in memory or on disk (1).
+# An acknowledged safe write is on disk (2).
+
+state fast_memory: Bool
+state fast_disk: Bool
+state fast_acked: Bool
+state safe_disk: Bool
+state safe_acked: Bool
+
+init {
+  fast_memory = False
+  fast_disk   = False
+  fast_acked  = False
+  safe_disk   = False
+  safe_acked  = False
+}
+
+# 1
+action fast_write {
+  require !fast_acked
+  next {
+    fast_memory' = True
+    fast_acked'  = True
+  }
+}
+
+# 1
+action fast_flush {
+  require fast_memory && !fast_disk
+  next {
+    fast_disk' = True
+  }
+}
+
+# 2
+action safe_write {
+  require !safe_disk
+  next {
+    safe_disk' = True
+  }
+}
+
+# 2
+action safe_ack {
+  require safe_disk && !safe_acked
+  next {
+    safe_acked' = True
+  }
+}
+
+# 3
+env action crash {
+  require fast_memory
+  next {
+    fast_memory' = False
+  }
+}
+
+step {
+  choose {
+    fast_write
+    fast_flush
+    safe_write
+    safe_ack
+    crash
+  }
+}
+
+# 1
+invariant fast_ack_is_durable {
+  fast_acked => fast_disk || fast_memory
+}
+
+# 2
+invariant safe_ack_is_durable {
+  safe_acked => safe_disk
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for fast_ack_is_durable
+  expect Holds for safe_ack_is_durable
+}

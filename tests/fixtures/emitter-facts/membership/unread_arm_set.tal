@@ -1,0 +1,21 @@
+# rule: membership
+# expect: verdict
+param z: Int
+
+type Msg {
+  A(x: Int)
+  B(y: Int)
+}
+
+state msgs: Set(Msg)
+init { msgs = {B(y: 1)} }
+step { next {} }
+fn ok(m: Msg) -> Bool {
+  case m {
+    A(x) -> x in {1 // z}
+    B(y) -> y in 0..3
+  }
+}
+invariant typed { all m in msgs { ok(m) } }
+scenario s { z = 0 }
+spec main { run s }

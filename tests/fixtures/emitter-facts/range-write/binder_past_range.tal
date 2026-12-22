@@ -1,0 +1,6 @@
+# rule: range-write
+# expect: x is outside its declared range
+state x: 0..3
+init { x = 0 }
+step { choose k in 0..4 { next { x' = k } } }
+spec main {}

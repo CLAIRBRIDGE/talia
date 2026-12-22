@@ -1,0 +1,27 @@
+# An indexed instance: a[i] maps count = xs[i]. Each index has its own frame,
+# xs[i]: a step of index 0 leaves xs[1] as it is, so by_one of index 1 is not
+# checked there. a.by_one is all i in 0..1 { [][by_one(i)]_xs[i] }.
+use counter
+
+state xs[0..1]: Int
+
+inst a[i in 0..1] = counter() maps {
+  count = xs[i]
+}
+
+init { xs |-> 0 }
+
+action inc(i: Int) {
+  require xs[i] < 2
+  next { xs'[i] = xs[i] + 1 }
+}
+
+step {
+  choose i in 0..1 { inc(i) }
+}
+
+spec main {
+  allow Deadlock
+  refines a
+  expect Holds for a.by_one
+}

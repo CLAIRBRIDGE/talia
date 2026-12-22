@@ -1,0 +1,6 @@
+# An argument that the body does not read reaches unreachable("...").
+state x: Int
+init { x = 0 }
+action g(v: Int) { next { x' = x } }
+step { g(if x > 0 { 0 } else { unreachable("argument") }) }
+spec main {}

@@ -1,0 +1,4 @@
+main.tal	<structural>	Holds
+main.tal	a.up	Holds
+main.tal	a.small	Counterexample
+main.tal	a.low	Counterexample

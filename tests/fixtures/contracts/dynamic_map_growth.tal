@@ -1,0 +1,40 @@
+# Empty set/map/list state, and a dynamic map grown with map.insert from empty.
+state empty_set: Set(Int)
+state empty_map: Map(Int, Bool)
+state empty_list: List(Int)
+state grown: Map(Int, Bool)
+
+init {
+  empty_set  = set.of()
+  empty_map  = map.from_keys(set.empty(), fn(key) { False })
+  empty_list = list.empty()
+  grown      = map.from_keys(set.empty(), fn(key) { False })
+}
+
+action grow(key: Int) {
+  require !set.contains(map.keys(grown), key)
+  next { grown' = map.insert(grown, key, key == 1) }
+}
+
+step {
+  choose {
+    choose key in set.of(0, 1) { grow(key) }
+    next {}
+  }
+}
+
+invariant empties {
+  set.is_empty(empty_set) &&
+  set.is_empty(map.keys(empty_map)) &&
+  list.is_empty(empty_list)
+}
+
+invariant inserted_values { all key in map.keys(grown) { grown[key] == (key == 1) } }
+
+reach both { map.keys(grown) == set.of(0, 1) }
+
+reach three { set.size(map.keys(grown)) == 3 }
+
+spec main {
+  expect Unreachable for three
+}

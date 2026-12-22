@@ -1,0 +1,30 @@
+# The twin of indexed.tal: go of an index is not enabled when its element is 2,
+# so c.always_on and stuck fail after two steps of one index.
+use cellbad
+
+state xs[0..1]: Int
+
+inst c[i in 0..1] = cellbad() maps {
+  n = xs[i]
+}
+
+init { xs |-> 0 }
+
+action up(i: Int) {
+  require xs[i] < 2
+  next { xs'[i] = xs[i] + 1 }
+}
+
+step {
+  choose i in 0..1 { up(i) }
+}
+
+invariant stuck {
+  all i in 0..1 { enabled c[i].go }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for c.always_on
+  expect Counterexample for stuck
+}

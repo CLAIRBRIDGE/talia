@@ -1,0 +1,6 @@
+state limit: Int
+param cap: 0..limit
+init { limit = cap }
+step { next {} }
+spec main {}
+scenario one { cap = 1 }

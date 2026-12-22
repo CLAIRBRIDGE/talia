@@ -1,0 +1,94 @@
+# Port of tlaplus/Examples specifications/CoffeeCan/CoffeeCan.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+type Can {
+  Can(black: Int, white: Int)
+}
+
+param max_bean_count: Int
+
+assume max_bean_fact { max_bean_count >= 1 }
+
+state can: Can
+
+init {
+  choose black in 0..max_bean_count, white in max(1 - black, 0)..(max_bean_count - black) {
+    can = Can(black: black, white: white)
+  }
+}
+
+derived bean_count = can.black + can.white
+
+action pick_same_color_black {
+  require bean_count > 1
+  require can.black >= 2
+  next { can' = Can(..can, black: can.black - 1) }
+}
+
+action pick_same_color_white {
+  require bean_count > 1
+  require can.white >= 2
+  next { can' = Can(black: can.black + 1, white: can.white - 2) }
+}
+
+action pick_different_color {
+  require bean_count > 1
+  require can.black >= 1
+  require can.white >= 1
+  next { can' = Can(..can, black: can.black - 1) }
+}
+
+action termination {
+  require bean_count == 1
+  next {}
+}
+
+action next_action {
+  choose {
+    pick_same_color_white
+    pick_same_color_black
+    pick_different_color
+    termination
+  }
+}
+
+step { next_action }
+
+invariant type_invariant {
+  can.black >= 0 && can.black <= max_bean_count && can.white >= 0 && can.white <= max_bean_count
+}
+
+invariant monotonic_decrease {
+  bean_count' < bean_count
+}
+
+invariant loop_invariant {
+  (can.white % 2 == 0) == (can'.white % 2 == 0)
+}
+
+temporal eventually_terminates { eventually { enabled termination } }
+
+temporal termination_hypothesis {
+  (can.white % 2 == 0 => eventually { can.black == 1 && can.white == 0 })
+    && (can.white % 2 != 0 => eventually { can.black == 0 && can.white == 1 })
+}
+
+scenario ap_coffee_can { max_bean_count = 5 }
+scenario coffee_can_100_beans { max_bean_count = 100 }
+scenario coffee_can_1000_beans { max_bean_count = 1000 }
+scenario coffee_can_3000_beans { max_bean_count = 3000 }
+
+# APCoffeeCan.cfg: INVARIANT TypeInvariant.
+spec ap {
+  check type_invariant
+  fair next_action
+  run ap_coffee_can
+}
+
+# CoffeeCan*Beans.cfg: INVARIANTS TypeInvariant, PROPERTY EventuallyTerminates
+# MonotonicDecrease LoopInvariant TerminationHypothesis.
+spec main {
+  check type_invariant, eventually_terminates, monotonic_decrease, loop_invariant, termination_hypothesis
+  fair next_action
+  run coffee_can_100_beans, coffee_can_1000_beans, coffee_can_3000_beans
+}

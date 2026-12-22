@@ -1,0 +1,6 @@
+* text=auto eol=lf
+# Provenance hashes describe the downloaded bytes without Git newline conversion.
+examples/public/upstream/** -text -whitespace
+# The shipped TLA+ library modules are unchanged copies of their release files.
+libraries/tla/** -text -whitespace
+examples/public/reference/DieHard.tla -whitespace

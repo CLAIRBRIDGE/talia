@@ -1,0 +1,154 @@
+{
+  "model": "tests/self/parallel_search/search.tal",
+  "derive": "search",
+  "caller_is_worker": true,
+  "notes": "E is the log entry. pre is checked before the step, post after it (a primed name). Direct mode only. A node is a state's assigned ID. The generated model takes its graph from the log, so it checks the search, not the successor function.",
+  "constants": {
+    "const claim_id\\s+= .*": "const claim_id = {claim_id}",
+    "const nodes\\s+= if four_initial .*": "const nodes = 0..{last_node}",
+    "const initial\\s+= if four_initial .*": "const initial = {initial}",
+    "const graph\\s+= if four_initial .*": "const graph = {graph}",
+    "  if with_deadlock \\{ deadlock_graph \\}.*": "",
+    "const positions\\s+= 0\\.\\.4": "const positions = 0..{last_node}",
+    "const fingerprint\\s+= .*": "const fingerprint = {{s in nodes |-> s}}",
+    "const buckets\\s+= 0\\.\\.2": "const buckets = nodes",
+    "const ref2\\s+= .*": "const ref2 = {{s in nodes | !(s in ref0) && !(s in ref1)}}",
+    "state init_cursor: 0\\.\\.4": "state init_cursor: Int",
+    "state level: 0\\.\\.3": "state level: Int",
+    "state next_id: 0\\.\\.8": "state next_id: Int",
+    "state pub_cursor: 0\\.\\.5": "state pub_cursor: Int",
+    "state publisher_id: 0\\.\\.5": "state publisher_id: Int"
+  },
+  "scenario": {
+    "worker_count": "{workers}",
+    "entry_lookup": "{entry_lookup}",
+    "ordered": "False",
+    "wide": "False",
+    "block": "1",
+    "batch_states": "256",
+    "may_stop": "False",
+    "parity": "False",
+    "with_deadlock": "False",
+    "flat": "False",
+    "disk": "False",
+    "midlevel": "False",
+    "four_initial": "False",
+    "permit_reserve": "0",
+    "discovery": "False"
+  },
+  "check": [
+    "no_double_claim",
+    "complete_reachable",
+    "unique_ids",
+    "dense_ids",
+    "frontier_in_id_order",
+    "checked_before_expand",
+    "each_position_once"
+  ],
+  "actions": {
+    "worker_search_run_fetch": {
+      "pre": [
+        "cursor == E.index",
+        "(E.source == -1) == (cursor >= batch_end)",
+        "E.source == -1 || frontier[cursor] == E.source"
+      ]
+    },
+    "worker_search_expand": {
+      "pre": [
+        "(E.exit == 1) == (edge[w] >= list.length(graph[frontier[work[w]]]))"
+      ],
+      "post": [
+        "E.exit == 1 || target'[w] == E.target"
+      ]
+    },
+    "claim_fingerprint_until_lock": {},
+    "claim_fingerprint_until": {
+      "post": [
+        "pc'[w] == (if E.found == 0 { 4 } else { if E.found == 1 { 5 } else { 17 } })"
+      ]
+    },
+    "claim_entry_until": {
+      "post": [
+        "pc'[w] == (if E.found == 0 { 4 } else { if E.found == 1 { 5 } else { 17 } })"
+      ]
+    },
+    "claim_fingerprint_until_collision": {
+      "post": [
+        "pc'[w] == (if E.found == 0 { 4 } else { if E.found == 1 { 5 } else { 17 } })"
+      ]
+    },
+    "claim_fingerprint_until_insert": {
+      "post": [
+        "!claim_id || target[w] < 0 || entry_id'[target[w]] == E.id"
+      ]
+    },
+    "claim_fingerprint_until_unlock": {},
+    "seen_entry_reserve": {
+      "post": [
+        "(pc'[w] == 7) == (E.won == 1)"
+      ]
+    },
+    "worker_store_store_fetch_add": {
+      "pre": [
+        "(if claim_id && target[w] >= 0 { entry_id[target[w]] } else { next_id }) == E.id"
+      ]
+    },
+    "worker_store_store_pending": {},
+    "seen_entry_assign": {
+      "pre": [
+        "allocated[w] == E.id"
+      ]
+    },
+    "worker_checks_successor": {},
+    "worker_search_expand_enqueue": {
+      "pre": [
+        "allocated[w] == E.id"
+      ]
+    },
+    "worker_search_expand_next": {},
+    "worker_store_merge_worker_lock": {},
+    "worker_store_merge_worker": {
+      "pre": [
+        "list.length(local_next[w]) == E.count"
+      ]
+    },
+    "worker_store_merge_worker_unlock": {},
+    "worker_store_merge_states": {},
+    "search_lifecycle_next_frontier": {
+      "pre": [
+        "list.length(next_frontier) == E.count"
+      ]
+    },
+    "worker_search_run_return": {}
+  },
+  "hidden": {
+    "discovery_enter": "Discovery numbering needs discovery enabled. This trace follows a run with discovery disabled.",
+    "early_join": "An early join requires disk mode and a permit request. The trace sets disk to False and permit_reserve to zero.",
+    "level_chunk_stop": "This trace has neither disk chunks nor a modeled stop. The guard requires disk_ready and may_stop.",
+    "ram_level_to_disk": "A midlevel move requires both disk and midlevel. The trace disables both.",
+    "ram_move_collect": "Only ram_level_to_disk can set collect_pending. A trace with disk disabled cannot reach it.",
+    "worker_permit": "With permit_reserve zero, entry_pc() selects expansion directly and never enters the permit step.",
+    "worker_permit_stop_fetch": "Stopping a fetch requires permits_on(). A zero permit_reserve disables it.",
+    "worker_resume": "Only the permit steps park a worker. A zero permit_reserve keeps every worker unparked.",
+    "worker_initial_check_range": "Initial checks end before the log starts. Their effect is free, and the next marked step needs it.",
+    "worker_initial_check": "Initial checks end before the log starts. Their effect is free, and the next marked step needs it.",
+    "search_level_candidates": "The ordered trace maps this step. Direct workers publish their own successors.",
+    "parallel_publication_edge": "The ordered trace maps this step. Direct workers publish their own successors.",
+    "parallel_publication_prepare": "The ordered trace maps this step. Direct workers publish their own successors.",
+    "ordered_search_run_next": "The ordered trace maps this step. Direct workers publish their own successors.",
+    "ordered_search_run_id": "The ordered trace maps this step. Direct workers publish their own successors.",
+    "ordered_search_run_push": "The ordered trace maps this step. Direct workers publish their own successors.",
+    "ordered_search_run_assign": "The ordered trace maps this step. Direct workers publish their own successors.",
+    "ordered_search_run_enqueue": "The ordered trace maps this step. Direct workers publish their own successors.",
+    "ordered_search_run_published": "The ordered trace maps this step. Direct workers publish their own successors.",
+    "expand_level_with_pool_batch": "Ordered mode only: worker_levels.rs has no batches.",
+    "expansion_memory_stop": "Ordered mode only: worker_levels.rs has no batches.",
+    "ordered_search_run_stopped": "Ordered mode only. A stopped direct run gets no verdict.",
+    "flat_probe": "--fingerprint on the worker path (the flat seen table): not in this map. The scenario sets flat to False.",
+    "flat_grow_start": "--fingerprint on the worker path (the flat seen table): not in this map. The scenario sets flat to False.",
+    "flat_grow_move": "--fingerprint on the worker path (the flat seen table): not in this map. The scenario sets flat to False.",
+    "flat_write_hi": "--fingerprint on the worker path (the flat seen table): not in this map. The scenario sets flat to False.",
+    "flat_write_lo": "--fingerprint on the worker path (the flat seen table): not in this map. The scenario sets flat to False.",
+    "flat_probe_unlocked": "Not in the code: a read without the shard lock, off in the model (unlocked_read); only the mutant m19 turns it on."
+  }
+}

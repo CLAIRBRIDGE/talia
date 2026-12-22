@@ -1,0 +1,53 @@
+use talia:functions
+
+state items: List(Int)
+state scores: Map(Int, Int)
+state marks: Set(0..3)
+
+init {
+  items  = [1, 2]
+  scores = {1: 10, 2: 20}
+  marks  = {1, 3}
+}
+
+action move {
+  require list.length(items) < 3
+  next {
+    items'  = list.append(items, 3)
+    scores' = {1: 10, 3: 30}
+    marks'  = {0, 2, 3}
+  }
+}
+
+action idle {
+  require list.length(items) >= 3
+  next { items' = items }
+}
+
+step {
+  choose {
+    move
+    idle
+  }
+}
+
+invariant list_sum {
+  functions.fold_set(list.to_set(items), fn(total, x) { total + x }, 0) <= 6
+}
+invariant keys_sum {
+  functions.sum_by(map.keys(scores), fn(k) { k }) <= 4
+}
+invariant marks_sum {
+  functions.fold_set(marks, fn(total, x) { total + x }, 0) <= 5
+}
+invariant rotation_count {
+  functions.sum_by(list.rotations(items), fn(r) { 1 }) <= 3
+}
+invariant permutation_count {
+  functions.sum_by(list.permutations(list.to_set(items)), fn(p) { 1 }) <= 6
+}
+invariant list_sum_fails {
+  functions.fold_set(list.to_set(items), fn(total, x) { total + x }, 0) <= 5
+}
+
+spec main {}

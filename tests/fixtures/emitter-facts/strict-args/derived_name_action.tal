@@ -1,0 +1,15 @@
+# rule: strict-args
+# expect: list.first requires a non-empty list
+# site: Next
+state xs: List(Int)
+state y: Int
+derived bad = list.first(xs)
+action keep(v: Int) {
+  next { y' = 1 }
+}
+init {
+  xs = []
+  y  = 0
+}
+step { keep(bad) }
+spec main {}

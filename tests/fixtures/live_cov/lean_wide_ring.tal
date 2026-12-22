@@ -1,0 +1,64 @@
+# A wide level that ends in one big cycle. The first step gives 600
+# states at once (a level of more than 512), then `rot` turns x through all 600 values: one
+# strongly connected component of 600 states, with a flag that only an unfair action changes.
+# 'talia-ref' decides the five shapes of temporal property. Weak fairness only: `flip` is
+# enabled in one state of the cycle, so it is not enforced. 1201 states.
+state phase: 0..1
+state x: 0..599
+state m: 0..1
+
+init {
+  phase = 0
+  x     = 0
+  m     = 0
+}
+
+action fan(i) {
+  require phase == 0
+  next {
+    phase' = 1
+    x'     = i
+  }
+}
+
+action rot {
+  require phase == 1
+  next { x' = (x + 1) % 600 }
+}
+
+action flip {
+  require phase == 1 && x == 0
+  next { m' = 1 - m }
+}
+
+step {
+  choose {
+    choose i in 0..599 { fan(i) }
+    rot
+    flip
+  }
+}
+
+# shape 1
+temporal flag_recurs { always { eventually { m == 1 } } }
+temporal rot_recurs { always { eventually { rot } } }
+# shape 2
+temporal x_stops_moving { eventually { always { x' == x } } }
+# shape 3
+temporal flag_is_binary { always { m <= 1 } }
+# shape 4
+temporal flag_is_set { eventually { m == 1 } }
+# shape 5
+temporal top_leads_to_zero { always { x == 599 => eventually { x == 0 } } }
+
+spec unfair {
+  expect Counterexample for flag_recurs, rot_recurs, x_stops_moving, flag_is_set, top_leads_to_zero
+  expect Holds for flag_is_binary
+}
+
+spec fair_rot {
+  fair fan
+  fair rot
+  expect Holds for rot_recurs, top_leads_to_zero, flag_is_binary
+  expect Counterexample for flag_recurs, x_stops_moving, flag_is_set
+}

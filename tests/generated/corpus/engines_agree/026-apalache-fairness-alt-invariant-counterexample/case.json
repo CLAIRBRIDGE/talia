@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/026-apalache-fairness-alt-invariant-counterexample",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["apalache", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "apalache",
+    "length": 3,
+    "property": "inv33",
+    "scenario": "alt34"
+  },
+  "signature": "apalache vs native: invariant invN expects Counterexample, got ToolError: Operator spec_altN of N arguments is defined as: ((Init() ∧ □([Next()]",
+  "failure_mode": "engine-rejects-emitted",
+  "root": "apalache-quantified-fairness",
+  "count": 1,
+  "seeds": [223],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 223",
+  "first_finding": "0334-seed223-base",
+  "note": "Apalache rejects spec_alt (quantified SF plus WF) on an invariant that fails."
+}

@@ -1,0 +1,932 @@
+# TALIA native worker pool, code revision of the model. See NOTES.md.
+# Source lines without a file name are in src/explore/worker_pool.rs.
+# Lines in value_arena/front.rs are newer: a later revision plus the step markers.
+# This model covers worker claims, joins, panic, collection and bounded wake-ups.
+# It does not model the pool and parked-worker memory charges added after that revision.
+param worker_count: Int
+# Index into plans: the worker count of each BFS level.
+param plan: Int
+param may_panic: Set(Int)
+param early_stop: Bool
+param spawn_can_fail: Bool
+# How many spurious condvar wake-ups the whole run may see.
+param spurious: Int
+# Repair 2b, worker side (the model first; the code follows it). How many times the whole run may
+# see a worker stop inside its level because the ledger refused a permit. Then `run` returns
+# with the level unfinished, the caller does the early join and the move at this quiescent
+# point, and calls `run` again for the same level (a new generation) to resume it.
+param early_joins: Int
+const workers     = 0..worker_count - 1
+const plans       = {0: [2, 2], 1: [3, 2, 3], 2: [2, 3], 3: [2, 1, 2]}
+const sizes       = plans[plan]
+const free        = -1
+const main_thread = -2
+
+type WorkerPc {
+  Unspawned
+  Lock
+  ClaimRelease
+  ExpandRead
+  ExpandFront
+  ExpandWrite
+  DropLevel
+  FinishLock
+  FinishNotify
+  FinishRelease
+  Parked
+  ExitRelease
+  Exited
+}
+
+type MainPc {
+  Top
+  CollectChoice
+  Mark
+  Sweep
+  PickPath
+  Inline
+  RunLock
+  RunRelease
+  Spawn
+  Notify
+  WaitLock
+  WaitParked
+  ReturnRelease
+  EarlyMove
+  AssertPanic
+  IntoInner
+  DropLock
+  DropRelease
+  DropNotify
+  Join
+  ScopeEnd
+  Done
+}
+
+# PoolState, lines 49-58. `work_present` is `work.is_some()`.
+state work_present: Bool
+state generation: Int
+state wanted: Int
+state running: Int
+state closing: Bool
+state panicked: Bool
+# The callback caught an expansion panic. Finish sees a normal return.
+state caught: Bool
+state stopped_before_catch: Bool
+state stopped_chunk: Bool
+# The mutex, lines 62 and 86-88: free, a worker index, or main_thread.
+state lock: Int
+# Worker thread, lines 90-113.
+state pc[workers]: WorkerPc
+state seen[workers]: Int
+state unwinding[workers]: Bool
+# Caller thread: the level loop and WorkerPool.
+state main_pc: MainPc
+state level: Int
+state count: Int
+state spawned: Int
+state cursor: Int
+state joined: Int
+state main_saw_panic: Bool
+state stop_requested: Bool
+state spawn_failed: Bool
+state spurious_left: Int
+# Repair 2b. early_left: refusals still possible. partial: a worker stopped inside the level
+# that is running. unfinished_level: the level that a worker left unfinished, until a run
+# resumes it (a ghost). moves: early joins with a move done (a witness).
+state early_left: Int
+state partial: Bool
+state unfinished_level: Int
+state moves: Int
+# Strong count of the Arc<LevelWork> of the current level.
+state arc_refs: Int
+# value_arena/collect.rs:5: the epoch atomic; entries born before live_from
+# are freed. The worst case is assumed: a sweep frees every old entry.
+state epoch: Int
+state live_from: Int
+# The newest epoch that the mutex carries to its next holder. A Relaxed load
+# (front.rs:42) can read any epoch from this thread's view to the newest.
+state lock_view: Int
+state view[workers]: Int
+state read_epoch[workers]: Int
+# value_arena/front.rs:12-19: Front.epoch, and one slot holding the birth epoch
+# of its entry, or -1 for null.
+state front_epoch[workers]: Int
+state front_entry[workers]: Int
+# Ghost: the checker's record, read by properties only.
+state stale_use: Bool
+state runs[workers]: Int
+state finished[workers]: Bool
+
+init {
+  work_present   = False
+  generation     = 0
+  wanted         = 0
+  running        = 0
+  closing        = False
+  panicked       = False
+  caught         = False
+  stopped_before_catch = False
+  stopped_chunk  = False
+  lock           = free
+  pc             |-> Unspawned
+  seen           |-> 0
+  unwinding      |-> False
+  main_pc        = Top
+  level          = 0
+  count          = 0
+  spawned        = 0
+  cursor         = 0
+  joined         = 0
+  main_saw_panic = False
+  stop_requested = False
+  spawn_failed   = False
+  spurious_left  = spurious
+  early_left     = early_joins
+  partial        = False
+  unfinished_level = -1
+  moves          = 0
+  arc_refs       = 0
+  epoch          = 0
+  live_from      = 0
+  lock_view      = 0
+  view           |-> 0
+  read_epoch     |-> 0
+  front_epoch    |-> 0
+  front_entry    |-> -1
+  stale_use      = False
+  runs           |-> 0
+  finished       |-> False
+}
+
+fn in_expand(w) { pc[w] == ExpandRead || pc[w] == ExpandFront || pc[w] == ExpandWrite }
+fn holds_level(w) { pc[w] == ClaimRelease || in_expand(w) || pc[w] == DropLevel }
+
+# Lines 93-105. Also the return of the wait at line 103: a woken worker needs
+# the lock and rechecks, so both are this one step. The lock stays held from
+# the check to the wait, and the wait releases it atomically.
+action worker_lock_and_check(w) {
+  require pc[w] == Lock && lock == free
+  let seen_view = max(view[w], lock_view)
+  when closing {
+    # Lines 95-96: return, with the guard still to drop.
+    next {
+      lock'    = w
+      view'[w] = seen_view
+      pc'[w]   = ExitRelease
+    }
+  } else {
+    when generation != seen[w] && w < wanted {
+      # Line 100: `.expect("a started level has work")`.
+      assert started_level_has_work { work_present }
+      # Lines 99-100: seen = generation; Arc::clone.
+      next {
+        lock'     = w
+        view'[w]  = seen_view
+        seen'[w]  = generation
+        arc_refs' = arc_refs + 1
+        runs'[w]  = runs[w] + 1
+        pc'[w]    = ClaimRelease
+      }
+    } else {
+      # Lines 102-104: start[index].wait(state).
+      next {
+        view'[w] = seen_view
+        pc'[w]   = Parked
+      }
+    }
+  }
+}
+# Line 106: drop(state).
+action worker_claim_release(w) {
+  require pc[w] == ClaimRelease
+  next {
+    lock'  = free
+    pc'[w] = ExpandRead
+  }
+}
+# value_arena/front.rs:42: self.epoch.load(Relaxed), inside expand at line 111.
+action worker_expand_read_epoch(w) {
+  require pc[w] == ExpandRead
+  choose e in view[w]..epoch {
+    next {
+      read_epoch'[w] = e
+      pc'[w]         = ExpandFront
+    }
+  }
+}
+# value_arena/front.rs:44-75: clear on a new epoch, then read the slot.
+action worker_expand_front(w) {
+  require pc[w] == ExpandFront
+  let stale = front_epoch[w] != read_epoch[w]
+  let entry = if stale { -1 } else { front_entry[w] }
+  next {
+    front_epoch'[w] = read_epoch[w]
+    front_entry'[w] = entry
+    stale_use'      = stale_use || (entry != -1 && entry < live_from)
+    pc'[w]          = ExpandWrite
+  }
+}
+# value_arena/front.rs:91-98: intern, then store the new entry in the slot.
+action worker_expand_write(w) {
+  require pc[w] == ExpandWrite
+  next {
+    front_entry'[w] = epoch
+    pc'[w]          = DropLevel
+  }
+}
+# Repair 2b: the ledger refuses the next permit. The worker stops at a transition boundary,
+# inside its level; its position is saved (search.tal models that), and it finishes the run: it
+# drops the level and does `Finish`, like a worker that ran to the end. It parks inside no
+# operation and holds no lock. Not fair: it may never happen.
+env action worker_expand_yield(w) {
+  require pc[w] == ExpandRead && early_left > 0
+  next {
+    early_left'        = early_left - 1
+    partial'           = True
+    unfinished_level'  = level
+    pc'[w]             = DropLevel
+  }
+}
+# worker_search.rs: the expansion guard records the first failure and requests
+# a stop. The worker still releases its level and completes normally.
+action worker_catch(w) {
+  require w in may_panic && in_expand(w)
+  next {
+    stopped_before_catch' = stopped_before_catch || (stop_requested && !caught)
+    caught'         = True
+    stop_requested' = True
+    pc'[w]          = DropLevel
+  }
+}
+# An uncaught panic unwinds through Finish instead.
+action worker_panic(w) {
+  require w in may_panic && in_expand(w)
+  next {
+    unwinding'[w] = True
+    pc'[w]        = DropLevel
+  }
+}
+# Lines 107-110: `work` is declared after `_finish`, so it drops first, also on
+# unwind.
+action worker_drop_level(w) {
+  require pc[w] == DropLevel
+  next {
+    arc_refs' = arc_refs - 1
+    pc'[w]    = FinishLock
+  }
+}
+# Lines 119-121: Finish::drop takes the lock, decrements, records a panic.
+action finish_lock_and_update(w) {
+  require pc[w] == FinishLock && lock == free
+  next {
+    lock'        = w
+    view'[w]     = max(view[w], lock_view)
+    running'     = running - 1
+    panicked'    = panicked || unwinding[w]
+    finished'[w] = True
+    pc'[w]       = if running - 1 == 0 { FinishNotify } else { FinishRelease }
+  }
+}
+# Lines 122-124: done.notify_one, with the lock held. No waiter: no effect.
+action finish_notify(w) {
+  require pc[w] == FinishNotify
+  next {
+    if main_pc == WaitParked { main_pc' = WaitLock }
+    pc'[w] = FinishRelease
+  }
+}
+# Line 125: the guard drops. Then line 92 loops, or the panicking thread ends.
+action finish_release(w) {
+  require pc[w] == FinishRelease
+  next {
+    lock'  = free
+    pc'[w] = if unwinding[w] { Exited } else { Lock }
+  }
+}
+# Line 96: the guard drops on return, and the thread ends.
+action worker_exit_release(w) {
+  require pc[w] == ExitRelease
+  next {
+    lock'  = free
+    pc'[w] = Exited
+  }
+}
+action worker_progress(w) {
+  choose {
+    worker_lock_and_check(w)
+    worker_claim_release(w)
+    worker_expand_read_epoch(w)
+    worker_expand_front(w)
+    worker_expand_write(w)
+    worker_drop_level(w)
+    finish_lock_and_update(w)
+    finish_notify(w)
+    finish_release(w)
+    worker_exit_release(w)
+  }
+}
+
+# worker_levels.rs:15: the level loop's condition; also its `break`s at :24 and
+# :109. A closure return or an unwind drops the pool next. The `break`s at :57 (a
+# spill error) and :60 (a stop) come after the collection, so a stop can also end
+# the loop at PickPath.
+action level_loop_top {
+  require main_pc == Top || (main_pc == PickPath && stop_requested)
+  when main_pc == PickPath || level == list.length(sizes) || stop_requested {
+    next { main_pc' = DropLock }
+  } else {
+    next { main_pc' = CollectChoice }
+  }
+}
+# worker_levels.rs:35; value_gc.rs:71-73: below the allocation threshold no
+# collection runs. value_gc.rs:74; value_arena/collect.rs:5-8: next_epoch.
+# worker_disk_chunks.rs:208-219 can collect a finished parallel disk chunk
+# before checking the stop flag. Top after a parallel run includes this boundary.
+# The ordinary stop path at Top can also exit directly through level_loop_top.
+action collect_choice {
+  require main_pc == CollectChoice || (main_pc == Top && count > 1 && stop_requested)
+  choose {
+    action { next { main_pc' = if main_pc == Top { DropLock } else { PickPath } } }
+    action {
+      next {
+        stopped_chunk' = main_pc == Top
+        epoch'   = epoch + 1
+        main_pc' = Mark
+      }
+    }
+  }
+}
+# value_gc.rs:75-104: mark from the roots.
+action collect_mark {
+  require main_pc == Mark
+  next {
+    live_from' = epoch
+    main_pc'   = Sweep
+  }
+}
+# value_gc.rs:108; value_arena/collect.rs:13: the sweep frees entries.
+action collect_sweep {
+  require main_pc == Sweep
+  next { main_pc' = if stopped_chunk { DropLock } else { PickPath } }
+}
+# worker_levels.rs:63-72: count = workers.min(frontier.len()).
+action pick_path {
+  require main_pc == PickPath
+  next {
+    count'   = sizes[level]
+    main_pc' = if sizes[level] > 1 { RunLock } else { Inline }
+  }
+}
+# worker_levels.rs:71: a one-state level runs on the caller, without the pool.
+action inline_level {
+  require main_pc == Inline
+  next {
+    level'   = level + 1
+    main_pc' = Top
+  }
+}
+# Lines 155-161: Arc::new, then under the lock publish the level.
+action run_lock_and_publish {
+  require main_pc == RunLock && lock == free
+  next {
+    lock'         = main_thread
+    work_present' = True
+    generation'   = generation + 1
+    wanted'       = count
+    running'      = count
+    arc_refs'     = 2
+    runs'         = {w in workers |-> 0}
+    finished'     = {w in workers |-> False}
+    partial'      = False
+    unfinished_level' = -1
+    main_pc'      = RunRelease
+  }
+}
+# Line 162: the guard drops. This is the lock hand-off that carries the epoch.
+action run_release {
+  require main_pc == RunRelease
+  next {
+    lock'      = free
+    lock_view' = epoch
+    main_pc'   = Spawn
+  }
+}
+# Lines 163-167: lazy spawn. A spawn is a happens-before edge for the child.
+action run_spawn {
+  require main_pc == Spawn
+  when spawned < count {
+    next {
+      pc'[spawned]   = Lock
+      view'[spawned] = epoch
+      spawned'       = spawned + 1
+    }
+  } else {
+    next {
+      cursor'  = 0
+      main_pc' = Notify
+    }
+  }
+}
+# trace/interrupt.rs spawn_native requests a stop and returns None. WorkerPool::run
+# subtracts only the unstarted workers under the lock. A started worker may already
+# have finished. No worker reads the stop flag in this pool model, so the request
+# and the locked correction are one step. With no worker the caller invokes expand
+# inline before waiting. As in inline_level, that call has no concurrent pool step.
+action run_spawn_fails {
+  require main_pc == Spawn && spawned < count && spawn_can_fail && lock == free
+  next {
+    spawn_failed'   = True
+    stop_requested' = True
+    running'        = running - (count - spawned)
+    wanted'         = spawned
+    count'          = spawned
+    lock_view'      = epoch
+    cursor'         = 0
+    main_pc'        = Notify
+  }
+}
+# Lines 168-170: one notify_one per step, with no lock held. No waiter: no effect.
+action run_notify {
+  require main_pc == Notify
+  when cursor < count {
+    next {
+      if pc[cursor] == Parked { pc'[cursor] = Lock }
+      cursor' = cursor + 1
+    }
+  } else {
+    next { main_pc' = WaitLock }
+  }
+}
+# Lines 171-178: take the lock, recheck; the wait releases it atomically. Also
+# the return of the wait at line 176. On zero, lines 179-180 under the same lock.
+action run_wait_lock_and_check {
+  require main_pc == WaitLock && lock == free
+  when running > 0 {
+    next { main_pc' = WaitParked }
+  } else {
+    next {
+      lock'           = main_thread
+      work_present'   = False
+      arc_refs'       = arc_refs - 1
+      main_saw_panic' = panicked
+      main_pc'        = ReturnRelease
+    }
+  }
+}
+# Line 181: drop(state).
+action run_return_release {
+  require main_pc == ReturnRelease
+  next {
+    lock'      = free
+    lock_view' = epoch
+    main_pc'   = AssertPanic
+  }
+}
+# Line 182: the assert unwinds the caller into Drop.
+action run_assert_panic {
+  require main_pc == AssertPanic
+  next { main_pc' = if main_saw_panic { DropLock } else { IntoInner } }
+}
+# Line 183: Arc::into_inner(work).expect("finished workers hold no level").
+action run_into_inner {
+  require main_pc == IntoInner
+  assert into_inner_is_some { arc_refs == 1 }
+  # Check the saved failure as soon as run returns, before merging or collecting.
+  when caught {
+    next {
+      arc_refs' = 0
+      main_pc'  = DropLock
+    }
+  } else { next {
+    arc_refs' = 0
+    level'    = if partial { level } else { level + 1 }
+    main_pc'  = if partial { EarlyMove } else { Top }
+  } }
+}
+# Repair 2b, the code side (not built). `run` returned with the level unfinished: every worker has
+# finished its part of the run (running is 0) and dropped the level (arc_refs is 0), and no
+# worker holds the pool lock. This is the point of the early join: the publication, the
+# level-file write and the seen-set move run here, with no worker in the level. Then the loop
+# goes on with the same level: it may collect, and `run` starts a new generation.
+action early_move {
+  require main_pc == EarlyMove
+  assert move_when_no_worker_is_in_the_level {
+    running == 0 && arc_refs == 0 && lock == free
+      && all w in workers { !holds_level(w) && pc[w] != FinishLock && pc[w] != FinishNotify
+        && pc[w] != FinishRelease }
+  }
+  next {
+    moves'   = moves + 1
+    main_pc' = Top
+  }
+}
+# Line 189: the lock, then closing = true.
+action drop_lock_and_close {
+  require main_pc == DropLock && lock == free
+  next {
+    lock'    = main_thread
+    closing' = True
+    main_pc' = DropRelease
+  }
+}
+# Line 189: the temporary guard drops at the end of the statement.
+action drop_release {
+  require main_pc == DropRelease
+  next {
+    lock'      = free
+    lock_view' = epoch
+    cursor'    = 0
+    main_pc'   = DropNotify
+  }
+}
+# Lines 190-192: notify every worker's condvar, with no lock held.
+action drop_notify {
+  require main_pc == DropNotify
+  when cursor < worker_count {
+    next {
+      if pc[cursor] == Parked { pc'[cursor] = Lock }
+      cursor' = cursor + 1
+    }
+  } else {
+    next {
+      cursor'  = 0
+      main_pc' = Join
+    }
+  }
+}
+# Lines 193-196: join in order. A panicked worker joins too.
+action drop_join {
+  require main_pc == Join
+  when cursor < spawned {
+    require pc[cursor] == Exited
+    next {
+      joined' = joined + 1
+      cursor' = cursor + 1
+    }
+  } else {
+    next { main_pc' = ScopeEnd }
+  }
+}
+# worker_search.rs:178-181: thread::scope waits for every thread it started.
+action scope_end {
+  require main_pc == ScopeEnd
+  require all w in workers { pc[w] == Unspawned || pc[w] == Exited }
+  next { main_pc' = Done }
+}
+# The scope has returned: an explicit stutter, so that a deadlock stays an error.
+action finished_run {
+  require main_pc == Done
+  next {}
+}
+action main_progress {
+  choose {
+    level_loop_top
+    collect_choice
+    collect_mark
+    collect_sweep
+    pick_path
+    inline_level
+    run_lock_and_publish
+    run_release
+    run_spawn
+    run_notify
+    run_wait_lock_and_check
+    run_return_release
+    early_move
+    run_assert_panic
+    run_into_inner
+    drop_lock_and_close
+    drop_release
+    drop_notify
+    drop_join
+    scope_end
+  }
+}
+
+# search_lifecycle.rs:14 and :54: a cancel, deadline or error sets a stop.
+env action stop_request {
+  require early_stop && !stop_requested
+  next { stop_requested' = True }
+}
+# std Condvar may wake spuriously; bounded, so that liveness needs no fair mutex.
+env action spurious_wake_worker(w) {
+  require pc[w] == Parked && spurious_left > 0
+  next {
+    pc'[w]         = Lock
+    spurious_left' = spurious_left - 1
+  }
+}
+env action spurious_wake_main {
+  require main_pc == WaitParked && spurious_left > 0
+  next {
+    main_pc'       = WaitLock
+    spurious_left' = spurious_left - 1
+  }
+}
+
+step {
+  choose {
+    choose w in workers { worker_progress(w) }
+    choose w in workers { worker_panic(w) }
+    choose w in workers { worker_catch(w) }
+    choose w in workers { worker_expand_yield(w) }
+    main_progress
+    run_spawn_fails
+    stop_request
+    choose w in workers { spurious_wake_worker(w) }
+    spurious_wake_main
+    finished_run
+  }
+}
+
+# Safety.
+invariant no_expand_during_collection {
+  main_pc == Mark || main_pc == Sweep => all w in workers { !in_expand(w) }
+}
+invariant run_returns_after_all_finished {
+  main_pc == ReturnRelease || main_pc == AssertPanic || main_pc == IntoInner =>
+    all w in workers { w < wanted => finished[w] && runs[w] == 1 }
+}
+invariant runs_once_per_generation { all w in workers { runs[w] <= 1 } }
+invariant unwanted_worker_does_not_run { all w in workers { w >= wanted => runs[w] == 0 } }
+invariant level_free_when_running_is_zero {
+  running == 0 => all w in workers { !holds_level(w) }
+}
+invariant running_does_not_underflow { running >= 0 }
+invariant no_stale_front_entry { !stale_use }
+invariant expand_sees_newest_epoch { all w in workers { in_expand(w) => view[w] == epoch } }
+invariant closing_only_between_levels { closing => running == 0 }
+invariant failed_spawn_tracks_live_workers {
+  spawn_failed => stop_requested && wanted == spawned
+    && running == set.size({w in workers | w < spawned && !finished[w]})
+}
+invariant no_collection_after_panic {
+  panicked || caught => main_pc != Mark && main_pc != Sweep && main_pc != Inline
+}
+invariant caught_exits_before_merge {
+  caught => main_pc != Top && main_pc != EarlyMove
+}
+invariant done_means_all_joined {
+  main_pc == Done => joined == spawned && all w in workers { pc[w] == Unspawned || pc[w] == Exited }
+}
+
+# Repair 2b. A level that a worker left unfinished is not counted as done: the loop stays at
+# the same level until a run resumes it.
+invariant unfinished_level_is_resumed {
+  unfinished_level >= 0 && (main_pc == EarlyMove || main_pc == Top || main_pc == CollectChoice
+    || main_pc == Mark || main_pc == Sweep || main_pc == PickPath || main_pc == RunLock) =>
+      level == unfinished_level
+}
+# A run that ends without a stop, a panic or a failed spawn has run every level to the end.
+invariant no_run_ends_with_a_level_unfinished {
+  main_pc == Done && !stop_requested && !panicked && !spawn_failed => unfinished_level == -1
+}
+# The early join waits for every worker: `run` returns only after all of them finished.
+invariant early_return_after_all_finished {
+  partial && main_pc == ReturnRelease => all w in workers { w >= wanted || finished[w] }
+}
+
+# Liveness.
+temporal wanted_worker_runs {
+  all w in workers {
+    always { running > 0 && w < wanted && runs[w] == 0 => eventually { runs[w] == 1 || closing } }
+  }
+}
+temporal run_returns {
+  always {
+    main_pc == RunLock || main_pc == WaitLock || main_pc == WaitParked =>
+      eventually { main_pc == Top || main_pc == DropLock }
+  }
+}
+temporal drop_ends_with_all_joined {
+  always { closing => eventually { main_pc == Done && joined == spawned } }
+}
+temporal scope_ends { eventually { main_pc == Done } }
+
+# Witnesses: the hard cases are reachable, so the properties above bind.
+reach worker_skips_a_generation {
+  any w in workers { w < wanted && generation - seen[w] >= 2 && !finished[w] && pc[w] == Lock }
+}
+reach late_worker_first_claim {
+  any w in workers { generation >= 2 && seen[w] == 0 && pc[w] == Lock && w < wanted }
+}
+reach notify_finds_worker_awake {
+  main_pc == Notify && cursor < count && pc[cursor] == Lock && seen[cursor] != generation
+}
+reach sweep_with_worker_parked { main_pc == Sweep && any w in workers { pc[w] == Parked } }
+reach sweep_with_worker_not_yet_parked { main_pc == Sweep && any w in workers { pc[w] == Lock } }
+reach front_entry_reused {
+  any w in workers {
+    pc[w] == ExpandFront && front_entry[w] != -1 && front_epoch[w] == read_epoch[w]
+  }
+}
+reach front_clears_old_entry {
+  any w in workers { pc[w] == ExpandFront && front_entry[w] != -1 && front_entry[w] < live_from }
+}
+reach stopped_chunk_can_sweep { stopped_chunk && main_pc == Sweep }
+reach external_stop_precedes_catch { stopped_before_catch && !panicked && main_pc == Done }
+reach caught_while_peer_expands {
+  caught && !panicked && any w in workers { in_expand(w) }
+}
+reach caught_panic_joins_all {
+  caught && !panicked && main_pc == Done && joined == spawned
+}
+reach panic_while_peer_expands {
+  any a, b in workers { unwinding[a] && pc[a] == DropLevel && in_expand(b) }
+}
+reach drop_wakes_parked_worker { closing && any w in workers { pc[w] == Parked } }
+reach stop_after_collection { main_pc == PickPath && stop_requested && live_from > 0 }
+reach claim_races_failed_spawn { spawn_failed && any w in workers { in_expand(w) } }
+reach failed_first_spawn_returns { spawn_failed && spawned == 0 && main_pc == IntoInner }
+reach failure_enabled_after_finish {
+  main_pc == Spawn && spawned < count && spawn_can_fail && lock == free && any w in workers { finished[w] }
+}
+reach failed_late_spawn_joins { spawn_failed && generation > 1 && main_pc == Done && joined == spawned }
+reach spurious_wake_used { spurious_left == 0 && main_pc != Done }
+# Repair 2b: a worker stops inside its level while its peer expands; the caller moves with no
+# worker in the level; the next run resumes the same level and the run ends.
+reach worker_stops_while_peer_expands {
+  partial && any a, b in workers { a != b && pc[a] == DropLevel && in_expand(b) }
+}
+reach move_between_two_runs { main_pc == Top && moves >= 1 && unfinished_level >= 0 }
+reach resumed_level_runs_to_the_end { main_pc == Done && moves >= 1 && unfinished_level == -1 }
+reach move_then_collection { moves >= 1 && main_pc == Mark }
+
+spec fair_pool {
+  check no_expand_during_collection, run_returns_after_all_finished, runs_once_per_generation
+  check unwanted_worker_does_not_run, level_free_when_running_is_zero, running_does_not_underflow
+  check no_stale_front_entry, expand_sees_newest_epoch, closing_only_between_levels
+  check no_collection_after_panic, done_means_all_joined, failed_spawn_tracks_live_workers
+  check caught_exits_before_merge
+  check started_level_has_work, into_inner_is_some
+  check unfinished_level_is_resumed, no_run_ends_with_a_level_unfinished
+  check early_return_after_all_finished, move_when_no_worker_is_in_the_level
+  check wanted_worker_runs, run_returns, drop_ends_with_all_joined, scope_ends
+  fair worker_progress
+  fair main_progress
+}
+# Without thread fairness a stopped thread hangs everything: the liveness
+# properties above do depend on the fairness clauses.
+spec unfair_threads {
+  check scope_ends
+  expect Counterexample for scope_ends
+  run levels_two
+}
+spec witnesses_levels {
+  check notify_finds_worker_awake, sweep_with_worker_parked, sweep_with_worker_not_yet_parked
+  check front_entry_reused, front_clears_old_entry
+  run levels_two
+}
+spec witnesses_skip {
+  check worker_skips_a_generation
+  run skip_three
+}
+spec witnesses_late_start {
+  check late_worker_first_claim
+  run grow_three
+}
+spec witnesses_panic {
+  check panic_while_peer_expands, caught_while_peer_expands, caught_panic_joins_all
+  check stopped_chunk_can_sweep, external_stop_precedes_catch
+  run panic_two
+}
+spec witnesses_stop {
+  check drop_wakes_parked_worker, stop_after_collection
+  run stop_three
+}
+spec witnesses_spawn {
+  check claim_races_failed_spawn, failed_first_spawn_returns, failure_enabled_after_finish, failed_late_spawn_joins
+  run spawn_fail_three
+}
+spec witnesses_early {
+  check worker_stops_while_peer_expands, move_between_two_runs
+  check resumed_level_runs_to_the_end, move_then_collection
+  run early_two, early_three
+}
+spec witnesses_spurious {
+  check spurious_wake_used
+  run spurious_two
+}
+
+scenario levels_two {
+  worker_count   = 2
+  plan           = 0
+  may_panic      = {}
+  early_stop     = False
+  spawn_can_fail = False
+  spurious       = 0
+  early_joins    = 0
+}
+scenario inline_two {
+  worker_count   = 2
+  plan           = 3
+  may_panic      = {}
+  early_stop     = False
+  spawn_can_fail = False
+  spurious       = 0
+  early_joins    = 0
+}
+scenario panic_two {
+  worker_count   = 2
+  plan           = 0
+  may_panic      = {0, 1}
+  early_stop     = True
+  spawn_can_fail = False
+  spurious       = 0
+  early_joins    = 0
+}
+scenario spurious_two {
+  worker_count   = 2
+  plan           = 0
+  may_panic      = {}
+  early_stop     = False
+  spawn_can_fail = False
+  spurious       = 1
+  early_joins    = 0
+}
+scenario skip_three {
+  worker_count   = 3
+  plan           = 1
+  may_panic      = {}
+  early_stop     = False
+  spawn_can_fail = False
+  spurious       = 0
+  early_joins    = 0
+}
+scenario grow_three {
+  worker_count   = 3
+  plan           = 2
+  may_panic      = {}
+  early_stop     = False
+  spawn_can_fail = False
+  spurious       = 0
+  early_joins    = 0
+}
+scenario panic_three {
+  worker_count   = 3
+  plan           = 1
+  may_panic      = {0, 2}
+  early_stop     = False
+  spawn_can_fail = False
+  spurious       = 0
+  early_joins    = 0
+}
+scenario stop_three {
+  worker_count   = 3
+  plan           = 1
+  may_panic      = {}
+  early_stop     = True
+  spawn_can_fail = False
+  spurious       = 0
+  early_joins    = 0
+}
+scenario everything_three {
+  worker_count   = 3
+  plan           = 1
+  may_panic      = {0, 2}
+  early_stop     = True
+  spawn_can_fail = False
+  spurious       = 1
+  early_joins    = 0
+}
+scenario spawn_fail_three {
+  worker_count   = 3
+  plan           = 2
+  may_panic      = {}
+  early_stop     = False
+  spawn_can_fail = True
+  spurious       = 0
+  early_joins    = 0
+}
+# Repair 2b: a worker stops inside its level; the caller moves between two runs of that level.
+scenario early_two {
+  worker_count   = 2
+  plan           = 0
+  may_panic      = {}
+  early_stop     = False
+  spawn_can_fail = False
+  spurious       = 0
+  early_joins    = 1
+}
+# Two refusals in one run, the second on the resumed level; three workers; a worker skips a
+# generation.
+scenario early_three {
+  worker_count   = 3
+  plan           = 1
+  may_panic      = {}
+  early_stop     = False
+  spawn_can_fail = False
+  spurious       = 0
+  early_joins    = 2
+}
+# A stop request or a panic next to a refusal.
+scenario early_stop_two {
+  worker_count   = 2
+  plan           = 0
+  may_panic      = {0, 1}
+  early_stop     = True
+  spawn_can_fail = False
+  spurious       = 1
+  early_joins    = 1
+}

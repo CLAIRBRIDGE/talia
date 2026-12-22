@@ -1,0 +1,11 @@
+# Universal quantification is vacuously true; existential quantification is false.
+state flags[1..0]: Bool
+init { flags |-> False }
+step { next {} }
+invariant empty_keys { set.is_empty(map.keys(flags)) }
+invariant every { all id in 1..0 { flags[id] } }
+invariant none { !any id in 1..0 { flags[id] } }
+invariant callbacks {
+  all(1..0, fn(id) { flags[id] }) && !any(1..0, fn(id) { flags[id] })
+}
+spec main {}

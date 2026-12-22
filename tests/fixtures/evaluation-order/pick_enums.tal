@@ -1,0 +1,17 @@
+# Two enum types whose declared order is not the order of their labels. A pick over each visits
+# the values in declared order on native and TLC: p holds at the first value and fails at the
+# second (7 // 0), so both engines hold.
+type Shade {
+  Zed
+  Alpha
+}
+type Size {
+  Large
+  Medium
+  Small
+}
+state z: Int
+init { z = 0 }
+step { next {} }
+invariant p_shade { pick {s in {Alpha, Zed} | s == Zed || 7 // z > 0} == Zed }
+invariant p_size { pick {s in {Small, Medium, Large} | s == Large || 7 // z > 0} == Large }

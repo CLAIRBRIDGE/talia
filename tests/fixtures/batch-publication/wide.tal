@@ -1,0 +1,10 @@
+# A wide level of duplicate candidates, followed by a level of duplicate self edges.
+state lane: Int
+state phase: Int
+init { choose value in 0..127 { lane = value
+  phase = 0 } }
+action move(copy: Int) { next { phase' = 1 } }
+step { choose copy in 0..31 { move(copy) } }
+temporal finishes { eventually { phase == 1 } }
+spec main { check finishes
+  fair move }

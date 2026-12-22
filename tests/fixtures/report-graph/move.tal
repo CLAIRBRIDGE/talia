@@ -1,0 +1,46 @@
+# A grid of two counters, 0 to 12 each, that a step raises by 1, or both by 1: 169 states,
+# 13 levels. A forced seen-set move at 60 states comes after level 5, in the middle of the
+# search, so edges later in the search reach states that the move already took off the RAM
+# table. The graph field must not change (`report_graph_move.rs`).
+const side = 12
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action both_up {
+  require a < side && b < side
+  next {
+    a' = a + 1
+    b' = b + 1
+  }
+}
+
+step {
+  choose {
+    a_up
+    b_up
+    both_up
+  }
+}
+
+invariant bounded { a <= side && b <= side }
+
+spec main {
+  allow Deadlock
+  check bounded
+}

@@ -1,0 +1,434 @@
+{
+ "format": "talia-check-v1",
+ "bound": {
+  "format": "talia-bound-v1",
+  "scenario": null,
+  "at_most": null,
+  "unbounded_by": [
+   {
+    "state": "big",
+    "type": "Int",
+    "source": {
+     "line": 4,
+     "column": 1
+    }
+   },
+   {
+    "state": "small",
+    "type": "Int",
+    "source": {
+     "line": 5,
+     "column": 1
+    }
+   }
+  ]
+ },
+ "graph_omitted": "not_requested",
+ "selection": {
+  "scenario": [],
+  "property": [],
+  "selected": 3,
+  "total": 3
+ },
+ "jobs": [
+  {
+   "property": "<structural>",
+   "scenario": "main",
+   "spec": "main",
+   "source": {
+    "file": "jugs.tal",
+    "line": 7,
+    "column": 1,
+    "start": 141,
+    "end": 145
+   },
+   "expected": "Holds",
+   "actual": "Holds",
+   "matched": true,
+   "trace": null,
+   "error": null,
+   "reason": null,
+   "engine": "native",
+   "bound": null,
+   "states": 20,
+   "transitions": 98,
+   "transitions_by_site": [
+    {
+     "location": {
+      "file": "jugs.tal",
+      "line": 45,
+      "column": 3,
+      "start": 626,
+      "end": 632
+     },
+     "kind": "choose",
+     "name": "alternatives",
+     "count": 120,
+     "percent": 100
+    }
+   ],
+   "diagnosis": null,
+   "depends_on": []
+  },
+  {
+   "property": "within_capacity",
+   "scenario": "main",
+   "spec": "main",
+   "source": {
+    "file": "jugs.tal",
+    "line": 55,
+    "column": 1,
+    "start": 748,
+    "end": 757
+   },
+   "expected": "Holds",
+   "actual": "Counterexample",
+   "matched": false,
+   "trace": {
+    "steps": [
+     {
+      "index": 0,
+      "initial": true,
+      "action": {
+       "name": "init",
+       "arguments": [],
+       "source": {
+        "file": "jugs.tal",
+        "line": 7,
+        "column": 1,
+        "start": 141,
+        "end": 145
+       },
+       "call": "init"
+      },
+      "changes": [
+       {
+        "path": "big",
+        "before": null,
+        "after": 0
+       },
+       {
+        "path": "small",
+        "before": null,
+        "after": 0
+       }
+      ]
+     },
+     {
+      "index": 1,
+      "initial": false,
+      "action": {
+       "name": "fill_big",
+       "arguments": [],
+       "source": {
+        "file": "jugs.tal",
+        "line": 12,
+        "column": 1,
+        "start": 175,
+        "end": 181
+       },
+       "call": "fill_big"
+      },
+      "changes": [
+       {
+        "path": "big",
+        "before": 0,
+        "after": 5
+       }
+      ]
+     },
+     {
+      "index": 2,
+      "initial": false,
+      "action": {
+       "name": "fill_small",
+       "arguments": [],
+       "source": {
+        "file": "jugs.tal",
+        "line": 16,
+        "column": 1,
+        "start": 216,
+        "end": 222
+       },
+       "call": "fill_small"
+      },
+      "changes": [
+       {
+        "path": "small",
+        "before": 0,
+        "after": 3
+       }
+      ]
+     },
+     {
+      "index": 3,
+      "initial": false,
+      "action": {
+       "name": "pour_small_into_big",
+       "arguments": [],
+       "source": {
+        "file": "jugs.tal",
+        "line": 28,
+        "column": 1,
+        "start": 349,
+        "end": 355
+       },
+       "call": "pour_small_into_big"
+      },
+      "changes": [
+       {
+        "path": "big",
+        "before": 5,
+        "after": 6
+       },
+       {
+        "path": "small",
+        "before": 3,
+        "after": 2
+       }
+      ]
+     }
+    ],
+    "end": null
+   },
+   "error": null,
+   "reason": null,
+   "engine": "native",
+   "bound": null,
+   "states": 20,
+   "transitions": 98,
+   "transitions_by_site": [
+    {
+     "location": {
+      "file": "jugs.tal",
+      "line": 45,
+      "column": 3,
+      "start": 626,
+      "end": 632
+     },
+     "kind": "choose",
+     "name": "alternatives",
+     "count": 120,
+     "percent": 100
+    }
+   ],
+   "diagnosis": null,
+   "depends_on": [],
+   "replay": {
+    "checked": true,
+    "steps": 3
+   }
+  },
+  {
+   "property": "four_gallons",
+   "scenario": "main",
+   "spec": "main",
+   "source": {
+    "file": "jugs.tal",
+    "line": 60,
+    "column": 1,
+    "start": 832,
+    "end": 837
+   },
+   "expected": "Witness",
+   "actual": "Witness",
+   "matched": true,
+   "trace": {
+    "steps": [
+     {
+      "index": 0,
+      "initial": true,
+      "action": {
+       "name": "init",
+       "arguments": [],
+       "source": {
+        "file": "jugs.tal",
+        "line": 7,
+        "column": 1,
+        "start": 141,
+        "end": 145
+       },
+       "call": "init"
+      },
+      "changes": [
+       {
+        "path": "big",
+        "before": null,
+        "after": 0
+       },
+       {
+        "path": "small",
+        "before": null,
+        "after": 0
+       }
+      ]
+     },
+     {
+      "index": 1,
+      "initial": false,
+      "action": {
+       "name": "fill_big",
+       "arguments": [],
+       "source": {
+        "file": "jugs.tal",
+        "line": 12,
+        "column": 1,
+        "start": 175,
+        "end": 181
+       },
+       "call": "fill_big"
+      },
+      "changes": [
+       {
+        "path": "big",
+        "before": 0,
+        "after": 5
+       }
+      ]
+     },
+     {
+      "index": 2,
+      "initial": false,
+      "action": {
+       "name": "fill_small",
+       "arguments": [],
+       "source": {
+        "file": "jugs.tal",
+        "line": 16,
+        "column": 1,
+        "start": 216,
+        "end": 222
+       },
+       "call": "fill_small"
+      },
+      "changes": [
+       {
+        "path": "small",
+        "before": 0,
+        "after": 3
+       }
+      ]
+     },
+     {
+      "index": 3,
+      "initial": false,
+      "action": {
+       "name": "pour_small_into_big",
+       "arguments": [],
+       "source": {
+        "file": "jugs.tal",
+        "line": 28,
+        "column": 1,
+        "start": 349,
+        "end": 355
+       },
+       "call": "pour_small_into_big"
+      },
+      "changes": [
+       {
+        "path": "big",
+        "before": 5,
+        "after": 6
+       },
+       {
+        "path": "small",
+        "before": 3,
+        "after": 2
+       }
+      ]
+     },
+     {
+      "index": 4,
+      "initial": false,
+      "action": {
+       "name": "fill_big",
+       "arguments": [],
+       "source": {
+        "file": "jugs.tal",
+        "line": 12,
+        "column": 1,
+        "start": 175,
+        "end": 181
+       },
+       "call": "fill_big"
+      },
+      "changes": [
+       {
+        "path": "big",
+        "before": 6,
+        "after": 5
+       }
+      ]
+     },
+     {
+      "index": 5,
+      "initial": false,
+      "action": {
+       "name": "pour_big_into_small",
+       "arguments": [],
+       "source": {
+        "file": "jugs.tal",
+        "line": 36,
+        "column": 1,
+        "start": 483,
+        "end": 489
+       },
+       "call": "pour_big_into_small"
+      },
+      "changes": [
+       {
+        "path": "big",
+        "before": 5,
+        "after": 4
+       },
+       {
+        "path": "small",
+        "before": 2,
+        "after": 3
+       }
+      ]
+     }
+    ],
+    "end": null
+   },
+   "error": null,
+   "reason": null,
+   "engine": "native",
+   "bound": null,
+   "states": 20,
+   "transitions": 98,
+   "transitions_by_site": [
+    {
+     "location": {
+      "file": "jugs.tal",
+      "line": 45,
+      "column": 3,
+      "start": 626,
+      "end": 632
+     },
+     "kind": "choose",
+     "name": "alternatives",
+     "count": 120,
+     "percent": 100
+    }
+   ],
+   "diagnosis": null,
+   "depends_on": [],
+   "replay": {
+    "checked": true,
+    "steps": 5
+   }
+  }
+ ],
+ "warnings": [],
+ "sources": [
+  {
+   "file": "jugs.tal",
+   "text": "# Jugs model; compile with jugs-execution.tal.\n# Adapted from tlaplus/Examples/DieHard under ../upstream/LICENSE.md.\n\nstate big\nstate small\n\ninit {\n  big   = 0\n  small = 0\n}\n\naction fill_big {\n  next { big' = 5 }\n}\n\naction fill_small {\n  next { small' = 3 }\n}\n\naction empty_big {\n  next { big' = 0 }\n}\n\naction empty_small {\n  next { small' = 0 }\n}\n\naction pour_small_into_big {\n  let amount = min(small, 6 - big)\n  next {\n    big'   = big + amount\n    small' = small - amount\n  }\n}\n\naction pour_big_into_small {\n  let amount = min(big, 3 - small)\n  next {\n    big'   = big - amount\n    small' = small + amount\n  }\n}\n\nstep {\n  choose {\n    fill_big\n    fill_small\n    empty_big\n    empty_small\n    pour_small_into_big\n    pour_big_into_small\n  }\n}\n\ninvariant within_capacity {\n  big >= 0 && big <= 5\n  && small >= 0 && small <= 3\n}\n\nreach four_gallons {\n  big == 4\n}\n"
+  },
+  {
+   "file": "jugs-execution.tal",
+   "text": "# Entry point for the normal Jugs model.\nuse jugs *\n"
+  }
+ ]
+}

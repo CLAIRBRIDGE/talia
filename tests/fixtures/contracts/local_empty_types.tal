@@ -1,0 +1,15 @@
+# Empty local expressions do not invent a runtime element value or a top type.
+state ready
+init { ready = False }
+step { next {} }
+spec main {}
+invariant empty_equal { set.empty() == set.empty() }
+invariant vacuous_all { all id in set.empty() { id == id } }
+invariant none { !any id in set.empty() { True } }
+invariant nested_empty { set.of(set.empty()) == set.of(set.empty()) }
+invariant empty_maps {
+  { id in set.empty() |-> False } == { id in set.empty() |-> False }
+}
+# Pinned TLC stops temporal preprocessing with EC 2253 for this tautology; every
+# engine reports Holds with a line that gives the reason.
+temporal vacuous_future { all id in set.empty() { eventually { ready } } }

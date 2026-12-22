@@ -1,0 +1,7 @@
+# rule: list-index
+# expect: list index is out of range
+state xs: List(Int)
+init { xs = [1, 2] }
+step { next {} }
+invariant ok { all i in 0..list.length(xs) { xs[i] > 0 } }
+spec main {}

@@ -1,0 +1,48 @@
+paxos-view.tal
+
+State machines
+  max_value[acceptors]: Value    one machine, same for A1, A2, A3 · initial NoValue
+    any ──phase2b──▶ value    Δ max_ballot'[acceptor] max_voted_ballot'[acceptor] max_value'[acceptor] messages'
+    unchanged by phase1a, phase1b, phase2a
+
+Actions
+  phase1a(ballot)
+  ├─ Δ        messages' adds Prepare(ballot)
+  └─ reads    messages
+
+  phase1b(acceptor)
+  ├─ takes    Prepare(ballot) from messages
+  ├─ requires ballot > max_ballot[acceptor]
+  ├─ Δ        max_ballot'[acceptor] = ballot
+  │           messages'             adds Promise(
+  │                                   acceptor,
+  │                                   ballot,
+  │                                   max_voted_ballot: max_voted_ballot[acceptor],
+  │                                   max_value: max_value[acceptor],
+  │                                 )
+  └─ reads    max_ballot, max_value, max_voted_ballot, messages
+
+  phase2a(ballot, value)
+  ├─ requires !any(Accept(ballot: proposed, ..) in messages | proposed == ballot)
+  │           quorum_allows(ballot, value)
+  ├─ Δ        messages' adds Accept(ballot, value)
+  └─ reads    messages
+
+  phase2b(acceptor)
+  ├─ takes    Accept(ballot, value) from messages
+  ├─ requires ballot >= max_ballot[acceptor]
+  ├─ Δ        max_ballot'[acceptor]       = ballot
+  │           max_voted_ballot'[acceptor] = ballot
+  │           max_value'[acceptor]        = value
+  │           messages'                   adds Accepted(acceptor, ballot, value)
+  └─ reads    max_ballot, messages
+
+Message flow
+  through messages
+    phase1a ─Prepare→ phase1b ─Promise→ phase2a ─Accept→ phase2b ─Accepted→
+    Accepted is read only by properties agreement, inv, value_can_be_chosen
+
+Properties
+  invariant inv                reads max_ballot, max_value, max_voted_ballot, messages
+  invariant agreement          reads messages
+  reach value_can_be_chosen    reads messages

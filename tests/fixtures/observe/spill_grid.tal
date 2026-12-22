@@ -1,0 +1,40 @@
+# The test of the spill that resident memory starts: 4,004,001 small states in 4,001
+# levels. A small state costs the search about as much resident memory as its estimate
+# counts, so resident memory passes 3/4 of the limit before the estimate passes the limit.
+# The invariant `busy` only costs time: memory then grows by a small part of the limit
+# in one period of the watch thread, on a fast machine too.
+const side = 2000
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+step {
+  choose {
+    a_up
+    b_up
+  }
+}
+
+invariant inside { a <= side && b <= side }
+invariant busy { all x in 0..199 { a + b + x >= 0 } }
+
+spec main {
+  allow Deadlock
+  check inside
+  check busy
+}

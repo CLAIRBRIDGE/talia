@@ -1,0 +1,12 @@
+# A refinement: TLC reads the strings of the refined module before those of the root, so
+# each emitted module starts with the same order of names. The root picks with the order of
+# the whole model; the refined module's init must agree.
+use refined_words
+const words = {"a b", "b c"}
+state s: String
+init { s = pick words }
+inst m = refined_words() maps { w = s }
+step { next { s' = s } }
+invariant picks_first { s == pick {"b c", "a b"} }
+invariant root_order { s == "a b" }
+spec main { refines m }

@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github1487.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github1487.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 256,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github1487Test.java",
+    "model": "Github1487",
+    "subdirectory": null,
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"Github1487\"",
+    "inherited_driver": null,
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [
+      256
+    ],
+    "stats": [
+      {
+        "generated": 256,
+        "distinct": 256,
+        "queue": 0,
+        "line": 82
+      }
+    ],
+    "config": null,
+    "arguments": "",
+    "check_deadlock": false
+  },
+  "notes": "All twelve original variables, all twenty Inv conjuncts, k=1..64, i=0..3 and VIEW(i,k) retained. Java asserts 256 distinct states.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github1487.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github1487.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 256,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 256,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github1487Test.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github1487Test.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "View": "view",
+    "Inv": "inv"
+  }
+}

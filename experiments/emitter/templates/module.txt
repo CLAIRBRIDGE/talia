@@ -1,0 +1,7 @@
+---- MODULE Model ----
+EXTENDS Integers
+VARIABLES {{ states|join(", ") }}
+Init == {{ initial }}
+Next == {{ next }}
+Spec == Init /\ [][Next]_<<{{ states|join(", ") }}>>
+====

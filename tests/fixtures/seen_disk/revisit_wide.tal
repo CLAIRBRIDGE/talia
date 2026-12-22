@@ -1,0 +1,48 @@
+# The model of spill_revisit.tal with sides of 99 (10,000 states): enough states in each of the
+# 256 partitions of the seen set on disk for 8 runs of one tier when R is swept after each batch.
+const side = 99
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action a_down {
+  require a > 0
+  next { a' = a - 1 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action b_down {
+  require b > 0
+  next { b' = b - 1 }
+}
+
+step {
+  choose {
+    a_up
+    a_down
+    b_up
+    b_down
+  }
+}
+
+invariant inside { a <= side && b <= side }
+invariant corner { !(a == side && b == side) }
+
+spec main {
+  check inside
+  check corner
+}

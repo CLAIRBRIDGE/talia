@@ -1,0 +1,12 @@
+use defs *
+
+fn max(a: Int, b: Int) -> Int { a + b }
+
+pub state n: Int
+
+init { n = 0 }
+
+pub action go {
+  require lim(n)
+  next { n' = n + 1 }
+}

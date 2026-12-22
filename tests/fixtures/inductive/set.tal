@@ -1,0 +1,36 @@
+# --inductive must start the step from every subset of 0..2, and from nothing else
+# (tests/it/apalache/apalache/tool_apalache_inductive_types.rs).
+state picked: Set(0..2)
+state hits: 0..1
+
+init {
+  picked = {}
+  hits   = 0
+}
+
+# Only a start with picked == {1, 2} takes this step.
+action from_special {
+  require picked == {1, 2} && hits == 0
+  next { hits' = 1 }
+}
+
+# No subset of 0..2 takes this step; a start outside the type would.
+action outside {
+  require any v in picked { v < 0 || v > 2 }
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special { hits == 0 && picked != {1, 2} }
+
+spec main {
+  allow Deadlock
+}

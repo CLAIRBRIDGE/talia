@@ -1,0 +1,23 @@
+# Wide levels and parallel edges with separate weak/strong fair labels and step atoms.
+state lane: Int
+state phase: Int
+init { choose value in 0..31 { lane = value
+  phase = 0 } }
+action left { next { phase' = 1 - phase } }
+action right { next { phase' = 1 - phase } }
+action pause { next {} }
+step { choose { left
+  right
+  pause } }
+derived eligible = lane < 30
+invariant bounded { lane >= 0 && lane < 32 && phase >= 0 && phase <= 1 }
+temporal visits { eventually { phase == 1 } }
+temporal impossible { eventually { lane < 0 } }
+temporal left_forever { always { eventually { left } } }
+spec main {
+  check bounded, visits, impossible, left_forever
+  constraint eligible
+  fair left
+  strong fair right
+  expect Counterexample for impossible
+}

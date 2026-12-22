@@ -1,0 +1,12 @@
+state flags[0..2]
+init { flags = { id in 0..2 |-> id == 0 } }
+step {
+  next {
+    flags'[0] = flags[1]
+    flags'[1] = flags[0]
+  }
+}
+invariant one_flag { flags[0] != flags[1] }
+invariant sentinel { !flags[2] }
+reach swapped { flags[1] }
+spec main {}

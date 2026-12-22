@@ -1,0 +1,26 @@
+# From 0 the abstract model goes to 2. At 2, `t` is enabled for ever.
+state a: Int
+
+init { a = 0 }
+
+pub action right {
+  require a == 0
+  next { a' = 2 }
+}
+
+pub action t {
+  require a == 2
+  next { a' = 3 }
+}
+
+step {
+  choose {
+    right
+    t
+  }
+}
+
+spec main {
+  allow Deadlock
+  strong fair t
+}

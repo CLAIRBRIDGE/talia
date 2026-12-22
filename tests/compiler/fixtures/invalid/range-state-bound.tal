@@ -1,0 +1,9 @@
+# A range bound is fixed for a run; it cannot read state.
+state limit: Int
+state count: 0..limit
+init {
+  limit = 1
+  count = 0
+}
+step { next {} }
+spec main {}

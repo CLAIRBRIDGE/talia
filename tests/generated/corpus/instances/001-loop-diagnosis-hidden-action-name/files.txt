@@ -1,0 +1,65 @@
+----- main.tal
+use cell
+
+inst cs[i in 0..1] = cell()
+
+step {
+  choose {
+    choose i in 0..1 {
+      cs[i].inc
+    }
+    choose i in 0..1 {
+      cs[i].reset
+    }
+    next {}
+  }
+}
+
+spec main {
+  fair cs[i].reset
+}
+----- cell.tal
+fn lim() -> Int {
+  3
+}
+
+fn bump(x: Int) -> Int {
+  x + 1
+}
+
+pub state n: Int
+
+derived dbl = n * 2
+
+init { n = 0 }
+
+pub action inc {
+  require n < lim() && size({1, 2}) == 2
+  next { n' = bump(n) }
+}
+
+pub action reset {
+  require n >= 3
+  next { n' = 0 }
+}
+
+pub action jump {
+  require n == 0
+  next { n' = 3 + 2 }
+}
+
+step {
+  choose {
+    inc
+    reset
+    next {}
+  }
+}
+
+pub invariant p0 { n <= 0 }
+
+temporal p1 { always { n <= 4 } }
+
+pub invariant p2 { n' == n + 1 }
+
+temporal p3 { eventually { n >= 4 } }

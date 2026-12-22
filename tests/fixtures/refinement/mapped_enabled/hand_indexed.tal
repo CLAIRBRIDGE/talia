@@ -1,0 +1,22 @@
+# indexed.tal by hand: the guard of go(i) over the element xs[i].
+state xs[0..1]: Int
+
+init { xs |-> 0 }
+
+action go(i: Int) {
+  require xs[i] < 2
+  next { xs'[i] = xs[i] + 1 }
+}
+
+step {
+  choose i in 0..1 { go(i) }
+}
+
+invariant ready {
+  all i in 0..1 { (enabled go(i)) == (xs[i] < 2) }
+}
+
+spec main {
+  allow Deadlock
+  expect Holds for ready
+}

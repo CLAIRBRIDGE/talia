@@ -1,0 +1,62 @@
+# The fuzz harness model of a map key that is a tuple with a constant range inside, ((Bool, Mode2), 0..1).
+# Every map quantifier over the 8 keys is written out (tests/it/symbolic/symbolic/tool_z3/map_refine_members.rs).
+type Mode2 {
+  A2
+  B2
+}
+
+state m0: Map(((Bool, Mode2), 0..1), Bool)
+state t: 0..3
+
+init {
+  m0 = {((True, A2), 1): False}
+  t  = 0
+}
+
+action s0 {
+  require t == 0
+  next {
+    m0' = map.insert(map.insert(m0, ((True, B2), 1), False), ((True, B2), 0), True)
+    t'  = 1
+  }
+}
+
+action s1 {
+  require t == 1 && (m0 == {:} || m0 != {:})
+  next {
+    m0' = map.insert({..m0, ((False, A2), 1): True}, ((False, B2), 0), False)
+    t'  = 2
+  }
+}
+
+action s2 {
+  require t == 2 && m0 != {:}
+  next {
+    m0' = map.insert({..m0, ((True, A2), 1): True}, ((False, A2), 0), False)
+    t'  = 3
+  }
+}
+
+step {
+  choose {
+    s0
+    s1
+    s2
+  }
+}
+
+invariant eq0 { t != 0 || m0 == {((False, B2), 0): True, ((True, A2), 1): False} }
+invariant eq1 { t != 2 || !(m0 == {((
+                                      False,
+                                      A2
+                                    ), 1): True, ((False, B2), 0): False, ((True, A2), 1): False, ((True, B2), 0): True, ((True, B2), 1): False}) }
+invariant eq2 { t != 2 || m0 == {((
+                                    False,
+                                    A2
+                                  ), 0): False, ((False, A2), 1): True, ((False, B2), 0): False, ((True, A2), 1): False, ((True, B2), 0): True, ((True, B2), 1): False} }
+invariant eq3 { t != 0 || m0 == {((True, A2), 1): False} }
+invariant stage_ok { t <= 3 }
+
+spec main {
+  allow Deadlock
+}

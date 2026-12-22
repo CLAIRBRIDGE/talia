@@ -1,0 +1,10 @@
+param id: Set(Int)
+
+pub state total: Int
+
+init { total = 0 }
+
+pub action add {
+  require total == 0
+  next { total' = if 2 in id { 2 } else { 1 } }
+}

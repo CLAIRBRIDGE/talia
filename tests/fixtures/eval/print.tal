@@ -1,0 +1,9 @@
+const bad = print(1)
+
+state count: Int
+
+init { count = 0 }
+
+step { next {} }
+
+spec main {}

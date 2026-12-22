@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/bcastByz/bcastByz.tla",
+  "upstream_config": "specifications/bcastByz/bcastByz.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 14424,
+  "comparison_property": "type_ok",
+  "not_covered": [
+    "IsFiniteSet conjuncts of FCConstraints (always true for finite sets)"
+  ],
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/bcastByz/bcastByz.tla",
+      "upstream_config": "specifications/bcastByz/bcastByz.cfg",
+      "scenario": "bcast_byz",
+      "manifest_result": "success",
+      "manifest_distinct_states": 14424,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 14424,
+        "seconds": 16.7,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/bcastByz/bcastByz.tla",
+      "upstream_config": "specifications/bcastByz/bcastByzNoBcast.cfg",
+      "scenario": "bcast_byz_no_bcast",
+      "manifest_result": "success",
+      "manifest_distinct_states": 45,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 45,
+        "seconds": 1.7,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

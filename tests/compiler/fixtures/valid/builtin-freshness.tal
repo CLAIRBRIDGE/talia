@@ -1,0 +1,15 @@
+const integers      = set.of(0, 1)
+const booleans      = set.of(False, True)
+const integer_map   = map.from_keys(integers, fn(id) { id })
+const boolean_map   = map.from_keys(booleans, fn(flag) { flag })
+const integer_empty = set.insert(set.empty(), 0)
+const boolean_empty = set.insert(set.empty(), False)
+state done
+init { done = False }
+step { next { done' = True } }
+invariant collections {
+  integer_map[0] == 0 && !boolean_map[False]
+}
+
+# Companion spec used by generated conformance models.
+spec main {}

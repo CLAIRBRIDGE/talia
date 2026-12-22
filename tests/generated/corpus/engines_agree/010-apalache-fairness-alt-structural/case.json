@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/010-apalache-fairness-alt-structural",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["apalache", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "apalache",
+    "length": 3,
+    "property": "<structural>",
+    "scenario": "alt25"
+  },
+  "signature": "apalache vs native: invariant <structural> expects BoundedHolds, got ToolError: Operator spec_altN of N arguments is defined as: ((Init() ∧ □([Next()]",
+  "failure_mode": "engine-rejects-emitted",
+  "root": "apalache-quantified-fairness",
+  "count": 5,
+  "seeds": [19, 173, 182, 223, 231],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 19",
+  "first_finding": "0026-seed19-base",
+  "note": "Apalache rejects spec_alt (quantified SF plus WF)."
+}

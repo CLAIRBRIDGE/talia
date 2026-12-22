@@ -1,0 +1,6 @@
+type Phase {
+  Off
+  On
+}
+pub state phase: Phase
+init { phase = Off }

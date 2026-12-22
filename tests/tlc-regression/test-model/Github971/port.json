@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github971.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github971d.cfg",
+  "manifest_result": "temporal",
+  "manifest_distinct_states": 2,
+  "comparison_property": "LeadsTo,Tautology",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github971dTest.java",
+    "model": "Github971",
+    "subdirectory": null,
+    "exit_status": "VIOLATION_LIVENESS",
+    "constructor_exit_status": "VIOLATION_LIVENESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"Github971\", new String[] { \"-lncheck\", \"final\", \"-config\", \"Github971d.cfg\" }, EC.ExitStatus.VIOLATION_LIVENESS",
+    "inherited_driver": null,
+    "asserted_verdict": "temporal",
+    "ignored": false,
+    "distinct_states": [
+      2
+    ],
+    "stats": [
+      {
+        "generated": 5,
+        "distinct": 2,
+        "queue": 0,
+        "line": 79
+      }
+    ],
+    "config": "Github971d.cfg",
+    "arguments": ", new String[] { \"-lncheck\", \"final\", \"-config\", \"Github971d.cfg\" }, EC.ExitStatus.VIOLATION_LIVENESS",
+    "check_deadlock": false
+  },
+  "notes": "Exact two-state Spec with weak fairness and the nested LeadsTo property from Github971d.cfg. Java's -lncheck final is retained on the original; Java asserts two distinct states. The three -lncheck off driver cases are separately classified tool-only.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/Github971.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/Github971d.cfg",
+      "scenario": "regression",
+      "manifest_result": "temporal",
+      "manifest_distinct_states": 2,
+      "expected": {
+        "verdict": "temporal",
+        "distinct_states": 2,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github971dTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_LIVENESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/Github971dTest.java",
+      "upstream_args": [
+        "-deadlock",
+        "-lncheck",
+        "final"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "NextAB": "next_ab",
+    "LeadsTo": "leads_to",
+    "Tautology": "tautology"
+  }
+}

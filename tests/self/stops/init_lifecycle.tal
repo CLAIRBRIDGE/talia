@@ -1,0 +1,115 @@
+param mutant: Int
+
+type Phase {
+  Setup
+  Generate
+  Encode
+  Admit
+  Refine
+  Complete
+}
+
+state phase: Phase
+state requested: Bool
+state observed: Bool
+state drained: Bool
+state attempts: 0..3
+state unique: 0..2
+state duplicates: 0..3
+state rejected: 0..3
+state tick: Bool
+
+init {
+  phase      = Setup
+  requested  = False
+  observed   = False
+  drained    = False
+  attempts   = 0
+  unique     = 0
+  duplicates = 0
+  rejected   = 0
+  tick       = False
+}
+
+env action request {
+  require !requested && phase != Complete
+  next { requested' = True }
+}
+
+derived polls = if mutant == 2 && phase == Admit {
+  unique % 2 == 0
+} else {
+  tick && !(mutant == 1 && phase == Generate)
+}
+
+action attempt {
+  require phase != Complete && !observed
+  next {
+    tick' = !tick
+    if requested && attempts < 3 { attempts' = attempts + 1 }
+    if requested && polls { observed' = True }
+    if requested && phase == Generate && rejected < 3 { rejected' = rejected + 1 }
+    if requested && phase == Admit && unique == 1 && duplicates < 3 { duplicates' = duplicates + 1 }
+  }
+}
+
+action advance {
+  require phase != Complete && !observed
+  next {
+    if requested {
+      observed' = True
+    } else {
+      phase' = if phase == Setup { Generate } else {
+        if phase == Generate { Encode } else {
+          if phase == Encode { Admit } else { if phase == Admit { Refine } else { Complete } }
+        }
+      }
+      unique' = if phase == Encode { 1 } else { if phase == Admit { 2 } else { unique } }
+    }
+  }
+}
+
+action drain {
+  require observed && !drained
+  next { drained' = True }
+}
+
+step {
+  choose {
+    request
+    attempt
+    advance
+    drain
+  }
+}
+
+invariant bounded_response { attempts <= 2 }
+invariant no_late_publication { observed => unique' == unique }
+reach duplicate_only { drained && duplicates == 2 && unique == 1 }
+reach zero_output { drained && rejected == 2 && unique == 0 }
+reach setup_stop { drained && phase == Setup && attempts == 2 }
+reach encode_stop { drained && phase == Encode && attempts == 2 }
+reach refinement_stop { drained && phase == Refine && attempts == 2 }
+reach finished { phase == Complete && unique == 2 }
+
+spec lifecycle {
+  allow Deadlock
+  check bounded_response, no_late_publication, duplicate_only, zero_output, setup_stop, encode_stop, refinement_stop, finished
+  run regular
+}
+spec late_poll {
+  allow Deadlock
+  check bounded_response
+  expect Counterexample for bounded_response
+  run after_init
+}
+spec admission_poll {
+  allow Deadlock
+  check bounded_response
+  expect Counterexample for bounded_response
+  run unique_only
+}
+
+scenario regular { mutant = 0 }
+scenario after_init { mutant = 1 }
+scenario unique_only { mutant = 2 }

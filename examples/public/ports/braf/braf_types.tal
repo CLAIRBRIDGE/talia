@@ -1,0 +1,13 @@
+# Port of tlaplus/Examples specifications/braf/BufferedRandomAccessFile.tla (module Common) at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Upstream copyright line: Copyright (c) 2024, Oracle and/or its affiliates.
+#
+# The type that BufferedRandomAccessFile (model.tal) and RandomAccessFile
+# (random_access_file.tal) share.
+
+# The data stored in the file: the model values A and B of Symbols, and ArbitrarySymbol.
+type Symbol {
+  A
+  B
+  ArbitrarySymbol
+}

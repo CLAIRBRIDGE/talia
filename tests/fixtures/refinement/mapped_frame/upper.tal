@@ -1,0 +1,40 @@
+# A module with a mapped instance of middle (which maps counter): three levels with
+# three_twin.tal.
+use middle
+
+state u: Int
+state v: Bool
+
+inst mid = middle() maps {
+  y    = u
+  turn = v
+}
+
+init {
+  u = 0
+  v = False
+}
+
+action inc {
+  require u < 3 && !v
+  next {
+    u' = u + 1
+    v' = True
+  }
+}
+
+action pass {
+  require v
+  next { v' = False }
+}
+
+step {
+  choose {
+    inc
+    pass
+  }
+}
+
+spec main {
+  allow Deadlock
+}

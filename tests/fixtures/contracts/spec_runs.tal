@@ -1,0 +1,21 @@
+param workers: Int
+state ready: Bool
+
+init { ready = False }
+action finish { next { ready' = True } }
+step { finish }
+
+invariant starts_not_ready { !ready }
+
+scenario one { workers = 1 }
+scenario two { workers = 2 }
+scenario unused { workers = 3 }
+
+spec first {
+  run one
+  expect Counterexample for starts_not_ready
+}
+
+spec second {
+  run two
+}

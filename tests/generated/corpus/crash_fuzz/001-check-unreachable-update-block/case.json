@@ -1,0 +1,20 @@
+{
+  "id": "crash_fuzz/001-check-unreachable-update-block",
+  "test": "crash_fuzz",
+  "form": "fuzz",
+  "engines": ["in-process"],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "panic in check: panicked at src/check.rs:7152:13: internal error: entered unreachable code",
+  "failure_mode": "compiler-crash",
+  "root": "check-unreachable-update-block",
+  "count": 8,
+  "seeds": [65, 542, 545, 824, 974, 1499, 1976, 1978],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "tests/compiler/fixtures/invalid/fragment-action-reference.tal, mutant 14: delete \"next\"",
+  "first_finding": "0001-seed65-fuzz",
+  "note": "check.rs:7152 unreachable! on `update preserve(){{}}` (a mutant of an invalid fixture)."
+}

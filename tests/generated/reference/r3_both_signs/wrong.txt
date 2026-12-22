@@ -1,0 +1,1 @@
+main.tal	te	Holds	the checker before the fix of first_read (2026-11-13, run of a build of the old source): the name of a formula of the owner under == kept its framed reading

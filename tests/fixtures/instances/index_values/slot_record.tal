@@ -1,0 +1,12 @@
+use ids *
+
+param id: Pos
+
+pub state total: Int
+
+init { total = 0 }
+
+pub action add {
+  require total == 0
+  next { total' = id.x * 10 + id.y }
+}

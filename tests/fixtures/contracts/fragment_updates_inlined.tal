@@ -1,0 +1,62 @@
+# Hand-inlined equivalent of fragment_updates.tal.
+state x: Bool
+state y: Bool
+state z: Bool
+
+init {
+  x = False
+  y = False
+  z = False
+}
+
+action pair {
+  next {
+    x' = !x
+    y' = x
+    z' = y
+  }
+}
+
+action pick {
+  choose value in set.of(False, True) {
+    next {
+      z' = value
+    }
+  }
+}
+
+action condition {
+  choose {
+    action {
+      require x
+      next {
+        x' = !x
+        y' = !y
+      }
+    }
+    action {
+      require !x
+      next {
+        x' = !x
+      }
+    }
+  }
+}
+
+step {
+  choose {
+    pair
+    pick
+    condition
+  }
+}
+
+invariant booleans_stay_boolean {
+  (x == True || x == False) &&
+  (y == True || y == False) &&
+  (z == True || z == False)
+}
+
+reach all_true { x && y && z }
+
+spec main {}

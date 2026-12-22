@@ -1,0 +1,37 @@
+const empty = list.empty()
+const one   = list.of(1)
+const two   = list.append(one, 2)
+const four  = list.concat(list.concat(two, empty), list.of(3, 4))
+
+state values: List(Int)
+
+init { values = four }
+
+action consume {
+  require !list.is_empty(values)
+  next { values' = list.rest(values) }
+}
+
+step {
+  choose {
+    consume
+    action {
+      require list.is_empty(values)
+      next {}
+    }
+  }
+}
+
+invariant operations {
+  list.is_empty(empty) &&
+  list.first(one) == 1 &&
+  list.first(two) == 1 &&
+  list.first(list.rest(two)) == 2 &&
+  list.length(four) == 4 &&
+  list.contains(four, 3) &&
+  !list.contains(four, 5)
+}
+
+reach consumed { list.length(values) == 3 }
+
+spec main {}

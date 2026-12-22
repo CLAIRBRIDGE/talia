@@ -1,0 +1,11 @@
+# `abs_bump` with `fair bump`. The guard of `bump` reads no state, and `bump`
+# is enabled in each state.
+state v: Int
+
+init { v = 0 }
+
+pub action bump { next { v' = 1 - v } }
+
+step { bump }
+
+spec main { fair bump }

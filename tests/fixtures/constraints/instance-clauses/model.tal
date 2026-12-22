@@ -1,0 +1,17 @@
+use counter
+
+inst c = counter()
+
+step {
+  choose {
+    c.inc
+    next {}
+  }
+}
+
+spec main {
+  constraint c.bounded
+  view c.some_view
+  check c.nonneg
+  expect Holds for c.nonneg
+}

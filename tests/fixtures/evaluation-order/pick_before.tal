@@ -1,0 +1,5 @@
+# p fails at 1, before the first element where it holds: every engine stops with the error.
+state z: Int
+init { z = 0 }
+step { next {} }
+invariant p_before { pick {i in {1, 2} | i == 2 || 7 // z > 0} == 2 }

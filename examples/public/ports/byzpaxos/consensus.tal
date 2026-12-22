@@ -1,0 +1,35 @@
+# Port of tlaplus/Examples specifications/byzpaxos/Consensus.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module Consensus (CONSTANT Value). Use it with `inst`: model.tal runs it
+# for Consensus.cfg and maps it from VoteProof (C == INSTANCE Consensus).
+
+use types *
+
+param values: Set(Value)
+
+# chosen: the set of all chosen values
+pub state chosen: Set(Value)
+
+init {
+  chosen = {}
+}
+
+# Next == /\ chosen = {} /\ \E v \in Value : chosen' = {v}
+pub action next_step {
+  require chosen == {}
+  choose v in values {
+    next { chosen' = {v} }
+  }
+}
+
+# Spec == Init /\ [][Next]_chosen: the abstract spec of model.tal's consensus_bar.
+step { next_step }
+
+spec consensus_abstract {}
+
+# TypeOK == chosen \subseteq Value /\ IsFiniteSet(chosen). Every set is finite.
+pub derived type_ok = chosen subseteq values
+
+# Inv == TypeOK /\ Cardinality(chosen) \leq 1
+pub derived inv = type_ok && chosen.size <= 1

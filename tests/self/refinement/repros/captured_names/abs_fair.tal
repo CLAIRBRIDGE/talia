@@ -1,0 +1,22 @@
+# Refined by `model_fair`. The domain of the step binds `limit` and reads
+# `cap`; the model passes its own parameter `limit` as `cap`. With cap = 3
+# the step takes t(1) or t(2), and `fair t` covers both.
+param cap: Int
+
+state v: Int
+
+init { v = 0 }
+
+pub action t(k: Int) {
+  require v < k
+  next { v' = k }
+}
+
+step {
+  choose k in {limit in 1..3 | limit < cap} { t(k) }
+}
+
+spec main {
+  allow Deadlock
+  fair t
+}

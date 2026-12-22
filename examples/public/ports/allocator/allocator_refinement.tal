@@ -1,0 +1,53 @@
+# Port of tlaplus/Examples specifications/allocator/AllocatorRefinement.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# AllocatorRefinement EXTENDS SchedulingAllocator, so its state is the instance scheduling
+# (scheduling_allocator.tal); Simple == INSTANCE SimpleAllocator is the mapped instance simple,
+# and the cfg's PROPERTY SimpleAllocator == Simple!SimpleAllocator is refines simple.
+
+use scheduling_allocator
+use simple_allocator
+
+param clients: Set(Int)
+param resources: Set(Int)
+
+inst scheduling = scheduling_allocator(clients = clients, resources = resources)
+
+# Simple == INSTANCE SimpleAllocator (unsat, alloc, Clients, Resources are the same names)
+inst simple = simple_allocator(clients = clients, resources = resources) maps {
+  unsat = scheduling.unsat
+  alloc = scheduling.alloc
+}
+
+# The Next of SchedulingAllocator.
+step {
+  choose {
+    choose c in clients {
+      choose {
+        choose s in set.subsets(resources) {
+          choose {
+            scheduling.request(c, s)
+            scheduling.return(c, s)
+          }
+        }
+        scheduling.allocate_some(c)
+        scheduling.return_satisfied(c)
+      }
+    }
+    scheduling.schedule
+  }
+}
+
+scenario allocator_refinement {
+  clients   = {1, 2, 3}
+  resources = {1, 2}
+}
+
+# Spec == Allocator of SchedulingAllocator: Init /\ [][Next]_vars /\ Liveness
+spec main {
+  fair scheduling.return_satisfied
+  fair scheduling.allocate_some
+  fair scheduling.schedule
+  refines simple
+  run allocator_refinement
+}

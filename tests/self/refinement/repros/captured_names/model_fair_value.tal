@@ -1,0 +1,49 @@
+# The model parameter has the name of the first binder that the fair values
+# of `t` use. Expected: both specs refine `a`. `to_two` is fair to `a`;
+# `to_one` is not: it stays at 1 while t(2) is enabled. Before the fix the
+# binder captured the parameter: the values were {-1, 1}, with no t(2), so
+# native and Z3 found `to_one` fair.
+use abs_fair_value
+
+param talia_fair_value_1: Int
+
+param top: Int
+
+state w: Int
+
+inst a = abs_fair_value(cap = talia_fair_value_1) maps {
+  v = w
+}
+
+init { w = 0 }
+
+action up {
+  require w < top
+  next { w' = w + 1 }
+}
+
+step { up }
+
+scenario two {
+  talia_fair_value_1 = 3
+  top                = 2
+}
+
+scenario one {
+  talia_fair_value_1 = 3
+  top                = 1
+}
+
+spec to_two {
+  run two
+  allow Deadlock
+  fair up
+  refines a
+}
+
+spec to_one {
+  run one
+  allow Deadlock
+  fair up
+  refines a
+}

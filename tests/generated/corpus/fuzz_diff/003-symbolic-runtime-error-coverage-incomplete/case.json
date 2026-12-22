@@ -1,0 +1,19 @@
+{
+  "engines": [
+    "symbolic"
+  ],
+  "failure_mode": "solver-unknown",
+  "fixed_in": "1.0.0-beta.1",
+  "form": "model",
+  "id": "fuzz_diff/003-symbolic-runtime-error-coverage-incomplete",
+  "note": "The symbolic engine gives NotChecked (runtime-error coverage incomplete) for a map compared with a literal; native decides the job. Repaired by the symbolic range checks of an earlier build.",
+  "replay": {
+    "length": 5,
+    "run": "new symbolic",
+    "timeout": 60
+  },
+  "root": "symbolic-runtime-error-coverage-incomplete",
+  "signature": "no answer: symbolic NotChecked: runtime-error coverage incomplete for: X",
+  "status": "fixed",
+  "test": "fuzz_diff"
+}

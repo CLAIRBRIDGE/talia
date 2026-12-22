@@ -1,0 +1,33 @@
+state phase[0..1]: 0..2
+state x: 0..2
+state y: 0..2
+
+init {
+  phase |-> 0
+  x     = 0
+  y     = 1
+}
+
+action advance {
+  next {
+    phase'[0] = 1
+    x'        = 1
+    y'        = 2
+  }
+}
+
+step {
+  choose {
+    advance
+    next {}
+  }
+}
+
+invariant monotone { phase[0]' >= phase[0] }
+fn foo(value: Int) -> Int { x + value }
+invariant call_written_out { foo(x')' == x' + x' }
+invariant expression_written_out { (x + y)' == x' + y' }
+
+spec main {
+  expect Holds for monotone, call_written_out, expression_written_out
+}

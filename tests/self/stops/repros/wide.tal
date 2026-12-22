@@ -1,0 +1,46 @@
+# A space too large to finish. `early` fails at depth 3; `far` fails only at the
+# far corner. Each expects its counterexample, so a complete run exits 0.
+const top = 3000
+
+state x: Int
+state y: Int
+state z: Int
+
+init {
+  x = 0
+  y = 0
+  z = 0
+}
+
+action more_x {
+  require x < top
+  next { x' = x + 1 }
+}
+
+action more_y {
+  require y < top
+  next { y' = y + 1 }
+}
+
+action more_z {
+  require z < top
+  next { z' = z + 1 }
+}
+
+step {
+  choose {
+    more_x
+    more_y
+    more_z
+  }
+}
+
+invariant early { x + y + z < 3 }
+
+invariant far { !(x == top && y == top && z == top) }
+
+spec main {
+  allow Deadlock
+  expect Counterexample for early
+  expect Counterexample for far
+}

@@ -1,0 +1,41 @@
+# The engine log test: levels, guarded actions, an invariant and a
+# property with a leads-to clause. The search prefix 0,1,4 leaves the request at 1
+# unanswered, so the leads-to check takes its fallback.
+state x: Int
+init { x = 0 }
+action a {
+  require x == 0
+  next {
+  x' = 1 } }
+action b {
+  require x == 0
+  next {
+  x' = 2 } }
+action c {
+  require x == 1 || x == 3
+  next {
+  x' = 4 } }
+action d {
+  require x == 2
+  next {
+  x' = 3 } }
+action move {
+  choose {
+    a
+    b
+    c
+    d } }
+step { move }
+derived req   = x == 1 || x == 2
+derived grant = x == 3
+invariant small { x <= 4 }
+temporal answered { (always { req => eventually { grant } }) => eventually { x == 9 } }
+scenario s {}
+spec main {
+  fair move
+  run s
+  check small, answered
+  expect Holds for small
+  expect Counterexample for answered
+  allow Deadlock
+}

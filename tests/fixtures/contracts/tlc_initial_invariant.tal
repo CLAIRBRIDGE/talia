@@ -1,0 +1,7 @@
+state k: 0..3
+init { k = 0 }
+action up { require k < 3
+  next { k' = k + 1 } }
+step { up }
+invariant i { k > 0 }
+spec main { allow Deadlock }

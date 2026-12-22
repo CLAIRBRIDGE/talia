@@ -1,0 +1,7 @@
+# Picking from a set with no satisfying element is an error, not a disabled step.
+const numbers = {1, 2, 3}
+
+state value: Int
+init { value = pick {n in numbers | n > 3} }
+step { next {} }
+spec main {}

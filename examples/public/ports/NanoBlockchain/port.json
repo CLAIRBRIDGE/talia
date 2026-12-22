@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/NanoBlockchain/MCNano.tla",
+  "upstream_config": "specifications/NanoBlockchain/MCNanoLarge.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "inv",
+  "not_covered": [
+    "BalanceInvariant, SumBag, TopBlock (defined, not checked by any cfg)",
+    "THEOREM Safety"
+  ],
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/NanoBlockchain/MCNano.tla",
+      "upstream_config": "specifications/NanoBlockchain/MCNanoLarge.cfg",
+      "scenario": "nano_large",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 31870396,
+        "seconds": 600.8,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.8 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/NanoBlockchain/MCNano.tla",
+      "upstream_config": "specifications/NanoBlockchain/MCNanoMedium.cfg",
+      "scenario": "nano_medium",
+      "manifest_result": "success",
+      "manifest_distinct_states": 530587,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 530587,
+        "seconds": 20.8,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/NanoBlockchain/MCNano.tla",
+      "upstream_config": "specifications/NanoBlockchain/MCNanoSmall.cfg",
+      "scenario": "nano_small",
+      "manifest_result": "success",
+      "manifest_distinct_states": 3003,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 3003,
+        "seconds": 1.2,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

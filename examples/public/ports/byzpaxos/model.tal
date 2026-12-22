@@ -1,0 +1,245 @@
+# Port of tlaplus/Examples specifications/byzpaxos/BPConProof.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Also ports Consensus.tla, VoteProof.tla and PConProof.tla of the same
+# directory and commit, which BPConProof's refinement chain is built from. The four
+# .cfg models (BPConProof.cfg, Consensus.cfg, PConProof.cfg, VoteProof.cfg) are the four
+# scenarios and specs at the end of this file. The modules are bp_con_proof.tal,
+# consensus.tal, p_con_proof.tal and vote_proof.tal, each used with `inst`;
+# `checked_model` selects which one takes steps (see PORT-NOTES.md).
+
+use types *
+use consensus
+use vote_proof
+use p_con_proof
+use bp_con_proof
+
+type Model {
+  BPConProof
+  Consensus
+  PConProof
+  VoteProof
+}
+
+param checked_model: Model
+param values: Set(Value)
+param acceptors: Set(Acceptor)
+param fake_acceptors: Set(Acceptor)
+# Quorum of Consensus-chain modules (VoteProof, PConProof).
+param quorums: Set(Set(Acceptor))
+param byz_quorums: Set(Set(Acceptor))
+param weak_quorums: Set(Set(Acceptor))
+# Ballot (Nat in the modules) is overridden by the .cfg files.
+param ballots: Set(Int)
+
+# The ASSUMEs of the root module of each .cfg. TLC checks the ASSUMEs of the root module
+# and of the modules it EXTENDS, not those of an INSTANCE, and an `assume` in a module
+# used with `inst` is not checked, so they are stated here. Every scenario satisfies all
+# of them. BallotAssump, AcceptorFinite and the IsFiniteSet facts hold by the types.
+# ValueNonempty (Consensus.tla, root of Consensus.cfg; VoteProof.tla, root of VoteProof.cfg)
+assume value_nonempty { values != {} }
+
+# AcceptorNonempty (VoteProof.tla)
+assume acceptor_nonempty { acceptors != {} }
+
+# QA (VoteProof.tla; PConProof.tla, root of PConProof.cfg)
+assume quorum_assumption {
+  all q in quorums { q subseteq acceptors } &&
+    all q1, q2 in quorums { (q1 intersect q2) != {} }
+}
+
+# BQA and BQLA (BPConProof.tla, root of BPConProof.cfg)
+assume byzantine_quorum_assumption {
+  (acceptors intersect fake_acceptors) == {} &&
+    all q in byz_quorums { q subseteq (acceptors union fake_acceptors) } &&
+    all q1, q2 in byz_quorums { (q1 intersect q2 intersect acceptors) != {} } &&
+    all q in weak_quorums { q subseteq (acceptors union fake_acceptors) && (q intersect acceptors) != {} }
+}
+
+assume byzantine_quorum_liveness_assumption {
+  (any q in byz_quorums { q subseteq acceptors }) && any q in weak_quorums { q subseteq acceptors }
+}
+
+inst consensus_model = consensus(values = values)
+inst vote_proof_model = vote_proof(values = values, acceptors = acceptors, quorums = quorums, ballots = ballots)
+inst p_con_proof_model = p_con_proof(values = values, acceptors = acceptors, quorums = quorums, ballots = ballots)
+inst bp_con_proof_model = bp_con_proof(
+  values = values,
+  acceptors = acceptors,
+  fake_acceptors = fake_acceptors,
+  byz_quorums = byz_quorums,
+  weak_quorums = weak_quorums,
+  ballots = ballots,
+)
+
+# Consensus.Next, taken only when Consensus is the model checked.
+action consensus_next {
+  require checked_model == Consensus
+  consensus_model.next_step
+}
+
+# VoteProof.Next
+action vote_proof_next {
+  require checked_model == VoteProof
+  vote_proof_model.next_step
+}
+
+# PConProof.Next
+action p_con_proof_next {
+  require checked_model == PConProof
+  p_con_proof_model.next_step
+}
+
+# BPConProof.Next
+action bp_con_proof_next {
+  require checked_model == BPConProof
+  bp_con_proof_model.next_step
+}
+
+step {
+  choose {
+    consensus_next
+    vote_proof_next
+    p_con_proof_next
+    bp_con_proof_next
+  }
+}
+
+# ---------------------------------------------------------------------------
+# Consensus.cfg: INVARIANTS TypeOK Inv, PROPERTY Success.
+
+invariant consensus_type_ok { consensus_model.type_ok }
+
+invariant consensus_inv { consensus_model.inv }
+
+# Success == <>(chosen # {}), trivially true when another model is checked.
+temporal success { eventually { checked_model != Consensus || consensus_model.chosen != {} } }
+
+# ---------------------------------------------------------------------------
+# VoteProof.cfg: INVARIANTS TypeOK VInv1 VInv2 VInv3 VInv4, PROPERTY Refines.
+
+invariant vote_proof_type_ok { vote_proof_model.type_ok }
+
+invariant v_inv1 { vote_proof_model.v_inv1 }
+
+invariant v_inv2 { vote_proof_model.v_inv2 }
+
+invariant v_inv3 { vote_proof_model.v_inv3 }
+
+invariant v_inv4 { vote_proof_model.v_inv4 }
+
+# Refines == C!Spec with C == INSTANCE Consensus and chosen the state function of
+# VoteProof. The mapping writes out vote_defs.chosen on vote_proof_model's votes. Its
+# binders differ from those of consensus.tal.
+inst consensus_bar = consensus(values = values) maps {
+  chosen = {
+    val_c in values | any bal_c in ballots {
+      any quo in quorums { all acc_c in quo { (bal_c, val_c) in vote_proof_model.votes[acc_c] } }
+    }
+  }
+}
+
+# ---------------------------------------------------------------------------
+# PConProof.cfg: INVARIANTS TypeOK PAccInv P1bInv P1cInv P2aInv.
+
+invariant p_con_proof_type_ok { p_con_proof_model.type_ok }
+
+invariant p_acc_inv { p_con_proof_model.p_acc_inv }
+
+invariant p1b_inv { p_con_proof_model.p1b_inv }
+
+invariant p1c_inv { p_con_proof_model.p1c_inv }
+
+invariant p2a_inv { p_con_proof_model.p2a_inv }
+
+# ---------------------------------------------------------------------------
+# BPConProof.cfg: INVARIANT Inv.
+
+invariant bp_con_proof_inv { bp_con_proof_model.inv }
+
+# ---------------------------------------------------------------------------
+# Scenarios, one per .cfg. The constants of the modules not checked take the
+# values of the BPConProof.cfg model, so that their assumptions hold.
+
+# BPConProof.cfg
+scenario bp_con_proof_cfg {
+  checked_model  = BPConProof
+  values         = {V1, V2}
+  acceptors      = {A1, A2, A3}
+  fake_acceptors = {Fa1}
+  quorums        = {{A1, A2}, {A1, A3}, {A2, A3}, {A1, A2, A3}}
+  byz_quorums    = {{A1, A2, Fa1}, {A1, A3, Fa1}, {A2, A3, Fa1}, {A1, A2, A3}}
+  weak_quorums   = {{A1, Fa1}, {A2, Fa1}, {A3, Fa1}, {A1, A2}, {A1, A3}, {A2, A3}}
+  ballots        = {0, 1, 2}
+}
+
+# Consensus.cfg
+scenario consensus_cfg {
+  checked_model  = Consensus
+  values         = {V1, V2, V3}
+  acceptors      = {A1, A2, A3}
+  fake_acceptors = {Fa1}
+  quorums        = {{A1, A2}, {A1, A3}, {A2, A3}, {A1, A2, A3}}
+  byz_quorums    = {{A1, A2, Fa1}, {A1, A3, Fa1}, {A2, A3, Fa1}, {A1, A2, A3}}
+  weak_quorums   = {{A1, Fa1}, {A2, Fa1}, {A3, Fa1}, {A1, A2}, {A1, A3}, {A2, A3}}
+  ballots        = {0, 1, 2}
+}
+
+# PConProof.cfg
+scenario p_con_proof_cfg {
+  checked_model  = PConProof
+  values         = {V1, V2}
+  acceptors      = {A1, A2, A3}
+  fake_acceptors = {Fa1}
+  quorums        = {{A1, A2}, {A1, A3}, {A2, A3}, {A1, A2, A3}}
+  byz_quorums    = {{A1, A2, Fa1}, {A1, A3, Fa1}, {A2, A3, Fa1}, {A1, A2, A3}}
+  weak_quorums   = {{A1, Fa1}, {A2, Fa1}, {A3, Fa1}, {A1, A2}, {A1, A3}, {A2, A3}}
+  ballots        = {0, 1, 2}
+}
+
+# VoteProof.cfg
+scenario vote_proof_cfg {
+  checked_model  = VoteProof
+  values         = {V1, V2}
+  acceptors      = {A1, A2, A3}
+  fake_acceptors = {Fa1}
+  quorums        = {{A1, A2}, {A1, A3}, {A2, A3}, {A1, A2, A3}}
+  byz_quorums    = {{A1, A2, Fa1}, {A1, A3, Fa1}, {A2, A3, Fa1}, {A1, A2, A3}}
+  weak_quorums   = {{A1, Fa1}, {A2, Fa1}, {A3, Fa1}, {A1, A2}, {A1, A3}, {A2, A3}}
+  ballots        = {0, 1, 2}
+}
+
+# ---------------------------------------------------------------------------
+# Specs.
+
+# SPECIFICATION Spec, INVARIANT Inv.
+spec bp_con_proof_spec {
+  check bp_con_proof_inv
+  run bp_con_proof_cfg
+  expect Holds for bp_con_proof_inv
+}
+
+# SPECIFICATION LiveSpec == Spec /\ WF_vars(Next), CHECK_DEADLOCK FALSE.
+spec consensus_spec {
+  fair consensus_next
+  allow Deadlock
+  check consensus_type_ok, consensus_inv, success
+  run consensus_cfg
+  expect Holds for consensus_type_ok, consensus_inv, success
+}
+
+# SPECIFICATION Spec.
+spec p_con_proof_spec {
+  check p_con_proof_type_ok, p_acc_inv, p1b_inv, p1c_inv, p2a_inv
+  run p_con_proof_cfg
+  expect Holds for p_con_proof_type_ok, p_acc_inv, p1b_inv, p1c_inv, p2a_inv
+}
+
+# SPECIFICATION Spec, CHECK_DEADLOCK FALSE, PROPERTIES Refines.
+spec vote_proof_spec {
+  allow Deadlock
+  check vote_proof_type_ok, v_inv1, v_inv2, v_inv3, v_inv4
+  refines consensus_bar
+  run vote_proof_cfg
+  expect Holds for vote_proof_type_ok, v_inv1, v_inv2, v_inv3, v_inv4
+}

@@ -1,0 +1,45 @@
+# Repro: a disk append fails in the merge of a level whose last state breaks the
+# invariant. The search spills early (--memory-limit 64), then the wide level is
+# appended to states.bin row by row (worker_store.rs:178-190). A file size limit
+# (repro/append_error_witness.sh) makes one append fail. The violation was recorded
+# for a state ID that has no row and no parent. See ../NOTES.md, "Append error".
+const payload = set.to_list(0..999)
+const count   = 12000
+const width   = 2000
+
+state step_no: Int
+state v: Int
+state data: List(Int)
+
+init {
+  step_no = 0
+  v       = 0
+  data    = payload
+}
+
+action advance {
+  require step_no < count
+  next { step_no' = step_no + 1 }
+}
+
+# One level of `width` new states. With one worker their IDs follow x.
+action spread {
+  require step_no == count && v == 0
+  choose x in 1..width {
+    next { v' = x }
+  }
+}
+
+step {
+  choose {
+    advance
+    spread
+  }
+}
+
+invariant never_last { v != width }
+
+spec main {
+  allow Deadlock
+  check never_last
+}

@@ -1,0 +1,83 @@
+# Port of tlaplus/Examples specifications/transaction_commit/TCommit.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# TCommit.cfg: CONSTANT RM = {r1, r2, r3}; INVARIANT TCTypeOK TCConsistent;
+# SPECIFICATION TCSpec; CHECK_DEADLOCK FALSE.
+
+type Rm {
+  R1
+  R2
+  R3
+}
+
+type RmStatus {
+  Working
+  Prepared
+  Committed
+  Aborted
+}
+
+# The set of participating resource managers.
+param rms: Set(Rm)
+
+# rm_state[rm] is the state of resource manager rm.
+state rm_state[rms]: RmStatus
+
+# TCInit
+init {
+  rm_state |-> Working
+}
+
+# True iff all RMs are in the "prepared" or "committed" state.
+derived can_commit = all rm in rms { rm_state[rm] in {Prepared, Committed} }
+
+# True iff no resource manager has decided to commit.
+derived not_committed = all rm in rms { rm_state[rm] != Committed }
+
+action prepare(rm: Rm) {
+  require rm_state[rm] == Working
+  next { rm_state'[rm] = Prepared }
+}
+
+action decide(rm: Rm) {
+  choose {
+    action {
+      require rm_state[rm] == Prepared
+      require can_commit
+      next { rm_state'[rm] = Committed }
+    }
+    action {
+      require rm_state[rm] in {Working, Prepared}
+      require not_committed
+      next { rm_state'[rm] = Aborted }
+    }
+  }
+}
+
+# TCNext
+step {
+  choose rm in rms {
+    choose {
+      prepare(rm)
+      decide(rm)
+    }
+  }
+}
+
+# The type-correctness invariant.
+invariant tc_type_ok {
+  all rm in rms { rm_state[rm] in {Working, Prepared, Committed, Aborted} }
+}
+
+# Two RMs have not arrived at conflicting decisions.
+invariant tc_consistent {
+  all rm1, rm2 in rms { !(rm_state[rm1] == Aborted && rm_state[rm2] == Committed) }
+}
+
+scenario t_commit { rms = {R1, R2, R3} }
+
+spec main {
+  allow Deadlock
+  run t_commit
+  expect Holds for tc_type_ok, tc_consistent
+}

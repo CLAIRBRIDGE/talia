@@ -1,0 +1,16 @@
+# The abstract side of the refinement trace repro.
+state a: Int
+
+init { a = 0 }
+
+pub action take {
+  require a == 0
+  next { a' = 1 }
+}
+
+step { take }
+
+spec main {
+  fair take
+  allow Deadlock
+}

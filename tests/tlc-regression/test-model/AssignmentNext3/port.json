@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/AssignmentNext3.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/AssignmentNext3.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 5,
+  "comparison_property": "",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/AssignmentNext3Test.java",
+    "model": "AssignmentNext3",
+    "subdirectory": null,
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"AssignmentNext3\"",
+    "inherited_driver": null,
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [
+      5
+    ],
+    "stats": [
+      {
+        "generated": 26,
+        "distinct": 5,
+        "queue": 0,
+        "line": 46
+      }
+    ],
+    "config": null,
+    "arguments": "",
+    "check_deadlock": false
+  },
+  "notes": "All even successor assignments in 0..9; no property configured upstream. Java expects five states.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/AssignmentNext3.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/AssignmentNext3.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 5,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 5,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/AssignmentNext3Test.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/AssignmentNext3Test.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": []
+}

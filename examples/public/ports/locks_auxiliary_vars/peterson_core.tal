@@ -1,0 +1,87 @@
+# Port of tlaplus/Examples specifications/locks_auxiliary_vars/Peterson.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module Peterson itself: its variables, actions and the TypeOK and Inv formulas (derived
+# values, because a property of an instance cannot be named from outside). peterson.tal
+# checks it (Peterson.cfg) and adds the refinement of Lock; lock_hs.tal maps LockHS onto it.
+
+const proc_set = 1..2
+
+fn other(p: Int) -> Int { if p == 1 { 2 } else { 1 } }
+
+state pc[proc_set]: String
+state c[proc_set]: Bool
+state turn: Int
+
+init {
+  c    = {self in proc_set |-> False}
+  turn = 1
+  pc   = {self in proc_set |-> "a0"}
+}
+
+action a0(self: Int) {
+  require pc[self] == "a0"
+  next { pc'[self] = "a1" }
+}
+
+action a1(self: Int) {
+  require pc[self] == "a1"
+  next {
+    c'[self]  = True
+    pc'[self] = "a2"
+  }
+}
+
+action a2(self: Int) {
+  require pc[self] == "a2"
+  next {
+    turn'     = other(self)
+    pc'[self] = "a3"
+  }
+}
+
+action a3(self: Int) {
+  require pc[self] == "a3"
+  require !c[other(self)] || turn == self
+  next { pc'[self] = "cs" }
+}
+
+action cs(self: Int) {
+  require pc[self] == "cs"
+  next { pc'[self] = "a4" }
+}
+
+action a4(self: Int) {
+  require pc[self] == "a4"
+  next {
+    c'[self]  = False
+    pc'[self] = "a0"
+  }
+}
+
+action proc(self: Int) {
+  choose {
+    a0(self)
+    a1(self)
+    a2(self)
+    a3(self)
+    cs(self)
+    a4(self)
+  }
+}
+
+step { choose self in proc_set { proc(self) } }
+
+derived type_ok_formula = (all p in proc_set { c[p] in {False, True} })
+  && turn in proc_set
+  && all p in proc_set { pc[p] in {"a0", "a1", "a2", "a3", "cs", "a4"} }
+
+fn lockcs(i: Int) -> Bool {
+  pc[i] in {"cs", "a4"}
+}
+
+derived inv_formula = (all p in proc_set { c[p] <=> pc[p] in {"a2", "a3", "cs", "a4"} })
+  && (all p in proc_set { pc[p] in {"cs", "a4"} => (turn == p || pc[other(p)] in {"a0", "a1", "a2"}) })
+  && all i, j in proc_set { i != j => !(lockcs(i) && lockcs(j)) }
+
+spec main {}

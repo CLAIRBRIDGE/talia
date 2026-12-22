@@ -1,0 +1,39 @@
+# A found invariant violation that is a SUCCESSOR, checked in RAM discovery before the seen move.
+# The initial states are fine; `jump` takes x to 7 and violates `small_i` at level 1; the state
+# tables go to the spill folder at 19 states (after level 1), and the move into the candidate
+# protocol then fails (`TALIA_TEST_SEEN_FAULT=move-disk-limit`).
+state lane: Int
+state x: Int
+
+init {
+  choose value in 0..5 {
+    lane = value
+    x    = 0
+  }
+}
+
+action jump {
+  require x == 0
+  next { x' = 7 }
+}
+
+action advance {
+  require x >= 7 && x < 10
+  next { x' = x + 1 }
+}
+
+step {
+  choose {
+    jump
+    advance
+  }
+}
+
+invariant small_i { x < 5 }
+
+temporal live { eventually { x == 100 } }
+
+spec main {
+  allow Deadlock
+  expect Counterexample for small_i
+}

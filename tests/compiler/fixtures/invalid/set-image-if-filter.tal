@@ -1,0 +1,1 @@
+const invalid = {number for number in {1, 2} if number > 1}

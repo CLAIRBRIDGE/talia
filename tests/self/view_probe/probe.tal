@@ -1,0 +1,187 @@
+# HISTORICAL design model (2026-11-21); it differs from the code in: it models one protocol on the spool route.
+# The levels in memory with edge data deliver to the probe through the same closure
+# (`worker_live.rs`), but no step names that route. There is no stop after the probe has data (a gap of the
+# coverage report). The numbering of the stored states is an input.
+# The witness search of a view that is not proved safe, on the worker route.
+# See NOTES.md. The model covers one protocol: the edges of a level are delivered to the probe in (source, t) order
+# after the level's expansions, the probe skips an edge whose successor is the stored state of its view value (it
+# discovered that state, or it reaches it again), compares each other edge with the stored state, spends one unit of
+# its step budget on each comparison that reads steps, and keeps the FIRST difference as the witness.
+#
+# Values are numbers. The view reads the class of a value (x // 10); a class is one stored state, numbered in discovery
+# order (the numbering is the input of this model: `tests/self/seen_files/confirm.tal` covers it). `stored[c]` is the
+# value that the search stored for class c, the first value of that class that an edge reached. An edge is the row
+# (source, t) = source * 8 + t of the spool; `out[source][t]` is the value that it reaches.
+#
+# 0: the design. 1: an edge that reaches its stored state is compared too (it spends budget). 2: the probe goes on
+# after a witness and the last difference replaces it. 3: the edges of a level are delivered in any order.
+param mutant: Int
+# No difference of observation anywhere: a safe view that the rule does not prove safe.
+param safe: Bool
+# The steps that the probe may still read (STEP_BUDGET of `view_probe.rs`, 4096, is a small number here).
+const budget0 = 2
+const ids     = 0..5
+const stored  = {0: 0, 1: 10, 2: 20, 3: 30, 4: 40, 5: 50}
+# The edges of each stored state: (0,0) 10 and (0,1) 20 discover states 1 and 2; (1,0) 30, (1,1) 40, (2,1) 50
+# discover 3, 4, 5. The others reach a stored state again: (3,0), (3,1) = 1 (a variant of 0), (2,0) = 41 (a
+# variant of 40), (4,0) = 51 (a variant of 50).
+const out = {0: [10, 20], 1: [30, 40], 2: [41, 50], 3: [50, 1], 4: [51], 5: []}
+# The level of each stored state. Level k is expanded, then its edges are delivered, then level k + 1.
+const lvl        = {0: 0, 1: 1, 2: 1, 3: 2, 4: 2, 5: 2}
+const last_level = 3
+fn view(x: Int) -> Int { x // 10 }
+# The observations of a value: whether the invariant holds, and the values of the invariant one step later. 51 differs
+# from 50 at once; 1 differs from 0 only in the step; 41 and 40 agree.
+fn holds(x: Int) -> Bool { safe || x != 51 }
+fn later(x: Int) -> Set(Bool) { if !safe && x == 1 { {True, False} } else { {True} } }
+fn target(k: Int) -> Int { out[k // 8][k % 8] }
+fn kept_of(k: Int) -> Int { stored[view(target(k))] }
+const rows    = {k in 0..47 | k // 8 <= 5 && k % 8 < list.length(out[k // 8])}
+const dropped = {k in rows | target(k) != kept_of(k)}
+# The difference that the design finds with a budget that is never short: any observation of the invariant, or of the
+# step.
+const differing        = {k in dropped | holds(target(k)) != holds(kept_of(k)) || later(target(k)) != later(kept_of(k))}
+const first_difference = if differing == {} { -1 } else { set.min(differing) }
+
+state level: 0..3
+# The stored states of the level that were expanded: each pushed its rows to the spool.
+state expanded: Set(Int)
+state spool: Set(Int)
+# Ghost: the rows in the order that the probe took them.
+state delivered: List(Int)
+state steps_left: Int
+# The row of the witness, or -1.
+state witness: Int
+# Ghost: the steps spent on an edge that reached its stored state.
+state wasted: Int
+
+init {
+  level      = 0
+  expanded   = {}
+  spool      = {}
+  delivered  = []
+  steps_left = budget0
+  witness    = -1
+  wasted     = 0
+}
+
+fn level_done(level: Int, expanded: Set(Int)) -> Bool {
+  all s in ids { lvl[s] == level => s in expanded }
+}
+fn done(level: Int, spool: Set(Int)) -> Bool { level == last_level && spool == {} }
+
+# A worker expands a state of the level: its rows go to the spool (a worker's buffer, handed at a join). The workers
+# run in any order.
+action expand(s) {
+  require s in ids && lvl[s] == level && s notin expanded
+  next { expanded' = expanded union {s}
+    spool' = spool union {k in rows | k // 8 == s} }
+}
+
+# The resolve at the end of the level gives the probe the next edge, in (source, t) order.
+action deliver(k) {
+  require level_done(level, expanded) && k in spool && (mutant == 3 || k == set.min(spool))
+  let kept_edge = target(k) == kept_of(k)
+  let skip      = kept_edge && mutant != 1
+  let stop      = witness >= 0 && mutant != 2
+  let steps     = steps_left > 0
+  let compares  = !skip && !stop
+  let differs   = holds(target(k)) != holds(kept_of(k)) || (steps && later(target(k)) != later(kept_of(k)))
+  next { spool' = spool - {k}
+    delivered'  = delivered + [k]
+    steps_left' = if compares && steps { steps_left - 1 } else { steps_left }
+    wasted'     = if compares && steps && kept_edge { wasted + 1 } else { wasted }
+    witness'    = if compares && differs { k } else { witness } }
+}
+
+action next_level {
+  require level < last_level && level_done(level, expanded) && spool == {}
+  next { level' = level + 1 }
+}
+
+action finished {
+  require done(level, spool)
+  next {}
+}
+
+step {
+  choose {
+    choose s in ids { expand(s) }
+    choose k in rows { deliver(k) }
+    next_level
+    finished
+  }
+}
+
+# The witness is the first difference in (source, t) order, whatever order the workers expanded in.
+invariant witness_is_first { done(level, spool) => witness == first_difference }
+# A witness is a real difference: a safe view gets none.
+invariant witness_is_real { witness == -1 || witness in differing }
+invariant delivered_in_order { all i in 0..list.length(delivered) - 2 { delivered[i] < delivered[i + 1] } }
+invariant every_row_once {
+  done(level, spool) => list.to_set(delivered) == rows && list.length(delivered) == set.size(rows)
+}
+# The budget is spent on dropped edges only.
+invariant no_budget_on_kept { wasted == 0 }
+
+reach a_witness { witness >= 0 }
+reach a_dropped_edge_without_difference { any k in dropped { k in list.to_set(delivered) && k != witness && witness == -1 } }
+reach a_safe_run_ends { done(level, spool) && witness == -1 }
+
+scenario unsafe_view {
+  mutant = 0
+  safe   = False
+}
+scenario safe_view {
+  mutant = 0
+  safe   = True
+}
+scenario m1 {
+  mutant = 1
+  safe   = False
+}
+scenario m2 {
+  mutant = 2
+  safe   = False
+}
+scenario m3 {
+  mutant = 3
+  safe   = False
+}
+
+spec protocol {
+  allow Deadlock
+  check witness_is_first, witness_is_real, delivered_in_order, every_row_once, no_budget_on_kept
+  run unsafe_view, safe_view
+}
+spec witnesses_unsafe {
+  allow Deadlock
+  check a_witness, a_dropped_edge_without_difference
+  run unsafe_view
+}
+spec witnesses_safe {
+  allow Deadlock
+  check a_safe_run_ends
+  run safe_view
+}
+# The discovery edge compared: the budget goes to edges that cannot differ, and the step-only difference is missed.
+spec mutant_discovery_edge {
+  allow Deadlock
+  check witness_is_first, no_budget_on_kept
+  expect Counterexample for witness_is_first, no_budget_on_kept
+  run m1
+}
+# The last difference as the witness.
+spec mutant_last_edge {
+  allow Deadlock
+  check witness_is_first
+  expect Counterexample for witness_is_first
+  run m2
+}
+# The edges in any order.
+spec mutant_any_order {
+  allow Deadlock
+  check witness_is_first, delivered_in_order
+  expect Counterexample for witness_is_first, delivered_in_order
+  run m3
+}

@@ -1,0 +1,28 @@
+type Cmd {
+  W1
+  W2
+  R1
+  R2
+}
+
+param writes: Set(Cmd)
+param reads: Set(Cmd)
+
+derived commands = writes union reads
+
+state pending: List(Cmd)
+
+init { pending = [W1, W2, R1] }
+
+step { next { pending' = pending } }
+
+invariant ordered {
+  any order in list.permutations(commands) { all j in 1..list.length(order) { j > 0 } }
+}
+
+scenario full {
+  writes = {W1, W2}
+  reads  = {R1}
+}
+
+spec main {}

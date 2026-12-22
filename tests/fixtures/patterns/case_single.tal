@@ -1,0 +1,20 @@
+# Twin of case_nested.tal: Point has one constructor, so the tuple arm matches
+# every value.
+type Point {
+  Point(x: Int, y: Int)
+}
+
+state p: (Point, Int)
+
+init { p = (Point(x: 1, y: 2), 9) }
+
+step { next {} }
+
+invariant sum { case p { (Point(x, y), j) -> x + y + j == 12 } }
+
+invariant sum_fails { case p { (Point(x, y), j) -> x + y + j == 13 } }
+
+spec main {
+  expect Holds for sum
+  expect Counterexample for sum_fails
+}

@@ -1,0 +1,37 @@
+# Abstract fairness of `refines` under a view.
+#
+# The concrete model is the abstract one: each step is `advance`, so each step is an
+# abstract `advance` step and the abstract fairness holds. The view `started` keeps
+# only n == 0: the search stores n = 0 and n = 1. The step from 1 produces 2, which has
+# the view value of 1, so the graph has an edge from 1 to the stored 1.
+#
+# The refinement fairness job must read the step on the generated successor, as a
+# temporal step does (view-step-successor.tal). When it read the stored state, the
+# edge looked like a step that is not `advance`, and the job gave a false
+# Counterexample where TLC with VIEW gives Holds.
+use refine_abstract
+
+state n: 0..3
+
+init { n = 0 }
+
+action advance {
+  next { n' = (n + 1) % 4 }
+}
+
+step { advance }
+
+inst target = refine_abstract() maps {
+  n = n
+}
+
+derived started = n == 0
+
+temporal advances { always { eventually { advance } } }
+
+spec with_view {
+  view started
+  fair advance
+  refines target
+  expect Holds for advances
+}

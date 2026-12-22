@@ -1,0 +1,21 @@
+# The flag --certify: the counterexample of a temporal job is a lasso, which the
+# Lean check places out of its coverage (class lasso); the trace of the invariant is checked.
+# No expect clause, so that check 2 (which reads the models with one) does not count it.
+state x: Int
+
+init { x = 0 }
+
+action flip {
+  next { x' = 1 - x }
+}
+
+step { flip }
+
+temporal reaches_two { eventually { x == 2 } }
+
+invariant small { x < 1 }
+
+spec main {
+  check reaches_two, small
+  fair flip
+}

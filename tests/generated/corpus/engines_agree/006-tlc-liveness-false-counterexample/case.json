@@ -1,0 +1,33 @@
+{
+  "id": "engines_agree/006-tlc-liveness-false-counterexample",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": [
+    "tlc",
+    "native"
+  ],
+  "replay": {
+    "timeout": 60,
+    "engine": "tlc",
+    "length": 3,
+    "property": "live24",
+    "scenario": "main"
+  },
+  "signature": "tlc vs native: liveN tlc Counterexample native Holds",
+  "failure_mode": "wrong-verdict",
+  "root": "tlc-vacuous-liveness",
+  "count": 10,
+  "seeds": [
+    19,
+    67,
+    146,
+    182,
+    210
+  ],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 19",
+  "first_finding": "0020-seed19-base",
+  "note": "TLC reports a counterexample to `always { False => eventually { True } }`, which holds; native says Holds."
+}

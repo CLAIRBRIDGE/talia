@@ -1,0 +1,35 @@
+# The twin of mapped.tal: jump takes p from 0 to 5, so q_up fails at jump. one is
+# a right step from the same state, found first.
+use absn
+
+state p: Int
+
+inst a = absn() maps {
+  n = p
+}
+
+init { p = 0 }
+
+action one {
+  require p == 0
+  next { p' = 1 }
+}
+
+action jump {
+  require p == 0
+  next { p' = 5 }
+}
+
+step {
+  choose {
+    one
+    jump
+  }
+}
+
+invariant q_up { a.up_one }
+
+spec main {
+  allow Deadlock
+  expect Counterexample for q_up
+}

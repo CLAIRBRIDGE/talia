@@ -1,0 +1,12 @@
+use cell
+
+inst c = cell()
+
+step {
+  choose {
+    choose k in 1..2 { c.go(k) }
+    next {}
+  }
+}
+
+spec main {}

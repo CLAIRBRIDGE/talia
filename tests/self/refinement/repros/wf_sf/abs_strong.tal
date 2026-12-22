@@ -1,0 +1,28 @@
+# `t` is enabled only while g holds. `flip` toggles g.
+state v: Int
+state g: Bool
+
+init {
+  v = 0
+  g = False
+}
+
+pub action t {
+  require g
+  require v == 0
+  next { v' = 1 }
+}
+
+pub action flip { next { g' = !g } }
+
+step {
+  choose {
+    t
+    flip
+  }
+}
+
+spec main {
+  allow Deadlock
+  strong fair t
+}

@@ -1,0 +1,155 @@
+# Port of tlaplus/Examples specifications/dag-consensus/Sailfish.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# A high-level specification of the Sailfish and Sailfish++ algorithms: the translated TLA+
+# of the PlusCal algorithm (the BEGIN TRANSLATION part), not the algorithm text. The
+# constants N, F, R, GST are the params nodes, faulty, rounds, gst. The operators
+# IsQuorum(_) and IsBlocking(_) are membership in the params quorums and blocking (the set
+# of quorums and the set of blocking sets, which the TLC modules define by enumeration or by
+# cardinality). The operator Leader(_) is the map leader defined below from the schedule, as
+# in the TLC modules. Nodes are the integers 1 to 4 for the model values n1 to n4 and the
+# genesis vertex is (0, 0); see PORT-NOTES.md.
+
+use block_dag *
+use digraph *
+
+param nodes: Set(Int)
+param faulty: Set(Int)
+param rounds: Set(Int)
+param quorums: Set(Set(Int))
+param blocking: Set(Set(Int))
+param gst: Int
+
+const correct = nodes - faulty
+
+# LeaderSchedule == <<n1, ..., nk>>: the nodes in order.
+const leader_schedule = set.to_list(nodes)
+
+# Leader(r) == LeaderSchedule[((r-1) % Cardinality(N))+1]
+const leader = {r in rounds |-> leader_schedule[(r - 1) % nodes.size]}
+
+fn is_quorum(q: Set(Int)) -> Bool { q in quorums }
+
+fn is_blocking(b: Set(Int)) -> Bool { b in blocking }
+
+# Explicitly state the properties of the constants that the protocol relies on.
+# NodesAreFinite (IsFiniteSet(N)) holds for every Talia set.
+assume byzantine_nodes_are_nodes { faulty subseteq nodes }
+
+assume rounds_start_at_one { any n in rounds { rounds == 1..n } }
+
+assume gst_is_a_round_number { gst >= 0 }
+
+assume correct_nodes_form_quorum { is_quorum(nodes - faulty) }
+
+assume quorum_minus_byzantine_is_blocking {
+  all q in set.subsets(nodes) { is_quorum(q) => is_blocking(q - faulty) }
+}
+
+assume blocking_sets_intersect_quorums {
+  all b, q in set.subsets(nodes) {
+    (is_blocking(b) && is_quorum(q)) => (b intersect q) != {}
+  }
+}
+
+# Assumptions of BlockDag.
+assume rounds_are_positive_integers { all k in rounds { k >= 1 } }
+
+assume leaders_are_nodes { all k in rounds { leader[k] in nodes } }
+
+state vs: Set((Int, Int))
+state es: Set(((Int, Int), (Int, Int)))
+state round[correct]: Int
+state log[correct]: List((Int, Int))
+
+# dag == <<vs, es>>
+derived dag = (vs, es)
+
+fn no_leader_vote_quorum(r: Int, vertex_set: Set((Int, Int)), add: Set(Int)) -> Bool {
+  let no_leader_vote = {v in vertex_set | leader_vertex(leader, r - 1) notin children(dag, v)}
+  is_quorum({node_of(v) for v in no_leader_vote} union add)
+}
+
+init {
+  vs    = {genesis}
+  es    = {}
+  round = {self in correct |-> 0}
+  log   = {self in correct |-> []}
+}
+
+action correct_node(self: Int) {
+  when round[self] == 0 {
+    next {
+      round'[self] = 1
+      vs'          = vs union {(self, 1)}
+      es'          = es union {((self, 1), genesis)}
+    }
+  } else {
+    choose r in {r in rounds | r > round[self]} {
+      choose delivered_vertices in set.subsets({v in vs | round_of(v) == r - 1}) {
+        require is_quorum({node_of(v) for v in delivered_vertices})
+        require r >= gst => (correct subseteq {node_of(v) for v in delivered_vertices})
+        require leader_vertex(leader, r - 1) in delivered_vertices => (
+          leader_vertex(leader, r - 2) in children(dag, leader_vertex(leader, r - 1)) ||
+            no_leader_vote_quorum(r - 1, delivered_vertices, {})
+        )
+        require leader[r] == self => (
+          leader_vertex(leader, r - 1) in delivered_vertices ||
+            no_leader_vote_quorum(r, {v in vs | round_of(v) == r}, {self})
+        )
+        next {
+          round'[self] = r
+          vs'          = vs union {(self, r)}
+          es'          = es union {((self, r), pv) for pv in delivered_vertices}
+          if r > 2 && is_quorum({
+            node_of(pv) for pv in delivered_vertices | (pv, leader_vertex(leader, r - 2)) in es'
+          }) {
+            log'[self] = linearize(leader, dag, leader_vertex(leader, r - 2))
+          }
+        }
+      }
+    }
+  }
+}
+
+# Byzantine nodes cannot equivocate and cannot deviate much from the protocol.
+action byzantine_node(self: Int) {
+  choose r in rounds {
+    require (self, r) notin vs
+    when r == 1 {
+      next {
+        vs' = vs union {(self, r)}
+        es' = es union {((self, r), genesis)}
+      }
+    } else {
+      choose delivered in set.subsets({v in vs | round_of(v) == r - 1}) {
+        require is_quorum({node_of(v) for v in delivered})
+        next {
+          vs' = vs union {(self, r)}
+          es' = es union {((self, r), pv) for pv in delivered}
+        }
+      }
+    }
+  }
+}
+
+# Basic type invariant.
+invariant type_ok {
+  (all v in vs - {genesis} {
+    node_of(v) in nodes &&
+      round_of(v) >= 1 &&
+      all c in children(dag, v) { round_of(c) == round_of(v) - 1 }
+  }) &&
+    (all e in es { e.0 in vs && e.1 in vs }) &&
+    (all n in correct { round[n] >= 0 })
+}
+
+invariant agreement { all n1, n2 in correct { compatible(log[n1], log[n2]) } }
+
+invariant liveness {
+  all r in rounds {
+    (r >= gst && leader[r] notin faulty) => all n in correct {
+      round[n] >= r + 2 => list.contains(log[n], leader_vertex(leader, r))
+    }
+  }
+}

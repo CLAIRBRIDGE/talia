@@ -1,0 +1,16 @@
+state counter: 0..4
+
+init { counter = 2 }
+
+derived below_two = counter < 2
+derived below_one = counter < 1
+
+step { next { counter' = counter + 1 } }
+
+invariant start_is_checked { counter < 2 }
+
+spec main {
+  constraint below_two
+  constraint below_one
+  check start_is_checked
+}

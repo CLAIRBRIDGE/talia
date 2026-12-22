@@ -1,0 +1,22 @@
+# A function argument out of its range, in a guard and in a write.
+state x: 0..3
+state y: 0..100
+init {
+  x = 0
+  y = 0
+}
+fn arg(v: 0..3) -> Int { v + 1 }
+action a {
+  require arg(x + 5) > 0
+  next { x' = 1 }
+}
+action b {
+  next { y' = arg(x + 5) }
+}
+step {
+  choose {
+    a
+    b
+  }
+}
+invariant p { y < 50 }

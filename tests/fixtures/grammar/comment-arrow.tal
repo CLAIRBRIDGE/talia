@@ -1,0 +1,4 @@
+# x -> {1, 2}
+state x: Int
+init { x = 0 }
+step { next {} }

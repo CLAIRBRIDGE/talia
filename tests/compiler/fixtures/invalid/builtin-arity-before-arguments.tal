@@ -1,0 +1,7 @@
+state x
+init { x = 0 }
+step { next {} }
+invariant invalid { min(1, 2, unknown_name) == 0 }
+
+# Companion spec used by generated conformance models.
+spec main {}

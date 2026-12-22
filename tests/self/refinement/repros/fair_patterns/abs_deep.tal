@@ -1,0 +1,40 @@
+# `fair t` over a step that chooses with a nested tuple pattern and a wildcard,
+# and calls `t` through an action group. TLC checks one fair clause for each
+# element of the domain. t(1, 0) is never enabled. `t` needs g = 1, and `flip`
+# changes g. The guard v[i] < j reads each position, so a wrong position
+# changes where an instance is enabled.
+state v[1..3]: Int
+state g: Int
+
+init {
+  v = {k in 1..3 |-> 0}
+  g = 1
+}
+
+pub action t(i: Int, j: Int) {
+  require v[i] < j && g == 1
+  next { v'[i] = j }
+}
+
+action pick(a: Int, b: Int) { t(a, b) }
+
+pub action flip { next { g' = 1 - g } }
+
+step {
+  choose {
+    choose ((i, j), _) in {((1, 1), 5), ((2, 1), 5), ((3, 1), 6), ((1, 0), 7)} {
+      pick(i, j)
+    }
+    flip
+  }
+}
+
+spec weak {
+  allow Deadlock
+  fair t
+}
+
+spec strong {
+  allow Deadlock
+  strong fair t
+}

@@ -1,0 +1,53 @@
+# A deadlock at depth 1 and an invariant failure at the far end of a large space.
+const top = 2000
+
+state x: Int
+state y: Int
+state z: Int
+
+init {
+  x = 0
+  y = 0
+  z = 0
+}
+
+action stop_here {
+  require x == 0 && y == 0 && z == 0
+  next { x' = -1 }
+}
+
+action more_x {
+  require x >= 0 && x < top
+  next { x' = x + 1 }
+}
+
+action more_y {
+  require x >= 0 && y < top
+  next { y' = y + 1 }
+}
+
+action more_z {
+  require x >= 0 && z < top
+  next { z' = z + 1 }
+}
+
+action stay {
+  require x == top && y == top && z == top
+  next {}
+}
+
+step {
+  choose {
+    stop_here
+    more_x
+    more_y
+    more_z
+    stay
+  }
+}
+
+invariant not_far { !(x == top && y == top && z == top) }
+
+spec main {
+  expect Deadlock for not_far
+}

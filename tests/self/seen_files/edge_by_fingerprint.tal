@@ -1,0 +1,312 @@
+# Piece iv: an edge written after the move names its target by FINGERPRINT; the IDs are found at the level end by buckets of
+# fingerprint ranges (piece iv). A model of the procedure
+# BEFORE the engine build. Built on edge_target.tal (places, twins, phase B) and edge_at_once.tal (the move, the hand-over).
+#
+# After the move the seen set is the disk table: R (the states stored since the last sweep) and the runs, each entry (fingerprint, ID,
+# key), sorted by fingerprint. A worker writes an edge as (source, t, fingerprint of the target) and NOTHING else: no key. At the end of
+# the level, after phase B (every candidate has its final ID), the rows are cut into BUCKETS of fingerprint ranges. One pass over the
+# buckets, in order, reads the table once (sequential): for a bucket it takes the entries whose fingerprint is in the range and answers
+# each row of the bucket:
+#   - exactly one stored state has the fingerprint of the row: its ID (the proof that the fingerprint names one state);
+#   - no stored state: the row is LOST (the engine says: a state that has no ID);
+#   - two or more stored states (twins): the fingerprint does not name one state. Fallback: RECOMPUTE: expand the source again, take
+#     successor t (that is the full state of the target) and look it up by (fingerprint, key) among the entries of the bucket.
+# A twin is therefore never resolved by the fingerprint alone. The proof needs ALL entries of the fingerprint: R, every run, and the
+# states that phase B has just numbered.
+#
+# Model: six states; twins 1 and 5 (fingerprint 1), 3 and 4 (fingerprint 3); fingerprint 0 for state 0, 2 for state 2. States 0, 1 and 3 are
+# stored before the level (IDs 0, 1, 2; in the disk table). After the move the level finds the candidates 2, 4 and 5 (twins of the old 3 and
+# 1) and pushes seven rows (targets 2, 4, 5, 3, 1, 2, 0). Two buckets: fingerprints below `cut` (0, 1, 2) and from `cut` (3), so the twin
+# pair 3/4 sits on the boundary. The disk table is one sorted set of (state, ID): "runs" in the model is the swept entries, `pinned` is R.
+#
+# The pass can STOP in the middle (a stop of the run: the deadline or Ctrl-C), before any bucket or between two buckets. A stopped pass
+# leaves the answered rows as they are (each true, none twice) and never reports the level complete. R is read by the pass as it is: a
+# sweep that moves R into the runs can also happen between two buckets.
+#
+# NOT MODELED: the probes and runs of the lookup (edge_target.tal), the move and the at-once path (edge_at_once.tal), symmetry,
+# pages, bucket sizes and the memory budget of a pass, the order of rows inside a bucket, more than two buckets, more than one level,
+# the cost of the recompute.
+#
+# 0: the design.
+# 1: a twin is resolved by the fingerprint alone (the pass takes the smallest ID among the entries of the fingerprint).
+# 2: a bucket boundary drops rows: the row of fingerprint `cut` is in no bucket.
+# 3: a bucket boundary doubles rows: the row of fingerprint `cut` (and its entries) are in both buckets.
+# 4: a fingerprint that is in R but not yet in the runs: the pass reads the runs and not R.
+# 5: the alternative sizing rule: the row keeps the full state only if the fingerprint was KNOWN to be shared when the row was written;
+#    otherwise a twin is resolved by the fingerprint (wrong: phase B makes the twin after the row was written).
+# 6: the entries of bucket 1 are loaded from fingerprint `cut` + 1 (a page boundary drops the entries on the boundary).
+# 7: a stop in the middle of the pass reports the level complete (the rows that no bucket has answered are taken as answered).
+# 8: a sweep between two buckets drops R: the pass of the next bucket reads the runs that it had at the start of the pass.
+param mutant: Int
+
+const nodes = 0..5
+const edges = 0..6
+const fp    = {0: 0, 1: 1, 2: 2, 3: 3, 4: 3, 5: 1}
+# The true target of each row (the source and t of a row are its index).
+const tgt = {0: 2, 1: 4, 2: 5, 3: 3, 4: 1, 5: 2, 6: 0}
+const cut = 3
+
+fn rank(s: Int, among: Set(Int)) -> Int { set.size({t in among | t < s}) }
+
+# Does the row of edge e belong to bucket b? (Mutants 2 and 3: the boundary.)
+fn in_bucket(e: Int, b: Int) -> Bool {
+  if b == 0 {
+    if mutant == 3 { fp[tgt[e]] <= cut } else { fp[tgt[e]] < cut }
+  } else {
+    if mutant == 2 { fp[tgt[e]] > cut } else { fp[tgt[e]] >= cut }
+  }
+}
+# Does the entry of state s belong to the table range of bucket b? (Mutant 6: the page boundary.)
+fn entry_in(s: Int, b: Int) -> Bool {
+  if b == 0 { if mutant == 3 { fp[s] <= cut } else { fp[s] < cut } } else { if mutant == 6 { fp[s] > cut } else { fp[s] >= cut } }
+}
+# The entries that the pass reads for bucket b: the table range; mutant 4: not R; mutant 8: the runs of the start of the pass, and R as it
+# is now (a sweep between two buckets moved part of R into runs that the pass did not see).
+fn visible(b: Int, runs: Set((
+                               Int,
+                               Int
+                             )), pinned: Set((Int, Int)), runs0: Set((Int, Int))) -> Set((Int, Int)) {
+                               let all = if mutant == 4 { runs } else { if mutant == 8 { runs0 union pinned } else { runs union pinned } }
+                               {x in all | entry_in(x.0, b)}
+                             }
+# The answer for row e: -1 lost, else the ID.
+fn answer(e: Int, v: Set((Int, Int)), hk: Map(Int, Bool)) -> Int {
+  let hits  = {x in v | fp[x.0] == fp[tgt[e]]}
+  let exact = {x in hits | x.0 == tgt[e]}
+  if set.size(hits) == 0 { -1 } else {
+    if set.size(hits) == 1 { set.min(hits).1 } else {
+      if mutant == 1 { set.min(hits).1 } else {
+        if mutant == 5 && !hk[e] { set.min(hits).1 } else {
+          if exact == {} { -1 } else { set.min(exact).1 }
+        }
+      }
+    }
+  }
+}
+# How the answer was found: 1 by the fingerprint alone, 2 by the recompute, 3 by the key that the row carried.
+fn how(e: Int, v: Set((Int, Int)), hk: Map(Int, Bool)) -> Int {
+  let hits = {x in v | fp[x.0] == fp[tgt[e]]}
+  if set.size(hits) <= 1 { 1 } else {
+    if mutant == 1 { 1 } else { if mutant == 5 { if hk[e] { 3 } else { 1 } } else { 2 } }
+  }
+}
+
+# 0 the level expands (after the move); 1 phase B has numbered the candidates; 2 the bucket pass; 3 the pass ended.
+state stage: Int
+state pushed: Set(Int)
+state stored: Set(Int)
+state cands: Set(Int)
+state next_id: Int
+state id[nodes]: Int
+# The disk table: the swept entries and R.
+state runs: Set((Int, Int))
+state pinned: Set((Int, Int))
+# Mutant 5: the row carries the key because its fingerprint was known to be shared when it was written.
+state haskey[edges]: Bool
+# Each row: the ID it was answered with, how often, how the ID was found; the rows with no answer; the buckets that have run.
+state written[edges]: Int
+state times[edges]: Int
+state via[edges]: Int
+state lost: Set(Int)
+state done_b: Set(Int)
+# A stop in the middle of the pass, and whether the level was reported complete.
+state stopped: Bool
+state complete: Bool
+# The runs as the pass saw them at its start (mutant 8).
+state runs0: Set((Int, Int))
+
+init {
+  stage    = 0
+  pushed   = {}
+  stored   = {0, 1, 3}
+  cands    = {}
+  next_id  = 3
+  id       = {s in nodes |-> if s == 0 { 0 } else { if s == 1 { 1 } else { if s == 3 { 2 } else { -1 } } }}
+  runs     = {(0, 0), (1, 1), (3, 2)}
+  pinned   = {}
+  haskey   = {e in edges |-> False}
+  written  = {e in edges |-> -2}
+  times    = {e in edges |-> 0}
+  via      = {e in edges |-> 0}
+  lost     = {}
+  done_b   = {}
+  stopped  = False
+  complete = False
+  runs0    = {}
+}
+
+# A worker writes the row of edge e: source, t and the fingerprint of the target. A target that is not stored is a candidate.
+# The row knows only whether the fingerprint is shared by two STORED states now (mutant 5 keeps the key then).
+action push_row(e) {
+  require stage == 0 && e notin pushed
+  let s = tgt[e]
+  next { pushed'    = pushed union {e}
+    cands'     = if s in stored || s in cands { cands } else { cands union {s} }
+    haskey'[e] = set.size({t in stored | fp[t] == fp[s]}) >= 2 }
+}
+
+# Phase B: the candidates get their final IDs in the order of the key; R holds them.
+action phase_b {
+  require stage == 0 && pushed == {0, 1, 2, 3, 4, 5, 6}
+  next { id'      = {s in nodes |-> if s in cands { next_id + rank(s, cands) } else { id[s] }}
+    stored'  = stored union cands
+    pinned'  = pinned union {(s, next_id + rank(s, cands)) for s in cands}
+    next_id' = next_id + set.size(cands)
+    cands'   = {}
+    stage'   = 1 }
+}
+
+# A sweep, before the pass or between two buckets: R becomes entries of the runs.
+action sweep {
+  require (stage == 1 || stage == 2) && pinned != {}
+  next { runs'   = runs union pinned
+    pinned' = {} }
+}
+
+action begin_pass {
+  require stage == 1
+  next { stage' = 2
+    runs0' = runs }
+}
+
+# A stop in the middle of the pass: before a bucket or between two. The rows answered stay; the level is not complete.
+action stop {
+  require stage == 2 && !stopped
+  next { stopped' = True
+    stage'    = 4
+    complete' = mutant == 7 }
+}
+
+# The pass for bucket b: one read of the entries of the range; every row of the bucket is answered.
+action bucket(b) {
+  require stage == 2 && b notin done_b
+  let v    = visible(b, runs, pinned, runs0)
+  let rows = {e in pushed | in_bucket(e, b)}
+  next { written' = {e in edges |-> if e in rows && answer(e, v, haskey) != -1 { answer(e, v, haskey) } else { written[e] }}
+    times'    = {e in edges |-> if e in rows && answer(e, v, haskey) != -1 { times[e] + 1 } else { times[e] }}
+    via'      = {e in edges |-> if e in rows && answer(e, v, haskey) != -1 { how(e, v, haskey) } else { via[e] }}
+    lost'     = lost union {e in rows | answer(e, v, haskey) == -1}
+    done_b'   = done_b union {b}
+    stage'    = if set.size(done_b) == 1 { 3 } else { 2 }
+    complete' = set.size(done_b) == 1 }
+}
+
+step {
+  choose {
+    choose e in edges { push_row(e) }
+    phase_b
+    sweep
+    begin_pass
+    choose b in 0..1 { bucket(b) }
+    stop
+  }
+}
+
+# Each answered row has the ID of its true target.
+invariant answer_is_true { all e in edges { written[e] == -2 || written[e] == id[tgt[e]] } }
+# Each row is answered once; none is lost; at the end every row is answered exactly once.
+invariant each_edge_once { all e in edges { times[e] <= 1 } }
+invariant no_edge_lost { lost == {} && (stage == 3 => all e in edges { times[e] == 1 }) }
+# A level reported complete has every row answered once; a stopped pass is never reported complete.
+invariant complete_means_answered { complete => all e in edges { times[e] == 1 } }
+invariant a_stop_is_not_complete { stopped => (stage == 4 && (mutant == 7 || !complete)) }
+# A twin is never resolved by the fingerprint alone: an ID found by the fingerprint comes from a fingerprint that one stored state has.
+invariant twin_not_by_fingerprint {
+  all e in edges { (times[e] >= 1 && via[e] == 1) => set.size({s in stored | fp[s] == fp[tgt[e]]}) == 1 }
+}
+
+reach twins_resolved_by_recompute { any e in edges { times[e] == 1 && via[e] == 2 } }
+reach unique_resolved_by_fingerprint { any e in edges { times[e] == 1 && via[e] == 1 } }
+reach a_twin_in_r_and_one_in_the_runs { stage == 2 && (4, id[4]) in pinned && (3, 2) in runs }
+reach a_row_on_the_boundary_answered { any e in edges { fp[tgt[e]] == cut && times[e] == 1 } }
+reach the_pass_ended { stage == 3 }
+reach a_stop_after_one_bucket { stage == 4 && set.size(done_b) == 1 }
+reach a_stop_before_any_bucket { stage == 4 && done_b == {} }
+reach a_sweep_between_buckets { stage == 2 && done_b != {} && pinned == {} && runs0 != runs }
+
+spec safety {
+  allow Deadlock
+  check answer_is_true, each_edge_once, no_edge_lost, twin_not_by_fingerprint, complete_means_answered, a_stop_is_not_complete
+  run design
+}
+spec witnesses {
+  allow Deadlock
+  check twins_resolved_by_recompute, unique_resolved_by_fingerprint, a_twin_in_r_and_one_in_the_runs, a_row_on_the_boundary_answered,
+    the_pass_ended, a_stop_after_one_bucket, a_stop_before_any_bucket, a_sweep_between_buckets
+  run design
+}
+spec twin_by_fingerprint {
+  allow Deadlock
+  check answer_is_true
+  expect Counterexample for answer_is_true
+  run m1
+}
+spec twin_by_fingerprint_invariant {
+  allow Deadlock
+  check twin_not_by_fingerprint
+  expect Counterexample for twin_not_by_fingerprint
+  run m1
+}
+spec boundary_drops_a_row {
+  allow Deadlock
+  check no_edge_lost
+  expect Counterexample for no_edge_lost
+  run m2
+}
+spec boundary_doubles_a_row {
+  allow Deadlock
+  check each_edge_once
+  expect Counterexample for each_edge_once
+  run m3
+}
+spec r_not_in_the_runs {
+  allow Deadlock
+  check answer_is_true
+  expect Counterexample for answer_is_true
+  run m4
+}
+spec r_not_in_the_runs_lost {
+  allow Deadlock
+  check no_edge_lost
+  expect Counterexample for no_edge_lost
+  run m4
+}
+spec key_only_if_known_shared {
+  allow Deadlock
+  check answer_is_true
+  expect Counterexample for answer_is_true
+  run m5
+}
+spec page_boundary_drops_entries {
+  allow Deadlock
+  check no_edge_lost
+  expect Counterexample for no_edge_lost
+  run m6
+}
+spec stop_reported_complete {
+  allow Deadlock
+  check complete_means_answered
+  expect Counterexample for complete_means_answered
+  run m7
+}
+spec sweep_between_buckets_drops_r {
+  allow Deadlock
+  check answer_is_true
+  expect Counterexample for answer_is_true
+  run m8
+}
+spec sweep_between_buckets_drops_r_lost {
+  allow Deadlock
+  check no_edge_lost
+  expect Counterexample for no_edge_lost
+  run m8
+}
+scenario design { mutant = 0 }
+scenario m1 { mutant = 1 }
+scenario m2 { mutant = 2 }
+scenario m3 { mutant = 3 }
+scenario m4 { mutant = 4 }
+scenario m5 { mutant = 5 }
+scenario m6 { mutant = 6 }
+scenario m7 { mutant = 7 }
+scenario m8 { mutant = 8 }

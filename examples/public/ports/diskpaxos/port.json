@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/diskpaxos/MC_HDiskSynod.tla",
+  "upstream_config": "specifications/diskpaxos/MC_HDiskSynod.cfg",
+  "manifest_result": "unknown",
+  "manifest_distinct_states": null,
+  "comparison_property": "h_inv1",
+  "not_covered": [
+    "HInv5 (defined in HDiskSynod.tla but not listed in INVARIANTS of MC_HDiskSynod.cfg)"
+  ],
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/diskpaxos/MC_HDiskSynod.tla",
+      "upstream_config": "specifications/diskpaxos/MC_HDiskSynod.cfg",
+      "scenario": "mc_h_disk_synod",
+      "manifest_result": "unknown",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 6812414,
+        "seconds": 600.9,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.9 s; no TLC verdict."
+    }
+  ]
+}

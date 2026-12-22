@@ -1,0 +1,60 @@
+# A small counter model: one example of each kind of Talia construct.
+type Phase {
+  Idle
+  Busy
+  Done
+}
+
+const limit = 3
+
+state count: 0..limit
+state phase: Phase
+state seen: Set(Int)
+state owner: Map(Int, Phase)
+
+derived total = count + 1
+
+fn double(n: Int) -> Int { n * 2 }
+
+init {
+  count = 0
+  phase = Idle
+  seen  = {}
+  owner = {1: Idle, 2: Idle}
+}
+
+action tick(n: Int) {
+  require count < limit
+  choose w in 1..2 {
+    next {
+      count' = count + n
+      phase' = Busy
+      seen'  = seen union {w, 7}
+      owner' = owner
+    }
+  }
+}
+
+action finish {
+  when count == limit {
+    next { phase' = Done }
+  } else {
+    next { phase' = Busy }
+  }
+}
+
+step {
+  tick(1)
+}
+
+invariant bounded { (count <= limit && phase != Done) || count == limit }
+
+temporal progress { always { eventually { count == limit } } }
+
+reach full { count == limit }
+
+spec main {
+  allow Deadlock
+  fair tick
+  check bounded, progress
+}

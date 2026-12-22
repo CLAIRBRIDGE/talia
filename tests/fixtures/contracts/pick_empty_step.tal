@@ -1,0 +1,11 @@
+# The same error in a reachable step: the second pick finds no element.
+state value: Int
+state pool: Set(Int)
+init {
+  value = 0
+  pool  = {1, 2}
+}
+step {
+  next { value' = pick {n in pool | n > value + 1} }
+}
+spec main {}

@@ -1,0 +1,29 @@
+pub state n: Int
+
+init { n = 7 }
+
+pub action inc {
+  require n < 9
+  next { n' = n + 1 }
+}
+
+invariant mixand { n' >= n && n < 5 }
+
+invariant mixnor { !(n' < n || n < 5) }
+
+invariant mixif { if n < 8 { n' > n } else { n < 5 } }
+
+invariant mixlet {
+  let x = n
+  n' >= x && x < 5
+}
+
+invariant mixall { all k in 0..0 { n' >= n + k && n < 5 } }
+
+invariant por { n' < n || n > 5 }
+
+temporal epor { always { eventually { por } } }
+
+temporal aand { eventually { always { mixand } } }
+
+step { inc }

@@ -1,0 +1,18 @@
+# plain_twin.tal by hand.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step { go }
+
+invariant always_on { enabled go }
+
+spec main {
+  allow Deadlock
+  expect Counterexample for always_on
+}

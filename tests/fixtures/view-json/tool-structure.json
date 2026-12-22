@@ -1,0 +1,615 @@
+{
+  "actions": [
+    {
+      "card": [
+        {
+          "items": [
+            {
+              "condition": null,
+              "kind": "write",
+              "operator": "=",
+              "target": "retries'",
+              "value": {
+                "source": "retries + 1",
+                "span": {
+                  "column": 18,
+                  "end": 351,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 27,
+                  "start": 340
+                }
+              },
+              "via": null
+            },
+            {
+              "condition": null,
+              "kind": "write",
+              "operator": "=",
+              "target": "pending'",
+              "value": {
+                "source": "pending - 1",
+                "span": {
+                  "column": 18,
+                  "end": 380,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 28,
+                  "start": 369
+                }
+              },
+              "via": null
+            },
+            {
+              "condition": {
+                "source": "pending' == 0",
+                "span": {
+                  "column": 10,
+                  "end": 403,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 29,
+                  "start": 390
+                }
+              },
+              "kind": "write",
+              "operator": "=",
+              "target": "phase'",
+              "value": {
+                "source": "Idle",
+                "span": {
+                  "column": 35,
+                  "end": 419,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 29,
+                  "start": 415
+                }
+              },
+              "via": null
+            },
+            {
+              "condition": null,
+              "kind": "write",
+              "operator": "=",
+              "target": "rounds'",
+              "value": {
+                "source": "rounds + 1",
+                "span": {
+                  "column": 13,
+                  "end": 260,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 21,
+                  "start": 250
+                }
+              },
+              "via": "finish_round"
+            }
+          ],
+          "kind": "branch",
+          "label": "retries < max_retries"
+        },
+        {
+          "items": [
+            {
+              "condition": null,
+              "kind": "write",
+              "operator": "=",
+              "target": "phase'",
+              "value": {
+                "source": "Failed",
+                "span": {
+                  "column": 21,
+                  "end": 486,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 33,
+                  "start": 480
+                }
+              },
+              "via": null
+            }
+          ],
+          "kind": "branch",
+          "label": "else"
+        }
+      ],
+      "env": false,
+      "name": "timeout",
+      "parameters": [],
+      "reads": [
+        "pending",
+        "phase",
+        "retries",
+        "rounds"
+      ],
+      "source": {
+        "column": 1,
+        "end": 270,
+        "file": "tests/fixtures/tool-structure.tal",
+        "line": 24,
+        "start": 264
+      },
+      "writes": [
+        "pending",
+        "phase",
+        "retries",
+        "rounds"
+      ]
+    }
+  ],
+  "files": [
+    "tests/fixtures/tool-structure.tal"
+  ],
+  "flow": [],
+  "format": "talia-view-v1",
+  "machines": [
+    {
+      "domain": null,
+      "edges": [
+        {
+          "action": "timeout",
+          "condition": {
+            "source": "else",
+            "span": {
+              "column": 8,
+              "end": 309,
+              "file": "tests/fixtures/tool-structure.tal",
+              "line": 25,
+              "start": 288
+            }
+          },
+          "delta": [
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "phase'",
+              "value": {
+                "source": "Failed",
+                "span": {
+                  "column": 21,
+                  "end": 486,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 33,
+                  "start": 480
+                }
+              },
+              "via": null
+            }
+          ],
+          "delta_full": [
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "phase'",
+              "value": {
+                "source": "Failed",
+                "span": {
+                  "column": 21,
+                  "end": 486,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 33,
+                  "start": 480
+                }
+              },
+              "via": null
+            }
+          ],
+          "from": "any",
+          "preserves": false,
+          "qualifier": null,
+          "source": {
+            "column": 1,
+            "end": 270,
+            "file": "tests/fixtures/tool-structure.tal",
+            "line": 24,
+            "start": 264
+          },
+          "to": {
+            "kind": "state",
+            "name": "Failed"
+          }
+        },
+        {
+          "action": "timeout",
+          "condition": {
+            "source": "retries < max_retries",
+            "span": {
+              "column": 8,
+              "end": 309,
+              "file": "tests/fixtures/tool-structure.tal",
+              "line": 25,
+              "start": 288
+            }
+          },
+          "delta": [
+            {
+              "condition": {
+                "source": "pending' == 0",
+                "span": {
+                  "column": 10,
+                  "end": 403,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 29,
+                  "start": 390
+                }
+              },
+              "operator": "=",
+              "target": "phase'",
+              "value": {
+                "source": "Idle",
+                "span": {
+                  "column": 35,
+                  "end": 419,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 29,
+                  "start": 415
+                }
+              },
+              "via": null
+            }
+          ],
+          "delta_full": [
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "retries'",
+              "value": {
+                "source": "retries + 1",
+                "span": {
+                  "column": 18,
+                  "end": 351,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 27,
+                  "start": 340
+                }
+              },
+              "via": null
+            },
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "pending'",
+              "value": {
+                "source": "pending - 1",
+                "span": {
+                  "column": 18,
+                  "end": 380,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 28,
+                  "start": 369
+                }
+              },
+              "via": null
+            },
+            {
+              "condition": {
+                "source": "pending' == 0",
+                "span": {
+                  "column": 10,
+                  "end": 403,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 29,
+                  "start": 390
+                }
+              },
+              "operator": "=",
+              "target": "phase'",
+              "value": {
+                "source": "Idle",
+                "span": {
+                  "column": 35,
+                  "end": 419,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 29,
+                  "start": 415
+                }
+              },
+              "via": null
+            },
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "rounds'",
+              "value": {
+                "source": "rounds + 1",
+                "span": {
+                  "column": 13,
+                  "end": 260,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 21,
+                  "start": 250
+                }
+              },
+              "via": "finish_round"
+            }
+          ],
+          "from": "any",
+          "preserves": false,
+          "qualifier": null,
+          "source": {
+            "column": 1,
+            "end": 270,
+            "file": "tests/fixtures/tool-structure.tal",
+            "line": 24,
+            "start": 264
+          },
+          "to": {
+            "kind": "state",
+            "name": "Idle"
+          }
+        },
+        {
+          "action": "timeout",
+          "condition": {
+            "source": "retries < max_retries",
+            "span": {
+              "column": 8,
+              "end": 309,
+              "file": "tests/fixtures/tool-structure.tal",
+              "line": 25,
+              "start": 288
+            }
+          },
+          "delta": [
+            {
+              "condition": {
+                "source": "pending' == 0",
+                "span": {
+                  "column": 10,
+                  "end": 403,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 29,
+                  "start": 390
+                }
+              },
+              "operator": "=",
+              "target": "phase'",
+              "value": {
+                "source": "Idle",
+                "span": {
+                  "column": 35,
+                  "end": 419,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 29,
+                  "start": 415
+                }
+              },
+              "via": null
+            }
+          ],
+          "delta_full": [
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "retries'",
+              "value": {
+                "source": "retries + 1",
+                "span": {
+                  "column": 18,
+                  "end": 351,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 27,
+                  "start": 340
+                }
+              },
+              "via": null
+            },
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "pending'",
+              "value": {
+                "source": "pending - 1",
+                "span": {
+                  "column": 18,
+                  "end": 380,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 28,
+                  "start": 369
+                }
+              },
+              "via": null
+            },
+            {
+              "condition": {
+                "source": "pending' == 0",
+                "span": {
+                  "column": 10,
+                  "end": 403,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 29,
+                  "start": 390
+                }
+              },
+              "operator": "=",
+              "target": "phase'",
+              "value": {
+                "source": "Idle",
+                "span": {
+                  "column": 35,
+                  "end": 419,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 29,
+                  "start": 415
+                }
+              },
+              "via": null
+            },
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "rounds'",
+              "value": {
+                "source": "rounds + 1",
+                "span": {
+                  "column": 13,
+                  "end": 260,
+                  "file": "tests/fixtures/tool-structure.tal",
+                  "line": 21,
+                  "start": 250
+                }
+              },
+              "via": "finish_round"
+            }
+          ],
+          "from": "any",
+          "preserves": true,
+          "qualifier": null,
+          "source": {
+            "column": 1,
+            "end": 270,
+            "file": "tests/fixtures/tool-structure.tal",
+            "line": 24,
+            "start": 264
+          },
+          "to": {
+            "kind": "any",
+            "source": null
+          }
+        }
+      ],
+      "enum": "Phase",
+      "instances": {
+        "generic": false,
+        "keys": [],
+        "total": 0
+      },
+      "kind": "enum",
+      "map": false,
+      "nodes": [
+        {
+          "initial": false,
+          "kind": "any",
+          "name": "any",
+          "source": {
+            "column": 1,
+            "end": 4,
+            "file": "tests/fixtures/tool-structure.tal",
+            "line": 1,
+            "start": 0
+          }
+        },
+        {
+          "initial": true,
+          "kind": "variant",
+          "name": "Waiting",
+          "source": {
+            "column": 1,
+            "end": 4,
+            "file": "tests/fixtures/tool-structure.tal",
+            "line": 1,
+            "start": 0
+          }
+        },
+        {
+          "initial": false,
+          "kind": "variant",
+          "name": "Idle",
+          "source": {
+            "column": 1,
+            "end": 4,
+            "file": "tests/fixtures/tool-structure.tal",
+            "line": 1,
+            "start": 0
+          }
+        },
+        {
+          "initial": false,
+          "kind": "variant",
+          "name": "Failed",
+          "source": {
+            "column": 1,
+            "end": 4,
+            "file": "tests/fixtures/tool-structure.tal",
+            "line": 1,
+            "start": 0
+          }
+        }
+      ],
+      "scenario_instances": [],
+      "source": {
+        "column": 1,
+        "end": 127,
+        "file": "tests/fixtures/tool-structure.tal",
+        "line": 11,
+        "start": 122
+      },
+      "state": "phase",
+      "trivial": false,
+      "unchanged_by": []
+    }
+  ],
+  "properties": [
+    {
+      "body": {
+        "source": "phase == Waiting",
+        "span": {
+          "column": 27,
+          "end": 556,
+          "file": "tests/fixtures/tool-structure.tal",
+          "line": 39,
+          "start": 540
+        }
+      },
+      "kind": "invariant",
+      "name": "stays_waiting",
+      "reads": [
+        "phase"
+      ],
+      "source": {
+        "column": 1,
+        "end": 523,
+        "file": "tests/fixtures/tool-structure.tal",
+        "line": 39,
+        "start": 514
+      }
+    }
+  ],
+  "scenario": null,
+  "state": [
+    {
+      "domain": null,
+      "name": "retries",
+      "source": {
+        "column": 1,
+        "end": 69,
+        "file": "tests/fixtures/tool-structure.tal",
+        "line": 8,
+        "start": 64
+      },
+      "type": "0..2"
+    },
+    {
+      "domain": null,
+      "name": "pending",
+      "source": {
+        "column": 1,
+        "end": 89,
+        "file": "tests/fixtures/tool-structure.tal",
+        "line": 9,
+        "start": 84
+      },
+      "type": "0..2"
+    },
+    {
+      "domain": null,
+      "name": "rounds",
+      "source": {
+        "column": 1,
+        "end": 109,
+        "file": "tests/fixtures/tool-structure.tal",
+        "line": 10,
+        "start": 104
+      },
+      "type": "Int"
+    },
+    {
+      "domain": null,
+      "name": "phase",
+      "source": {
+        "column": 1,
+        "end": 127,
+        "file": "tests/fixtures/tool-structure.tal",
+        "line": 11,
+        "start": 122
+      },
+      "type": "Phase"
+    }
+  ]
+}

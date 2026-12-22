@@ -1,0 +1,6 @@
+fn identity(n: Int) -> Int { n }
+action act(n: Int) { next {} }
+state ready: Bool
+init { ready = True }
+step { choose n in {0} { act(n) } }
+spec main { fair act(identity(identity(0))) }

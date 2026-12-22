@@ -1,0 +1,1340 @@
+{
+  "counts_form": {
+    "model": "tests/fixtures/refinement-view/near_limit.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "parity",
+        "job": "parity.main",
+        "maps": [
+          {
+            "source": { "column": 8, "file": "tests/fixtures/refinement-view/near_limit.tal", "line": 7 },
+            "state": "on",
+            "text": "x % 2 == 1"
+          }
+        ],
+        "reference": "parity.main",
+        "spec": "main"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [["<structural>", "main", "Holds"], ["parity.main", "main", "Holds"]]
+    },
+    "request": { "instance": "parity", "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "instance": "parity",
+      "form": "counts",
+      "full_limit_bytes": 200000,
+      "full_bytes": 7554873,
+      "state_count": 72001,
+      "groups": [
+        { "key": { "on": false }, "count": 36001, "initial": 1, "initial_failed": 0, "initial_errors": 0 },
+        { "key": { "on": true }, "count": 36000, "initial": 0, "initial_failed": 0, "initial_errors": 0 }
+      ],
+      "internal": [],
+      "crossing": [
+        {
+          "from": 0,
+          "to": 1,
+          "reference_step": true,
+          "count": 72000,
+          "actions": { "down": 36000, "up": 36000 }
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "reference_step": true,
+          "count": 72000,
+          "actions": { "down": 36000, "up": 36000 }
+        }
+      ],
+      "no_value": [],
+      "errors": []
+    }
+  },
+  "error_form": {
+    "model": "tests/fixtures/refinement-view/div_err.tal",
+    "made_by": "the engine function refinement_view over the graph of a search without the refinement job, wrapped as the route wraps it; the route cannot give this form, because a check that stops at a run-time error is not kept. record-served.py keeps this entry as it is; the Rust test serve::refinement::engine_tests::the_recorded_error_form_is_the_engine_answer holds it equal to the engine's answer",
+    "answer": {
+      "crossing": [
+        {
+          "actions": { "climb": 1 },
+          "count": 1,
+          "edges": [[0, 1, "climb"]],
+          "from": 0,
+          "reference_step": true,
+          "to": 1
+        },
+        {
+          "actions": { "climb": 1 },
+          "count": 1,
+          "edges": [[1, 2, "climb"]],
+          "from": 1,
+          "reference_step": false,
+          "to": 2
+        },
+        {
+          "actions": { "climb": 1 },
+          "count": 1,
+          "edges": [[2, 3, "climb"]],
+          "from": 2,
+          "reference_step": null,
+          "to": 3
+        }
+      ],
+      "errors": [
+        {
+          "action": "climb",
+          "check": "step",
+          "error": "division requires a positive divisor",
+          "from": 2,
+          "to": 3
+        }
+      ],
+      "form": "full",
+      "full_bytes": 1120,
+      "full_limit_bytes": 200000,
+      "groups": [
+        {
+          "count": 1,
+          "initial": 1,
+          "initial_errors": 0,
+          "initial_failed": 0,
+          "key": { "n": 0 },
+          "states": [0]
+        },
+        {
+          "count": 1,
+          "initial": 0,
+          "initial_errors": 0,
+          "initial_failed": 0,
+          "key": { "n": 1 },
+          "states": [1]
+        },
+        {
+          "count": 1,
+          "initial": 0,
+          "initial_errors": 0,
+          "initial_failed": 0,
+          "key": { "n": 2 },
+          "states": [2]
+        },
+        {
+          "count": 1,
+          "initial": 0,
+          "initial_errors": 0,
+          "initial_failed": 0,
+          "key": { "n": 3 },
+          "states": [3]
+        }
+      ],
+      "instance": "r",
+      "internal": [],
+      "no_value": [],
+      "protocol": "talia-serve-v1",
+      "state_count": 4,
+      "states": [
+        { "group": 0, "id": 0, "initial": true, "reference_init": true, "values": { "x": 0 } },
+        { "group": 1, "id": 1, "initial": false, "values": { "x": 1 } },
+        { "group": 2, "id": 2, "initial": false, "values": { "x": 2 } },
+        { "group": 3, "id": 3, "initial": false, "values": { "x": 3 } }
+      ]
+    }
+  },
+  "fails": {
+    "model": "tests/fixtures/refinement-view/lease_lock_bug.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "spec_lock",
+        "job": "spec_lock.main",
+        "maps": [
+          {
+            "source": {
+              "column": 11,
+              "file": "tests/fixtures/refinement-view/lease_lock_bug.tal",
+              "line": 9
+            },
+            "state": "owner",
+            "text": "if ttl > 0 { holder } else { None }"
+          }
+        ],
+        "reference": "spec_lock.main",
+        "spec": "main"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [["<structural>", "main", "Holds"], ["spec_lock.main", "main", "Counterexample"]]
+    },
+    "request": { "instance": "spec_lock", "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "instance": "spec_lock",
+      "form": "full",
+      "full_limit_bytes": 200000,
+      "full_bytes": 2799,
+      "state_count": 7,
+      "groups": [
+        {
+          "key": { "owner": { "record": "None", "fields": {} } },
+          "count": 3,
+          "initial": 1,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [0, 4, 6]
+        },
+        {
+          "key": { "owner": { "record": "Some", "fields": { "value": 1 } } },
+          "count": 2,
+          "initial": 0,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [1, 3]
+        },
+        {
+          "key": { "owner": { "record": "Some", "fields": { "value": 2 } } },
+          "count": 2,
+          "initial": 0,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [2, 5]
+        }
+      ],
+      "internal": [
+        {
+          "group": 1,
+          "count": 4,
+          "actions": { "lease_lock_bug.acquire": 1, "renew": 2, "tick": 1 },
+          "edges": [[1, 3, "tick"], [1, 1, "renew"], [3, 1, "lease_lock_bug.acquire"], [3, 1, "renew"]]
+        },
+        {
+          "group": 2,
+          "count": 4,
+          "actions": { "lease_lock_bug.acquire": 1, "renew": 2, "tick": 1 },
+          "edges": [[2, 5, "tick"], [2, 2, "renew"], [5, 2, "lease_lock_bug.acquire"], [5, 2, "renew"]]
+        }
+      ],
+      "crossing": [
+        {
+          "from": 0,
+          "to": 1,
+          "reference_step": true,
+          "count": 3,
+          "actions": { "lease_lock_bug.acquire": 3 },
+          "edges": [
+            [0, 1, "lease_lock_bug.acquire"],
+            [4, 1, "lease_lock_bug.acquire"],
+            [6, 1, "lease_lock_bug.acquire"]
+          ]
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "reference_step": true,
+          "count": 3,
+          "actions": { "lease_lock_bug.acquire": 3 },
+          "edges": [
+            [0, 2, "lease_lock_bug.acquire"],
+            [4, 2, "lease_lock_bug.acquire"],
+            [6, 2, "lease_lock_bug.acquire"]
+          ]
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "reference_step": true,
+          "count": 3,
+          "actions": { "lease_lock_bug.release": 2, "tick": 1 },
+          "edges": [[1, 4, "lease_lock_bug.release"], [3, 4, "tick"], [3, 4, "lease_lock_bug.release"]]
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "reference_step": false,
+          "count": 1,
+          "actions": { "lease_lock_bug.acquire": 1 },
+          "edges": [[3, 2, "lease_lock_bug.acquire"]]
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "reference_step": true,
+          "count": 3,
+          "actions": { "lease_lock_bug.release": 2, "tick": 1 },
+          "edges": [[2, 6, "lease_lock_bug.release"], [5, 6, "tick"], [5, 6, "lease_lock_bug.release"]]
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "reference_step": false,
+          "count": 1,
+          "actions": { "lease_lock_bug.acquire": 1 },
+          "edges": [[5, 1, "lease_lock_bug.acquire"]]
+        }
+      ],
+      "no_value": [],
+      "errors": [],
+      "violation": {
+        "job": "spec_lock.main",
+        "action": "lease_lock_bug.acquire",
+        "before": { "owner": { "record": "Some", "fields": { "value": 1 } } },
+        "after": { "owner": { "record": "Some", "fields": { "value": 2 } } },
+        "crossing": 3
+      },
+      "states": [
+        {
+          "id": 0,
+          "group": 0,
+          "initial": true,
+          "values": { "holder": { "record": "None", "fields": {} }, "ttl": 0 },
+          "reference_init": true
+        },
+        {
+          "id": 1,
+          "group": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 2 }
+        },
+        {
+          "id": 2,
+          "group": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 2 }
+        },
+        {
+          "id": 3,
+          "group": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 1 }
+        },
+        {
+          "id": 4,
+          "group": 0,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 0 }
+        },
+        {
+          "id": 5,
+          "group": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 1 }
+        },
+        {
+          "id": 6,
+          "group": 0,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 0 }
+        }
+      ]
+    }
+  },
+  "holds": {
+    "model": "tests/fixtures/refinement-view/lease_lock.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "spec_lock",
+        "job": "spec_lock.main",
+        "maps": [
+          {
+            "source": { "column": 11, "file": "tests/fixtures/refinement-view/lease_lock.tal", "line": 9 },
+            "state": "owner",
+            "text": "if ttl > 0 { holder } else { None }"
+          }
+        ],
+        "reference": "spec_lock.main",
+        "spec": "main"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [["<structural>", "main", "Holds"], ["spec_lock.main", "main", "Holds"]]
+    },
+    "request": { "instance": "spec_lock", "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "instance": "spec_lock",
+      "form": "full",
+      "full_limit_bytes": 200000,
+      "full_bytes": 2166,
+      "state_count": 7,
+      "groups": [
+        {
+          "key": { "owner": { "record": "None", "fields": {} } },
+          "count": 3,
+          "initial": 1,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [0, 4, 6]
+        },
+        {
+          "key": { "owner": { "record": "Some", "fields": { "value": 1 } } },
+          "count": 2,
+          "initial": 0,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [1, 3]
+        },
+        {
+          "key": { "owner": { "record": "Some", "fields": { "value": 2 } } },
+          "count": 2,
+          "initial": 0,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [2, 5]
+        }
+      ],
+      "internal": [
+        {
+          "group": 1,
+          "count": 3,
+          "actions": { "renew": 2, "tick": 1 },
+          "edges": [[1, 3, "tick"], [1, 1, "renew"], [3, 1, "renew"]]
+        },
+        {
+          "group": 2,
+          "count": 3,
+          "actions": { "renew": 2, "tick": 1 },
+          "edges": [[2, 5, "tick"], [2, 2, "renew"], [5, 2, "renew"]]
+        }
+      ],
+      "crossing": [
+        {
+          "from": 0,
+          "to": 1,
+          "reference_step": true,
+          "count": 3,
+          "actions": { "lease_lock.acquire": 3 },
+          "edges": [[0, 1, "lease_lock.acquire"], [4, 1, "lease_lock.acquire"], [6, 1, "lease_lock.acquire"]]
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "reference_step": true,
+          "count": 3,
+          "actions": { "lease_lock.acquire": 3 },
+          "edges": [[0, 2, "lease_lock.acquire"], [4, 2, "lease_lock.acquire"], [6, 2, "lease_lock.acquire"]]
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "reference_step": true,
+          "count": 3,
+          "actions": { "lease_lock.release": 2, "tick": 1 },
+          "edges": [[1, 4, "lease_lock.release"], [3, 4, "tick"], [3, 4, "lease_lock.release"]]
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "reference_step": true,
+          "count": 3,
+          "actions": { "lease_lock.release": 2, "tick": 1 },
+          "edges": [[2, 6, "lease_lock.release"], [5, 6, "tick"], [5, 6, "lease_lock.release"]]
+        }
+      ],
+      "no_value": [],
+      "errors": [],
+      "states": [
+        {
+          "id": 0,
+          "group": 0,
+          "initial": true,
+          "values": { "holder": { "record": "None", "fields": {} }, "ttl": 0 },
+          "reference_init": true
+        },
+        {
+          "id": 1,
+          "group": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 2 }
+        },
+        {
+          "id": 2,
+          "group": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 2 }
+        },
+        {
+          "id": 3,
+          "group": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 1 }
+        },
+        {
+          "id": 4,
+          "group": 0,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 0 }
+        },
+        {
+          "id": 5,
+          "group": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 1 }
+        },
+        {
+          "id": 6,
+          "group": 0,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 0 }
+        }
+      ]
+    }
+  },
+  "omitted_engine": {
+    "model": "tests/fixtures/refinement-view/lease_lock.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "spec_lock",
+        "job": "spec_lock.main",
+        "maps": [
+          {
+            "source": { "column": 11, "file": "tests/fixtures/refinement-view/lease_lock.tal", "line": 9 },
+            "state": "owner",
+            "text": "if ttl > 0 { holder } else { None }"
+          }
+        ],
+        "reference": "spec_lock.main",
+        "spec": "main"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": null,
+      "graph_kept": null,
+      "graph_omitted": "engine",
+      "jobs": [["<structural>", "main", "Holds"], ["spec_lock.main", "main", "Holds"]]
+    },
+    "engine": "tlc",
+    "request": { "instance": "spec_lock" },
+    "status": 200,
+    "answer": { "protocol": "talia-serve-v1", "instance": "spec_lock", "omitted": "engine" }
+  },
+  "omitted_indexed": {
+    "model": "tests/fixtures/refinement/mapped_step/indexed.tal",
+    "refines": [
+      {
+        "indexed": true,
+        "instance": "a",
+        "job": "a",
+        "maps": [
+          {
+            "source": {
+              "column": 1,
+              "file": "tests/fixtures/refinement/mapped_step/indexed.tal",
+              "line": 10
+            },
+            "state": "count",
+            "text": "inst a[i in 1..2] = counter() maps {\n  count = xs[i]\n}"
+          }
+        ],
+        "reference": "a",
+        "spec": "main"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        ["<structural>", "main", "Holds"],
+        ["a", "main", "Holds"],
+        ["each_moved", "main", "Holds"],
+        ["each", "main", "Holds"]
+      ]
+    },
+    "request": { "instance": "a", "run": 1 },
+    "status": 200,
+    "answer": { "protocol": "talia-serve-v1", "instance": "a", "omitted": "indexed" }
+  },
+  "omitted_not_requested": {
+    "model": "tests/fixtures/refinement-view/lease_lock.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "spec_lock",
+        "job": "spec_lock.main",
+        "maps": [
+          {
+            "source": { "column": 11, "file": "tests/fixtures/refinement-view/lease_lock.tal", "line": 9 },
+            "state": "owner",
+            "text": "if ttl > 0 { holder } else { None }"
+          }
+        ],
+        "reference": "spec_lock.main",
+        "spec": "main"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": null,
+      "graph_kept": null,
+      "graph_omitted": null,
+      "jobs": [["<structural>", "main", "Holds"], ["spec_lock.main", "main", "Holds"]]
+    },
+    "request": { "instance": "spec_lock" },
+    "status": 200,
+    "answer": { "protocol": "talia-serve-v1", "instance": "spec_lock", "omitted": "not_requested" }
+  },
+  "omitted_not_run": {
+    "model": "tests/fixtures/refinement-view/lease_lock.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "spec_lock",
+        "job": "spec_lock.main",
+        "maps": [
+          {
+            "source": { "column": 11, "file": "tests/fixtures/refinement-view/lease_lock.tal", "line": 9 },
+            "state": "owner",
+            "text": "if ttl > 0 { holder } else { None }"
+          }
+        ],
+        "reference": "spec_lock.main",
+        "spec": "main"
+      }
+    ],
+    "request": { "instance": "spec_lock" },
+    "status": 200,
+    "answer": { "protocol": "talia-serve-v1", "instance": "spec_lock", "omitted": "not_run" }
+  },
+  "omitted_report_file": {
+    "model": "tests/fixtures/refinement-view/lease_lock.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "spec_lock",
+        "job": "spec_lock.main",
+        "maps": [
+          {
+            "source": { "column": 11, "file": "tests/fixtures/refinement-view/lease_lock.tal", "line": 9 },
+            "state": "owner",
+            "text": "if ttl > 0 { holder } else { None }"
+          }
+        ],
+        "reference": "spec_lock.main",
+        "spec": "main"
+      }
+    ],
+    "request": { "instance": "spec_lock", "file": true },
+    "status": 200,
+    "answer": { "protocol": "talia-serve-v1", "instance": "spec_lock", "omitted": "report_file" }
+  },
+  "omitted_scenarios": {
+    "model": "tests/fixtures/refinement-view/two_specs.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "spec_lock",
+        "job": "spec_lock.main",
+        "maps": [
+          {
+            "source": { "column": 11, "file": "tests/fixtures/refinement-view/two_specs.tal", "line": 9 },
+            "state": "owner",
+            "text": "if ttl > 0 { holder } else { None }"
+          }
+        ],
+        "reference": "spec_lock.main",
+        "spec": "main"
+      },
+      {
+        "indexed": false,
+        "instance": "spec_lock",
+        "job": "spec_lock.main",
+        "maps": [
+          {
+            "source": { "column": 11, "file": "tests/fixtures/refinement-view/two_specs.tal", "line": 9 },
+            "state": "owner",
+            "text": "if ttl > 0 { holder } else { None }"
+          }
+        ],
+        "reference": "spec_lock.main",
+        "spec": "again"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        ["<structural>", "main", "Holds"],
+        ["spec_lock.main", "main", "Holds"],
+        ["<structural>", "again", "Holds"],
+        ["spec_lock.main", "again", "Holds"]
+      ]
+    },
+    "request": { "instance": "spec_lock", "run": 1 },
+    "status": 200,
+    "answer": { "protocol": "talia-serve-v1", "instance": "spec_lock", "omitted": "scenarios" }
+  },
+  "omitted_specs": {
+    "model": "tests/fixtures/refinement-view/merged.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "spec_lock",
+        "job": "spec_lock.main",
+        "maps": [
+          {
+            "source": { "column": 11, "file": "tests/fixtures/refinement-view/merged.tal", "line": 11 },
+            "state": "owner",
+            "text": "holder"
+          }
+        ],
+        "reference": "spec_lock.main",
+        "spec": "safe"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        ["<structural>", "s", "Holds"],
+        ["spec_lock.main", "s", "Holds"],
+        ["<structural>", "s", "Holds"]
+      ]
+    },
+    "request": { "instance": "spec_lock", "run": 1 },
+    "status": 200,
+    "answer": { "protocol": "talia-serve-v1", "instance": "spec_lock", "omitted": "specs" }
+  },
+  "omitted_symmetric": {
+    "model": "tests/fixtures/refinement/symmetric_enum/concrete.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "target",
+        "job": "target",
+        "maps": [
+          {
+            "source": {
+              "column": 13,
+              "file": "tests/fixtures/refinement/symmetric_enum/concrete.tal",
+              "line": 22
+            },
+            "state": "current",
+            "text": "concrete_current"
+          }
+        ],
+        "reference": "target",
+        "spec": "main"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [["<structural>", "pair", "Holds"], ["target", "pair", "Holds"]]
+    },
+    "request": { "instance": "target", "run": 1 },
+    "status": 200,
+    "answer": { "protocol": "talia-serve-v1", "instance": "target", "omitted": "symmetric" }
+  },
+  "omitted_too_many_groups": {
+    "model": "tests/fixtures/refinement-view/many_groups.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "count",
+        "job": "count.main",
+        "maps": [
+          {
+            "source": { "column": 7, "file": "tests/fixtures/refinement-view/many_groups.tal", "line": 7 },
+            "state": "c",
+            "text": "x"
+          }
+        ],
+        "reference": "count.main",
+        "spec": "main"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [["<structural>", "main", "Holds"], ["count.main", "main", "Holds"]]
+    },
+    "request": { "instance": "count", "run": 1 },
+    "status": 200,
+    "answer": { "protocol": "talia-serve-v1", "instance": "count", "omitted": "too_many_groups" }
+  },
+  "omitted_too_many_states": {
+    "model": "tests/fixtures/refinement-view/over_limit.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "parity",
+        "job": "parity.main",
+        "maps": [
+          {
+            "source": { "column": 8, "file": "tests/fixtures/refinement-view/over_limit.tal", "line": 7 },
+            "state": "on",
+            "text": "x % 2 == 1"
+          }
+        ],
+        "reference": "parity.main",
+        "spec": "main"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": null,
+      "graph_kept": null,
+      "graph_omitted": "too_many_states",
+      "jobs": [["<structural>", "main", "Holds"], ["parity.main", "main", "Holds"]]
+    },
+    "request": { "instance": "parity" },
+    "status": 200,
+    "answer": { "protocol": "talia-serve-v1", "instance": "parity", "omitted": "too_many_states" }
+  },
+  "omitted_unproved_view": {
+    "model": "tests/fixtures/refinement-view/hidden_view.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "spec_lock",
+        "job": "spec_lock.main",
+        "maps": [
+          {
+            "source": { "column": 11, "file": "tests/fixtures/refinement-view/hidden_view.tal", "line": 9 },
+            "state": "owner",
+            "text": "if ttl > 0 { holder } else { None }"
+          }
+        ],
+        "reference": "spec_lock.main",
+        "spec": "main"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [["<structural>", "main", "Holds"], ["spec_lock.main", "main", "Holds"]]
+    },
+    "request": { "instance": "spec_lock", "run": 1 },
+    "status": 200,
+    "answer": { "protocol": "talia-serve-v1", "instance": "spec_lock", "omitted": "unproved_view" }
+  },
+  "own_spec": {
+    "model": "tests/fixtures/refinement-view/merged.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "spec_lock",
+        "job": "spec_lock.main",
+        "maps": [
+          {
+            "source": { "column": 11, "file": "tests/fixtures/refinement-view/merged.tal", "line": 11 },
+            "state": "owner",
+            "text": "holder"
+          }
+        ],
+        "reference": "spec_lock.main",
+        "spec": "safe"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        ["spec_lock.main", "s", "Holds"],
+        ["<structural>", "s", "NotChecked"],
+        ["<structural>", "s", "NotChecked"]
+      ]
+    },
+    "request": { "instance": "spec_lock", "property": ["spec_lock.main"], "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "instance": "spec_lock",
+      "form": "full",
+      "full_limit_bytes": 200000,
+      "full_bytes": 1885,
+      "state_count": 6,
+      "groups": [
+        {
+          "key": { "owner": { "record": "None", "fields": {} } },
+          "count": 2,
+          "initial": 1,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [0, 1]
+        },
+        {
+          "key": { "owner": { "record": "Some", "fields": { "value": 1 } } },
+          "count": 2,
+          "initial": 0,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [2, 4]
+        },
+        {
+          "key": { "owner": { "record": "Some", "fields": { "value": 2 } } },
+          "count": 2,
+          "initial": 0,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [3, 5]
+        }
+      ],
+      "internal": [
+        { "group": 0, "count": 1, "actions": { "tick": 1 }, "edges": [[0, 1, "tick"]] },
+        { "group": 1, "count": 1, "actions": { "tick": 1 }, "edges": [[2, 4, "tick"]] },
+        { "group": 2, "count": 1, "actions": { "tick": 1 }, "edges": [[3, 5, "tick"]] }
+      ],
+      "crossing": [
+        {
+          "from": 0,
+          "to": 1,
+          "reference_step": true,
+          "count": 2,
+          "actions": { "merged.acquire": 2 },
+          "edges": [[0, 2, "merged.acquire"], [1, 4, "merged.acquire"]]
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "reference_step": true,
+          "count": 2,
+          "actions": { "merged.acquire": 2 },
+          "edges": [[0, 3, "merged.acquire"], [1, 5, "merged.acquire"]]
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "reference_step": true,
+          "count": 2,
+          "actions": { "merged.release": 2 },
+          "edges": [[2, 0, "merged.release"], [4, 1, "merged.release"]]
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "reference_step": true,
+          "count": 2,
+          "actions": { "merged.release": 2 },
+          "edges": [[3, 0, "merged.release"], [5, 1, "merged.release"]]
+        }
+      ],
+      "no_value": [],
+      "errors": [],
+      "states": [
+        {
+          "id": 0,
+          "group": 0,
+          "initial": true,
+          "values": { "holder": { "record": "None", "fields": {} }, "k": 0 },
+          "reference_init": true
+        },
+        {
+          "id": 1,
+          "group": 0,
+          "initial": false,
+          "values": { "holder": { "record": "None", "fields": {} }, "k": 1 }
+        },
+        {
+          "id": 2,
+          "group": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "k": 0 }
+        },
+        {
+          "id": 3,
+          "group": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "k": 0 }
+        },
+        {
+          "id": 4,
+          "group": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "k": 1 }
+        },
+        {
+          "id": 5,
+          "group": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "k": 1 }
+        }
+      ]
+    }
+  },
+  "second_clause": {
+    "model": "tests/fixtures/refinement-view/two_clauses.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "spec_lock",
+        "job": "spec_lock.main",
+        "maps": [
+          {
+            "source": { "column": 11, "file": "tests/fixtures/refinement-view/two_clauses.tal", "line": 9 },
+            "state": "owner",
+            "text": "if ttl > 0 { holder } else { None }"
+          }
+        ],
+        "reference": "spec_lock.main",
+        "spec": "main"
+      },
+      {
+        "indexed": false,
+        "instance": "naive_lock",
+        "job": "naive_lock.main",
+        "maps": [
+          {
+            "source": { "column": 11, "file": "tests/fixtures/refinement-view/two_clauses.tal", "line": 13 },
+            "state": "owner",
+            "text": "holder"
+          }
+        ],
+        "reference": "naive_lock.main",
+        "spec": "main"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        ["<structural>", "main", "Holds"],
+        ["spec_lock.main", "main", "Holds"],
+        ["naive_lock.main", "main", "Counterexample"]
+      ]
+    },
+    "request": { "instance": "naive_lock", "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "instance": "naive_lock",
+      "form": "full",
+      "full_limit_bytes": 200000,
+      "full_bytes": 2457,
+      "state_count": 7,
+      "groups": [
+        {
+          "key": { "owner": { "record": "None", "fields": {} } },
+          "count": 1,
+          "initial": 1,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [0]
+        },
+        {
+          "key": { "owner": { "record": "Some", "fields": { "value": 1 } } },
+          "count": 3,
+          "initial": 0,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [1, 3, 4]
+        },
+        {
+          "key": { "owner": { "record": "Some", "fields": { "value": 2 } } },
+          "count": 3,
+          "initial": 0,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [2, 5, 6]
+        }
+      ],
+      "internal": [
+        {
+          "group": 1,
+          "count": 7,
+          "actions": { "renew": 2, "tick": 2, "two_clauses.acquire": 1, "two_clauses.release": 2 },
+          "edges": [
+            [1, 3, "tick"],
+            [1, 1, "renew"],
+            [1, 4, "two_clauses.release"],
+            [3, 4, "tick"],
+            [3, 1, "renew"],
+            [3, 4, "two_clauses.release"],
+            [4, 1, "two_clauses.acquire"]
+          ]
+        },
+        {
+          "group": 2,
+          "count": 7,
+          "actions": { "renew": 2, "tick": 2, "two_clauses.acquire": 1, "two_clauses.release": 2 },
+          "edges": [
+            [2, 5, "tick"],
+            [2, 2, "renew"],
+            [2, 6, "two_clauses.release"],
+            [5, 6, "tick"],
+            [5, 2, "renew"],
+            [5, 6, "two_clauses.release"],
+            [6, 2, "two_clauses.acquire"]
+          ]
+        }
+      ],
+      "crossing": [
+        {
+          "from": 0,
+          "to": 1,
+          "reference_step": true,
+          "count": 1,
+          "actions": { "two_clauses.acquire": 1 },
+          "edges": [[0, 1, "two_clauses.acquire"]]
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "reference_step": true,
+          "count": 1,
+          "actions": { "two_clauses.acquire": 1 },
+          "edges": [[0, 2, "two_clauses.acquire"]]
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "reference_step": false,
+          "count": 1,
+          "actions": { "two_clauses.acquire": 1 },
+          "edges": [[4, 2, "two_clauses.acquire"]]
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "reference_step": false,
+          "count": 1,
+          "actions": { "two_clauses.acquire": 1 },
+          "edges": [[6, 1, "two_clauses.acquire"]]
+        }
+      ],
+      "no_value": [],
+      "errors": [],
+      "violation": {
+        "job": "naive_lock.main",
+        "action": "two_clauses.acquire",
+        "before": { "owner": { "record": "Some", "fields": { "value": 1 } } },
+        "after": { "owner": { "record": "Some", "fields": { "value": 2 } } },
+        "crossing": 2
+      },
+      "states": [
+        {
+          "id": 0,
+          "group": 0,
+          "initial": true,
+          "values": { "holder": { "record": "None", "fields": {} }, "ttl": 0 },
+          "reference_init": true
+        },
+        {
+          "id": 1,
+          "group": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 2 }
+        },
+        {
+          "id": 2,
+          "group": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 2 }
+        },
+        {
+          "id": 3,
+          "group": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 1 }
+        },
+        {
+          "id": 4,
+          "group": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 0 }
+        },
+        {
+          "id": 5,
+          "group": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 1 }
+        },
+        {
+          "id": 6,
+          "group": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 0 }
+        }
+      ]
+    }
+  },
+  "start_fails": {
+    "model": "tests/fixtures/refinement-view/lease_lock_init.tal",
+    "refines": [
+      {
+        "indexed": false,
+        "instance": "spec_lock",
+        "job": "spec_lock.main",
+        "maps": [
+          {
+            "source": {
+              "column": 11,
+              "file": "tests/fixtures/refinement-view/lease_lock_init.tal",
+              "line": 9
+            },
+            "state": "owner",
+            "text": "if ttl > 0 { holder } else { None }"
+          }
+        ],
+        "reference": "spec_lock.main",
+        "spec": "main"
+      }
+    ],
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [["<structural>", "main", "Holds"], ["spec_lock.main", "main", "Counterexample"]]
+    },
+    "request": { "instance": "spec_lock", "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "instance": "spec_lock",
+      "form": "full",
+      "full_limit_bytes": 200000,
+      "full_bytes": 2078,
+      "state_count": 6,
+      "groups": [
+        {
+          "key": { "owner": { "record": "Some", "fields": { "value": 1 } } },
+          "count": 2,
+          "initial": 1,
+          "initial_failed": 1,
+          "initial_errors": 0,
+          "states": [0, 2]
+        },
+        {
+          "key": { "owner": { "record": "None", "fields": {} } },
+          "count": 2,
+          "initial": 0,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [1, 5]
+        },
+        {
+          "key": { "owner": { "record": "Some", "fields": { "value": 2 } } },
+          "count": 2,
+          "initial": 0,
+          "initial_failed": 0,
+          "initial_errors": 0,
+          "states": [3, 4]
+        }
+      ],
+      "internal": [
+        {
+          "group": 0,
+          "count": 3,
+          "actions": { "renew": 2, "tick": 1 },
+          "edges": [[0, 2, "renew"], [2, 0, "tick"], [2, 2, "renew"]]
+        },
+        {
+          "group": 2,
+          "count": 3,
+          "actions": { "renew": 2, "tick": 1 },
+          "edges": [[3, 4, "tick"], [3, 3, "renew"], [4, 3, "renew"]]
+        }
+      ],
+      "crossing": [
+        {
+          "from": 0,
+          "to": 1,
+          "reference_step": true,
+          "count": 3,
+          "actions": { "lease_lock_init.release": 2, "tick": 1 },
+          "edges": [[0, 1, "tick"], [0, 1, "lease_lock_init.release"], [2, 1, "lease_lock_init.release"]]
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "reference_step": true,
+          "count": 2,
+          "actions": { "lease_lock_init.acquire": 2 },
+          "edges": [[1, 2, "lease_lock_init.acquire"], [5, 2, "lease_lock_init.acquire"]]
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "reference_step": true,
+          "count": 2,
+          "actions": { "lease_lock_init.acquire": 2 },
+          "edges": [[1, 3, "lease_lock_init.acquire"], [5, 3, "lease_lock_init.acquire"]]
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "reference_step": true,
+          "count": 3,
+          "actions": { "lease_lock_init.release": 2, "tick": 1 },
+          "edges": [[3, 5, "lease_lock_init.release"], [4, 5, "tick"], [4, 5, "lease_lock_init.release"]]
+        }
+      ],
+      "no_value": [],
+      "errors": [],
+      "states": [
+        {
+          "id": 0,
+          "group": 0,
+          "initial": true,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 1 },
+          "reference_init": false
+        },
+        {
+          "id": 1,
+          "group": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 0 }
+        },
+        {
+          "id": 2,
+          "group": 0,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 2 }
+        },
+        {
+          "id": 3,
+          "group": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 2 }
+        },
+        {
+          "id": 4,
+          "group": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 1 }
+        },
+        {
+          "id": 5,
+          "group": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 0 }
+        }
+      ]
+    }
+  }
+}

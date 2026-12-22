@@ -1,0 +1,2 @@
+main.tal	own	a.idle	Holds
+main.tal	framed	a.often	Holds

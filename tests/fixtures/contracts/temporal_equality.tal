@@ -1,0 +1,64 @@
+state sent
+state acknowledged
+state flag
+const ids = 0..1
+const id  = 7
+init {
+  sent         = False
+  acknowledged = False
+  flag         = True
+}
+step {
+  choose {
+    next { sent' = True }
+    next { acknowledged' = True }
+    next {}
+  }
+}
+fn same(a, b) { a == b }
+fn global_flag { flag }
+fn global_id { id }
+fn ignore(_: Bool) { True }
+fn every(value) { all id in ids { value } }
+spec main {
+  expect Counterexample for agreement
+  expect Counterexample for equality
+  expect Counterexample for helper
+  expect Counterexample for never_sent
+}
+temporal agreement { (eventually { sent }) <=> (eventually { acknowledged }) }
+temporal equality { (eventually { sent }) == (eventually { acknowledged }) }
+temporal helper { same(eventually { sent }, eventually { acknowledged }) }
+temporal same_spellings {
+  same(eventually { sent }, eventually { acknowledged }) <=>
+    ((eventually { sent }) == (eventually { acknowledged }))
+}
+temporal inequality {
+  ((eventually { sent }) != (eventually { acknowledged })) <=>
+    !((eventually { sent }) <=> (eventually { acknowledged }))
+}
+temporal locals {
+  let p = eventually { sent }
+  let q = eventually { acknowledged }
+  same(p, q) <=> ((p => q) && (q => p))
+}
+temporal unused_argument { ignore(eventually { sent }) }
+temporal quantifier_forms {
+  all id in ids { eventually { flag } } <=>
+    all(ids, fn(id) { eventually { flag } })
+}
+temporal substituted_binder {
+  let id = eventually { sent }
+  every(id) <=> eventually { sent }
+}
+# Temporal scope changes the requirement even with the same flags.
+temporal same_at_some_point { eventually { sent == acknowledged } }
+temporal never_sent { !eventually { sent } }
+temporal initially_unsent { eventually { !sent } }
+invariant equivalence_precedence { !(False <=> True => True) }
+invariant implication_association { !((False => True) => False) }
+invariant local_capture {
+  let flag = False
+  global_flag() == True
+}
+invariant binder_capture { all id in ids { global_id() == 7 } }

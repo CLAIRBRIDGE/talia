@@ -1,0 +1,18 @@
+state n: Int
+
+init { n = 0 }
+
+action go {
+  next {
+    if n == 0 {
+      n' = 1
+      n' = 2
+    } else {
+      n' = 0
+    }
+  }
+}
+
+step { go }
+
+invariant small { n != 2 }

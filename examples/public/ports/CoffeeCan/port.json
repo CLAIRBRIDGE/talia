@@ -1,0 +1,75 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/CoffeeCan/APCoffeeCan.tla",
+  "upstream_config": "specifications/CoffeeCan/APCoffeeCan.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_invariant",
+  "not_covered": [
+    "APCoffeeCan.cfg checks only TypeInvariant; the shared spec also checks the other properties"
+  ],
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/CoffeeCan/APCoffeeCan.tla",
+      "upstream_config": "specifications/CoffeeCan/APCoffeeCan.cfg",
+      "scenario": "ap_coffee_can",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 20,
+        "seconds": 0.9,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/CoffeeCan/CoffeeCan.tla",
+      "upstream_config": "specifications/CoffeeCan/CoffeeCan1000Beans.cfg",
+      "scenario": "coffee_can_1000_beans",
+      "manifest_result": "success",
+      "manifest_distinct_states": 501500,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 501500,
+        "seconds": 34.9,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/CoffeeCan/CoffeeCan.tla",
+      "upstream_config": "specifications/CoffeeCan/CoffeeCan100Beans.cfg",
+      "scenario": "coffee_can_100_beans",
+      "manifest_result": "success",
+      "manifest_distinct_states": 5150,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 5150,
+        "seconds": 1.6,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/CoffeeCan/CoffeeCan.tla",
+      "upstream_config": "specifications/CoffeeCan/CoffeeCan3000Beans.cfg",
+      "scenario": "coffee_can_3000_beans",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4504500,
+        "seconds": 286.0,
+        "workers": 3
+      },
+      "compare": true
+    }
+  ]
+}

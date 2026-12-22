@@ -1,0 +1,93 @@
+# Port of tlaplus/Examples specifications/byihive/VoucherLifeCycle.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+#
+# Copyright (c) 2018, Backyard Innovations Pte. Ltd., Singapore.
+# Released under the terms of the Apache License 2.0 (text: ../../upstream/LICENSE.byihive-Apache-2.0).
+# This file is a modified port of that work: it is translated from TLA+ to Talia.
+# This file contains Intellectual Property that belongs to Backyard Innovations Pte Ltd., Singapore.
+# Authors of the upstream file: Santhosh Raju, Cherry G. Mathew, Fransisca Andriani.
+#
+# The module VoucherLifeCycle (CONSTANT V; VARIABLES vState, vlcState). It is instantiated by
+# mc_voucher_life_cycle.tal for VoucherLifeCycle.cfg and, as the abstract spec, by
+# voucher_issue.tal (INSTANCE VoucherLifeCycle; PROPERTY VSpec).
+# V is the module type parameter Voucher with its value set vouchers.
+# The THEOREM is not ported. VoucherLifeCycle_proof.tla (TLAPS) is skipped.
+
+param voucher: Type
+param vouchers: Set(voucher)
+
+# vState[v] is the state of a voucher v.
+pub state v_state[vouchers]: String
+# vlcState[v] is the state of the life cycle machine for the voucher v.
+pub state vlc_state[vouchers]: String
+
+# VTypeOK
+pub derived v_type_ok = (
+  all v in vouchers {
+    v_state[v] in {"phantom", "valid", "redeemed", "cancelled"}
+  } && all v in vouchers {
+    vlc_state[v] in {"init", "working", "done"}
+  }
+)
+
+# VConsistent
+pub derived v_consistent = (
+  all v in vouchers {
+    (vlc_state[v] == "done" && v_state[v] in {"redeemed", "cancelled"}) ||
+      (vlc_state[v] == "init" && v_state[v] == "phantom") ||
+      (vlc_state[v] == "working" && v_state[v] in {"valid"})
+  }
+)
+
+# VInit
+init {
+  v_state   = {v in vouchers |-> "phantom"}
+  vlc_state = {v in vouchers |-> "init"}
+}
+
+pub action issue(v: voucher) {
+  require v_state[v] == "phantom"
+  require vlc_state[v] == "init"
+  next {
+    v_state'[v]   = "valid"
+    vlc_state'[v] = "working"
+  }
+}
+
+pub action transfer(v: voucher) {
+  require v_state[v] == "valid"
+  next {}
+}
+
+pub action redeem(v: voucher) {
+  require v_state[v] == "valid"
+  require vlc_state[v] == "working"
+  next {
+    v_state'[v]   = "redeemed"
+    vlc_state'[v] = "done"
+  }
+}
+
+pub action cancel(v: voucher) {
+  require v_state[v] == "valid"
+  require vlc_state[v] == "working"
+  next {
+    v_state'[v]   = "cancelled"
+    vlc_state'[v] = "done"
+  }
+}
+
+# VNext == \E v \in V : Issue(v) \/ Redeem(v) \/ Transfer(v) \/ Cancel(v)
+step {
+  choose v in vouchers {
+    choose {
+      issue(v)
+      redeem(v)
+      transfer(v)
+      cancel(v)
+    }
+  }
+}
+
+# VSpec == VInit /\ [][VNext]_<<vState, vlcState>>
+spec main {}

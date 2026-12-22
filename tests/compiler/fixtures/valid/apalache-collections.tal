@@ -1,0 +1,47 @@
+type Row {
+  Row(id: Int, values: List(Int))
+}
+
+param configured: Map(Int, List(Int))
+
+state record_values: Map(Int, Row)
+state list_values: Map(Int, List(Int))
+state row_lists: Map(Int, List(Row))
+state tuple_values: Map(Int, (Bool, Int))
+state rows: Set(Row)
+state row_list: List(Row)
+state values: List(Int)
+
+fn tail(items: List(Int)) -> List(Int) { items[1:] }
+fn prefix(items: List(Int)) -> List(Int) { items[:1] }
+fn middle(items: List(Int)) -> List(Int) { items[1:2] }
+
+init {
+  record_values = {:}
+  list_values   = {:}
+  row_lists     = {:}
+  tuple_values  = {:}
+  rows          = {}
+  row_list      = []
+  values        = [1, 2, 3]
+}
+
+action slice_values {
+  next {
+    values' = tail(values)
+  }
+}
+
+step { slice_values }
+
+invariant collections_are_typed {
+  record_values.size == 0 && list_values.size == 0 && row_lists.size == 0 &&
+    tuple_values.size == 0 && rows.size == 0 && row_list.size == 0 &&
+    configured.size == 0 && values.size <= 3
+}
+
+spec main {}
+
+scenario empty_configured {
+  configured = {:}
+}

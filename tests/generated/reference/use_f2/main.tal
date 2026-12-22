@@ -1,0 +1,7 @@
+use mid
+
+inst cs[i in 0..1] = mid()
+
+step { choose i in 0..1 { cs[i].go } }
+
+spec main { allow Deadlock }

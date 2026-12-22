@@ -1,0 +1,9 @@
+fn sum(values: List(Int)) -> Int {
+  if list.is_empty(values) { 0 } else { list.first(values) + sum(list.rest(values)) }
+}
+
+state total: Int
+init { total = sum(list.of(1, 2, 3, 4)) }
+step { next {} }
+invariant total_is_ten { total == 10 }
+spec main {}

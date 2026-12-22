@@ -1,0 +1,11 @@
+# rule: calls
+# expect: map lookup key is absent
+const nodes = 0..2
+state m[nodes]: Int
+init { m = {i in nodes |-> 0} }
+fn look(v: Int) -> Int {
+  m[v]
+}
+step { next {} }
+invariant ok { look(1) >= 0 && all w in set.map({5}, look) { w >= 0 } }
+spec main {}

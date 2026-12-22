@@ -1,0 +1,17 @@
+state n: Int
+
+init { n = 0 }
+
+action go { next { n' = 1 - n } }
+
+step { go }
+
+temporal z1 { always { eventually { any n in 0..0 { n' == 1 } } } }
+
+temporal z1c { always { eventually { any w in 0..0 { n' == 1 } } } }
+
+invariant z2 { all n in 5..5 { n' != n } }
+
+invariant z2c { all w in 5..5 { n' != n } }
+
+spec main { fair go }

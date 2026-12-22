@@ -1,0 +1,9 @@
+# A zero divisor in a constraint is an error.
+state x: Int
+init { x = 0 }
+step { next {} }
+derived bounded = 6 // x > 0 || x >= 0
+invariant ok { x >= 0 }
+spec main {
+  constraint bounded
+}

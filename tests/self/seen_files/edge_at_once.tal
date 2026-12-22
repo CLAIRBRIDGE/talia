@@ -1,0 +1,479 @@
+# The "double ID": an edge gets the ID of its target at once (the main variant).
+# A model of the procedure BEFORE the engine build. Nothing here is code yet.
+#
+# One level of a run that keeps liveness edges, exact mode (a liveness run keeps full states: plan fact F4). Two workers expand one source
+# each and write the edges of their source one at a time. For the target of an edge a worker does this (the table `slots` is the seen
+# table in memory, one slot for each full state; twins have two slots):
+#   lookup: the slot of the target is there and PUBLISHED: read its ID. The slot is there and not published: the worker LOST a claim
+#           race; it reads only a published ID, so it waits (`read`). No slot: it WINS: it takes the next ID of the one shared
+#           counter (no gap, F2) and writes the slot (`lookup_win`); later it PUBLISHES the claim (`publish`: the row of the state).
+#   write:  the edge is written once, with the target ID, never sorted and never read again (`write_at_once`).
+# `move` (a chunk join, both workers parked): the seen table leaves memory. The stored states, with their IDs, are handed over as the first
+# run of today's protocol. The edges not yet written, and every edge after the move, go through today's spool and lookup:
+# `spool_push`; after the level `phase_b` numbers the new candidates (in the order of the key, as edge_target.tal); `resolve` looks the
+# row up in the run (exact state). `stop` can come at any time in the level; the run then ends without a complete graph. `report_complete`
+# is the verdict "the graph is complete".
+#
+# Built from edge_target.tal (twins, rows, the hand-over, phase B) and run_ids.tal / confirm.tal (the twin pairs of `collide`).
+# Six states; fingerprints: 1 and 5 share one, 3 and 4 share one (twins). States 1 and 3 are stored before the level (IDs 0 and 1).
+# Edges (worker, position in its list -> target): w0: 2, 4, 1 ; w1: 2, 5, 3. Both workers reach the new state 2 (the race); the new state 4
+# is a twin of the old state 3; the new state 5 is a twin of the old state 1.
+#
+# NOT MODELED: probes and runs of the disk lookup (edge_target.tal models them); more than one level; partitions, batches, pages;
+# `--deterministic` numbering; the ID field of the flat fingerprint table (F3); memory cost; the order of the readers. The model is tied to
+# the code by hand until the trace test of the model (after the build of the code).
+#
+# Claim design (param claim; the design decided after the first version of this model):
+# 1: (b2), the MAIN DESIGN. The ID is taken from the shared counter INSIDE the claim, under the shard lock: the slot holds the ID the moment
+#    it exists, so the loser reads the ID in the same step that shows it lost. There is no window between claim and publish; the later
+#    `publish` is the row of the state, which the readers need only at the level end (the join).
+# 0: the variant: the loser of a claim waits until the winner publishes (as first written). Mutants 1, 2 and 5 are mutants of this variant.
+# Mutants (param mutant):
+# 0: the design.
+# 1: the loser of a claim keeps its own ID (takes a second number from the counter).
+# 2: the loser reads the ID field before the winner has published it.
+# 3: a twin is taken as the same state (the lookup compares fingerprints, not full states).
+# 4: the hand-over drops the IDs of the current level (the states published in this level).
+# 5: an edge is written before the claim of its target is published.
+# 6: an edge written after the move takes the at-once path (the table is gone: the lookup claims a second ID).
+# 7: an edge is written twice (the worker does not move on after the first edge).
+# 8: a stopped run reports a complete graph.
+# 9: (b2 only) the ID is taken OUTSIDE the lock: the worker takes the ID, then inserts the slot; a second worker can have taken a second ID
+#    for the same state (the first inserter wins, the other drops its ID: a gap, and a state with two IDs given).
+param mutant: Int
+param claim: Int
+
+const nodes   = 0..5
+const edges   = 0..5
+const workers = 0..1
+const nlen    = 3
+const fp      = {0: 0, 1: 1, 2: 2, 3: 3, 4: 3, 5: 1}
+# The target of each edge; the edges of each worker, in the order of its source's transitions (t = the position).
+const tgt  = {0: 2, 1: 2, 2: 4, 3: 5, 4: 3, 5: 1}
+const mine = {0: [0, 2, 5], 1: [1, 3, 4]}
+
+fn rank(s: Int, among: Set(Int)) -> Int { set.size({t in among | t < s}) }
+# The slots that a worker finds for state s: its own slot; mutant 3: any slot of the same fingerprint.
+fn find(s: Int, slots: Set(Int)) -> Set(Int) {
+  if mutant == 3 { {t in slots | fp[t] == fp[s]} } else { {t in slots | t == s} }
+}
+
+state stage: Int
+state moved: Bool
+state stopped: Bool
+state reported: Bool
+# The seen table in memory: states that have a slot; those whose claim is published (row written); the states published in this level.
+state slots: Set(Int)
+state pubd: Set(Int)
+state curpub: Set(Int)
+# The ID in the slot (taken from the counter at the claim), the first ID that a state was given (the truth), how many IDs it was given.
+state cid[nodes]: Int
+state id[nodes]: Int
+state gave[nodes]: Int
+state next_id: Int
+# A worker: pc 0 at an edge, 1 won a claim (owes the publish), 2 lost a claim (waits), 3 has the ID (owes the write), 4 wrote before it published, 5 took an ID outside the lock (mutant 9) and has not inserted.
+state pc[workers]: Int
+state cursor[workers]: Int
+state got[workers]: Int
+state wait[workers]: Int
+state claim_s[workers]: Int
+# Each edge: the ID that it was written with, how often, by which path (1 at once, 2 spool), whether the move had happened.
+state written[edges]: Int
+state times[edges]: Int
+state via[edges]: Int
+state wmoved[edges]: Bool
+state lost: Set(Int)
+# After the move: the run of today's protocol (state, ID); the edges in the spool; the candidates of phase B.
+state disk: Set((Int, Int))
+state spushed: Set(Int)
+state cands: Set(Int)
+
+init {
+  stage    = 0
+  moved    = False
+  stopped  = False
+  reported = False
+  slots    = {1, 3}
+  pubd     = {1, 3}
+  curpub   = {}
+  cid      = {s in nodes |-> if s == 1 { 0 } else { if s == 3 { 1 } else { -1 } }}
+  id       = {s in nodes |-> if s == 1 { 0 } else { if s == 3 { 1 } else { -1 } }}
+  gave     = {s in nodes |-> if s == 1 || s == 3 { 1 } else { 0 }}
+  next_id  = 2
+  pc       = {w in workers |-> 0}
+  cursor   = {w in workers |-> 0}
+  got      = {w in workers |-> -1}
+  wait     = {w in workers |-> -1}
+  claim_s  = {w in workers |-> -1}
+  written  = {e in edges |-> -2}
+  times    = {e in edges |-> 0}
+  via      = {e in edges |-> 0}
+  wmoved   = {e in edges |-> False}
+  lost     = {}
+  disk     = {}
+  spushed  = {}
+  cands    = {}
+}
+
+fn all_done(cursor: Map(Int, Int), pc: Map(Int, Int)) -> Bool {
+  all w in workers { cursor[w] == nlen && pc[w] == 0 }
+}
+
+# The slot of the target is there and published: read its ID.
+action lookup_hit(w) {
+  require !stopped && pc[w] == 0 && cursor[w] < nlen && (!moved || mutant == 6)
+  let s    = tgt[mine[w][cursor[w]]]
+  let hits = find(s, slots)
+  require hits != {}
+  let t = set.min(hits)
+  require t in pubd || claim == 1
+  next { got'[w] = cid[t]
+    pc'[w] = 3 }
+}
+
+# The slot is there and the claim is not published: this worker lost the race: it reads only a published ID, so it waits.
+# Mutant 1: it takes an ID of its own.
+action lookup_lose(w) {
+  require !stopped && pc[w] == 0 && cursor[w] < nlen && (!moved || mutant == 6)
+  let s    = tgt[mine[w][cursor[w]]]
+  let hits = find(s, slots)
+  require hits != {}
+  let t = set.min(hits)
+  require t notin pubd && claim == 0
+  next { wait'[w]  = t
+    got'[w]  = if mutant == 1 { next_id } else { got[w] }
+    next_id' = if mutant == 1 { next_id + 1 } else { next_id }
+    pc'[w]   = if mutant == 1 { 3 } else { 2 } }
+}
+
+# No slot: this worker wins. It takes the next ID of the shared counter and writes the slot.
+action lookup_win(w) {
+  require !stopped && pc[w] == 0 && cursor[w] < nlen && (!moved || mutant == 6)
+  let s = tgt[mine[w][cursor[w]]]
+  require find(s, slots) == {} && mutant != 9
+  next { slots'   = slots union {s}
+    cid'[s]     = next_id
+    id'[s]      = if id[s] == -1 { next_id } else { id[s] }
+    gave'[s]    = gave[s] + 1
+    got'[w]     = next_id
+    claim_s'[w] = s
+    next_id'    = next_id + 1
+    pc'[w]      = 1 }
+}
+
+# Mutant 9: the worker takes the ID before it holds the lock on the slot ...
+action take_id(w) {
+  require mutant == 9 && !stopped && pc[w] == 0 && cursor[w] < nlen && !moved
+  let s = tgt[mine[w][cursor[w]]]
+  require find(s, slots) == {}
+  next { id'[s]     = if id[s] == -1 { next_id } else { id[s] }
+    gave'[s]    = gave[s] + 1
+    got'[w]     = next_id
+    claim_s'[w] = s
+    next_id'    = next_id + 1
+    pc'[w]      = 5 }
+}
+
+# ... and inserts the slot later. If another worker inserted first, this one drops its ID (a gap) and reads the slot.
+action insert_slot(w) {
+  require mutant == 9 && !stopped && pc[w] == 5
+  let s = claim_s[w]
+  next { slots'  = slots union {s}
+    cid'[s] = if s in slots { cid[s] } else { got[w] }
+    got'[w] = if s in slots { cid[s] } else { got[w] }
+    pc'[w]  = if s in slots { 3 } else { 1 } }
+}
+
+# The winner publishes its claim: the row of the state is written.
+action publish(w) {
+  require !stopped && (pc[w] == 1 || pc[w] == 4)
+  next { pubd'   = pubd union {claim_s[w]}
+    curpub' = curpub union {claim_s[w]}
+    pc'[w]  = if pc[w] == 1 { 3 } else { 0 } }
+}
+
+# The loser reads the published ID. Mutant 2: it reads before (the ID field is not set: -1).
+action read(w) {
+  require !stopped && pc[w] == 2 && (wait[w] in pubd || mutant == 2)
+  next { got'[w] = if wait[w] in pubd { cid[wait[w]] } else { -1 }
+    pc'[w] = 3 }
+}
+
+# The edge is written once, with the ID. Mutant 5: also before the claim is published. Mutant 7: the first edge of worker 0 twice.
+action write_at_once(w) {
+  require !stopped && (pc[w] == 3 || (mutant == 5 && pc[w] == 1))
+  let c = cursor[w]
+  let e = mine[w][c]
+  next { written'[e] = got[w]
+    times'[e]  = times[e] + 1
+    via'[e]    = 1
+    wmoved'[e] = moved
+    cursor'[w] = if mutant == 7 && w == 0 && c == 0 && times[e] == 0 { c } else { c + 1 }
+    pc'[w]     = if pc[w] == 3 { 0 } else { 4 } }
+}
+
+# A chunk join (both workers parked): the table leaves memory. The stored states go to the run with their IDs.
+# Mutant 4: the states published in this level are left out.
+action move {
+  require !moved && !stopped && stage == 0 && all w in workers { pc[w] == 0 }
+  let held = if mutant == 4 { {(
+                                 s,
+                                 cid[s]
+                               ) for s in {t in pubd | t notin curpub}} } else { {(s, cid[s]) for s in pubd} }
+  next { moved' = True
+    slots' = {}
+    disk'  = held }
+}
+
+# After the move an edge goes through today's spool: a row with no ID; a new target is a candidate.
+action spool_push(w) {
+  require moved && !stopped && pc[w] == 0 && cursor[w] < nlen
+  let c = cursor[w]
+  let e = mine[w][c]
+  let s = tgt[e]
+  next { spushed'   = spushed union {e}
+    cands'     = if s in pubd || s in cands { cands } else { cands union {s} }
+    cursor'[w] = c + 1 }
+}
+
+# Phase B: the candidates get their final IDs in the order of the key; the run holds them.
+action phase_b {
+  require moved && !stopped && stage == 0 && all_done(cursor, pc) && cands != {}
+  next { id'      = {s in nodes |-> if s in cands { next_id + rank(s, cands) } else { id[s] }}
+    cid'     = {s in nodes |-> if s in cands { next_id + rank(s, cands) } else { cid[s] }}
+    gave'    = {s in nodes |-> if s in cands { gave[s] + 1 } else { gave[s] }}
+    pubd'    = pubd union cands
+    disk'    = disk union {(s, next_id + rank(s, cands)) for s in cands}
+    next_id' = next_id + set.size(cands)
+    cands'   = {}
+    stage'   = 1 }
+}
+
+action no_phase_b {
+  require moved && !stopped && stage == 0 && all_done(cursor, pc) && cands == {}
+  next { stage' = 1 }
+}
+
+# After the level in memory: every edge is written.
+action finish_in_memory {
+  require !moved && !stopped && stage == 0 && all_done(cursor, pc)
+  next { stage' = 2 }
+}
+
+# The lookup of today's protocol: the entry of the same full state in the run.
+action resolve_hit(e) {
+  require stage == 1 && !stopped && e in spushed && times[e] == 0 && e notin lost
+  let hits = {x in disk | x.0 == tgt[e]}
+  require hits != {}
+  next { written'[e] = set.min(hits).1
+    times'[e]  = times[e] + 1
+    via'[e]    = 2
+    wmoved'[e] = True }
+}
+
+action resolve_miss(e) {
+  require stage == 1 && !stopped && e in spushed && times[e] == 0 && e notin lost
+  require {x in disk | x.0 == tgt[e]} == {}
+  next { lost' = lost union {e} }
+}
+
+action finish_moved {
+  require moved && !stopped && stage == 1 && all e in spushed { times[e] >= 1 || e in lost }
+  next { stage' = 2 }
+}
+
+# A stop at any time in the level (a timeout, the memory watch, Ctrl-C).
+action stop {
+  require !stopped && !reported && stage < 2
+  next { stopped' = True }
+}
+
+# The verdict "the graph is complete". Mutant 8: also after a stop.
+action report_complete {
+  require !reported && ((stage == 2 && !stopped) || (mutant == 8 && stopped))
+  next { reported' = True }
+}
+
+step {
+  choose {
+    choose w in workers { lookup_hit(w) }
+    choose w in workers { lookup_lose(w) }
+    choose w in workers { lookup_win(w) }
+    choose w in workers { take_id(w) }
+    choose w in workers { insert_slot(w) }
+    choose w in workers { publish(w) }
+    choose w in workers { read(w) }
+    choose w in workers { write_at_once(w) }
+    move
+    choose w in workers { spool_push(w) }
+    phase_b
+    no_phase_b
+    finish_in_memory
+    choose e in edges { resolve_hit(e) }
+    choose e in edges { resolve_miss(e) }
+    finish_moved
+    stop
+    report_complete
+  }
+}
+
+# Each written edge has the ID of its true target (-2: not written; -1 is the unset ID field that mutant 2 reads).
+invariant answer_is_true { all e in edges { written[e] == -2 || written[e] == id[tgt[e]] } }
+# Each edge is written once; none is lost; a finished level has every edge exactly once.
+invariant each_edge_once { all e in edges { times[e] <= 1 } }
+invariant no_edge_lost { lost == {} && ((stage == 2 && !stopped) => all e in edges { times[e] == 1 }) }
+# IDs are unique (no two states, no state twice) and dense (no gap): the IDs held are exactly 0 .. next_id - 1.
+invariant ids_dense_unique {
+  set.size({cid[s] for s in nodes | cid[s] != -1}) == set.size({s in nodes | cid[s] != -1})
+    && {cid[s] for s in {t in nodes | cid[t] != -1}} == 0..next_id - 1
+}
+# A state is given one ID in all.
+invariant one_id_per_state { all s in nodes { gave[s] <= 1 } }
+# The IDs survive the move: every published state has its entry in the run, with its ID.
+invariant ids_survive_the_move { moved => all s in pubd { (s, cid[s]) in disk } }
+# An edge is written after the claim of its target is published.
+# (b2: the slot with the ID is enough while the level runs; the rows are published when the workers park, see ids_survive_the_move.)
+invariant edge_after_publish { all e in edges { times[e] == 0 || via[e] == 2 || tgt[e] in pubd || (claim == 1 && tgt[e] in slots) } }
+# At the join and at the end of the level every claimed state has its row published (b2: the loser read the ID before the row existed).
+invariant rows_published_when_parked { (all w in workers { pc[w] == 0 }) => all s in nodes { cid[s] == -1 || s in pubd } }
+# An edge written after the move went through the spool.
+invariant after_the_move_by_the_spool { all e in edges { times[e] == 0 || !wmoved[e] || via[e] == 2 } }
+# A stopped run never reports a complete graph; a complete report means every edge once.
+invariant stopped_not_complete { !(stopped && reported) }
+invariant complete_means_complete { reported => (lost == {} && all e in edges { times[e] == 1 }) }
+
+reach a_loser_waits { pc[0] == 2 || pc[1] == 2 }
+reach both_reach_the_new_state { times[0] == 1 && times[1] == 1 }
+reach a_twin_beside_an_old_twin { 4 in slots && 3 in slots && 4 in pubd }
+reach written_before_and_after_the_move { moved && any e in edges { times[e] == 1 && via[e] == 1 } && spushed != {} }
+reach a_late_state_after_the_move { moved && stage == 1 && any e in edges { via[e] == 2 && times[e] == 1 } }
+reach a_stop_in_the_level { stopped && stage < 2 }
+reach complete_in_memory { reported && !moved }
+reach complete_after_the_move { reported && moved }
+reach an_edge_to_an_unpublished_claim { claim == 1 && 2 in slots && 2 notin pubd && (times[0] == 1 || times[1] == 1) }
+
+spec safety {
+  allow Deadlock
+  check answer_is_true, each_edge_once, no_edge_lost, ids_dense_unique, one_id_per_state, ids_survive_the_move, edge_after_publish,
+    rows_published_when_parked, after_the_move_by_the_spool, stopped_not_complete, complete_means_complete
+  run design
+}
+spec safety_wait {
+  allow Deadlock
+  check answer_is_true, each_edge_once, no_edge_lost, ids_dense_unique, one_id_per_state, ids_survive_the_move, edge_after_publish,
+    rows_published_when_parked, after_the_move_by_the_spool, stopped_not_complete, complete_means_complete
+  run design_wait
+}
+spec witnesses_wait {
+  allow Deadlock
+  check a_loser_waits, both_reach_the_new_state, a_twin_beside_an_old_twin, written_before_and_after_the_move, a_late_state_after_the_move,
+    a_stop_in_the_level, complete_in_memory, complete_after_the_move
+  run design_wait
+}
+spec witnesses {
+  allow Deadlock
+  check an_edge_to_an_unpublished_claim, both_reach_the_new_state, a_twin_beside_an_old_twin, written_before_and_after_the_move,
+    a_late_state_after_the_move, a_stop_in_the_level, complete_in_memory, complete_after_the_move
+  run design
+}
+spec loser_keeps_its_id {
+  allow Deadlock
+  check answer_is_true
+  expect Counterexample for answer_is_true
+  run m1
+}
+spec loser_keeps_its_id_gap {
+  allow Deadlock
+  check ids_dense_unique
+  expect Counterexample for ids_dense_unique
+  run m1
+}
+spec loser_reads_early {
+  allow Deadlock
+  check answer_is_true
+  expect Counterexample for answer_is_true
+  run m2
+}
+spec twin_is_the_same_state {
+  allow Deadlock
+  check answer_is_true
+  expect Counterexample for answer_is_true
+  run m3
+}
+spec handover_drops_current_level {
+  allow Deadlock
+  check ids_survive_the_move
+  expect Counterexample for ids_survive_the_move
+  run m4
+}
+spec handover_loses_edges {
+  allow Deadlock
+  check no_edge_lost
+  expect Counterexample for no_edge_lost
+  run m4
+}
+spec edge_before_publish {
+  allow Deadlock
+  check edge_after_publish
+  expect Counterexample for edge_after_publish
+  run m5
+}
+spec at_once_after_the_move {
+  allow Deadlock
+  check after_the_move_by_the_spool
+  expect Counterexample for after_the_move_by_the_spool
+  run m6
+}
+spec at_once_after_the_move_second_id {
+  allow Deadlock
+  check one_id_per_state
+  expect Counterexample for one_id_per_state
+  run m6
+}
+spec edge_twice {
+  allow Deadlock
+  check each_edge_once
+  expect Counterexample for each_edge_once
+  run m7
+}
+spec stopped_reports_complete {
+  allow Deadlock
+  check stopped_not_complete
+  expect Counterexample for stopped_not_complete
+  run m8
+}
+spec id_outside_the_lock {
+  allow Deadlock
+  check ids_dense_unique
+  expect Counterexample for ids_dense_unique
+  run m9
+}
+spec id_outside_the_lock_two_ids {
+  allow Deadlock
+  check one_id_per_state
+  expect Counterexample for one_id_per_state
+  run m9
+}
+# (b2) is the main design (claim = 1); mutants 1, 2 and 5 are mutants of the waiting-loser variant (claim = 0).
+scenario design { mutant = 0
+  claim = 1 }
+scenario design_wait { mutant = 0
+  claim = 0 }
+scenario m1 { mutant = 1
+  claim = 0 }
+scenario m2 { mutant = 2
+  claim = 0 }
+scenario m3 { mutant = 3
+  claim = 1 }
+scenario m4 { mutant = 4
+  claim = 1 }
+scenario m5 { mutant = 5
+  claim = 0 }
+scenario m6 { mutant = 6
+  claim = 1 }
+scenario m7 { mutant = 7
+  claim = 1 }
+scenario m8 { mutant = 8
+  claim = 1 }
+scenario m9 { mutant = 9
+  claim = 1 }

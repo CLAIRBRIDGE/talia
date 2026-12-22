@@ -1,0 +1,5 @@
+state ready: Bool
+init { ready = False }
+step { next {} }
+invariant worker_ready { ready }
+spec main { expect Holds for worker_reddy }

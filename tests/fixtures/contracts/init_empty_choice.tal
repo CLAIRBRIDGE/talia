@@ -1,0 +1,11 @@
+state value: Int
+
+init {
+  choose selected in set.empty() {
+    value = selected
+  }
+}
+
+step { next {} }
+
+spec main {}

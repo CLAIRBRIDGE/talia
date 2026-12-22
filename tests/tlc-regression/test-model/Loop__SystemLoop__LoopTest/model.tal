@@ -1,0 +1,42 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Loop/SystemLoop.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/LoopTest.java.
+state x: Int
+init {
+  x = 0 }
+action one {
+  require x == 0
+  next {
+  x' = 1 } }
+action two {
+  require x == 1
+  next {
+  x' = 2 } }
+action three {
+  require x == 2
+  next {
+  x' = 3 } }
+action back {
+  require x == 3
+  next {
+  x' = 0 } }
+action next_value {
+  choose { one
+  two
+  three
+  back } }
+step { next_value }
+temporal liveness { always { eventually { x == 3 } } }
+temporal neg_liveness { !(always { eventually { x == 3 } }) }
+temporal x_init_zero { eventually { x == 0 } }
+temporal tautology { always { x ==
+  x => eventually { x == x } } }
+
+scenario regression {}
+spec regression_spec {
+  run regression
+  check liveness, neg_liveness, x_init_zero, tautology
+  expect Counterexample for liveness, neg_liveness
+  expect Holds for x_init_zero, tautology
+  allow Deadlock
+}

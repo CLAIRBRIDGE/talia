@@ -1,0 +1,31 @@
+# A map key (Bool, 3..1): a tuple with an empty range has no key, so the map stays empty
+# (tests/it/symbolic/symbolic/tool_z3/map_refine_members.rs).
+state m: Map((Bool, 3..1), Bool)
+state t: 0..1
+
+init {
+  m = {:}
+  t = 0
+}
+
+action go {
+  require t == 0
+  next {
+    t' = 1
+  }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant same { m == {:} }
+
+invariant changed { t == 0 || m != {:} }
+
+spec main {
+  allow Deadlock
+}

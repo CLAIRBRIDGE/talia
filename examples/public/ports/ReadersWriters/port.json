@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/ReadersWriters/APReadersWriters.tla",
+  "upstream_config": "specifications/ReadersWriters/APReadersWriters.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "safety",
+  "not_covered": [
+    "Apalache type annotations of APReadersWriters.tla (no TaLiA counterpart; the state types are declared)",
+    "TypeOK clause waiting \\in Seq({\"read\",\"write\"} \\X Actors): enforced by the state type plus the type_ok conjunct that every queued actor is in Actors"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/ReadersWriters/APReadersWriters.tla",
+      "upstream_config": "specifications/ReadersWriters/APReadersWriters.cfg",
+      "scenario": "ap_readers_writers",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 21527,
+        "seconds": 2.0,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/ReadersWriters/MC.tla",
+      "upstream_config": "specifications/ReadersWriters/MC.cfg",
+      "scenario": "mc",
+      "manifest_result": "success",
+      "manifest_distinct_states": 21527,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 21527,
+        "seconds": 3.6,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ],
+  "sources": ["model.tal"]
+}

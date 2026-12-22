@@ -1,0 +1,23 @@
+type Inner {
+  Inner(enabled: Bool)
+}
+
+type Snapshot {
+  Snapshot(pair: (Int, Bool), inner: Inner)
+}
+
+state snapshot: Snapshot
+
+init {
+  snapshot = Snapshot(pair: (1, True), inner: Inner(enabled: False))
+}
+
+step { next {} }
+
+invariant wrong_projection {
+  snapshot.pair.0 == 2 && snapshot.inner.enabled
+}
+
+spec main {
+  expect Counterexample for wrong_projection
+}

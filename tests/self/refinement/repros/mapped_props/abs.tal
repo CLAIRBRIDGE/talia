@@ -1,0 +1,21 @@
+# A counter with an invariant, a step invariant and a temporal property.
+state count: Int
+
+init { count = 0 }
+
+pub action inc {
+  require count < 3
+  next { count' = count + 1 }
+}
+
+step { inc }
+
+invariant small { count < 2 }
+
+invariant by_one { count' == count + 1 }
+
+temporal stays_low { always { count < 3 } }
+
+spec main {
+  allow Deadlock
+}

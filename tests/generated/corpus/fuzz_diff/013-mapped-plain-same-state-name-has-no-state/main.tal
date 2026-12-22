@@ -1,0 +1,74 @@
+use m1
+
+state y: 0..2
+state c_y: 0..2
+state c_c_y: 0..2
+state c_c_cs_y: Map(0..0, 0..2)
+state c_c_cs_c_n: Map(0..0, 0..2)
+
+inst c = m1() maps {
+  y = c_y
+  c.y = c_c_y
+  c.cs_y = c_c_cs_y
+  c.cs_c_n = c_c_cs_c_n
+}
+
+init {
+  y = 0
+  c_y = 0
+  c_c_y = 0
+  c_c_cs_y = {0: 0}
+  c_c_cs_c_n = {0: 0}
+}
+
+pub action go(k: Int) {
+  require c_y < 2 && k in 1..2
+  next {
+    c_y' = c_y + 1
+  }
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+pub action bump0 {
+  require c_y < 2
+  next { c_y' = c_y + 1 }
+}
+
+pub action bump1 {
+  require c_c_y < 2
+  next { c_c_y' = c_c_y + 1 }
+}
+
+pub action bump2 {
+  choose i0 in 0..0 {
+  require c_c_cs_y[i0] < 2
+  next { c_c_cs_y'[i0] = c_c_cs_y[i0] + 1 }
+  }
+}
+
+pub action bump3 {
+  choose i0 in 0..0 {
+  require c_c_cs_c_n[i0] < 2
+  next { c_c_cs_c_n'[i0] = c_c_cs_c_n[i0] + 1 }
+  }
+}
+
+step {
+  choose {
+    choose k in 1..2 { go(k) }
+    tick
+    bump0
+    bump1
+    bump2
+    bump3
+  }
+}
+
+
+spec main {
+  allow Deadlock
+}

@@ -1,0 +1,64 @@
+type Side {
+  Left
+  Right
+}
+
+state slots[0..1]: Int
+state same[0..1]: Int
+state flags[{False, True}]: Bool
+state sides[{Left, Right}]: Bool
+state phase: Int
+state key: Int
+
+init {
+  choose value in 0..1 {
+    slots = {0: value, 1: 3}
+    same  = {0: value, 1: 3}
+    flags = {False: False, True: True}
+    sides = {Left: True, Right: False}
+    phase = 0
+    key   = value
+  }
+}
+
+action first {
+  require phase == 0
+  next {
+    slots'[0] = 10
+    if phase == 1 {
+      slots'[1] = 99
+    }
+    phase' = 1
+  }
+}
+
+action second {
+  require phase == 0
+  next {
+    slots'[1] = 20
+    phase'    = 2
+  }
+}
+
+step {
+  choose {
+    first
+    second
+    next {}
+  }
+}
+
+reach initial_zero { phase == 0 && key == 0 }
+reach initial_one { phase == 0 && key == 1 }
+reach first_write { phase == 1 && key == 1 && slots[0] == 10 }
+reach second_write { phase == 2 && key == 1 && slots[1] == 20 }
+invariant initial_equal { phase == 0 => slots == same }
+invariant changed_unequal { phase != 0 => slots != same }
+invariant untaken_write { phase == 1 => slots[1] == same[1] }
+invariant stutter_keeps_map { phase' == phase => slots' == slots }
+invariant symbolic_read { slots[key] >= 0 }
+invariant key_types { !flags[False] && flags[True] && sides[Left] && !sides[Right] }
+invariant always_equal { phase == 2 && key == 0 => slots == same }
+temporal makes_progress { eventually { phase != 0 } }
+
+spec main { fair first }

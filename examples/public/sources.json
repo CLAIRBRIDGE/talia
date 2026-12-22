@@ -1,0 +1,108 @@
+{
+  "format": 2,
+  "repository": "https://github.com/tlaplus/Examples",
+  "upstream_git_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "commit_url": "https://github.com/tlaplus/Examples/commit/a997ee6813b7c20951311e3658a8579270d9f306",
+  "retrieved_on": "2026-10-23",
+  "capture": "Raw HTTPS bytes at an immutable Git revision; Git blob object IDs cross-checked against the revision tree. No newline or whitespace normalization.",
+  "license": "MIT (upstream/LICENSE.md), unless the header of a port states other terms",
+  "previous_capture": {
+    "description": "Web tool line-numbered raw-source output, line prefixes removed and LF newline appended. Hashes pin these local snapshots, not unverified upstream byte streams.",
+    "files": [
+      {
+        "path": "upstream/DieHard.tla",
+        "sha256": "780d728dcb3d1e9cc64f28e6b5ac218e3e990b0adbb3e5997f65193c6aaecdc7"
+      },
+      {
+        "path": "upstream/Simple.tla",
+        "sha256": "1ea2a5644b648744c6567daaa144de477720b1609541de807fecc34058c915a9"
+      },
+      {
+        "path": "upstream/LICENSE.md",
+        "sha256": "4f4000cd791716a564812b24dd75c1f3dbd85561850bb41ad5b4e8dab1b8452f"
+      }
+    ],
+    "differences": "Only blank lines and trailing whitespace differ from the previous transcriptions; the executable jug reference now uses exact raw bytes."
+  },
+  "files": [
+    {
+      "path": "upstream/DieHard.tla",
+      "upstream_path": "specifications/DieHard/DieHard.tla",
+      "source_url": "https://raw.githubusercontent.com/tlaplus/Examples/a997ee6813b7c20951311e3658a8579270d9f306/specifications/DieHard/DieHard.tla",
+      "git_blob_sha1": "7e6eb7155f7c4a36c2a753217f9558f6ec39946f",
+      "sha256": "295495de6509d86a82b88757835b95e3f91fad8691d764ece4d98886dcf42b66"
+    },
+    {
+      "path": "upstream/Simple.tla",
+      "upstream_path": "specifications/TeachingConcurrency/Simple.tla",
+      "source_url": "https://raw.githubusercontent.com/tlaplus/Examples/a997ee6813b7c20951311e3658a8579270d9f306/specifications/TeachingConcurrency/Simple.tla",
+      "git_blob_sha1": "cb894a98a2288865f6fb885cf44debed6e41cda1",
+      "sha256": "dd859866e8be0ee36b0005b0393becd788fe51aae7ebcd7deaa14c259a3c0bab"
+    },
+    {
+      "path": "upstream/LICENSE.md",
+      "upstream_path": "LICENSE.md",
+      "source_url": "https://raw.githubusercontent.com/tlaplus/Examples/a997ee6813b7c20951311e3658a8579270d9f306/LICENSE.md",
+      "git_blob_sha1": "a19b3d3c9a6bc38dbe5560cfe1a40c05885a1d47",
+      "sha256": "9fce60dd2b6c2be72803e96fc67f0a34b91b073ead999cea21d00c33b8bce147"
+    },
+    {
+      "path": "upstream/TwoPhase.tla",
+      "upstream_path": "specifications/TwoPhase/TwoPhase.tla",
+      "source_url": "https://raw.githubusercontent.com/tlaplus/Examples/a997ee6813b7c20951311e3658a8579270d9f306/specifications/TwoPhase/TwoPhase.tla",
+      "git_blob_sha1": "cf9bd63240a557dd9d123cb7bc29f4b69c6b6173",
+      "sha256": "e33c65ab946b6bf45a94af2bf9bc790601099322b67dfd99bfb4f0d58d3915bf"
+    },
+    {
+      "path": "upstream/HourClock.tla",
+      "upstream_path": "specifications/SpecifyingSystems/HourClock/HourClock.tla",
+      "source_url": "https://raw.githubusercontent.com/tlaplus/Examples/a997ee6813b7c20951311e3658a8579270d9f306/specifications/SpecifyingSystems/HourClock/HourClock.tla",
+      "git_blob_sha1": "f2b7b242d1db6635ed0721a4a116e465d33c84a9",
+      "sha256": "985903176db4725f9cf25df84ad84dcd53ba94be80d26298b87ec86fbc9b08b3"
+    }
+  ],
+  "adaptations": [
+    {
+      "path": "reference/DieHard.tla",
+      "upstream": "upstream/DieHard.tla",
+      "changes": "Exact raw copy.",
+      "sha256": "295495de6509d86a82b88757835b95e3f91fad8691d764ece4d98886dcf42b66"
+    },
+    {
+      "path": "reference/Simple.tla",
+      "upstream": "upstream/Simple.tla",
+      "changes": "Remove proof-only TLAPS import and proof text; replace the final Inv disjunction with equivalent PCorrect.",
+      "sha256": "123921f2a4b2361cff565736129b7686ccf931018fa0659625bf41727b6915a1"
+    },
+    {
+      "path": "reference/JugsOverflow.tla",
+      "upstream": "upstream/DieHard.tla",
+      "changes": "Local deliberate fault: add a six-gallon big-jug fill.",
+      "sha256": "e6779eeec8cc2f69a7ded15ddf44acd95c97e528e71f621bfd19a1b57f8b8002"
+    },
+    {
+      "path": "reference/JugsPourFault.tla",
+      "upstream": "upstream/DieHard.tla",
+      "changes": "Local deliberate fault: use capacity six for the small-to-big pour.",
+      "sha256": "8bc16664994946e717128c9613070c867db5b21e71480326ef9df0e2aeaa685e"
+    },
+    {
+      "path": "reference/RingReadFirst.tla",
+      "upstream": "upstream/Simple.tla",
+      "changes": "Local deliberate fault: each worker reads its neighbor before publishing.",
+      "sha256": "b6b4844796a1ae68babdfc83dce2595c18f8978621cdc95630c9dee333cf44ed"
+    },
+    {
+      "path": "reference/Handshake.tla",
+      "upstream": "upstream/TwoPhase.tla",
+      "changes": "Specialize XInit(x) to x=FALSE and XAct(actor,before,after) to after=(actor=0). Remove proofs, TLAPS and Alternate instance; add concrete properties.",
+      "sha256": "3866f9a04b71187ed1052762f36feaa23dba26834a2e6cb32ffecce53fa67b37"
+    },
+    {
+      "path": "reference/HandshakeFault.tla",
+      "upstream": "upstream/TwoPhase.tla",
+      "changes": "Same Boolean payload specialization as Handshake, with the producer guard deliberately removed.",
+      "sha256": "6da4d87746c88659dfc825e765e259a5e63eef12e2e11264d81757fbd0640ca5"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# A constant empty choice in init is an error, also where a deadlock is allowed.
+state value: Int
+
+init {
+  choose selected in set.empty() {
+    value = selected
+  }
+}
+
+step { next {} }
+
+spec main {
+  allow Deadlock
+}

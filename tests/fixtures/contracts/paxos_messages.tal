@@ -1,0 +1,40 @@
+type Message {
+  Prepare(ballot: Int)
+  Promise(ballot: Int, accepted: Int)
+  Ack
+}
+
+const initial_messages = {
+  Prepare(ballot: 1),
+  Promise(accepted: 0, ballot: 2),
+  Ack,
+}
+
+fn ballot_of(message: Message) -> Int {
+  case message {
+    Prepare(ballot: ballot)              -> ballot
+    Promise(accepted: _, ballot: ballot) -> ballot
+    Ack                                  -> 0
+  }
+}
+
+state messages: Set(Message)
+state max_ballot: Int
+
+init {
+  messages   = initial_messages
+  max_ballot = 0
+}
+
+action receive {
+  choose message in messages {
+    next { max_ballot' = max(max_ballot, ballot_of(message)) }
+  }
+}
+
+step { receive }
+
+invariant ballots_are_nonnegative { max_ballot >= 0 }
+reach saw_promise { max_ballot == 2 }
+
+spec main {}

@@ -1,0 +1,7 @@
+# A library function called outside its requires (functions.to_list, len >= 0).
+use talia:functions
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { list.length(functions.to_list({0: 1}, x - 1)) >= 0 }
+spec main {}

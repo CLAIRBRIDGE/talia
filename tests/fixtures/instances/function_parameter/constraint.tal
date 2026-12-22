@@ -1,0 +1,9 @@
+param constraint: fn(Int, Int) -> Bool
+
+pub state accepted: Bool
+
+init { accepted = False }
+
+pub action evaluate {
+  next { accepted' = constraint(1, 2) }
+}

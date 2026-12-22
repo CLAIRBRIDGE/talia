@@ -1,0 +1,9 @@
+state lane: Int
+state phase: Int
+init { choose value in 0..5 { lane = value
+  phase = 0 } }
+action advance { require phase == 0
+  next { phase' = 1 } }
+step { advance }
+temporal finishes { eventually { phase == 1 } }
+spec main { check finishes }

@@ -1,0 +1,16 @@
+# The docs say only invariant and temporal properties accept expect Deadlock.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x == 0
+  assert fine { x == 0 }
+  next { x' = 1 }
+}
+
+step { go }
+
+spec main {
+  expect Deadlock for fine
+}

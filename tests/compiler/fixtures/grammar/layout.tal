@@ -1,0 +1,40 @@
+# Comments preserve the newline separating declarations.
+const workers = set.of(
+  0,
+  1,
+)
+state flags[workers]: Bool
+
+fn every_flag(
+  values: Map(
+    Int,
+    Bool,
+  ),
+) -> Bool {
+  let result = all(
+    workers,
+    fn(id: Int,) -> Bool { values[id] },
+  )
+  result
+}
+
+init {
+  flags |-> False
+}
+step { next {} }
+
+invariant flags_agree {
+  case True {
+    True -> {
+      let first = flags[0]
+      first == flags[1]
+    }
+    False -> every_flag(flags)
+  }
+}
+scenario small {}
+
+# Companion spec used by generated conformance models.
+spec main {
+  expect Holds for flags_agree
+}

@@ -1,0 +1,4 @@
+# MemoryInterface.types
+type Req = Rd(adr: Adr) as "Rd" | Wr(adr: Adr, val: Val) as "Wr" by tag op
+type Buf = Request(Req) | Value(Val) by kind
+memInt: (Proc, Buf)

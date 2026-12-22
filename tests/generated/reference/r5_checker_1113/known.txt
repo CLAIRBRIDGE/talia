@@ -1,0 +1,5 @@
+ifw.tal	*	the checker refuses the entry (the right result: two writes of n in one branch of an if inside next, "overlapping updates to n"); the reference refuses each job (it reads no if inside next)
+ixp.tal	*	the checker refuses the entry (the right result: "instance a is not indexed"); the reference refuses the job pl and decides the other jobs
+ixc.tal	*	the checker refuses the entry (the right result: "wrong index count for instance cs; it takes one index"); the reference refuses the job two ("two indexes") and decides the other jobs
+ixn.tal	*	the checker refuses the entry (the right result: "indexed instance o.bs needs an index"); the reference refuses the job q and decides the other jobs
+pt.tal	*	the checker refuses the entry (the right result: "incompatible types: Int and Bool" at the argument); the reference refuses each job (the argument is no integer)

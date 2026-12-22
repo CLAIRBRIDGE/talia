@@ -1,0 +1,27 @@
+# Calls that pass the parameters in swapped order: `rsub(a, b)` calls
+# `sub(b, a)`, and `flip` calls itself with `(b, a)`. A sequential substitution
+# (first `a := b`, then `b := a`) gives `b - b`. The `requires a != b` of the
+# recursive call is checked with the swapped values.
+# Expected: `ok` holds, `bad` fails.
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn sub(a: Int, b: Int) -> Int { a - b }
+
+fn rsub(a: Int, b: Int) -> Int { sub(b, a) }
+
+fn flip(a: Int, b: Int, n: Int) -> Int
+  requires a != b
+  decreases n
+{
+  if n <= 0 { a - b } else { flip(b, a, n - 1) }
+}
+
+invariant ok { rsub(s, 5) == 5 - s && flip(s, 5, 1) == 5 - s && flip(s, 5, 2) == s - 5 }
+
+invariant bad { flip(s, 5, 1) == s - 5 }
+
+spec main {}

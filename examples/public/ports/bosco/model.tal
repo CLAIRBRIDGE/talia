@@ -1,0 +1,253 @@
+# Port of tlaplus/Examples specifications/bosco/bosco.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+# Port of tlaplus/Examples specifications/bosco/APbosco.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+# License: the upstream file says "This file is a subject to the license that is bundled together
+# with this package and can be found in the file LICENSE." tlaplus/Examples bundles no such file with
+# it. What tlaplus/Examples states for its examples is the MIT License (LICENSE.md at the commit
+# above; see ../../upstream/LICENSE.md).
+# APbosco only adds Apalache type annotations and INSTANCEs bosco, so it is
+# the same model under its own scenario (ap_bosco).
+
+type Echo {
+  Echo0
+  Echo1
+}
+
+type Pc {
+  V0
+  V1
+  S0
+  S1
+  D0
+  D1
+  U0
+  U1
+}
+
+param n: Int
+param t: Int
+param f: Int
+
+assume parameters_are_naturals { n >= 0 && t >= 0 && f >= 0 }
+assume resilience { n > 3 * t && t >= f && f >= 0 }
+
+# (N + 3 * T) \div 2 + 1 and (N - T) \div 2 + 1, without a division operator:
+# the largest m with 2 * m <= x + 2.
+derived more_n_plus_3t_div_2 = max({m in 0..(n + 3 * t + 2) | 2 * m <= n + 3 * t + 2})
+derived more_n_minus_t_div_2 = max({m in 0..(n - t + 2) | 2 * m <= n - t + 2})
+
+assume more_n_plus_3t_div_2_is_nat { more_n_plus_3t_div_2 >= 0 }
+assume more_n_minus_t_div_2_is_nat { more_n_minus_t_div_2 >= 0 }
+assume odd_or_even_plus {
+  2 * more_n_plus_3t_div_2 == n + 3 * t + 1 || 2 * more_n_plus_3t_div_2 == n + 3 * t + 2
+}
+assume odd_or_even_minus {
+  2 * more_n_minus_t_div_2 == n - t + 1 || 2 * more_n_minus_t_div_2 == n - t + 2
+}
+
+derived procs  = 1..n
+derived corr   = 1..(n - f)
+derived faulty = (n - f + 1)..n
+
+const m_set = {Echo0, Echo1}
+
+state pc[1..(n - f)]: Pc
+state rcvd[1..(n - f)]: Set((Int, Echo))
+state sent: Set((Int, Echo))
+
+fn rcvd0(r: Set((Int, Echo))) -> Int {
+  size({m in r | m.1 == Echo0})
+}
+
+fn rcvd1(r: Set((Int, Echo))) -> Int {
+  size({m in r | m.1 == Echo1})
+}
+
+# A byzantine process can send both ECHO0 and ECHO1, so count the
+# processes from which a message was received.
+fn rcvd01(r: Set((Int, Echo))) -> Int {
+  size({p in procs | any m in r { m.0 == p }})
+}
+
+init {
+  choose ones in set.subsets(corr) {
+    pc = {i in corr |-> if i in ones { V1 } else { V0 }}
+  }
+  sent = {}
+  rcvd = {i in corr |-> set.empty()}
+}
+
+action upon_v0(self: Int, r: Set((Int, Echo))) {
+  require pc[self] == V0
+  next {
+    sent'       = sent union {(self, Echo0)}
+    pc'[self]   = S0
+    rcvd'[self] = r
+  }
+}
+
+action upon_v1(self: Int, r: Set((Int, Echo))) {
+  require pc[self] == V1
+  next {
+    pc'[self]   = S1
+    sent'       = sent union {(self, Echo1)}
+    rcvd'[self] = r
+  }
+}
+
+action upon_one_step0(self: Int, r: Set((Int, Echo))) {
+  require pc[self] == S0 || pc[self] == S1
+  require rcvd01(r) >= n - t
+  require rcvd0(r) >= more_n_plus_3t_div_2
+  next {
+    pc'[self]   = D0
+    sent'       = sent
+    rcvd'[self] = r
+  }
+}
+
+action upon_one_step1(self: Int, r: Set((Int, Echo))) {
+  require pc[self] == S0 || pc[self] == S1
+  require rcvd01(r) >= n - t
+  require rcvd1(r) >= more_n_plus_3t_div_2
+  next {
+    pc'[self]   = D1
+    sent'       = sent
+    rcvd'[self] = r
+  }
+}
+
+action upon_underlying0(self: Int, r: Set((Int, Echo))) {
+  require pc[self] == S0 || pc[self] == S1
+  require rcvd01(r) >= n - t
+  require rcvd0(r) >= more_n_minus_t_div_2
+  require rcvd1(r) < more_n_minus_t_div_2
+  require rcvd0(r) < more_n_plus_3t_div_2
+  require rcvd1(r) < more_n_plus_3t_div_2
+  next {
+    pc'[self]   = U0
+    sent'       = sent
+    rcvd'[self] = r
+  }
+}
+
+action upon_underlying1(self: Int, r: Set((Int, Echo))) {
+  require pc[self] == S0 || pc[self] == S1
+  require rcvd01(r) >= n - t
+  require rcvd1(r) >= more_n_minus_t_div_2
+  require rcvd0(r) < more_n_minus_t_div_2
+  require rcvd0(r) < more_n_plus_3t_div_2
+  require rcvd1(r) < more_n_plus_3t_div_2
+  next {
+    pc'[self]   = U1
+    sent'       = sent
+    rcvd'[self] = r
+  }
+}
+
+action upon_underlying_undecided(self: Int, r: Set((Int, Echo))) {
+  require pc[self] == S0 || pc[self] == S1
+  require rcvd01(r) >= n - t
+  require rcvd0(r) >= more_n_minus_t_div_2
+  require rcvd1(r) >= more_n_minus_t_div_2
+  require rcvd0(r) < more_n_plus_3t_div_2
+  require rcvd1(r) < more_n_plus_3t_div_2
+  choose {
+    action {
+      require pc[self] == S0
+      next {
+        pc'[self]   = U0
+        sent'       = sent
+        rcvd'[self] = r
+      }
+    }
+    action {
+      require pc[self] == S1
+      next {
+        pc'[self]   = U1
+        sent'       = sent
+        rcvd'[self] = r
+      }
+    }
+  }
+}
+
+# Only receiving messages: pc and sent stay unchanged.
+action only_receive(self: Int, r: Set((Int, Echo))) {
+  next {
+    rcvd'[self] = r
+  }
+}
+
+# Receive(self) followed by one of the Upon steps. Faulty processes may
+# send both ECHO0 and ECHO1; r ranges over the messages that could have
+# been received, and rcvd[self] must stay a subset of r.
+action step_of(self: Int) {
+  choose r in set.subsets(sent union {(
+                                        p,
+                                        Echo0
+                                      ) for p in faulty} union {(p, Echo1) for p in faulty}) {
+    require rcvd[self] subseteq r
+    choose {
+      upon_v0(self, r)
+      upon_v1(self, r)
+      upon_one_step0(self, r)
+      upon_one_step1(self, r)
+      upon_underlying0(self, r)
+      upon_underlying1(self, r)
+      upon_underlying_undecided(self, r)
+      only_receive(self, r)
+    }
+  }
+}
+
+step {
+  choose self in corr {
+    step_of(self)
+  }
+}
+
+invariant type_ok {
+  sent subseteq {(p, m) for p in procs, m in m_set} && all s in corr {
+    rcvd[s] subseteq {(p, m) for p in procs, m in m_set}
+  }
+}
+
+invariant lemma3_0 {
+  (any self in corr { pc[self] == D0 }) => (all self in corr { pc[self] != D1 })
+}
+
+invariant lemma3_1 {
+  (any self in corr { pc[self] == D1 }) => (all self in corr { pc[self] != D0 })
+}
+
+invariant lemma4_0 {
+  (any self in corr { pc[self] == D0 }) => (all self in corr { pc[self] != U1 })
+}
+
+invariant lemma4_1 {
+  (any self in corr { pc[self] == D1 }) => (all self in corr { pc[self] != U0 })
+}
+
+scenario bosco {
+  n = 4
+  t = 1
+  f = 1
+}
+
+scenario ap_bosco {
+  n = 4
+  t = 1
+  f = 1
+}
+
+spec check_bosco {
+  run bosco
+  expect Holds for type_ok, lemma3_0, lemma3_1, lemma4_0, lemma4_1
+}
+
+spec check_ap_bosco {
+  run ap_bosco
+  expect Holds for type_ok, lemma3_0, lemma3_1, lemma4_0, lemma4_1
+}

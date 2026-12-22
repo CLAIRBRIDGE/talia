@@ -1,0 +1,19 @@
+type Message {
+  Prepare(ballot: Int)
+  Promise(accepted: Int, ballot: Int)
+  Ack
+}
+
+fn ballot_of(message: Message) -> Int {
+  case message {
+    Prepare(ballot: ballot)              -> ballot
+    Promise(ballot: ballot, accepted: _) -> ballot
+    Ack                                  -> 0
+  }
+}
+
+state message: Message
+init { message = Promise(ballot: 2, accepted: 1) }
+step { next {} }
+invariant ordered_fields { ballot_of(message) == 2 }
+spec main {}

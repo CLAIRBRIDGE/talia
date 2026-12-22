@@ -1,0 +1,26 @@
+# The twin of plain.tal: go is not enabled at x == 2, so c.always_on and stuck
+# fail there, after two steps of up.
+use cellbad
+
+state x: Int
+
+inst c = cellbad() maps {
+  n = x
+}
+
+init { x = 0 }
+
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step { up }
+
+invariant stuck { enabled c.go }
+
+spec main {
+  allow Deadlock
+  expect Counterexample for c.always_on
+  expect Counterexample for stuck
+}

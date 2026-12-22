@@ -1,0 +1,7 @@
+[
+  {"group": "ref", "parts": 4, "heavy": true},
+  {"group": "stage", "parts": 2},
+  {"group": "flatten", "parts": 2},
+  {"group": "library", "parts": 2},
+  {"group": "trace", "parts": 1}
+]

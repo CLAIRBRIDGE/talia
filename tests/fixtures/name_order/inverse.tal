@@ -1,0 +1,11 @@
+# functions.inverse keeps the first key of each value in the order of pick, as TLC's
+# CHOOSE k \in DOMAIN m : m[k] = v does.
+use talia:functions { inverse }
+const numbers = {1: 5, 2: 5}
+const words   = {"zz": 1, "aa": 1}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant first_int_key { inverse(numbers)[5] == 1 }
+invariant first_string_key { inverse(words)[1] == "zz" }
+spec main {}

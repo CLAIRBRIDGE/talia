@@ -1,0 +1,15 @@
+use outer
+
+type Left {
+  L
+}
+type Right {
+  R
+}
+
+inst left = outer(outer = Left, initial = L)
+inst right = outer(outer = Right, initial = R)
+
+step { next {} }
+invariant mismatch { left.exposed == right.exposed }
+spec main {}

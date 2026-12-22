@@ -1,0 +1,149 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/TLC/MCAlternatingBit.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# MCAlternatingBit.cfg: SPECIFICATION ABSpec, INVARIANT ABTypeInv, CONSTRAINT SeqConstraint,
+# PROPERTIES ABCSpec SentLeadsToRcvd. The module also holds AlternatingBit.tla, which
+# MCAlternatingBit EXTENDS. ABCSpec is `refines abc`.
+
+use data *
+use model
+
+param data: Set(Data)
+param msg_q_len: Int
+param ack_q_len: Int
+
+state msg_q: List((0..1, Data))
+state ack_q: List(0..1)
+state s_bit: 0..1
+state s_ack: 0..1
+state r_bit: 0..1
+state sent: Data
+state rcvd: Data
+
+# ABInit
+init {
+  msg_q = []
+  ack_q = []
+  choose b in 0..1 {
+    s_bit = b
+    s_ack = b
+    r_bit = b
+  }
+  choose d in data {
+    sent = d
+  }
+  choose d in data {
+    rcvd = d
+  }
+}
+
+invariant ab_type_inv {
+  all e in list.to_set(msg_q) { e.0 in 0..1 && e.1 in data } &&
+    all b in list.to_set(ack_q) { b in 0..1 } &&
+    s_bit in 0..1 && s_ack in 0..1 && r_bit in 0..1 && sent in data && rcvd in data
+}
+
+action snd_new_value(d: Data) {
+  require s_ack == s_bit
+  let new_bit = 1 - s_bit
+  next {
+    sent'  = d
+    s_bit' = new_bit
+    msg_q' = list.append(msg_q, (new_bit, d))
+  }
+}
+
+action re_snd_msg {
+  require s_ack != s_bit
+  next { msg_q' = list.append(msg_q, (s_bit, sent)) }
+}
+
+action rcv_msg {
+  require msg_q.size > 0
+  next {
+    msg_q' = msg_q[1:]
+    r_bit' = msg_q[0].0
+    rcvd'  = msg_q[0].1
+  }
+}
+
+action snd_ack {
+  next { ack_q' = list.append(ack_q, r_bit) }
+}
+
+action rcv_ack {
+  require ack_q.size > 0
+  next {
+    ack_q' = ack_q[1:]
+    s_ack' = ack_q[0]
+  }
+}
+
+# Lose(msgQ) /\ UNCHANGED ackQ: drop the element at position i.
+action lose_msg {
+  require msg_q.size > 0
+  choose i in 0..msg_q.size - 1 {
+    next { msg_q' = list.remove_at(msg_q, i) }
+  }
+}
+
+# Lose(ackQ) /\ UNCHANGED msgQ
+action lose_ack {
+  require ack_q.size > 0
+  choose i in 0..ack_q.size - 1 {
+    next { ack_q' = list.remove_at(ack_q, i) }
+  }
+}
+
+# SeqConstraint == Len(msgQ) \leq msgQLen /\ Len(ackQ) \leq ackQLen (the CONSTRAINT of
+# MCAlternatingBit.cfg)
+derived seq_constraint = msg_q.size <= msg_q_len && ack_q.size <= ack_q_len
+
+# ABNext
+step {
+  choose {
+    choose d in data { snd_new_value(d) }
+    re_snd_msg
+    rcv_msg
+    snd_ack
+    rcv_ack
+    lose_msg
+    lose_ack
+  }
+}
+
+# PROPERTY ABCSpec: ABCorrectness (model.tal) INSTANCEd with the same variable names,
+# checked as a refinement, with its init, its step and its fairness.
+inst abc = model(data = data) maps {
+  s_bit = s_bit
+  s_ack = s_ack
+  r_bit = r_bit
+  sent  = sent
+  rcvd  = rcvd
+}
+
+# SentLeadsToRcvd
+temporal sent_leads_to_rcvd {
+  all d in data {
+    always { (sent == d && s_bit != s_ack) => eventually { rcvd == d } }
+  }
+}
+
+scenario mc_alternating_bit {
+  data      = {D1, D2}
+  msg_q_len = 2
+  ack_q_len = 2
+}
+
+# ABSpec == ABInit /\ [][ABNext]_abvars /\ ABFairness
+spec ab_spec {
+  constraint seq_constraint
+  check ab_type_inv, sent_leads_to_rcvd
+  refines abc
+  fair re_snd_msg
+  fair snd_ack
+  strong fair rcv_msg
+  strong fair rcv_ack
+  run mc_alternating_bit
+  expect Holds for ab_type_inv, sent_leads_to_rcvd
+}

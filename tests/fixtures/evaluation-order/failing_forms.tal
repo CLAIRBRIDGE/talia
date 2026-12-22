@@ -1,0 +1,17 @@
+# One warned place per form that can fail, over a set of strings or records.
+type Bounded { Bounded(value: 0..3) }
+type Pair { Pair(left: Int, right: Int) }
+state z: Int
+state m: Map(String, Int)
+init {
+  z = 1
+  m = {"a": 1}
+}
+step { next {} }
+invariant division { all s in {"a"} { 7 // z > 0 } }
+invariant modulo { all s in {"a"} { 7 % z >= 0 } }
+invariant power { all s in {"a"} { z ^ 0 == 1 } }
+invariant lookup { all s in {"a"} { m[s] > 0 } }
+invariant ranged { all p in {Pair(left: 1, right: 2)} { Bounded(value: p.left).value >= 0 } }
+invariant nested { all p in {Pair(left: 1, right: 2)} { any i in {1} { 7 // z > i } } }
+invariant once { all s in {"a"} { 7 // z > 0 } && all s in {"b"} { 7 // z > 0 } }

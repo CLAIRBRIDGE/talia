@@ -1,0 +1,20 @@
+# A state reaches unreachable("...") in an enum place: the run stops with the located error.
+type Color {
+  Red
+  Green
+}
+
+state n: Int
+
+init { n = 0 }
+
+action inc {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+invariant p { (if n < 2 { Red } else { unreachable("enum") }) == Red }
+
+step { inc }
+
+spec main { allow Deadlock }

@@ -1,0 +1,19 @@
+state x: Int
+
+init { x = 0 }
+
+action inc { next { x' = x + 1 } }
+
+step { inc }
+
+invariant small { x < 3 }
+
+reach three { x == 3 }
+
+temporal al { always { x < 3 } }
+
+temporal ev { eventually { x == 3 } }
+
+spec main {
+  action constraint x' <= 2
+}

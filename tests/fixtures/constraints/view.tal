@@ -1,0 +1,20 @@
+state counter: 0..4
+
+init { counter = 0 }
+
+derived counter_view = (counter % 2, counter == 0)
+
+step {
+  require counter < 4
+  next { counter' = counter + 1 }
+}
+
+invariant below_five { counter < 5 }
+
+temporal reaches_four { eventually { counter == 4 } }
+
+spec main {
+  view counter_view
+  check below_five, reaches_four
+  expect Counterexample for reaches_four
+}

@@ -1,0 +1,14 @@
+shadow.tal	*	refused
+kconst.tal	*	refused
+kstate.tal	*	refused
+kinst.tal	*	refused
+kprop.tal	*	refused
+kact.tal	*	refused
+kspace.tal	*	refused
+kstar.tal	*	refused
+kqual.tal	<structural>	Holds
+kqual.tal	cs.live	Holds
+free.tal	<structural>	Holds
+free.tal	cs.live	Holds
+kcall.tal	<structural>	Holds
+kcall.tal	cs.live	Counterexample	cs[2].live

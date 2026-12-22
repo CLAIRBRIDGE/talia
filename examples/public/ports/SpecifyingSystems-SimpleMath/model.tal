@@ -1,0 +1,70 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/SimpleMath/SimpleMath.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+type Value {
+  A
+  B
+  C
+  D
+  E
+  F
+  G
+}
+
+# Element of the mixed set {{a, b}, c, {d, e}}: either a model value or a set of them.
+type Item {
+  Single(value: Value)
+  Group(members: Set(Value))
+}
+
+const some_sets = set.subsets({A, B, C, D, E})
+
+assume implication_is_disjunction {
+  all p, q in {True, False} { (p => q) == (!p || q) }
+}
+
+assume disjunction_is_not_conjunction {
+  !(all p, q in {True, False} { (p || q) => (p && q) })
+}
+
+assume duplicates_are_ignored {
+  {1, 2, 2, 3, 3, 3} == {3, 1, 1, 2}
+}
+
+assume union_and_intersection {
+  ({1, 2} union {2, 3, 4}) == ({5, 4, 3, 2, 1} intersect {1, 2, 3, 4})
+}
+
+assume subset_of {
+  {1, 3} subseteq {3, 2, 1}
+}
+
+assume set_difference {
+  ({A, B, C} - {C}) == {A, B}
+}
+
+assume set_membership {
+  Group({A, B}) in {Group({A, B}), Single(C), Group({D, E})}
+}
+
+assume subset_iff_intersection {
+  all s, t in some_sets { (s subseteq t) == (s == (s intersect t)) }
+}
+
+# The module has no variables and no Init/Next; Talia needs one state, an init
+# and a step, so a single constant placeholder state stands in (see PORT-NOTES.md).
+state placeholder: Bool
+
+init {
+  placeholder = True
+}
+
+step {
+  next {}
+}
+
+scenario simple_math {}
+
+spec simple_math_spec {
+  run simple_math
+}

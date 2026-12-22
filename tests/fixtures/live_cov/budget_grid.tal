@@ -1,0 +1,54 @@
+# Case 5: two counters, 0 to n each: (n + 1)^2 states in 2n + 1 levels of at most n + 1
+# states, so that no level is wide (the move of the memory phase for a wide level, rule "wide",
+# does not start) and a real memory limit with no test setting starts the spill and the move of
+# the seen set in a liveness run. `small` has 144 states (n = 11), `big` has 99,856 (n = 315).
+# With `inc_x` not fair, `x_full` has a lasso (x stays 0 while y grows) and `y_full` holds.
+param n: Int
+
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action inc_x {
+  require x < n
+  next { x' = x + 1 }
+}
+
+action inc_y {
+  require y < n
+  next { y' = y + 1 }
+}
+
+action reset {
+  require x == n && y == n
+  next {
+    x' = 0
+    y' = 0
+  }
+}
+
+step {
+  choose {
+    inc_x
+    inc_y
+    reset
+  }
+}
+
+temporal x_full { always { eventually { x == n } } }
+
+temporal y_full { always { eventually { y == n } } }
+
+spec main {
+  fair inc_y
+  fair reset
+  allow Deadlock
+  check x_full, y_full
+}
+
+scenario small { n = 11 }
+scenario big { n = 315 }

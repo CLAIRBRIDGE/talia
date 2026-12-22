@@ -1,0 +1,17 @@
+const nodes = 0..2
+state m[nodes]: Int
+state st: Set(0..5)
+init {
+  m  = {i in nodes |-> 0}
+  st = {}
+}
+action add(k: Int) { next { st' = st union {k} } }
+action bump(k: Int) { next { m'[k] = m[k] + 1 } }
+step {
+  choose {
+    choose k in nodes { add(k) }
+    choose k in st { bump(k) }
+  }
+}
+invariant ok { all i in nodes { m[i] >= 0 } }
+spec main {}

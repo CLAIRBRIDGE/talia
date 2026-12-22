@@ -1,0 +1,18 @@
+# With allow Deadlock and no successor from the initial state, TLC stops with
+# message 2115 before it checks the temporal property.
+state ready: Bool
+
+init { ready = False }
+
+action finish {
+  require ready
+  next { ready' = False }
+}
+
+step { finish }
+
+temporal eventually_ready { eventually { ready } }
+
+spec main {
+  allow Deadlock
+}

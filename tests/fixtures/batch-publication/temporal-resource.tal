@@ -1,0 +1,14 @@
+# A depth-one violation precedes a later stop in publication or a terminal scan.
+state lane: Int
+state phase: Int
+init { choose value in 0..5 { lane = value
+  phase = 0 } }
+action move { require phase < 3
+  next { phase' = phase + 1 } }
+step { move }
+invariant unchanged_state { phase == 0 }
+temporal unchanged { always { phase == 0 } }
+temporal tautology { always { True } }
+spec main { check unchanged_state, unchanged, tautology
+  allow Deadlock
+  expect Counterexample for unchanged_state, unchanged }

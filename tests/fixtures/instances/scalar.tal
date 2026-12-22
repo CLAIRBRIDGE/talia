@@ -1,0 +1,3 @@
+param initial: Bool
+pub state value: Bool
+init { value = initial }

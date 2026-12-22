@@ -1,0 +1,14 @@
+# A failed requires in the guard of the only step is an error, not a deadlock.
+fn half(n: Int) -> Int
+  requires n > 0
+{
+  n // 2
+}
+
+state x: Int
+init { x = 0 }
+step {
+  require half(x) == 0
+  next { x' = x + 1 }
+}
+spec main {}

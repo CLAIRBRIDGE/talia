@@ -1,0 +1,6 @@
+fn left(n: Int) -> Int { right(n) }
+fn right(n: Int) -> Int { left(n) }
+state value
+init { value = 0 }
+step { next {} }
+spec main {}

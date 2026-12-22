@@ -1,0 +1,35 @@
+# Port of tlaplus/Examples specifications/dag-consensus/Digraph.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# A digraph is a pair consisting of a set of vertices and a set of edges, as a tuple
+# (Set(v), Set((v, v))). The TLA+ module is untyped, so the vertex type is a type variable.
+
+use talia:graphs
+
+fn vertices(g: (Set(v), Set((v, v)))) -> Set(v) { g.0 }
+
+fn edges(g: (Set(v), Set((v, v)))) -> Set((v, v)) { g.1 }
+
+# IsDigraph: the pair-shape conjuncts hold by construction; the edge-endpoint test remains.
+fn is_digraph(g: (Set(v), Set((v, v)))) -> Bool {
+  all e in g.1 { e.0 in g.0 && e.1 in g.0 }
+}
+
+fn children(g: (Set(v), Set((v, v))), x: v) -> Set(v) {
+  {c in g.0 | (x, c) in g.1}
+}
+
+# Descendants(dag, vs): the vertices reachable by at least one edge from a vertex in vs.
+# The TLA+ definition recurses on the set of children; it is written with the graphs library.
+fn descendants(g: (Set(v), Set((v, v))), vs: Set(v)) -> Set(v) {
+  let inside = {e in g.1 | e.0 in g.0 && e.1 in g.0}
+  let first  = {c in g.0 | any x in vs { (x, c) in g.1 }}
+  graphs.reachable(inside, first)
+}
+
+# The sub-dag reachable from the set of vertices vs.
+fn sub_dag(g: (Set(v), Set((v, v))), vs: Set(v)) -> (Set(v), Set((v, v))) {
+  let vs2 = descendants(g, vs) union vs
+  let es2 = {e in g.1 | e.0 in vs2}
+  (vs2, es2)
+}

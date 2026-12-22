@@ -1,0 +1,23 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Github680c.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/Github680cTest.java.
+state x: Int
+state y: Int
+init {
+  x = 0
+  y = 0
+}
+step {
+  let after_x = 42
+  require after_x == x
+  require 0 == y
+  next {
+  x' = after_x }
+}
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  allow Deadlock
+}

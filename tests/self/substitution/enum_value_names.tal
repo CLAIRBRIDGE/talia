@@ -1,0 +1,46 @@
+# Two enums whose TLC model value names would be the same text if a name could
+# hold `_`: `A.BC` prints as `A_BC` and `AB.C` as `AB_C`. Names are PascalCase,
+# so `_` only separates the enum from the value.
+# `xs` is symmetric, so TLC permutes the model values `A_BC` and `A_BF`.
+# The value of `y` is not in `xs` and must stay fixed.
+# Reachable: x is BC or BF, y is C or F; the step sets y to F.
+# Expected: `kept` holds and `no_f` fails, in `main` and in `plain`.
+type A {
+  BC
+  BF
+}
+
+type AB {
+  C
+  F
+}
+
+const xs = {BC, BF}
+
+state x: A
+state y: AB
+
+init {
+  choose v in xs {
+    x = v
+    y = C
+  }
+}
+
+step {
+  require y == C
+  next { y' = F }
+}
+
+invariant kept { x in xs && (y == C || y == F) }
+
+invariant no_f { y != F }
+
+spec main {
+  symmetric xs
+  allow Deadlock
+}
+
+spec plain {
+  allow Deadlock
+}

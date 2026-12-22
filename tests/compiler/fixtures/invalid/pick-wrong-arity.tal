@@ -1,0 +1,4 @@
+state value: Int
+init { value = set.pick({1}, {2}) }
+step { next {} }
+spec main {}

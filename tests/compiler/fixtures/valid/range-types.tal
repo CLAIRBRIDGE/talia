@@ -1,0 +1,48 @@
+# Ranges are legal in every existing type position and remain Int values.
+type Box {
+  Box(
+    value: -1..1,
+    choices: Set(0..2),
+    history: List(-1..2),
+    lookup: Map(0..1, -1..2),
+  )
+}
+
+type Message {
+  Prepare(ballot: 0..1)
+  Batch(ballots: Set(0..1), by_slot: Map(0..1, List(0..2)))
+}
+
+state box: Box
+state messages: Set(Message)
+state nested: Map(0..1, List(Set(-1..2)))
+
+fn bump(ballot: 0..1) -> 0..2 {
+  ballot + 1
+}
+
+fn keep(values: List(0..2)) -> List(0..2) {
+  values
+}
+
+init {
+  box = Box(
+    value: 0,
+    choices: {0, 2},
+    history: [-1, 2],
+    lookup: {0: -1, 1: 2},
+  )
+  messages = {
+    Prepare(ballot: bump(0)),
+    Batch(ballots: {0, 1}, by_slot: {0: keep([0, 2])}),
+  }
+  nested = {0: [{-1, 2}]}
+}
+
+step { next {} }
+
+invariant ranges_read_as_ints {
+  bump(1) == 2
+}
+
+spec main {}

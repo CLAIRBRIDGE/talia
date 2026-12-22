@@ -1,0 +1,24 @@
+# A fold that keeps the visit order of a symmetric set. Without `symmetric` the
+# invariant fails. With `symmetric nodes` the quotient keeps one owner per
+# orbit, and the check said Holds. The symmetry check rejects the fold now.
+use talia:functions { fold_set }
+
+type Node {
+  N1
+  N2
+  N3
+}
+
+const nodes = {N1, N2, N3}
+
+state owner: Node
+
+init { choose n in nodes { owner = n } }
+
+step { next {} }
+
+derived seen = fold_set(nodes, fn(order, n) { list.append(order, n) }, [])
+
+invariant first_is_owner { list.first(seen) == owner }
+
+spec main { symmetric nodes }

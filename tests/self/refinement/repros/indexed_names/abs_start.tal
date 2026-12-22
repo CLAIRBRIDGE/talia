@@ -1,0 +1,14 @@
+# A state of this module has the name of the index of its instance in
+# `model_start` (`i`), and it starts at 1.
+state i: Int
+
+init { i = 1 }
+
+pub action stay {
+  require i >= 0
+  next { i' = i }
+}
+
+step { stay }
+
+spec main {}

@@ -1,0 +1,60 @@
+type Kind0 {
+  A0
+  B0
+}
+
+pub type Kind1 {
+  A1
+  B1
+  C1
+}
+
+type Rec0 {
+  Rec0(fld1: Kind0, fld2: 0..2)
+}
+
+pub fn has_7(x3: Set(Kind1), x4: Kind1) -> Bool {
+  x4 in x3
+}
+
+fn pair_with_12(x8: Set(Kind0), x9: Kind0) -> Set((Kind0, Kind0)) {
+  {(b11, x9) for b11 in x8}
+}
+
+state v13: List(Bool)
+state v14: (Kind0, Bool)
+state v15: 0..3
+state v16: Set(0..2)
+
+init {
+  choose b17 in (0..3) {
+    v15 = b17
+  }
+  v13 = if False { [] } else { [False, False] }
+  v14 = (B0, False)
+  v16 = set.remove({2}, 0)
+}
+
+action act35(q33: Bool) {
+  next {}
+}
+
+action act37 {
+  let t36 = Rec0(fld1: Rec0(fld1: B0, fld2: 1).fld1, fld2: v15 % 3)
+  next {
+    v14' = (B0, has_7({A1, B1}, B1))
+    v15' = v15
+  }
+}
+
+step {
+  choose {
+    choose q33 in ({True, False}) { act35(q33) }
+    act37
+  }
+}
+
+spec main {
+  strong fair act35
+  fair act37
+}

@@ -1,0 +1,5 @@
+# choose over an empty constant set.
+state x: Int
+init { x = 0 }
+step { choose k in {j in 0..1 | j > 5} { next { x' = k } } }
+spec main {}

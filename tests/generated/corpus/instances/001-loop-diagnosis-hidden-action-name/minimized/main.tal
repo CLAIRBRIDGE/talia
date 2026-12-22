@@ -1,0 +1,19 @@
+use cell
+
+inst cs[i in 0..0] = cell()
+
+step {
+  choose {
+    choose i in 0..0 {
+      cs[i].inc
+    }
+    choose i in 0..0 {
+      cs[i].reset
+    }
+    next {}
+  }
+}
+
+spec main {
+  fair cs[i].reset
+}

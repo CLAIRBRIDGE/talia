@@ -1,0 +1,3 @@
+# Elevator.types
+type Location = AtFloor(Int) | InCar(Elevator) by kind
+PersonState: Map(Person, [location: Location, destination: Int, waiting: Bool])

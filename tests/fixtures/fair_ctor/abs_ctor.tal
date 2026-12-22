@@ -1,0 +1,25 @@
+# An abstract module whose spec has fair t, and whose step reaches t under the
+# constructor pattern Used(k). A model that refines it gets the compile error of
+# own.tal, at this fair clause.
+type Slot {
+  Used(k: Int)
+  Spare(k: Int)
+}
+
+state count: Int
+
+init { count = 0 }
+
+action t(i: Int) {
+  require count < i
+  next { count' = count + 1 }
+}
+
+step {
+  choose Used(k) in {Used(k: 1), Spare(k: 2)} { t(k) }
+}
+
+spec main {
+  allow Deadlock
+  fair t
+}

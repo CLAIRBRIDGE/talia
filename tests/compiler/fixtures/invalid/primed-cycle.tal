@@ -1,0 +1,14 @@
+state x: Int
+state y: Int
+init {
+  x = 0
+  y = 0
+}
+action cycle {
+  next {
+    x' = y'
+    y' = x'
+  }
+}
+step { cycle }
+spec main {}

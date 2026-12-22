@@ -1,0 +1,22 @@
+# The repro of the fault. Expected: x reaches 2 = limit, so `at_most_one`
+# fails and `at_most_two` holds. Before the fix, `t` read its own `limit` (1)
+# in place of `cap`, and `at_most_one` held on native, TLC and Z3.
+use abs_cap
+
+param limit: Int
+
+inst a = abs_cap(cap = limit)
+
+step { a.t(1) }
+
+invariant at_most_one { a.x <= 1 }
+
+invariant at_most_two { a.x <= 2 }
+
+scenario two { limit = 2 }
+
+spec main {
+  run two
+  allow Deadlock
+  expect Counterexample for at_most_one
+}

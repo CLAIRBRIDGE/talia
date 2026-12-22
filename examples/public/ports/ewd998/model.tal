@@ -1,0 +1,52 @@
+# Port of tlaplus/Examples specifications/ewd998/AsyncTerminationDetection.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Model: AsyncTerminationDetection.cfg (scenario async_termination_detection).
+# The module itself is async_termination_detection.tal; its state is the instance atd.
+
+use async_termination_detection
+
+param n: Int
+
+inst atd = async_termination_detection(n = n)
+
+step {
+  choose {
+    choose i in atd.nodes {
+      choose {
+        atd.rcv_msg(i)
+        atd.terminate(i)
+      }
+    }
+    choose i, j in atd.nodes { atd.send_msg(i, j) }
+    atd.detect_termination
+  }
+}
+
+# TypeOK: the Boolean and Int typing of active, pending and terminationDetected is static;
+# the Nat range of pending is checked here.
+invariant type_ok { all i in atd.nodes { atd.pending[i] >= 0 } }
+
+invariant safe { atd.safe }
+
+# Quiescence == [](terminated => []terminated)
+temporal quiescence { always { atd.terminated => always { atd.terminated } } }
+
+# Live == terminated ~> terminationDetected
+temporal live { always { atd.terminated => eventually { atd.termination_detected } } }
+
+scenario async_termination_detection { n = 4 }
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(DetectTermination)
+spec main {
+  constraint atd.state_constraint
+  check type_ok, safe, quiescence, live
+  fair atd.detect_termination
+  expect Holds for type_ok, safe, quiescence, live
+  run async_termination_detection
+}
+
+# The module is used with `inst`, which does not check its assumes, so the ASSUME of the
+# root module that TLC checks is stated here.
+# ASSUME NAssumption == N \in Nat \ {0} (AsyncTerminationDetection.tla)
+assume n_assumption { n >= 1 }

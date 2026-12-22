@@ -1,0 +1,18 @@
+use types *
+
+state table: Map(Mode, 0..2)
+
+init {
+  table = {:}
+}
+
+action mark {
+  require table == {:}
+  next { table' = map.insert(table, Busy, 1) }
+}
+
+step { mark }
+
+spec behavior {
+  allow Deadlock
+}

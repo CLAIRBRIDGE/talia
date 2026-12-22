@@ -1,0 +1,27 @@
+# A real model with a fairness clause and wide levels, so that a run takes
+# parallel_publication.rs at 2 or more workers and has many candidates.
+param n: Int
+const procs = 0..n - 1
+state c[procs]: Int
+init { c |-> 0 }
+action tick(p) {
+  require c[p] < 1
+  next { c'[p] = c[p] + 1 }
+}
+action rest {
+  require all p in procs { c[p] == 1 }
+  next {}
+}
+step {
+  choose {
+    choose p in procs { tick(p) }
+    rest
+  }
+}
+temporal ends { eventually { all p in procs { c[p] == 1 } } }
+spec main {
+  check ends
+  fair tick
+  run four
+}
+scenario four { n = 4 }

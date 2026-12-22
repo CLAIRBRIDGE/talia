@@ -1,0 +1,20 @@
+# Two zero divisors in one step. The writes are read in the order of the
+# states: b, then a. The check in f is found first in init.
+param limit: Int
+fn f(d: Int) -> Int { 6 // d }
+state x: Int
+state b: Int
+state a: Int
+init {
+  x = 0
+  b = 0
+  a = f(limit)
+}
+step {
+  next {
+    b' = 7 // x
+    a' = f(x)
+  }
+}
+spec main {}
+scenario one { limit = 1 }

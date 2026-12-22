@@ -1,0 +1,23 @@
+use abstract
+
+state w: Int
+
+init { w = 0 }
+
+action tick {
+  require w < 2
+  next { w' = w + 1 }
+}
+
+step { tick }
+
+inst a = abstract() maps { v = w }
+
+scenario one {}
+
+spec main {
+  fair tick
+  refines a
+  allow Deadlock
+  run one
+}

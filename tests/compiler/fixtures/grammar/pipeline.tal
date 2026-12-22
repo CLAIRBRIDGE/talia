@@ -1,0 +1,7 @@
+const count = 1 |> max(2)
+state x
+init { x = count }
+step { next {} }
+
+# Companion spec used by generated conformance models.
+spec main {}

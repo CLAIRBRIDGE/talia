@@ -1,0 +1,36 @@
+# Bool and tuple keys with value ranges. `bad` writes 5 at one tuple key.
+type Mode {
+  A
+  B
+}
+
+param top: Int
+
+state flags: Map(Bool, 0..1)
+state pairs: Map((Bool, Mode), 0..4)
+state t: 0..1
+
+init {
+  flags = {False: 0}
+  pairs = {(True, A): 1}
+  t     = 0
+}
+
+action put {
+  require t == 0
+  next {
+    flags' = {..flags, True: 1}
+    pairs' = {..pairs, (False, B): top}
+    t'     = 1
+  }
+}
+
+step { put }
+
+invariant kept { flags[False] == 0 && pairs[(True, A)] == 1 }
+invariant one_pair { t == 0 || (False, B) notin map.keys(pairs) }
+
+scenario good { top = 4 }
+scenario bad { top = 5 }
+
+spec main { allow Deadlock }

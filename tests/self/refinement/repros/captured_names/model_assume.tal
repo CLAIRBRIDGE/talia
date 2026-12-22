@@ -1,0 +1,25 @@
+# Expected: the `assume` holds for limit = 2 (`main`) and is false for
+# limit = 1 (`small`). Before the fix it read `limit > limit`: false in both.
+use abs_assume
+
+param limit: Int
+
+inst a = abs_assume(cap = limit)
+
+step { a.t }
+
+invariant at_most_one { a.x <= 1 }
+
+scenario two { limit = 2 }
+
+scenario one { limit = 1 }
+
+spec main {
+  run two
+  allow Deadlock
+}
+
+spec small {
+  run one
+  allow Deadlock
+}

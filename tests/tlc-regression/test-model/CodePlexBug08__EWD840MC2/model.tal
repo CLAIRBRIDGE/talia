@@ -1,0 +1,87 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/CodePlexBug08/EWD840MC2.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/CodePlexBug08EWD840FL2Test.java.
+fn functions(keys: Set(k), values: Set(v)) -> Set(Map(k, v)) {
+  if keys == {} {
+    {{:}}
+  } else {
+    let key = pick keys
+    {map.insert(rest, key, value) for rest in functions(keys - {key}, values), value in values}
+  }
+}
+
+param n: Int
+const nodes = 0..(n - 1)
+assume n_assumption { n >= 1 }
+state active: Map(Int, Bool)
+state color: Map(Int, String)
+state tpos: Int
+state tcolor: String
+init {
+  choose a in functions(nodes, {True, False}),
+         c in functions(nodes, {"white", "black"}),
+         p in nodes {
+    active = a
+    color  = c
+    tpos   = p
+    tcolor = "black"
+  }
+}
+action initiate_probe {
+  require tpos == 0
+  require tcolor == "black" || color[0] == "black"
+  next {
+  tpos'     = n - 1
+  tcolor'   = "white"
+  color'[0] = "white" }
+}
+action pass_token(i: Int) {
+  require tpos == i
+  require !active[i] || color[i] == "black" || tcolor == "black"
+  next {
+    tpos'     = i - 1
+    tcolor'   = if color[i] == "black" { "black" } else { tcolor }
+    color'[i] = "white"
+  }
+}
+action system {
+  choose {
+    initiate_probe
+    action {
+  choose i in nodes - {0} { pass_token(i) } }
+  }
+}
+action send_msg(i: Int) {
+  require active[i]
+  choose j in nodes - {i} {
+    next {
+  active'[j] = True
+  color'[i]  = if j > i { "black" } else { color[i] } }
+  }
+}
+action deactivate(i: Int) {
+  require active[i]
+  next {
+  active'[i] = False } }
+action environment {
+  choose i in nodes {
+  choose { send_msg(i)
+  deactivate(i) } } }
+action next_value {
+  choose { system
+  environment } }
+step { next_value }
+derived termination_detected = tpos == 0 && tcolor == "white" && color[0] == "white" && !active[0]
+
+temporal false_liveness2 { always { (all i in nodes { always {
+  active[i] => eventually { !active[i] } } }) => eventually { termination_detected } } }
+
+scenario regression {
+  n = 4 }
+spec regression_spec {
+  run regression
+  check false_liveness2
+  expect Counterexample for false_liveness2
+  fair system
+  allow Deadlock
+}

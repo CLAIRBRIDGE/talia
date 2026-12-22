@@ -1,0 +1,59 @@
+# Derived from the module BagsExt of TLA+ CommunityModules
+# (https://github.com/tlaplus/CommunityModules, MIT, Copyright (c) 2019 TLA+):
+# BagAdd and BagRemove, translated to Talia. The other operators follow the
+# standard module Bags.
+# License text: LICENSE.CommunityModules in this folder.
+
+use talia:functions { fold_set }
+
+pub fn empty() -> Map(a, Int) { {:} }
+
+pub fn from_set(values: Set(a)) -> Map(a, Int) { {value in values |-> 1} }
+
+pub fn to_set(bag: Map(a, Int)) -> Set(a) { bag.keys }
+
+pub fn add(bag: Map(a, Int), value: a) -> Map(a, Int) {
+  if contains(bag.keys, value) {
+    {..bag, value: bag[value] + 1}
+  } else {
+    {..bag, value: 1}
+  }
+}
+
+pub fn remove(bag: Map(a, Int), value: a) -> Map(a, Int) {
+  if !contains(bag.keys, value) {
+    bag
+  } else if bag[value] <= 1 {
+    {key in bag.keys - {value} |-> bag[key]}
+  } else {
+    {..bag, value: bag[value] - 1}
+  }
+}
+
+pub fn diff(left: Map(a, Int), right: Map(a, Int)) -> Map(a, Int) {
+  let keys = {
+    key in left.keys | left[key] > if contains(right.keys, key) { right[key] } else { 0 }
+  }
+  {key in keys |-> left[key] - if contains(right.keys, key) { right[key] } else { 0 }}
+}
+
+pub fn sum(bag: Map(Int, Int)) -> Int {
+  fold_set(bag.keys, fn(total, value) { total + value * bag[value] }, 0)
+}
+
+pub fn image(bag: Map(a, Int), project: fn(a) -> b) -> Map(b, Int) {
+  let output = {project(value) for value in bag.keys}
+  let empty  = {value in output |-> 0}
+  fold_set(
+    bag.keys,
+    fn(result, value) {
+      let projected = project(value)
+      if contains(result.keys, projected) {
+        {..result, projected: result[projected] + bag[value]}
+      } else {
+        {..result, projected: bag[value]}
+      }
+    },
+    empty,
+  )
+}

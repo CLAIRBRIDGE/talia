@@ -1,0 +1,79 @@
+# Port of tlaplus/Examples specifications/byzpaxos/VoteProof.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module VoteProof (CONSTANTS Value, Acceptor, Quorum; Ballot, which is Nat
+# in the module, is overridden by VoteProof.cfg). Use it with `inst`: model.tal
+# runs it for VoteProof.cfg. The definitions are in vote_defs.tal.
+
+use types *
+use vote_defs
+
+param values: Set(Value)
+param acceptors: Set(Acceptor)
+param quorums: Set(Set(Acceptor))
+param ballots: Set(Int)
+
+assume quorum_assumption {
+  all q in quorums { q subseteq acceptors } &&
+    all q1, q2 in quorums { (q1 intersect q2) != {} }
+}
+
+# votes[a]: the set of votes <<b, v>> cast by acceptor a
+# max_bal[a]: the highest ballot a has joined, or -1
+pub state votes[acceptors]: Set((Int, Value))
+pub state max_bal[acceptors]: Int
+
+init {
+  votes   = {a in acceptors |-> { {} }}
+  max_bal = {a in acceptors |-> -1}
+}
+
+# IncreaseMaxBal(self, b)
+action increase_max_bal(self: Acceptor, b: Int) {
+  require b > max_bal[self]
+  next { max_bal'[self] = b }
+}
+
+# VoteFor(self, b, v)
+action vote_for(self: Acceptor, b: Int, v: Value) {
+  require max_bal[self] <= b
+  require vote_defs.did_not_vote_in(votes, values, self, b)
+  require all p in (acceptors - {self}), w in values {
+    vote_defs.voted_for(votes, p, b, w) => w == v
+  }
+  require vote_defs.safe_at(votes, max_bal, quorums, values, b, v)
+  next {
+    votes'[self]   = votes[self] union {(b, v)}
+    max_bal'[self] = b
+  }
+}
+
+# Next == \E self \in Acceptor : \E b \in Ballot :
+#           IncreaseMaxBal(self, b) \/ \E v \in Value : VoteFor(self, b, v)
+pub action next_step {
+  choose self in acceptors {
+    choose b in ballots {
+      choose {
+        increase_max_bal(self, b)
+        choose v in values { vote_for(self, b, v) }
+      }
+    }
+  }
+}
+
+# TypeOK == votes \in [Acceptor -> SUBSET (Ballot \X Value)]
+#           /\ maxBal \in [Acceptor -> Ballot \cup {-1}]
+pub derived type_ok = (
+  all a in acceptors {
+    votes[a] subseteq {(b, v) for b in ballots, v in values} &&
+      max_bal[a] in ({-1} union ballots)
+  }
+)
+
+# chosen
+pub derived chosen = vote_defs.chosen(votes, quorums, values, ballots)
+
+pub derived v_inv1 = vote_defs.v_inv1(votes, acceptors, values, ballots)
+pub derived v_inv2 = vote_defs.v_inv2(votes, max_bal, acceptors, quorums, values, ballots)
+pub derived v_inv3 = vote_defs.v_inv3(votes, acceptors, values, ballots)
+pub derived v_inv4 = vote_defs.v_inv4(votes, max_bal, acceptors, values, ballots)

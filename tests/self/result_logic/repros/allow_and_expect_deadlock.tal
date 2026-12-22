@@ -1,0 +1,18 @@
+# allow Deadlock turns the check off, and expect Deadlock needs it.
+state done: Bool
+
+init { done = False }
+
+action finish {
+  require !done
+  next { done' = True }
+}
+
+step { finish }
+
+invariant bounded { done || !done }
+
+spec main {
+  allow Deadlock
+  expect Deadlock for bounded
+}

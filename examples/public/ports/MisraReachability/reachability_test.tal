@@ -1,0 +1,103 @@
+# Port of tlaplus/Examples specifications/MisraReachability/MCReachabilityTest.tla (EXTENDing
+# ReachabilityTest.tla) at commit a997ee6813b7c20951311e3658a8579270d9f306
+# (MIT; see ../../upstream/LICENSE.md).
+#
+# Models: MCReachabilityTestAllGraphs.cfg (scenario all_graphs) and
+# MCReachabilityTestRandomGraphs.cfg (scenario random_graphs). Neither .cfg has a behavior
+# spec: TLC only checks ASSUME \A i \in DOMAIN Test : Test[i], which is the assume
+# test_holds below. Talia requires a model to declare state, so the one Boolean `idle` is a
+# placeholder that never changes (the TLA+ module has no variables).
+
+use graph *
+use succ_sets *
+
+# Which operator the .cfg overrides SuccSet with.
+type SuccSetDef {
+  SuccSet1
+  RandomSuccSet
+}
+
+param nodes: Set(Int)
+param random_succ_count: Int
+param succ_set_def: SuccSetDef
+
+# P(Succ)!Reachable0, ... of ReachabilityProofs.tla (the statements of the lemmas).
+fn reachable0(succ: Map(Int, Set(Int))) -> Bool {
+  all s in set.subsets(nodes) { all n in s { n in reachable_from(nodes, succ, s) } }
+}
+
+fn reachable1(succ: Map(Int, Set(Int))) -> Bool {
+  all s, t in set.subsets(nodes) {
+    (all n in s { succ[n] subseteq (s union t) })
+    => ((s union reachable_from(nodes, succ, t)) == reachable_from(nodes, succ, s union t))
+  }
+}
+
+fn reachable2(succ: Map(Int, Set(Int))) -> Bool {
+  all s in set.subsets(nodes) {
+    all n in s {
+      reachable_from(nodes, succ, s) == reachable_from(nodes, succ, s union succ[n])
+      && n in reachable_from(nodes, succ, s)
+    }
+  }
+}
+
+fn reachable3(succ: Map(Int, Set(Int))) -> Bool {
+  reachable_from(nodes, succ, {}) == {}
+}
+
+# SuccSet1 == [Nodes -> SUBSET Nodes]
+const succ_set1 = function_set(nodes, set.subsets(nodes))
+
+# RandomSucc(i): RandomElement(SUBSET Nodes) for each node has no source form; this is a
+# fixed choice of one successor function per i (see PORT-NOTES.md).
+fn random_succ(i: Int) -> Map(Int, Set(Int)) {
+  {n in nodes |-> { {m in nodes | mod(i * n + m, 3) != 0} }}
+}
+
+# SuccSet2(n) == {RandomSucc(i) : i \in 1..n}
+fn succ_set2(count: Int) -> Set(Map(Int, Set(Int))) {
+  {random_succ(i) for i in 1..count}
+}
+
+# SuccSet <- SuccSet1 or RandomSuccSet == SuccSet2(RandomSuccCount)
+const succ_set = case succ_set_def {
+  SuccSet1      -> { succ_set1 }
+  RandomSuccSet -> { succ_set2(random_succ_count) }
+}
+
+const test = [
+  all succ in succ_set { reachable0(succ) },
+  all succ in succ_set { reachable1(succ) },
+  all succ in succ_set { reachable2(succ) },
+  all succ in succ_set { reachable3(succ) },
+]
+
+# ASSUME \A i \in DOMAIN Test : Test[i]
+assume test_holds { all test }
+
+state idle: Bool
+
+init { idle = True }
+
+step { next {} }
+
+scenario all_graphs {
+  nodes             = {1, 2, 3}
+  random_succ_count = 0
+  succ_set_def      = SuccSet1
+}
+
+scenario random_graphs {
+  nodes             = {1, 2, 3, 4}
+  random_succ_count = 5
+  succ_set_def      = RandomSuccSet
+}
+
+spec all_graphs_test {
+  run all_graphs
+}
+
+spec random_graphs_test {
+  run random_graphs
+}

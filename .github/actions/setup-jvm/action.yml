@@ -1,0 +1,57 @@
+name: Set up JVM tools
+description: Install Java and the pinned TLC and Apalache tools
+inputs:
+  tlc-only:
+    description: Install Java and TLC 1.7.4 without Apalache or CommunityModules
+    default: 'false'
+    required: false
+runs:
+  using: composite
+  steps:
+    - name: Java 21
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    - name: Pinned TLC 1.7.4
+      shell: bash
+      run: |
+        set -euo pipefail
+        python3 scripts/tlc/setup_tlc.py
+        echo "TALIA_TLC_JAR=$PWD/.tools/tla2tools-1.7.4.jar" >> "$GITHUB_ENV"
+        echo "TALIA_JAVA=$JAVA_HOME/bin/java" >> "$GITHUB_ENV"
+
+    - name: Pinned TLC 1.8.0 and CommunityModules
+      if: inputs.tlc-only != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p .tools
+        tlc18="$PWD/.tools/tla2tools-1.8.0.jar"
+        cm="$PWD/.tools/CommunityModules-deps-202610131629.jar"
+        if [ ! -f "$tlc18" ]; then
+          curl -fsSL --retry 3 --max-time 300 -o "$tlc18" \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+        fi
+        echo "b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7  $tlc18" | shasum -a 256 -c -
+        if [ ! -f "$cm" ]; then
+          curl -fsSL --retry 3 --max-time 300 -o "$cm" \
+            https://github.com/tlaplus/CommunityModules/releases/download/202610131629/CommunityModules-deps.jar
+        fi
+        echo "36f1431d58b24a9e98614d2e56eed9b4cfd3a089c3f2b986f78572632ed2831d  $cm" | shasum -a 256 -c -
+        echo "TALIA_TLC_PINNED=$tlc18:$cm" >> "$GITHUB_ENV"
+
+    - name: Pinned Apalache 0.62.3
+      if: inputs.tlc-only != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        d="$RUNNER_TEMP/apalache"
+        mkdir -p "$d/unpack"
+        curl -fsSL --retry 3 --max-time 300 -o "$d/apalache.tgz" \
+          https://github.com/apalache-mc/apalache/releases/download/v0.62.3/apalache-0.62.3.tgz
+        echo "14482cc91a3184cf5612d304a245c25126c01cf7ef0a8fe9d56bcf174167850e  $d/apalache.tgz" | shasum -a 256 -c -
+        tar -xzf "$d/apalache.tgz" -C "$d/unpack"
+        mv "$d/unpack"/* "$d/apalache-0.62.3"
+        echo "TALIA_APALACHE=$d/apalache-0.62.3/bin/apalache-mc" >> "$GITHUB_ENV"

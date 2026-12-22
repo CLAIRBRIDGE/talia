@@ -1,0 +1,20 @@
+{
+  "id": "rewrite_forms_agree/029-fmt-panics-lower-lookup-result-types",
+  "test": "rewrite_forms_agree",
+  "form": "base",
+  "engines": ["native", "native"],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "fmt panics: panicked at src/backend/lower.rs:4535:39: internal error: entered unreachable code: lookup result types are complete",
+  "failure_mode": "compiler-crash",
+  "root": "lower-lookup-result-types",
+  "count": 1,
+  "seeds": [1448],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 1448",
+  "first_finding": "3998-seed1448-base",
+  "note": "fmt's meaning check panics at lower.rs:4535."
+}

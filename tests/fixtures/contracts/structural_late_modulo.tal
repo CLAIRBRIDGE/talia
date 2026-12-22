@@ -1,0 +1,6 @@
+state x: Int
+init { x = 1 }
+step { next { x' = 0 } }
+reach early_reach { 6 % x >= 0 }
+invariant early_counterexample { 6 % x < 0 }
+spec main {}

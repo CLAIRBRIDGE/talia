@@ -1,0 +1,6 @@
+# A one-binder filtered pick over integers: p holds at 1 and fails at 2 (7 // 0). Native and TLC
+# evaluate p in order up to 1 and hold; Z3 evaluates p on every element.
+state z: Int
+init { z = 0 }
+step { next {} }
+invariant p_after { pick {i in {1, 2} | i == 1 || 7 // z > 0} == 1 }

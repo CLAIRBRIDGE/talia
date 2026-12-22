@@ -1,0 +1,6 @@
+# rule: type-ok-range
+# expect: x is outside its declared range
+state x: 0..3
+init { x = 4 }
+step { next {} }
+spec main {}

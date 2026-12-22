@@ -1,0 +1,27 @@
+# Equivalent forms: collection shorthand and baseline forms must agree.
+const workers = 0..1
+state left[workers]
+state right[workers]
+init {
+  left  = { id in workers |-> False }
+  right = map.from_keys(workers, fn(id) { False })
+}
+step {
+  next {
+    left'[0]  = True
+    right'[0] = True
+  }
+}
+invariant same_maps { left == right }
+invariant same_all {
+  all id in workers { left[id] } == all(workers, fn(id) { left[id] })
+}
+invariant same_any {
+  any id in workers { left[id] } == any(workers, fn(id) { left[id] })
+}
+invariant same_range { workers == set.range(0, 1) }
+invariant same_modulo { (-1 % 3) == int.mod(-1, 3) && (-1 % 3) == 2 }
+reach inserted { left[0] }
+
+# Companion spec used by generated conformance models.
+spec main {}

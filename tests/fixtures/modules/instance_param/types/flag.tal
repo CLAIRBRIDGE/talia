@@ -1,0 +1,12 @@
+use flag_cell
+
+inst c = flag_cell(flag = 7)
+
+step {
+  choose {
+    c.inc
+    next {}
+  }
+}
+
+spec main {}

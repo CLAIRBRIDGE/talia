@@ -1,0 +1,122 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/symmetry/OneBitMutex/OneBitMutexMC.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/OneBitMutexTest.java.
+type Value {
+  V1
+  V2
+}
+param procs: Set(Value)
+
+fn functions(keys: Set(k), values: Set(v)) -> Set(Map(k, v)) {
+  if keys == {} {
+    {{:}}
+  } else {
+    let key = pick keys
+    {map.insert(rest, key, value) for rest in functions(keys - {key}, values), value in values}
+  }
+}
+
+state x: Map(Value, Bool)
+state pc: Map(Value, String)
+state unchecked: Map(Value, Set(Value))
+state other: Map(Value, Value)
+init {
+  x         = {i in procs |-> False}
+  unchecked = {i in procs |-> { {} }}
+  pc        = {i in procs |-> "ncs"}
+  choose value in functions(procs, procs) {
+  other = value }
+}
+action ncs(self: Value) {
+  require pc[self] == "ncs"
+  next {
+  pc'[self] = "e1" } }
+action e1(self: Value) {
+  require pc[self] == "e1"
+  next {
+  x'[self]         = True
+  unchecked'[self] = procs - {self}
+  pc'[self]        = "e2" }
+}
+action e2(self: Value) {
+  require pc[self] == "e2"
+  when unchecked[self] != {} {
+    choose i in unchecked[self] {
+      next {
+  other'[self]     = i
+  unchecked'[self] = unchecked[self] - {i}
+  pc'[self]        = "e3" }
+    }
+  } else {
+    next {
+  pc'[self] = "cs" } }
+}
+action e3(self: Value) {
+  require pc[self] == "e3"
+  next {
+  pc'[self] = if x[other[self]] { if True { "e4" } else { "e6" } } else { "e2" } }
+}
+action e4(self: Value) {
+  require pc[self] == "e4"
+  next {
+  x'[self]  = False
+  pc'[self] = "e5" } }
+action e5(self: Value) {
+  require pc[self] == "e5" && !x[other[self]]
+  next {
+  pc'[self] = "e1" } }
+action e6(self: Value) {
+  require pc[self] == "e6" && !x[other[self]]
+  next {
+  pc'[self] = "e2" } }
+action cs(self: Value) {
+  require pc[self] == "cs"
+  next {
+  pc'[self] = "f" } }
+action f(self: Value) {
+  require pc[self] == "f"
+  next {
+  x'[self]  = False
+  pc'[self] = "ncs" } }
+action progress(self: Value) {
+  require pc[self] != "ncs"
+  choose { e1(self)
+    e2(self)
+    e3(self)
+    e4(self)
+    e5(self)
+    e6(self)
+    cs(self)
+    f(self) }
+}
+step {
+  choose self in procs {
+  choose { ncs(self)
+  progress(self) } } }
+
+temporal prop_144491423293819000 { all e in procs { always { pc[e] ==
+  "e2" => eventually { pc[e] == "cs" } } } }
+temporal neg_prop_144491423293819000 { !(all e in procs { always { pc[e] ==
+  "e2" => eventually { pc[e] == "cs" } } }) }
+temporal critical_section_exits { all e in procs { always { pc[e] ==
+  "cs" => eventually { pc[e] == "ncs" } } } }
+temporal tautology { always { (
+                                x,
+                                pc,
+                                unchecked,
+                                other
+                              ) == (x, pc, unchecked, other) => eventually { (x, pc, unchecked, other) == (x, pc, unchecked, other) } } }
+scenario regression {
+  procs = {V1, V2}
+}
+spec regression_spec {
+  run regression
+  symmetric procs
+  check prop_144491423293819000, neg_prop_144491423293819000, critical_section_exits, tautology
+  allow Deadlock
+  fair progress
+  expect Counterexample for prop_144491423293819000
+  expect Counterexample for neg_prop_144491423293819000
+  expect Holds for critical_section_exits
+  expect Holds for tautology
+}

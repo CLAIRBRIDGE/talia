@@ -1,0 +1,50 @@
+# A fair action whose COMPUTED argument ({7, 8, 9}, equal to no literal of the model) is NEVER taken: its guard is false in every
+# state, so no recorded transition label holds the argument and the fair-condition list is the only holder. The fair read at
+# every edge (matching_fairness_instances) evaluates the action relation with that argument, whose guard `p == mk(7)` reads it.
+# `work` is fair too, so `done` holds. 3,001 states (the first form had 150,001; the routes below finish in seconds).
+
+fn mk(a: Int) -> Set(Int) { {a, a + 1, a + 2} }
+
+state x: Int
+state s: Set(Int)
+
+init {
+  x = 0
+  s = {}
+}
+
+action work {
+  require x < 3000
+  next {
+    x' = x + 1
+    s' = {x, x + 1, x + 2, x + 3, x + 4, x + 5, x + 6, x + 7}
+  }
+}
+
+action never(p: Set(Int)) {
+  require p == mk(7) && x < 0
+  next { x' = x }
+}
+
+step {
+  choose {
+    work
+    never(mk(7))
+    next {}
+  }
+}
+
+invariant small { x <= 3000 }
+
+temporal done {
+  eventually { x == 3000 }
+}
+
+scenario one {}
+
+spec main {
+  fair work
+  fair never(mk(3 + 4))
+  run one
+  expect Holds for small, done
+}

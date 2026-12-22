@@ -1,0 +1,51 @@
+# Many scenarios with temporal properties in one run. Each
+# scenario `n` is its own search with its own fair conditions (one for each instance of `tick`).
+# The cells 1..n are set one after the other (cell k only after cell k-1), so a scenario has
+# n + 1 states in a chain; `restart` returns to the start, so the graph is one cycle.
+param n: Int
+
+state v[1..n]: Int
+
+init { v = {k in 1..n |-> 0} }
+
+action tick(k: Int) {
+  require v[k] == 0 && (k == 1 || v[k - 1] == 1)
+  next { v'[k] = 1 }
+}
+
+action restart {
+  require v[n] == 1
+  next { v' = {k in 1..n |-> 0} }
+}
+
+step {
+  choose {
+    choose k in 1..n { tick(k) }
+    restart
+  }
+}
+
+temporal last_set { eventually { v[n] == 1 } }
+temporal first_returns { always { eventually { v[1] == 0 } } }
+
+scenario s25 { n = 25 }
+scenario s30 { n = 30 }
+scenario s40 { n = 40 }
+scenario s60 { n = 60 }
+
+spec weak {
+  fair tick
+  fair restart
+  allow Deadlock
+}
+
+spec weak_tick_only {
+  fair tick
+  allow Deadlock
+}
+
+spec strong {
+  strong fair tick
+  strong fair restart
+  allow Deadlock
+}

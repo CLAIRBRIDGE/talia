@@ -1,0 +1,52 @@
+use cell
+
+state y: 0..2
+state cs_n: Map(1..2, 0..2)
+state cs2_n: Map(1..2, 0..2)
+
+inst cs[i in 1..2] = cell() maps {
+  n = cs_n[i]
+}
+inst cs2[i in 1..2] = cell() maps {
+  n = cs2_n[i]
+}
+
+init {
+  y = 0
+  cs_n = {1: 0, 2: 0}
+  cs2_n = {1: 0, 2: 0}
+}
+
+pub action go(k: Int) {
+  choose i in 1..2 {
+    require cs_n[i] < 2 && k in 1..3
+    next { cs_n'[i] = cs_n[i] + 1 }
+  }
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+pub action bump0 {
+  choose i0 in 1..2 {
+  require cs_n[i0] < 2
+  next { cs_n'[i0] = cs_n[i0] + 1 }
+  }
+}
+
+pub action bump1 {
+  choose i0 in 1..2 {
+  require cs2_n[i0] < 2
+  next { cs2_n'[i0] = cs2_n[i0] + 1 }
+  }
+}
+
+invariant hand_cs { all i in 1..2 { all k in {1, 2} { cs[i].go(k) => ((1) != 2) } } }
+invariant hand_cs2 { all i in 1..2 { all k in {1, 2} { cs2[i].go(k) => ((1) != 2) } } }
+invariant w1_bounded { y <= 2 }
+
+spec behavior {
+  allow Deadlock
+}

@@ -1,0 +1,49 @@
+type Light {
+  Red
+  Green
+  Yellow
+}
+
+state light: Light
+state walk: Bool
+
+init {
+  light = Red
+  walk  = False
+}
+
+action go {
+  require light == Red
+  next {
+    light' = Green
+    walk'  = False
+  }
+}
+
+action slow {
+  require light == Green
+  next { light' = Yellow }
+}
+
+action stop {
+  require light == Yellow
+  next { light' = Red }
+}
+
+action cross {
+  require light == Red
+  next { walk' = True }
+}
+
+step {
+  choose {
+    go
+    slow
+    stop
+    cross
+  }
+}
+
+invariant no_walking_on_green {
+  walk => light == Red
+}

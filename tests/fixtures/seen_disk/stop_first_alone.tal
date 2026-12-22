@@ -1,0 +1,16 @@
+# Level 2 of 8 sources: the invariant `bad` fails at the successor of lane 2; no run-time error.
+state lane: Int
+state phase: Int
+init { phase = 0
+  lane = 0 }
+action spread { require phase == 0
+  choose value in 0..7 { next { lane' = value
+    phase' = 1 } } }
+action grow { require phase >= 1 && phase < 3
+  choose k in 0..3 { next { phase' = phase + 1 } } }
+step { choose { spread
+  grow } }
+invariant bad { phase != 2 || lane != 2 }
+
+temporal fin { eventually { phase == 3 } }
+spec main { check bad, fin }

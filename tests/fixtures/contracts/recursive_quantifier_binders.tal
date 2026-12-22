@@ -1,0 +1,27 @@
+# A recursive function whose quantifier passes its bound value to the
+# recursive call (model of a fault of quantifier substitution, with the domain 0..4 in
+# place of 0..40, so that Apalache ends in seconds). chain(n) is true for
+# every n >= 0: chain(n) = chain(n - 1). Each unrolled call must bind its own
+# `y`. If the inner `any` reused the bound name of the outer one, the inner
+# `y + 1 == n` would read `y + 1 == y`. Expected: `ok` holds, `bad` fails.
+param k: Int
+
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn chain(n: Int) -> Bool
+  decreases n
+{
+  n <= 0 || any y in 0..4 { y + 1 == n && chain(y) }
+}
+
+invariant ok { chain(k) || s > 5 }
+
+invariant bad { !chain(k) || s > 5 }
+
+scenario three { k = 3 }
+
+spec main { run three }

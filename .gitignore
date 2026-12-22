@@ -1,0 +1,15 @@
+/notes/private/
+/artifacts/
+/.tools/
+/target/
+/dist/
+/nvim.log
+**/__pycache__/
+/experiments/emitter/target/
+/tools/talia-fuzz/target/
+/proofs/.lake/
+/proofs/lake-manifest.json
+/target-lane/
+.z3-trace
+/.env.local
+/scripts/node_modules/

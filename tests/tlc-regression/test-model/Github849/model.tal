@@ -1,0 +1,22 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Github849.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/Github849Test.java.
+type Node { A1 }
+param nodes: Set(Node)
+state n: Int
+state node_set: Set(Set(Node))
+init {
+  n        = 1
+  node_set = {} }
+step {
+  next {
+  n'        = 2
+  node_set' = {v in set.subsets(nodes) | False} } }
+invariant type_ok { n == 1 }
+scenario regression {
+  nodes = {A1} }
+spec regression_spec {
+  run regression
+  expect Counterexample for type_ok
+  allow Deadlock
+}

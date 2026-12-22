@@ -1,0 +1,34 @@
+type Light {
+  Red
+  Green
+  Yellow
+}
+
+state light: Light
+
+init {
+  light = Red
+}
+
+action go {
+  require light == Red
+  next { light' = Green }
+}
+
+action slow {
+  require light == Green
+  next { light' = Yellow }
+}
+
+action stop {
+  require light == Yellow
+  next { light' = Red }
+}
+
+step {
+  choose {
+    go
+    slow
+    stop
+  }
+}

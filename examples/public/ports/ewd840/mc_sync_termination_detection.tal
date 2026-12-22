@@ -1,0 +1,52 @@
+# Port of tlaplus/Examples specifications/ewd840/SyncTerminationDetection.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# SyncTerminationDetection.cfg: CONSTANTS N = 7; SPECIFICATION Spec;
+# INVARIANTS TypeOK, TDCorrect; PROPERTIES Quiescence, Liveness.
+# The module itself is sync_termination_detection.tal; its state is the instance sync.
+
+use sync_termination_detection
+
+param n: Int
+
+inst sync = sync_termination_detection(n = n)
+
+# Next of the module.
+step {
+  choose {
+    choose i in sync.node { sync.terminate(i) }
+    choose i, j in sync.node { sync.wakeup(i, j) }
+    sync.detect_termination
+  }
+}
+
+# TypeOK (also enforced by the state types).
+invariant type_ok {
+  (all i in sync.node { sync.active[i] in {False, True} })
+  && sync.termination_detected in {False, True}
+}
+
+# TDCorrect == terminationDetected => terminated
+invariant td_correct { sync.termination_detected => sync.terminated }
+
+# Quiescence == [](terminated => []terminated)
+temporal quiescence {
+  always { sync.terminated => always { sync.terminated } }
+}
+
+# Liveness == terminated ~> terminationDetected
+temporal liveness {
+  always { sync.terminated => eventually { sync.termination_detected } }
+}
+
+scenario sync_termination_detection { n = 7 }
+
+spec sync_spec {
+  fair sync.detect_termination
+  run sync_termination_detection
+}
+
+# The module is used with `inst`, which does not check its assumes, so the ASSUME of the
+# root module that TLC checks is stated here.
+# ASSUME NAssumption == N \in Nat \ {0} (SyncTerminationDetection.tla)
+assume n_assumption { n >= 1 }

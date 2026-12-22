@@ -1,0 +1,431 @@
+name: Release qualification by platform
+on:
+  workflow_call:
+    inputs:
+      platform:
+        required: true
+        type: string
+      mode:
+        required: true
+        type: string
+      hosted:
+        required: true
+        type: string
+      single:
+        required: true
+        type: string
+      burst:
+        required: true
+        type: string
+      nextest-asset:
+        required: true
+        type: string
+      nextest-sha256:
+        required: true
+        type: string
+      focus:
+        required: true
+        type: string
+      hooks:
+        required: true
+        type: boolean
+      qualify:
+        required: true
+        type: boolean
+      filter:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Build release
+    outputs:
+      matrix: ${{ steps.schedule.outputs.matrix }}
+      total: ${{ steps.schedule.outputs.total }}
+      qualification: ${{ steps.schedule.outputs.qualification }}
+      parallelism: ${{ steps.schedule.outputs.parallelism }}
+      suite: ${{ steps.archive.outputs.artifact-id }}
+      inventory: ${{ steps.inventory.outputs.artifact-id }}
+      z3_mode: ${{ steps.handoff.outputs.mode }}
+      z3_receipt: ${{ steps.handoff.outputs.receipt }}
+      z3_artifact: ${{ steps.z3.outputs.artifact-id }}
+    environment:
+      name: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF && 'z3-read' || 'z3-local' }}
+      deployment: false
+    runs-on: >-
+      ${{ inputs.mode == 'vm' && inputs.platform == 'linux-x64' && format('{0}-kvm-x64', github.event.repository.name)
+          || inputs.mode == 'blacksmith' && inputs.burst
+          || inputs.hosted }}
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-bun
+      - uses: ./.github/actions/setup-talia
+        with:
+          z3-cache: "true"
+          nextest-asset: ${{ inputs.nextest-asset }}
+          nextest-sha256: ${{ inputs.nextest-sha256 }}
+      - name: Restore pinned Z3 from private R2
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
+        env:
+          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
+        run: python3 -B scripts/z3/z3_r2.py restore release
+      - name: Build release CLI
+        shell: bun scripts/ci/measure.ts release-cli "{0}"
+        run: cargo build --release --locked --timings --bin talia
+      - name: Report Z3 installation and save for later builds
+        uses: ./.github/actions/reuse-z3
+      - id: handoff
+        name: Prepare locally built Z3 for hooks
+        if: inputs.hooks && inputs.mode == 'blacksmith' && github.event_name == 'workflow_dispatch' && github.event.repository.private && github.event.repository.fork == false && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
+        env:
+          Z3_TRUSTED: "true"
+          Z3_PLATFORM: ${{ inputs.platform }}
+          Z3_RUNNER: ${{ inputs.burst }}
+        run: bun scripts/z3/handoff.ts pack
+      - id: z3
+        name: Pass the source-built Z3 archive to hooks
+        if: steps.handoff.outputs.mode == 'source'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate-z3-${{ inputs.platform }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/gate-z3.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Save Cargo build timings
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cargo-timings-${{ inputs.platform }}-${{ github.run_attempt }}
+          path: target/cargo-timings/cargo-timing.html
+          retention-days: 7
+      - name: No test hook in the shipped build
+        run: bun scripts/ci/check_test_hooks.ts --binary target/release/talia
+      - id: schedule
+        name: Build and schedule release tests
+        env:
+          QUALIFY: ${{ inputs.qualify }}
+          FILTER: ${{ inputs.filter }}
+          TALIA_GATE_FAILURES: ${{ inputs.focus }}
+          GATE_PLATFORM: ${{ inputs.platform }}
+          ISOLATE: ${{ inputs.mode != 'vm' || inputs.platform != 'linux-x64' }}
+          TALIA_EXCLUSIVE_MAX_PARALLEL: ${{ vars.TALIA_EXCLUSIVE_MAX_PARALLEL }}
+        shell: bun scripts/ci/measure.ts build-release "{0}"
+        run: bun scripts/testing/suite.ts release
+      - id: inventory
+        if: inputs.hooks
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate-list-${{ inputs.platform }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release.json
+          if-no-files-found: error
+          retention-days: 1
+      - id: archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.schedule.outputs.total != '0'
+        with:
+          name: gate-release-${{ inputs.platform }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/suite/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+      - name: Report step times and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+        run: bun scripts/ci/measure.ts report
+
+  release:
+    name: ${{ matrix.label || 'Release tests' }}
+    needs: gate
+    if: needs.gate.outputs.total != '0'
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.gate.outputs.parallelism) }}
+      matrix:
+        include: ${{ fromJSON(needs.gate.outputs.matrix) }}
+    runs-on: >-
+      ${{ inputs.mode == 'vm' && inputs.platform == 'linux-x64' && format('{0}-kvm-x64', github.event.repository.name)
+          || inputs.mode == 'blacksmith' && ((matrix.single || (inputs.focus && matrix.count == 1)) && inputs.single || inputs.burst)
+          || inputs.hosted }}
+    timeout-minutes: ${{ (matrix.single || (inputs.focus && matrix.count == 1)) && 30 || 360 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: ${{ !matrix.single && !(inputs.focus && matrix.count == 1) }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.gate.outputs.suite != ''
+        with:
+          artifact-ids: ${{ needs.gate.outputs.suite }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/suite
+      - uses: ./.github/actions/replay-nextest
+        env:
+          RUST_MIN_STACK: "16777216"
+          TALIA_DIAGNOSTIC_PLATFORM: ${{ inputs.focus && inputs.platform || '' }}
+        with:
+          mode: release
+          row: ${{ matrix.id }}
+          label: ${{ matrix.label }}
+          group: ${{ matrix.group }}
+          jvm: ${{ matrix.jvm }}
+          lean: ${{ matrix.lean }}
+          budgets: ${{ vars.TALIA_STEP_BUDGETS }}
+
+  hooks:
+    if: inputs.hooks
+    name: Build hooks
+    needs: gate
+    env:
+      Z3_TRUSTED: ${{ inputs.mode == 'blacksmith' && github.event_name == 'workflow_dispatch' && github.event.repository.private && github.event.repository.fork == false && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF }}
+      Z3_PLATFORM: ${{ inputs.platform }}
+      Z3_RUNNER: ${{ inputs.burst }}
+      Z3_MODE: ${{ needs.gate.outputs.z3_mode }}
+      Z3_ARTIFACT: ${{ needs.gate.outputs.z3_artifact }}
+      Z3_RECEIPT: ${{ needs.gate.outputs.z3_receipt }}
+    outputs:
+      matrix: ${{ steps.schedule.outputs.matrix }}
+      total: ${{ steps.schedule.outputs.total }}
+      qualification: ${{ steps.schedule.outputs.qualification }}
+      parallelism: ${{ steps.schedule.outputs.parallelism }}
+      suite: ${{ steps.archive.outputs.artifact-id }}
+    environment:
+      name: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF && needs.gate.outputs.z3_mode != 'source' && 'z3-read' || 'z3-local' }}
+      deployment: false
+    runs-on: >-
+      ${{ inputs.mode == 'vm' && inputs.platform == 'linux-x64' && format('{0}-kvm-x64', github.event.repository.name)
+          || inputs.mode == 'blacksmith' && inputs.burst
+          || inputs.hosted }}
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-bun
+      - id: handoff
+        name: Check the release job's Z3 outputs
+        run: bun scripts/z3/handoff.ts check
+      - uses: ./.github/actions/setup-talia
+        with:
+          z3-cache: "true"
+          skip-cache: ${{ steps.handoff.outputs.id != '' }}
+          nextest-asset: ${{ inputs.nextest-asset }}
+          nextest-sha256: ${{ inputs.nextest-sha256 }}
+      - name: Download Z3 from this run
+        if: steps.handoff.outputs.id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.handoff.outputs.id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/gate-z3
+      - name: Verify the release job's Z3 archive
+        if: steps.handoff.outputs.id != ''
+        run: bun scripts/z3/handoff.ts unpack
+      - name: Restore pinned Z3 from private R2
+        if: needs.gate.outputs.z3_mode != 'source' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
+        env:
+          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
+        run: python3 -B scripts/z3/z3_r2.py restore release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.gate.outputs.inventory != ''
+        with:
+          artifact-ids: ${{ needs.gate.outputs.inventory }}
+          merge-multiple: true
+          path: ${{ runner.temp }}
+      - id: schedule
+        name: Build and schedule hooks tests
+        env:
+          QUALIFY: ${{ inputs.qualify }}
+          FILTER: ${{ inputs.filter }}
+          TALIA_GATE_FAILURES: ${{ inputs.focus }}
+          GATE_PLATFORM: ${{ inputs.platform }}
+          ISOLATE: ${{ inputs.mode != 'vm' || inputs.platform != 'linux-x64' }}
+          TALIA_EXCLUSIVE_MAX_PARALLEL: ${{ vars.TALIA_EXCLUSIVE_MAX_PARALLEL }}
+        shell: bun scripts/ci/measure.ts build-hooks "{0}"
+        run: bun scripts/testing/suite.ts hooks
+      - name: Report Z3 installation for hooks
+        uses: ./.github/actions/reuse-z3
+      - id: archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.schedule.outputs.total != '0'
+        with:
+          name: gate-hooks-${{ inputs.platform }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/suite/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+      - name: Report step times and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+        run: bun scripts/ci/measure.ts report
+
+  featured:
+    name: ${{ matrix.label || 'Hooks tests' }}
+    needs: hooks
+    if: inputs.hooks && needs.hooks.outputs.total != '0'
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.hooks.outputs.parallelism) }}
+      matrix:
+        include: ${{ fromJSON(needs.hooks.outputs.matrix) }}
+    runs-on: >-
+      ${{ inputs.mode == 'vm' && inputs.platform == 'linux-x64' && format('{0}-kvm-x64', github.event.repository.name)
+          || inputs.mode == 'blacksmith' && ((matrix.single || (inputs.focus && matrix.count == 1)) && inputs.single || inputs.burst)
+          || inputs.hosted }}
+    timeout-minutes: ${{ (matrix.single || (inputs.focus && matrix.count == 1)) && 30 || 360 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: ${{ !matrix.single && !(inputs.focus && matrix.count == 1) }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.hooks.outputs.suite != ''
+        with:
+          artifact-ids: ${{ needs.hooks.outputs.suite }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/suite
+      - uses: ./.github/actions/replay-nextest
+        env:
+          TALIA_DIAGNOSTIC_PLATFORM: ${{ inputs.focus && inputs.platform || '' }}
+        with:
+          mode: hooks
+          row: ${{ matrix.id }}
+          label: ${{ matrix.label }}
+          group: ${{ matrix.group }}
+          jvm: ${{ matrix.jvm }}
+          lean: ${{ matrix.lean }}
+          budgets: ${{ vars.TALIA_STEP_BUDGETS }}
+
+  conformance:
+    name: Supplemental conformance
+    if: inputs.qualify
+    environment:
+      name: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF && 'z3-read' || 'z3-local' }}
+      deployment: false
+    outputs:
+      supplement: ${{ steps.evidence.outputs.artifact-id }}
+    runs-on: ${{ inputs.mode == 'blacksmith' && inputs.burst || inputs.hosted }}
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-bun
+      - name: Install locked conformance tools
+        working-directory: scripts
+        run: bun install --frozen-lockfile --ignore-scripts
+      - uses: ./.github/actions/setup-talia
+        with:
+          tools: 'true'
+          z3-cache: "true"
+          nextest-asset: ${{ inputs.nextest-asset }}
+          nextest-sha256: ${{ inputs.nextest-sha256 }}
+      - name: Restore pinned Z3 from private R2
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
+        env:
+          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
+        run: python3 -B scripts/z3/z3_r2.py restore release
+      - uses: ./.github/actions/setup-lean
+      - name: Fetch dependencies for offline checks
+        run: |
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path experiments/emitter/Cargo.toml
+          cargo fetch --locked --manifest-path tools/talia-fuzz/Cargo.toml
+      # The conformance driver limits each check to 30 minutes. Keep cold Z3 builds outside that window.
+      - name: Prepare the release CLI for conformance
+        shell: bun scripts/ci/measure.ts release-cli "{0}"
+        run: cargo build --release --locked --offline --bin talia
+      - name: Prepare the debug CLI for compiler comparisons
+        shell: bun scripts/ci/measure.ts debug-cli "{0}"
+        run: cargo build --locked --offline --bin talia
+      - uses: ./.github/actions/reuse-z3
+      - name: Run supplemental conformance
+        shell: bun scripts/ci/measure.ts conformance "{0}"
+        env:
+          TALIA_REQUIRE_TOOLS: '1'
+          TALIA_PRUNE_MUTATION_ARTIFACTS: '1'
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          python3 -B scripts/conformance/check_conformance.py --profile release-supplement --out artifacts/conformance --java "$TALIA_JAVA" --lean "$TALIA_LEAN"
+          bun scripts/release/qualify.ts supplement --platform "$PLATFORM" --profile artifacts/conformance/profile.json
+      - id: evidence
+        name: Save conformance reports and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conformance-${{ inputs.platform }}-${{ github.run_attempt }}
+          path: |
+            artifacts/conformance/
+            !artifacts/conformance/backend-faults/cargo-target/**
+            !artifacts/conformance/backend-faults/mutant-project/**
+            !artifacts/conformance/backend-faults/*-compiler*
+            !artifacts/conformance/scalar-certification/main-target/**
+            !artifacts/conformance/scalar-certification/mutant-project/**
+            !artifacts/conformance/scalar-certification/*/talia*
+            !artifacts/conformance/scalar-certification/*/compiler*
+            !artifacts/conformance/binary/relocated compiler/**
+          if-no-files-found: error
+          retention-days: 30
+      - name: Report step times and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+        run: bun scripts/ci/measure.ts report
+
+  result:
+    name: ${{ inputs.focus && 'Diagnostic result' || inputs.filter && 'Filtered result' || 'Release qualification result' }}
+    if: always()
+    needs: [gate, release, hooks, featured, conformance]
+    runs-on: ${{ inputs.qualify && (inputs.mode == 'blacksmith' && inputs.single || inputs.hosted) || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Require all planned tests
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          QUALIFY: ${{ inputs.qualify }}
+          GATE_PROVIDER: ${{ inputs.mode }}
+          ISOLATE: ${{ inputs.mode != 'vm' || inputs.platform != 'linux-x64' }}
+          FILTERED: ${{ inputs.filter != '' && inputs.filter != 'none()' }}
+          TALIA_GATE_FAILURES: ${{ inputs.focus }}
+          GATE_PLATFORM: ${{ inputs.platform }}
+        run: bun scripts/ci/result.ts gate
+      - name: Record the native platform result for signing
+        if: inputs.qualify
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          PLATFORM: ${{ inputs.platform }}
+        run: >-
+          bun scripts/release/qualify.ts record --platform "$PLATFORM"
+          --evidence "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          --results "$NEEDS" --out "$RUNNER_TEMP/$PLATFORM.json"
+      - name: Save the platform result
+        if: inputs.qualify
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qualification-${{ inputs.platform }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/${{ inputs.platform }}.json
+          if-no-files-found: error
+          retention-days: 30

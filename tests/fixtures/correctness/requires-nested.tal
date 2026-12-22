@@ -1,0 +1,10 @@
+fn gate(n: Int) -> Bool
+  requires n > 0
+{ True }
+fn outer(n: Int) -> Int
+  requires gate(n)
+{ n }
+state x: Int
+init { x = outer(0) }
+step { next {} }
+spec main {}

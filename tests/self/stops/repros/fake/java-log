@@ -1,0 +1,8 @@
+#!/bin/bash
+# Runs the real Java ($REAL_JAVA) and logs its exit code and the TLC message
+# codes it printed to $JAVA_LOG (T13: which exit code real TLC gives).
+"$REAL_JAVA" "$@" | tee "$JAVA_LOG.last"
+code=${PIPESTATUS[0]}
+codes=$(grep -o 'STARTMSG [0-9]*:[0-9]' "$JAVA_LOG.last" | sed 's/STARTMSG //' | sort -u | tr '\n' ' ')
+echo "exit=$code messages=[$codes]" >> "$JAVA_LOG"
+exit "$code"

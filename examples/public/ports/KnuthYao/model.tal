@@ -1,0 +1,87 @@
+# Port of tlaplus/Examples specifications/KnuthYao/SimKnuthYao.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers specifications/KnuthYao/KnuthYao.tla (EXTENDS DyadicRationals).
+
+use talia:dyadic { Rational }
+
+type Flip {
+  H
+  T
+}
+
+const done = {"1", "2", "3", "4", "5", "6"}
+
+const transition = {
+  "s0": {H: "s1", T: "s2"},
+  "s1": {H: "s3", T: "s4"},
+  "s2": {H: "s5", T: "s6"},
+  "s3": {H: "s1", T: "1"},
+  "s4": {H: "2", T: "3"},
+  "s5": {H: "4", T: "5"},
+  "s6": {H: "6", T: "s2"},
+}
+
+# Talia-only bound: the original is a TLC -generate statistics spec, and
+# p.den doubles on every toss, so an exhaustive search never ends. A state with p.den over
+# max_den is checked but not expanded. No TLC equivalent: not compared with TLC.
+param max_den: Int
+state p: Rational
+state phase: String
+state flip: Flip
+
+# SimInit
+init {
+  phase = "init"
+  p     = dyadic.one()
+  choose f in {H, T} {
+    flip = f
+  }
+}
+
+# SimNext: an artificial "init" state precedes the fair coin tosses.
+action start {
+  require phase == "init"
+  choose f in {H, T} {
+    next {
+      phase' = "s0"
+      flip'  = f
+    }
+  }
+}
+
+action advance {
+  require phase != "init"
+  require phase notin done
+  choose f in {H, T} {
+    next {
+      phase' = transition[phase][flip]
+      p'     = dyadic.half(p)
+      flip'  = f
+    }
+  }
+}
+
+action sim_next {
+  choose {
+    start
+    advance
+  }
+}
+
+step {
+  sim_next
+}
+
+derived bounded = p.den <= max_den
+
+scenario sim_knuth_yao_bounded {
+  max_den = 1024
+}
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(Next); cfg: CHECK_DEADLOCK FALSE
+spec main {
+  constraint bounded
+  fair sim_next
+  allow Deadlock
+  run sim_knuth_yao_bounded
+}

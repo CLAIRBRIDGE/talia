@@ -1,0 +1,7 @@
+state x
+init { x = 0 }
+fn read_x { x }
+const snapshot = read_x()
+step { next {} }
+
+spec main {}

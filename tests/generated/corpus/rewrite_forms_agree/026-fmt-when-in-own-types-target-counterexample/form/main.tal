@@ -1,0 +1,30 @@
+use abs { Kind0, A0, B0 }
+
+state v10: Set(Kind0)
+
+init {
+  v10 = {}
+  choose b15 in (0..3) {
+  }
+}
+
+pub action act24 {
+  when (B0 in v10) {
+    next {
+      v10' = {A0 for b19 in ({False})}
+    }
+  } else {
+    next {}
+  }
+}
+
+step { act24 }
+
+inst target = abs() maps {
+  v10 = v10
+}
+
+spec main {
+  fair act24
+  refines target
+}

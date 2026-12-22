@@ -1,0 +1,24 @@
+[package]
+name = "talia-emitter-eval"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+talia = { path = "../.." }
+pretty = "=0.12.5"
+askama = "=0.16.1"
+tla-syntax = "=0.2.0"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.154", features = ["arbitrary_precision"] }
+num-bigint = "=0.5.1"
+tempfile = "=3.27.0"
+sha2 = "=0.10.9"
+
+[build-dependencies]
+cranelift-isle = "=0.135.7"
+
+[workspace]
+
+[dev-dependencies]
+cranelift-isle = "=0.135.7"

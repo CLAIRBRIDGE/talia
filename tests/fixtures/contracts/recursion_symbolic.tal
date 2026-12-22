@@ -1,0 +1,28 @@
+fn sum_set(values: Set(Bool)) -> Int
+  decreases set.size(values)
+{
+  if set.is_empty(values) {
+    0
+  } else {
+    let value = if True in values { True } else { False }
+    (if value { 1 } else { 0 }) + sum_set(values - {value})
+  }
+}
+
+fn sum_list(values: List(Int)) -> Int {
+  if list.is_empty(values) { 0 } else { list.first(values) + sum_list(list.rest(values)) }
+}
+
+fn countdown(n: 0..4) -> Int
+  decreases n
+{
+  if n == 0 { 0 } else { 1 + countdown(n - 1) }
+}
+
+state result: Int
+
+init { result = sum_set({True, False}) + sum_list([1, 2, 3]) + countdown(4) }
+step { next {} }
+
+invariant correct { result == 11 }
+spec main {}

@@ -1,0 +1,687 @@
+# TALIA native value arena, front tables, worker caches and collection, code
+# revision of the model. See NOTES.md. Paths are under src/explore/.
+# Bounded plans model interning, cache leases and collection; they do not
+# model the later accounting of memory retained by parked worker threads.
+param worker_count: Int
+# Index into plans: what each thread interns and checks at each BFS level.
+param plan: Int
+param address_count: Int
+# --disable-opt intern-front, guard-cache, invariant-memo, as switches that are on.
+param intern_front_on: Bool
+param guard_cache_on: Bool
+param invariant_memo_on: Bool
+# How many non-worker evaluations may use the fallback cache.
+param fallback_evals: Int
+
+# The caller thread runs a level with one state (worker_levels.rs:71).
+const caller    = worker_count
+const threads   = 0..caller
+const addresses = 0..address_count - 1
+const none      = -1
+const free      = -1
+const boxes     = 0..caller + 1
+# WorkerCaches.fallback (eval_cache.rs:20) is box 0. Pool boxes start at 1.
+const fallback_box = 0
+const shards       = 0..7
+# Slices of content 2 hold a slice of content 0. Content 3 is a model literal.
+const literal_content = 3
+const no_keep         = 0
+const frontier_value  = 1
+const label_argument  = 2
+const collected_arena = 0
+const scratch_arena   = 1
+# One item: (level, thread, arena, content, guard site, guard binding, keep).
+const plans = {
+  0: [
+    (0, 0, 0, 0, 0, 0, 0),
+    (0, 0, 0, 2, 0, 0, 1),
+    (0, 1, 0, 0, 0, 0, 2),
+    (1, 0, 0, 1, 0, 0, 0),
+    (1, 1, 0, 0, 0, 1, 0),
+    (1, 1, 0, 1, 0, 0, 0),
+    (2, 2, 0, 0, 0, 0, 0),
+    (2, 2, 0, 2, 0, 0, 0)
+  ],
+  1: [
+    (0, 0, 0, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0, 0, 0),
+    (0, 1, 0, 1, 0, 0, 0),
+    (1, 0, 0, 1, 0, 0, 0),
+    (1, 0, 0, 1, 0, 0, 0),
+    (1, 1, 0, 0, 1, 0, 0),
+    (2, 2, 0, 1, 0, 0, 0)
+  ],
+  2: [
+    (0, 2, 1, 0, 0, 0, 0),
+    (0, 2, 0, 0, 0, 0, 0),
+    (1, 2, 0, 0, 0, 0, 0),
+    (1, 2, 0, 2, 1, 0, 1),
+    (2, 2, 0, 1, 0, 0, 0)
+  ]
+}
+const items       = plans[plan]
+const level_count = max({item.0 + 1 for item in list.to_set(items)})
+# The level after which the scratch arena is dropped.
+const scratch_ends = {0: -1, 1: -1, 2: 0}[plan]
+const empty_slots  = {0: (none, none, none), 1: (none, none, none)}
+
+type ThreadPc {
+  Parked
+  Enter
+  Front
+  Lookup
+  Insert
+  Guard
+  Check
+  LeaseDrop
+  Finish
+}
+
+type MainPc {
+  Top
+  CollectChoice
+  ClearCaches
+  MarkRoots
+  Sweep
+  Start
+  Wait
+  Done
+}
+
+# value_arena.rs:82-93 (Interned) and :131-134 (Shard): the interned entries. The
+# address is the identity (value_arena/identity.rs:25). `content` is none when
+# the address is free.
+state content[addresses]: Int
+state owner[addresses]: Int
+state child[addresses]: Int
+state mark[addresses]: Int
+# value_arena/collect.rs:6, the epoch atomic of the collected arena.
+state epoch: Int
+# value_arena.rs:219: the mutex of one shard.
+state shard_lock[shards]: Int
+# value_arena/front.rs:11-18. A slot holds (entry, ghost arena, ghost epoch). The two ghost
+# fields record what wrote the slot, for the property only.
+state front_arena[threads]: Int
+state front_epoch[threads]: Int
+state front_slots[threads]: Map(Int, (Int, Int, Int))
+# eval_cache.rs:18-22, one pool for all worker caches. See NOTES.md.
+state pool: List(Int)
+state next_box: Int
+state active: Int
+state lease[threads]: Int
+# action_cache.rs:112: one guard table entry (site, identity, binding, result),
+# so every insert is a collision. invariant_memo.rs:17: the passed set.
+state guard_table[boxes]: (Int, Int, Int, Bool)
+state memo_passed[boxes]: Set((Int, Int))
+# Thread.
+state pc[threads]: ThreadPc
+state cursor[threads]: Int
+state handle[threads]: Int
+state guard_answer[threads]: Bool
+# Caller.
+state main_pc: MainPc
+state level: Int
+state running: Int
+state fallback_left: Int
+# Roots as (address, content): value_gc.rs:75-80 literals; :95 graph labels;
+# :100 kept frontier values. `next_frontier` is what the next level keeps.
+state literals: Set((Int, Int))
+state graph_roots: Set((Int, Int))
+state frontier_roots: Set((Int, Int))
+state next_frontier: Set((Int, Int))
+# Ghost: the checker's record, read by properties only.
+state answers: Set((Int, Int, Int, Bool, Bool))
+state stale_front_read: Bool
+state seen_front_hit: Bool
+state seen_front_reject: Bool
+state seen_guard_hit: Bool
+state seen_memo_hit: Bool
+state seen_shard_race: Bool
+
+init {
+  content           = {a in addresses |-> if a == 0 { literal_content } else { none }}
+  owner             = {a in addresses |-> if a == 0 { collected_arena } else { none }}
+  child             |-> none
+  mark              |-> 0
+  epoch             = 0
+  shard_lock        |-> free
+  front_arena       |-> none
+  front_epoch       |-> none
+  front_slots       |-> empty_slots
+  pool              = []
+  next_box          = 1
+  active            = 0
+  lease             |-> none
+  guard_table       |-> (none, none, none, False)
+  memo_passed       |-> set.empty()
+  pc                |-> Parked
+  cursor            |-> 0
+  handle            |-> none
+  guard_answer      |-> False
+  main_pc           = Top
+  level             = 0
+  running           = 0
+  fallback_left     = fallback_evals
+  literals          = {(0, literal_content)}
+  graph_roots       = {}
+  frontier_roots    = {}
+  next_frontier     = {}
+  answers           = {}
+  stale_front_read  = False
+  seen_front_hit    = False
+  seen_front_reject = False
+  seen_guard_hit    = False
+  seen_memo_hit     = False
+  seen_shard_race   = False
+}
+
+fn thread_items(l: Int, t: Int) -> List((Int, Int, Int, Int, Int, Int, Int)) {
+  [item in items | item.0 == l && item.1 == t]
+}
+fn current(t: Int) -> (Int, Int, Int, Int, Int, Int, Int) { thread_items(level, t)[cursor[t]] }
+fn shard_of(arena: Int, c: Int) -> Int { arena * 4 + c }
+# value_arena/front.rs:39: contents 0 and 2 share a slot. The tag at :56 is not
+# modeled: it only rejects, so leaving it out is the worst case for the checks.
+fn slot_of(c: Int) -> Int { c % 2 }
+fn arena_epoch(arena: Int) -> Int { if arena == collected_arena { epoch } else { 0 } }
+fn child_content(c: Int) -> Int { if c == 2 { 0 } else { none } }
+# The value that a guard computes from what it reads: site, content, binding.
+fn guard_value(site: Int, c: Int, binding: Int) -> Bool { (site + c + binding) % 2 == 0 }
+# The value that an invariant conjunct computes from what it reads.
+fn conjunct_value(c: Int) -> Bool { c != 1 }
+fn expected_answer(
+  item: (Int, Int, Int, Int, Int, Int, Int)
+) -> (Int, Int, Int, Bool, Bool) {
+  (item.3, item.4, item.5, guard_value(item.4, item.3, item.5), conjunct_value(item.3))
+}
+const expected_answers = {expected_answer(item) for item in list.to_set(items)}
+fn with_children(roots: Set(Int)) -> Set(Int) {
+  roots union {child[a] for a in roots | child[a] != none}
+}
+
+# worker_levels.rs:15 and :24: the level loop. Another arena on this thread, as at
+# constant_eval.rs:9 or trace_values.rs:159, frees all of its entries on drop.
+action level_top {
+  require main_pc == Top
+  when level == level_count {
+    next { main_pc' = Done }
+  } else {
+    next {
+      if level - 1 == scratch_ends {
+        content' = {a in addresses |-> if owner[a] == scratch_arena { none } else { content[a] }}
+        owner'   = {a in addresses |-> if owner[a] == scratch_arena { none } else { owner[a] }}
+      }
+      main_pc' = CollectChoice
+    }
+  }
+}
+# value_gc.rs:71-73: below the threshold no collection runs. Then value_gc.rs:74
+# and value_arena/collect.rs:5-9: next_epoch; value_gc.rs:75-80: mark literals.
+# worker_pool's `no_expand_during_collection` holds that workers are idle here.
+action collect_value_garbage {
+  require main_pc == CollectChoice
+  choose {
+    action { next { main_pc' = Start } }
+    action {
+      let literal_addresses = {root.0 for root in literals}
+      next {
+        epoch'   = epoch + 1
+        mark'    = {a in addresses |-> if a in literal_addresses { epoch + 1 } else { mark[a] }}
+        main_pc' = ClearCaches
+      }
+    }
+  }
+}
+# value_gc.rs:83-88; eval_cache.rs:81-92: clear asserts that no lease is out,
+# then clears the fallback and every pool box.
+action worker_caches_clear {
+  require main_pc == ClearCaches
+  assert clear_requires_returned_leases { active == 0 }
+  next {
+    guard_table' = {b in boxes |-> (none, none, none, False)}
+    memo_passed' = {b in boxes |-> set.empty()}
+    main_pc'     = MarkRoots
+  }
+}
+# value_gc.rs:89-104 with value_arena/collect.rs:45-75: mark the roots and what they hold.
+action mark_roots {
+  require main_pc == MarkRoots
+  let roots   = {root.0 for root in graph_roots union frontier_roots}
+  let reached = with_children(roots)
+  next {
+    mark'    = {a in addresses |-> if a in reached { epoch } else { mark[a] }}
+    main_pc' = Sweep
+  }
+}
+# value_arena/collect.rs:13-36: free each unmarked entry of this arena.
+action sweep {
+  require main_pc == Sweep
+  let dead = {a in addresses | owner[a] == collected_arena && mark[a] != epoch}
+  next {
+    content' = {a in addresses |-> if a in dead { none } else { content[a] }}
+    owner'   = {a in addresses |-> if a in dead { none } else { owner[a] }}
+    child'   = {a in addresses |-> if a in dead { none } else { child[a] }}
+    main_pc' = Start
+  }
+}
+# worker_levels.rs:63-72: the pool or the caller runs the level. The barrier is
+# one step here; tests/self/worker_pool/pool.tal checks it.
+action level_start {
+  require main_pc == Start
+  let wanted = {t in threads | thread_items(level, t) != []}
+  next {
+    pc'      = {t in threads |-> if t in wanted { Enter } else { pc[t] }}
+    cursor'  = {t in threads |-> 0}
+    running' = set.size(wanted)
+    main_pc' = Wait
+  }
+}
+# worker_levels.rs:68-69: the workers are done. worker_levels.rs:75-77 drops the
+# kept values of this level, and :100-112 makes the next frontier.
+action level_done {
+  require main_pc == Wait && running == 0
+  next {
+    frontier_roots' = next_frontier
+    next_frontier'  = {}
+    level'          = level + 1
+    main_pc'        = Top
+  }
+}
+# eval_cache.rs:33-53: an evaluation outside a worker scope uses the fallback,
+# under its mutex, and any live value can reach it. Not fair.
+action fallback_guard {
+  require main_pc == Start && fallback_left > 0
+  choose a in {a in addresses | owner[a] == collected_arena} {
+    let entry    = guard_table[fallback_box]
+    let computed = guard_value(0, content[a], 0)
+    let hit      = guard_cache_on && entry.0 == 0 && entry.1 == a && entry.2 == 0
+    assert cached_fallback_equals_computed { !hit || entry.3 == computed }
+    next {
+      if guard_cache_on { guard_table'[fallback_box] = (0, a, 0, computed) }
+      fallback_left' = fallback_left - 1
+    }
+  }
+}
+
+# eval_cache.rs:65-79: WorkerCaches::enter pops a box or makes a new one.
+action worker_caches_enter(t) {
+  require pc[t] == Enter
+  let size = list.length(pool)
+  when size > 0 {
+    next {
+      lease'[t] = pool[size - 1]
+      pool'     = pool[:size - 1]
+      active'   = active + 1
+      pc'[t]    = Front
+    }
+  } else {
+    next {
+      lease'[t] = next_box
+      next_box' = next_box + 1
+      active'   = active + 1
+      pc'[t]    = Front
+    }
+  }
+}
+# value_arena/front.rs:31-75: values_from_slice up to the shard. The load at :41 reads
+# the newest epoch: worker_pool's `expand_sees_newest_epoch` holds that.
+action values_from_slice_front(t) {
+  require pc[t] == Front
+  let item  = current(t)
+  let arena = item.2
+  let c     = item.3
+  when !intern_front_on {
+    next { pc'[t] = Lookup }
+  } else {
+    let now     = arena_epoch(arena)
+    let cleared = front_arena[t] != arena || front_epoch[t] != now
+    let slots   = if cleared { empty_slots } else { front_slots[t] }
+    let entry   = slots[slot_of(c)]
+    let hit     = entry.0 != none && content[entry.0] == c
+    let stale   = entry.0 != none && (entry.1 != arena || entry.2 != now)
+    assert front_hit_is_canonical { !hit || owner[entry.0] == arena }
+    next {
+      front_arena'[t]    = arena
+      front_epoch'[t]    = now
+      front_slots'[t]    = slots
+      stale_front_read'  = stale_front_read || stale
+      seen_front_hit'    = seen_front_hit || hit
+      seen_front_reject' = seen_front_reject || (entry.0 != none && !hit)
+      if hit { handle'[t] = entry.0 }
+      pc'[t] = if hit { Guard } else { Lookup }
+    }
+  }
+}
+# value_arena.rs:219-236: the shard lock and a bucket search. A hit returns at
+# :235, and the guard drops there. value_arena/front.rs:78-84 stores the entry,
+# which only this thread can read, so the store is folded in.
+action intern_hashed_lookup(t) {
+  require pc[t] == Lookup
+  let item  = current(t)
+  let shard = shard_of(item.2, item.3)
+  require shard_lock[shard] == free
+  let found = {a in addresses | content[a] == item.3 && owner[a] == item.2}
+  when found != {} {
+    let a = min(found)
+    next {
+      handle'[t] = a
+      if intern_front_on {
+        front_slots'[t] = {
+          ..front_slots[t],
+          slot_of(item.3): (a, item.2, arena_epoch(item.2))
+        }
+      }
+      pc'[t] = Guard
+    }
+  } else {
+    next {
+      shard_lock'[shard] = t
+      pc'[t]             = Insert
+    }
+  }
+}
+# value_arena.rs:239-278: a miss allocates, inserts, and drops the guard. The
+# allocator may reuse any free address. A slice of content 2 holds the handle of
+# its child, which this thread interned just before.
+action intern_hashed_insert(t) {
+  require pc[t] == Insert
+  let item = current(t)
+  let c    = item.3
+  assert parent_holds_its_child {
+    child_content(c) == none || (handle[t] != none && content[handle[t]] == child_content(c))
+  }
+  choose a in {a in addresses | content[a] == none} {
+    next {
+      content'[a]                      = c
+      owner'[a]                        = item.2
+      child'[a]                        = if child_content(c) == none { none } else { handle[t] }
+      mark'[a]                         = 0
+      shard_lock'[shard_of(item.2, c)] = free
+      handle'[t]                       = a
+      if intern_front_on {
+        front_slots'[t] = {
+          ..front_slots[t],
+          slot_of(c): (a, item.2, arena_epoch(item.2))
+        }
+      }
+      seen_shard_race' = seen_shard_race || any o in threads {
+        o != t && pc[o] == Lookup && current(o).2 == item.2 && current(o).3 == c
+      }
+      pc'[t] = Guard
+    }
+  }
+}
+# action_reuse.rs:165-183; action_cache.rs:195-233 and :32-42 (the key), :58-66
+# (one slot), :274-298 (lookup and remember). The table is private to the leased box.
+action guard_enabled(t) {
+  require pc[t] == Guard
+  let item     = current(t)
+  let b        = lease[t]
+  let a        = handle[t]
+  let entry    = guard_table[b]
+  let computed = guard_value(item.4, content[a], item.5)
+  # A second arena has its own Explorer and its own caches (constant_eval.rs:9).
+  let cached = guard_cache_on && item.2 == collected_arena
+  let hit    = cached && entry.0 == item.4 && entry.1 == a && entry.2 == item.5
+  assert cached_guard_equals_computed { !hit || entry.3 == computed }
+  next {
+    if cached && !hit { guard_table'[b] = (item.4, a, item.5, computed) }
+    guard_answer'[t] = if hit { entry.3 } else { computed }
+    seen_guard_hit'  = seen_guard_hit || hit
+    pc'[t]           = Check
+  }
+}
+# worker_checks.rs:137-163; invariant_memo.rs:29-46: only a pass is remembered.
+# Then the item's kept value goes to its root set: worker_store.rs:57-62 and
+# :97-105 for a label, worker_search.rs:358-359 for a kept frontier value.
+action check_conjunct(t) {
+  require pc[t] == Check
+  let item     = current(t)
+  let b        = lease[t]
+  let a        = handle[t]
+  let computed = conjunct_value(content[a])
+  let key      = (item.4, a)
+  let memoized = invariant_memo_on && item.2 == collected_arena
+  let hit      = memoized && key in memo_passed[b]
+  assert cached_conjunct_equals_computed { !hit || computed }
+  let root = (a, content[a])
+  next {
+    if memoized && !hit && computed { memo_passed'[b] = memo_passed[b] union {key} }
+    answers'       = answers union {(item.3, item.4, item.5, guard_answer[t], hit || computed)}
+    seen_memo_hit' = seen_memo_hit || hit
+    if item.6 == frontier_value { next_frontier' = next_frontier union {root} }
+    if item.6 == label_argument { graph_roots' = graph_roots union {root} }
+    cursor'[t] = cursor[t] + 1
+    pc'[t]     = if cursor[t] + 1 == list.length(thread_items(level, t)) {
+      LeaseDrop
+    } else {
+      Front
+    }
+  }
+}
+# eval_cache.rs:99-110: WorkerLease::drop returns the box. Local values die
+# with the scope.
+action worker_lease_drop(t) {
+  require pc[t] == LeaseDrop
+  next {
+    pool'      = pool + [lease[t]]
+    active'    = active - 1
+    lease'[t]  = none
+    handle'[t] = none
+    pc'[t]     = Finish
+  }
+}
+# worker_pool.rs:119-125, or the return of expand_level on the caller.
+action worker_finish(t) {
+  require pc[t] == Finish
+  next {
+    running' = running - 1
+    pc'[t]   = Parked
+  }
+}
+action thread_progress(t) {
+  choose {
+    worker_caches_enter(t)
+    values_from_slice_front(t)
+    intern_hashed_lookup(t)
+    intern_hashed_insert(t)
+    guard_enabled(t)
+    check_conjunct(t)
+    worker_lease_drop(t)
+    worker_finish(t)
+  }
+}
+action main_progress {
+  choose {
+    level_top
+    collect_value_garbage
+    worker_caches_clear
+    mark_roots
+    sweep
+    level_start
+    level_done
+  }
+}
+# The run has returned: an explicit stutter, so that a deadlock stays an error.
+action finished_run {
+  require main_pc == Done
+  next {}
+}
+
+step {
+  choose {
+    choose t in threads { thread_progress(t) }
+    main_progress
+    fallback_guard
+    finished_run
+  }
+}
+
+# Property 2: a lease is never held by two threads.
+invariant lease_held_once {
+  all s, t in threads { s == t || lease[s] == none || lease[s] != lease[t] }
+}
+invariant pool_holds_no_leased_box {
+  all t in threads { lease[t] == none || !list.contains(pool, lease[t]) }
+}
+invariant pool_has_no_duplicate { set.size(list.to_set(pool)) == list.length(pool) }
+invariant active_counts_leases { active == set.size({t in threads | lease[t] != none}) }
+# Property 3: nothing freed can be reached.
+invariant roots_stay_live {
+  all root in literals union graph_roots union frontier_roots union next_frontier {
+    content[root.0] == root.1
+  }
+}
+invariant children_stay_live {
+  all a in addresses { content[a] != 2 || (child[a] != none && content[child[a]] == 0) }
+}
+invariant handles_stay_live {
+  all t in threads {
+    (pc[t] == Guard || pc[t] == Check) => content[handle[t]] == current(t).3
+  }
+}
+invariant cached_keys_stay_live {
+  all b in boxes { guard_table[b].1 == none || content[guard_table[b].1] != none }
+}
+invariant no_local_value_at_sweep {
+  main_pc == Sweep => all t in threads { handle[t] == none && lease[t] == none }
+}
+invariant no_stale_front_entry { !stale_front_read }
+# Property 4: one canonical entry for equal values, also under a race.
+invariant one_canonical_entry {
+  all a, b in addresses {
+    a == b || content[a] == none || content[a] != content[b] || owner[a] != owner[b]
+  }
+}
+invariant shard_lock_held_by_inserter {
+  all s in shards {
+    shard_lock[s] == free || pc[shard_lock[s]] == Insert
+  }
+}
+# Properties 1 and 5: the same answers with every switch setting. The expected
+# set is a pure function of the plan, the same for each scenario.
+invariant answers_are_computed_answers { answers subseteq expected_answers }
+invariant run_gives_all_answers { main_pc == Done => answers == expected_answers }
+
+temporal run_completes { eventually { main_pc == Done } }
+
+# Witnesses: the hard cases are reachable, so the properties bind.
+reach shard_race_two_misses { seen_shard_race }
+reach front_hit_returned { seen_front_hit }
+reach front_slot_rejected { seen_front_reject }
+reach guard_hit_returned { seen_guard_hit }
+reach memo_hit_returned { seen_memo_hit }
+reach collection_frees_entry {
+  main_pc == Start && epoch > 0 && any a in addresses { content[a] == none } && level > 0
+}
+reach collection_with_box_in_pool { main_pc == ClearCaches && pool != [] }
+reach parent_kept_over_collection {
+  main_pc == Start && epoch > 0 && any a in addresses { content[a] == 2 }
+}
+
+spec main {
+  check lease_held_once, pool_holds_no_leased_box, pool_has_no_duplicate, active_counts_leases
+  check roots_stay_live, children_stay_live, handles_stay_live, cached_keys_stay_live
+  check no_local_value_at_sweep, no_stale_front_entry, one_canonical_entry
+  check shard_lock_held_by_inserter, answers_are_computed_answers, run_gives_all_answers
+  check clear_requires_returned_leases, front_hit_is_canonical, parent_holds_its_child
+  check cached_fallback_equals_computed, cached_guard_equals_computed
+  check cached_conjunct_equals_computed
+}
+spec liveness {
+  check run_completes
+  fair thread_progress
+  fair main_progress
+  run reuse_all_on
+}
+spec witnesses_race {
+  check shard_race_two_misses, front_hit_returned, guard_hit_returned, memo_hit_returned
+  check collection_frees_entry, collection_with_box_in_pool, parent_kept_over_collection
+  run race_all_on
+}
+spec witnesses_reject {
+  check front_slot_rejected
+  run race_all_on
+}
+
+scenario race_all_on {
+  worker_count      = 2
+  plan              = 0
+  address_count     = 5
+  intern_front_on   = True
+  guard_cache_on    = True
+  invariant_memo_on = True
+  fallback_evals    = 0
+}
+scenario race_front_off {
+  worker_count      = 2
+  plan              = 0
+  address_count     = 5
+  intern_front_on   = False
+  guard_cache_on    = True
+  invariant_memo_on = True
+  fallback_evals    = 0
+}
+scenario race_guard_off {
+  worker_count      = 2
+  plan              = 0
+  address_count     = 5
+  intern_front_on   = True
+  guard_cache_on    = False
+  invariant_memo_on = True
+  fallback_evals    = 0
+}
+scenario race_memo_off {
+  worker_count      = 2
+  plan              = 0
+  address_count     = 5
+  intern_front_on   = True
+  guard_cache_on    = True
+  invariant_memo_on = False
+  fallback_evals    = 0
+}
+scenario race_all_off {
+  worker_count      = 2
+  plan              = 0
+  address_count     = 5
+  intern_front_on   = False
+  guard_cache_on    = False
+  invariant_memo_on = False
+  fallback_evals    = 0
+}
+scenario reuse_all_on {
+  worker_count      = 2
+  plan              = 1
+  address_count     = 3
+  intern_front_on   = True
+  guard_cache_on    = True
+  invariant_memo_on = True
+  fallback_evals    = 2
+}
+scenario reuse_all_off {
+  worker_count      = 2
+  plan              = 1
+  address_count     = 3
+  intern_front_on   = False
+  guard_cache_on    = False
+  invariant_memo_on = False
+  fallback_evals    = 2
+}
+scenario scratch_all_on {
+  worker_count      = 2
+  plan              = 2
+  address_count     = 5
+  intern_front_on   = True
+  guard_cache_on    = True
+  invariant_memo_on = True
+  fallback_evals    = 0
+}
+scenario scratch_all_off {
+  worker_count      = 2
+  plan              = 2
+  address_count     = 5
+  intern_front_on   = False
+  guard_cache_on    = False
+  invariant_memo_on = False
+  fallback_evals    = 0
+}

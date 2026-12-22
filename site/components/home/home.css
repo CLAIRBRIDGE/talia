@@ -1,0 +1,202 @@
+/* The home page (components/home/paper.tsx). */
+.p-paper p {
+  text-align: start;
+  hyphens: manual;
+  text-wrap: pretty;
+}
+@media (min-width: 640px) {
+  .p-paper p {
+    text-align: justify;
+    hyphens: auto;
+  }
+}
+
+/* Engraving 1731. The mask is the saved plate's alpha, so the two themes share one asset. */
+.p-paper {
+  --pen: #805600;
+  --highlight: color-mix(in srgb, var(--pen) 80%, var(--ink));
+  --tint: color-mix(in srgb, var(--pen) 21.6%, transparent);
+  --slant: 2.735deg;
+}
+.dark .p-paper {
+  --pen: #ebce79;
+}
+.p-hero-mark {
+  width: clamp(32rem, 48vw, 48rem);
+  aspect-ratio: 1830 / 686;
+  opacity: 0.55;
+  background: linear-gradient(
+    var(--ink) 40%,
+    color-mix(in srgb, var(--ink) 33%, transparent) 65%,
+    color-mix(in srgb, var(--ink) 13%, transparent)
+  );
+  mask: url("/home-page/talia-engraved.webp") center / contain no-repeat;
+}
+.p-annotation {
+  color: var(--pen);
+  font-size: 18.41px;
+}
+.p-paper .p-next nav .p-annotation {
+  white-space: nowrap;
+  text-align: left;
+  hyphens: none;
+}
+.p-start {
+  margin-left: -1.8rem;
+  margin-top: -6px;
+}
+.p-start svg {
+  margin-left: 1.8rem;
+}
+.p-open {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3em;
+  position: absolute;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-100%);
+  margin-top: -10px;
+  line-height: 1.25;
+}
+.p-open span {
+  transform: translateY(-50%) rotate(var(--slant));
+}
+.p-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em 2.5em;
+  justify-content: flex-end;
+  margin: 1.1rem 0.5rem 1.6rem;
+  line-height: 1.25;
+}
+.p-pair span {
+  transform: rotate(var(--slant));
+}
+.p-pair span + span:last-child {
+  transform: rotate(calc(var(--slant) * -0.6));
+}
+.p-pair i {
+  display: inline-block;
+  border: 1px solid;
+  border-radius: 55% 48% 55% 40%;
+  text-align: center;
+  width: 1.5em;
+  line-height: 1.35;
+}
+.p-ref {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.p-ref,
+[data-open-line] {
+  background: linear-gradient(177deg, transparent 4%, var(--tint) 7% 93%, transparent 96%);
+  color: var(--highlight);
+}
+.p-ref:focus-visible {
+  outline: 2px solid var(--pen);
+}
+.p-fit:not([data-inspecting]) g:has(> [data-action="active_open"]) > path {
+  stroke: var(--highlight);
+  stroke-width: 3.4;
+}
+.p-fourth text,
+.p-fit:not([data-inspecting]) :is([data-action="active_open"], [data-state="Closed"], [data-state="SynSent"]) text {
+  fill: var(--highlight);
+  font-weight: 600;
+}
+.p-fourth rect,
+.p-fit:not([data-inspecting]) :is([data-state="Closed"], [data-state="SynSent"]) > rect:not(.hit) {
+  stroke: var(--highlight);
+}
+
+@media (min-width: 1024px) and (max-width: 1420px) {
+  .p-title {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    column-gap: 3rem;
+  }
+  .p-next nav .p-annotation {
+    left: 10%;
+  }
+}
+@media (max-width: 1023px) {
+  .p-hero-mark {
+    width: min(88vw, 33rem);
+    background: linear-gradient(
+      var(--ink) 20%,
+      color-mix(in srgb, var(--ink) 27%, transparent) 47%,
+      color-mix(in srgb, var(--ink) 13%, transparent)
+    );
+  }
+}
+@media (max-width: 700px) {
+  .p-pair {
+    justify-content: flex-start;
+    font-size: 16px;
+  }
+}
+@media (max-width: 640px) {
+  .p-title {
+    padding-top: clamp(4rem, 20vw, 6rem);
+  }
+  .p-hero-mark {
+    background: linear-gradient(
+      var(--ink) 27%,
+      color-mix(in srgb, var(--ink) 40%, transparent) 60%,
+      color-mix(in srgb, var(--ink) 7%, transparent)
+    );
+  }
+  .p-open {
+    font-size: 15px;
+  }
+  .p-open svg {
+    width: 49px;
+  }
+}
+
+/* The figure's diagram at the width of the sheet: the whole machine in view, no scrolling. The diagram component sets
+   its width in a style attribute, which only !important overrides. */
+.p-fit > svg {
+  /* biome-ignore lint/complexity/noImportantStyles: see above */
+  width: 100% !important;
+  /* biome-ignore lint/complexity/noImportantStyles: see above */
+  min-width: 0 !important;
+  height: auto;
+}
+
+/* The "read next" list: a row is one link. Its name is underlined; under the pointer a highlighter goes over the name. */
+.p-next-name {
+  margin: 0 -0.25em;
+  padding: 0.05em 0.25em;
+  border-radius: 0.3em 0.15em 0.35em 0.2em;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 4px;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+.p-next-n {
+  transition: color 120ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .p-next a:hover .p-next-name {
+    background: var(--mark);
+    color: var(--mark-ink);
+    text-decoration-color: transparent;
+  }
+  .p-next a:hover .p-next-n {
+    color: var(--ink);
+  }
+}
+.p-next a:focus-visible .p-next-name {
+  background: var(--mark);
+  color: var(--mark-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .p-next-name,
+  .p-next-n {
+    transition: none;
+  }
+}

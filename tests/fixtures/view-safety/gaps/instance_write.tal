@@ -1,0 +1,23 @@
+# Gap test: the model writes the
+# instance state c.val through its member path. c.val starts at 0; if the rule missed
+# the write it would count c.val as constant (R2) and so as shown.
+use cell_const
+
+state x: 0..1
+
+init { x = 0 }
+
+inst c = cell_const()
+
+derived v = x
+
+action set_val {
+  require x == 0
+  next { c.val' = 1 }
+}
+
+step { set_val }
+
+invariant cell_zero { c.val == 0 }
+
+spec main { view v }

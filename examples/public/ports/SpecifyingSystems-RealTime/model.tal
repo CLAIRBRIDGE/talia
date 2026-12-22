@@ -1,0 +1,78 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/RealTime/MCRealTimeHourClock.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# MCRealTimeHourClock.tla EXTENDS HourClock (HCini, HCnxt). The model checks
+# BigInit /\ [][BigNext]_vars; the cfg declares no fairness, so stuttering
+# forever is a behavior and ErrorTemporal fails.
+
+param rho: Int
+param max_real: Int
+param seconds_per_hour: Int
+
+# Real == 0 .. MaxReal; ASSUME (Rho \in Real) /\ (Rho > 0) (MCRealTimeHourClock.tla)
+assume rho_assumption { rho in 0..max_real && rho > 0 }
+
+state hr: Int
+state now: Int
+state t: Int
+
+# BigInit == HCini /\ t = 0 /\ now \in Real
+init {
+  choose h in 1..12 {
+    choose n in 0..max_real {
+      hr  = h
+      t   = 0
+      now = n
+    }
+  }
+}
+
+# BigNext, case [NowNext]_now with [HCnxt]_hr unchanged:
+# NowNext /\ TNext (HCnxt false) /\ t' <= SecondsPerHour + Rho.
+action now_next {
+  choose r in {r in 0..max_real | r > now} {
+    require t + (r - now) <= seconds_per_hour + rho
+    next {
+      now' = r
+      t'   = t + (r - now)
+    }
+  }
+}
+
+# BigNext, case now' = now with HCnxt:
+# HCnxt => t >= SecondsPerHour - Rho, and TNext resets t to 0.
+action hc_nxt {
+  require t >= seconds_per_hour - rho
+  next {
+    hr' = if hr != 12 { hr + 1 } else { 1 }
+    t'  = 0
+  }
+}
+
+# BigNext, case now' = now and hr' = hr: TNext gives t' = t + 0.
+step {
+  choose {
+    now_next
+    hc_nxt
+    next {}
+  }
+}
+
+# ErrorTemporal == []((now # 4) => <>[](now # 4))
+temporal error_temporal {
+  always { now != 4 => eventually { always { now != 4 } } }
+}
+
+# MCRealTimeHourClock.cfg
+scenario mc_real_time_hour_clock {
+  rho              = 1
+  max_real         = 5
+  seconds_per_hour = 2
+}
+
+# PROPERTY ErrorTemporal (NonZeno and ImpliedTemporal are commented out in the cfg).
+spec main {
+  allow Stuttering
+  run mc_real_time_hour_clock
+  expect Counterexample for error_temporal
+}

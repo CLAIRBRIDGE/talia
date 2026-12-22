@@ -1,0 +1,20 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/DoInitFunctor/DoInitFunctorProperty.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/doinitfunctor/DoInitFunctorPropertyTest.java.
+state x: Int
+init {
+  choose value in 1..10 {
+  x = value } }
+step {
+  next {
+  x' = 0 } }
+temporal not_nine { x != 9 }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  check not_nine
+  expect Counterexample for not_nine
+  allow Deadlock
+}

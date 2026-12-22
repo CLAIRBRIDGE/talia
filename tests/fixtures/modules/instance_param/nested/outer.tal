@@ -1,0 +1,9 @@
+use inner
+
+param width: 0..3
+
+pub state marker: Bool
+
+inst leaf = inner(limit = width)
+
+init { marker = True }

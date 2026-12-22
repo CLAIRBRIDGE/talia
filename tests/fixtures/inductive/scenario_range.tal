@@ -1,0 +1,25 @@
+# --inductive where a range is bounded by a scenario constant: each scenario's start
+# has its own range (tests/it/apalache/apalache/tool_apalache_inductive_specs.rs).
+param top: Int
+
+state x: 0..top
+
+init { x = 0 }
+
+action up {
+  require x < top
+  next { x' = x + 1 }
+}
+
+step { up }
+
+# Inductive with top = 2 (no x of 0..2 steps to 3); not with top = 5 (2 -> 3).
+invariant not_three { x != 3 }
+
+scenario small { top = 2 }
+scenario big { top = 5 }
+
+spec main {
+  run small, big
+  allow Deadlock
+}

@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SpecifyingSystems/RealTime/MCRealTimeHourClock.tla",
+  "upstream_config": "specifications/SpecifyingSystems/RealTime/MCRealTimeHourClock.cfg",
+  "manifest_result": "liveness failure",
+  "manifest_distinct_states": null,
+  "comparison_property": "error_temporal",
+  "not_covered": [],
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/SpecifyingSystems/RealTime/MCRealTimeHourClock.tla",
+      "upstream_config": "specifications/SpecifyingSystems/RealTime/MCRealTimeHourClock.cfg",
+      "scenario": "mc_real_time_hour_clock",
+      "manifest_result": "liveness failure",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "temporal",
+        "distinct_states": 216,
+        "seconds": 1.2,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "error_temporal"
+      ]
+    }
+  ]
+}

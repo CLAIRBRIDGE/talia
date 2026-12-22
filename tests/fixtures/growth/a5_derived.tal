@@ -1,0 +1,77 @@
+# Growth suite, item A5: a `derived` value read under binders was
+# keyed on every bound variable, so it was computed again for each binding.
+# Since the fix a derived value that reads only the state keys on the
+# parameters (`derived_values.rs`). Cost that must not grow: the invariant
+# reads `total` (O(n)) under n x n bindings. Mode 0 reads it inside the binders,
+# mode 1 once outside them (the hoisted form). With the memo the cost per state
+# of both is O(n^2); without it mode 0 is O(n^3). n = 4 .. 64 (scenarios nE_mM,
+# n = 2^E, E = 2..6). No engine count measures the recomputation (the
+# `derived_recomputes` counter needs the `counters` build): instruction count
+# only.
+param n: Int
+param mode: Int
+state t: Int
+state m: Map(Int, Int)
+init {
+  t = 0
+  m = {p in 0..n - 1 |-> 0}
+}
+step {
+  require t < 400
+  next {
+    t'        = t + 1
+    m'[t % n] = m[t % n] + 1
+  }
+}
+derived total = map.sum_on(m, m.keys)
+invariant bounded {
+  if mode == 0 {
+    all p in 0..n - 1 { all q in 0..n - 1 { m[p] + m[q] <= 2 * total } }
+  } else {
+    hoisted(total)
+  }
+}
+fn hoisted(sum: Int) -> Bool {
+  all p in 0..n - 1 { all q in 0..n - 1 { m[p] + m[q] <= 2 * sum } }
+}
+spec bench { allow Deadlock }
+scenario n2_m0 {
+  n    = 4
+  mode = 0
+}
+scenario n2_m1 {
+  n    = 4
+  mode = 1
+}
+scenario n3_m0 {
+  n    = 8
+  mode = 0
+}
+scenario n3_m1 {
+  n    = 8
+  mode = 1
+}
+scenario n4_m0 {
+  n    = 16
+  mode = 0
+}
+scenario n4_m1 {
+  n    = 16
+  mode = 1
+}
+scenario n5_m0 {
+  n    = 32
+  mode = 0
+}
+scenario n5_m1 {
+  n    = 32
+  mode = 1
+}
+scenario n6_m0 {
+  n    = 64
+  mode = 0
+}
+scenario n6_m1 {
+  n    = 64
+  mode = 1
+}

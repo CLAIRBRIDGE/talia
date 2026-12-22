@@ -1,0 +1,16 @@
+# A constant empty choice nested under another choice is still an error.
+state left: Int
+state right: Int
+
+init {
+  choose first in set.of(1, 2) {
+    choose second in set.filter(set.of(1, 2), fn(item) { item > 2 }) {
+      left  = first
+      right = second
+    }
+  }
+}
+
+step { next {} }
+
+spec main {}

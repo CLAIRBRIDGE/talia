@@ -1,0 +1,25 @@
+use cell
+
+state y: Int
+
+inst cs_b[i in 1..2] = cell()
+
+init {
+  y = 0
+}
+
+pub action go(k: Int) {
+  require y < 2
+  choose i in 1..2 { cs_b[i].go(k) }
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+invariant w1_bounded { y <= 2 }
+
+spec behavior {
+  allow Deadlock
+}

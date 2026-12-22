@@ -1,0 +1,19 @@
+# A fair action remains enabled when its successor is checked but left
+# unexpanded by a state constraint.
+state x: Int
+
+init { x = 0 }
+
+action inc { next { x' = x + 1 } }
+
+step { inc }
+
+derived small = x < 2
+
+temporal reaches_two { eventually { x >= 2 } }
+
+spec main {
+  constraint small
+  fair inc
+  expect Holds for reaches_two
+}

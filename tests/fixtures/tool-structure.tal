@@ -1,0 +1,43 @@
+type Phase {
+  Waiting
+  Idle
+  Failed
+}
+
+const max_retries = 1
+state retries: 0..2
+state pending: 0..2
+state rounds: Int
+state phase: Phase
+
+init {
+  retries = 0
+  pending = 1
+  rounds  = 0
+  phase   = Waiting
+}
+
+update finish_round() {
+  rounds' = rounds + 1
+}
+
+action timeout {
+  when retries < max_retries {
+    next {
+      retries' = retries + 1
+      pending' = pending - 1
+      if pending' == 0 { phase' = Idle }
+      finish_round()
+    }
+  } else {
+    next { phase' = Failed }
+  }
+}
+
+step { timeout }
+
+invariant stays_waiting { phase == Waiting }
+
+spec main {
+  expect Counterexample for stays_waiting
+}

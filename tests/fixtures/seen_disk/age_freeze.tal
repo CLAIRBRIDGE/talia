@@ -1,0 +1,17 @@
+state x: Int
+
+init { x = -1 }
+
+action fanout(value: Int) {
+  require x < 2
+  next { x' = value }
+}
+
+step { choose value in 0..64 { fanout(value) } }
+
+invariant bounded { x <= 64 }
+
+spec main {
+  allow Deadlock
+  check bounded
+}

@@ -1,0 +1,13 @@
+# a deadlock (state 100) is found early; a long chain keeps the search going; no property is violated
+state x: 0..200
+init { x = 0 }
+action to_dead { require x == 0
+  next { x' = 100 } }
+action chain { require x < 6
+  next { x' = x + 1 } }
+step { choose { to_dead
+  chain } }
+invariant inv_ok { x <= 200 }
+temporal alw_ok { always { x <= 200 } }
+temporal ev_six { eventually { x == 6 } }
+spec main { }

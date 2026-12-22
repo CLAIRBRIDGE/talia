@@ -1,0 +1,38 @@
+# Port of tlaplus/Examples specifications/Paxos/Consensus.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Also the Next and Inv of specifications/Paxos/MCConsensus.tla, which EXTENDS
+# Consensus. Use this module with `inst`.
+#
+# `inductive_init` selects the initial states. False is Consensus!Init
+# (chosen = {}). True is MCConsensus!ISpec's initial predicate IInv: every
+# chosen set with at most one value, to check that Inv is inductive.
+
+use types *
+
+param values: Set(Value)
+param inductive_init: Bool
+
+pub state chosen: Set(Value)
+
+init {
+  choose initial in {s in set.subsets(values) | s.size <= 1 && (inductive_init || s.size == 0)} {
+    chosen = initial
+  }
+}
+
+# Next
+pub action next_step {
+  require chosen.size == 0
+  choose v in values {
+    next { chosen' = {v} }
+  }
+}
+
+# Spec == Init /\ [][Next]_chosen: the abstract spec of model.tal's consensus_bar.
+step { next_step }
+
+spec consensus_spec {}
+
+# Inv == TypeOK /\ Cardinality(chosen) <= 1
+pub derived inv = chosen subseteq values && chosen.size <= 1

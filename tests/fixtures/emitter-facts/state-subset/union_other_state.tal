@@ -1,0 +1,17 @@
+# rule: state-subset
+# expect: map lookup key is absent
+const nodes = 0..2
+state m[nodes]: Int
+state st: Set(Int)
+state other: Set(Int)
+init {
+  m     = {i in nodes |-> 0}
+  st    = {}
+  other = {3}
+}
+action join {
+  next { st' = st union other }
+}
+step { join }
+invariant ok { all k in st { m[k] >= 0 } }
+spec main {}

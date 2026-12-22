@@ -1,0 +1,4 @@
+state count: Int
+init { count = 0 }
+step { next { count'[0] = 1 } }
+spec main {}

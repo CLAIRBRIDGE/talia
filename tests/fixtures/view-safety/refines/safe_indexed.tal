@@ -1,0 +1,36 @@
+# A view that the rule proves safe in a spec that refines an indexed instance. The
+# view shows xs; it hides seed, which init chooses.
+use cnt
+
+state xs[1..2]: Int
+state seed: Int
+
+init {
+  xs |-> 0
+  choose k in 1..2 {
+    seed = k
+  }
+}
+
+inst a[i in 1..2] = cnt() maps {
+  count = xs[i]
+}
+
+action inc(i: Int) {
+  require xs[i] < 2
+  next { xs'[i] = xs[i] + 1 }
+}
+
+step {
+  choose i in 1..2 {
+    inc(i)
+  }
+}
+
+derived shown = xs
+
+spec main {
+  view shown
+  refines a
+  allow Deadlock
+}

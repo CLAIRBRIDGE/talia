@@ -1,0 +1,103 @@
+# Port of tlaplus/Examples specifications/Chameneos/Chameneos.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+use talia:functions
+
+# Color plus the Faded model value (the cfg binds Faded = Faded).
+type Hue {
+  Blue
+  Red
+  Yellow
+  Faded
+}
+
+param n: Int
+param m: Int
+
+const color        = {Blue, Red, Yellow}
+const hues         = {Blue, Red, Yellow, Faded}
+const chameneos_id = 1..m
+
+# All functions from the given keys to colors (used for the Init choice).
+fn colorings(keys: Set(Int)) -> Set(Map(Int, (Hue, Int)))
+  decreases set.size(keys)
+{
+  if keys == {} {
+    {{:}}
+  } else {
+    let k    = pick keys
+    let rest = colorings(keys - {k})
+    {{..f, k: (c, 0)} for f in rest, c in color}
+  }
+}
+
+fn complement(c1: Hue, c2: Hue) -> Hue {
+  if c1 == c2 { c1 } else { pick (color - {c1, c2}) }
+}
+
+# The assumptions come after the recursive fn colorings.
+assume n_positive { n > 0 }
+assume m_positive { m > 0 }
+
+state chameneoses[chameneos_id]: (Hue, 0..n)
+# None is the MeetingPlaceEmpty model value.
+state meeting_place: Option(Int)
+state num_meetings: Int
+
+init {
+  choose initial in colorings(chameneos_id) {
+    chameneoses = initial
+  }
+  meeting_place = None
+  num_meetings  = 0
+}
+
+invariant type_ok {
+  all c in chameneos_id { chameneoses[c].0 in hues && chameneoses[c].1 in 0..n }
+  && (meeting_place == None || meeting_place.value in chameneos_id)
+}
+
+action meet(cid: Int) {
+  when meeting_place == None {
+    when num_meetings < n {
+      next { meeting_place' = Some(cid) }
+    } else {
+      next { chameneoses'[cid] = (Faded, chameneoses[cid].1) }
+    }
+  } else {
+    require meeting_place != None
+    require meeting_place != Some(cid)
+    let other     = meeting_place.value
+    let new_color = complement(chameneoses[cid].0, chameneoses[other].0)
+    next {
+      meeting_place' = None
+      chameneoses'   = {
+        ..chameneoses,
+        cid: (new_color, chameneoses[cid].1 + 1),
+        other: (new_color, chameneoses[other].1 + 1)
+      }
+      num_meetings' = num_meetings + 1
+    }
+  }
+}
+
+step {
+  choose c in {x in chameneos_id | chameneoses[x].0 != Faded} {
+    meet(c)
+  }
+}
+
+invariant sum_met {
+  num_meetings == n => functions.sum_by(chameneos_id, fn(c) { chameneoses[c].1 }) == 2 * n
+}
+
+scenario chameneos {
+  n = 4
+  m = 4
+}
+
+spec main {
+  allow Deadlock
+  run chameneos
+  expect Holds for type_ok, sum_met
+}

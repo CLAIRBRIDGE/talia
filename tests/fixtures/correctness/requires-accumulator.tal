@@ -1,0 +1,8 @@
+use talia:functions { fold_set }
+fn combine(total: Int, n: Int) -> Int
+  requires total + n < 3
+{ total + n }
+state x: Int
+init { x = fold_set({1, 2}, combine, 0) }
+step { next {} }
+spec main {}

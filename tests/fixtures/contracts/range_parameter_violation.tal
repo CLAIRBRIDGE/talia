@@ -1,0 +1,6 @@
+param limit: 1..3
+state count: Int
+init { count = limit }
+step { next {} }
+spec main {}
+scenario too_large { limit = 5 }

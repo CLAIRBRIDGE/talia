@@ -1,0 +1,8 @@
+# BlockDag.types
+# none Genesis: a zero-argument operator may be none; talia import
+# reads only a CONSTANT that the cfg binds to a model value (infer_opt.rs none_constant),
+# and Genesis == <<>> is a definition. Not built; the line stays out until it is.
+Genesis: Option((N, Int))
+LeaderVertex(r: Int) -> Option((N, Int))
+Node(v: Option((N, Int))) -> N
+Round(v: Option((N, Int))) -> Int

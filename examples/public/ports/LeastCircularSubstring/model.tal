@@ -1,0 +1,199 @@
+# Port of tlaplus/Examples specifications/LeastCircularSubstring/MCLeastCircularSubstring.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers LeastCircularSubstring.tla and ZSequences.tla (zero-indexed sequences are lists).
+
+type Pc {
+  L3
+  L5
+  L6
+  L7
+  L8
+  L9
+  L10
+  L11
+  L12
+  L13
+  L14
+  Lvr
+  Done
+}
+
+param char_set_size: Int
+param max_string_length: Int
+
+const nil = -1
+
+derived character_set = 0..(char_set_size - 1)
+
+# ASSUME CharacterSet \subseteq Nat (LeastCircularSubstring.tla; Nat is not overridden in
+# the root module, only in ZSequences)
+assume character_set_in_nat { all c in 0..(char_set_size - 1) { c >= 0 } }
+
+# Corpus == ZSeq(CharacterSet), with Nat overridden to 0..MaxStringLength.
+derived corpus = list.bounded(character_set, max_string_length)
+
+state b: List(Int)
+state n: Int
+state f: Map(Int, Int)
+state i: Int
+state j: Int
+state k: Int
+state pc: Pc
+
+init {
+  choose s in corpus {
+    b = s
+    n = s.size
+    f = {index in 0..(2 * s.size) |-> nil}
+  }
+  i  = nil
+  j  = 1
+  k  = 0
+  pc = L3
+}
+
+action l3 {
+  require pc == L3
+  next { pc' = if j < 2 * n { L5 } else { Done } }
+}
+
+action l5 {
+  require pc == L5
+  next {
+    i'  = f[j - k - 1]
+    pc' = L6
+  }
+}
+
+action l6 {
+  require pc == L6
+  next { pc' = if b[j % n] != b[(k + i + 1) % n] && i != nil { L7 } else { L10 } }
+}
+
+action l7 {
+  require pc == L7
+  next { pc' = if b[j % n] < b[(k + i + 1) % n] { L8 } else { L9 } }
+}
+
+action l8 {
+  require pc == L8
+  next {
+    k'  = j - i - 1
+    pc' = L9
+  }
+}
+
+action l9 {
+  require pc == L9
+  next {
+    i'  = f[i]
+    pc' = L6
+  }
+}
+
+action l10 {
+  require pc == L10
+  next { pc' = if b[j % n] != b[(k + i + 1) % n] && i == nil { L11 } else { L14 } }
+}
+
+action l11 {
+  require pc == L11
+  next { pc' = if b[j % n] < b[(k + i + 1) % n] { L12 } else { L13 } }
+}
+
+action l12 {
+  require pc == L12
+  next {
+    k'  = j
+    pc' = L13
+  }
+}
+
+action l13 {
+  require pc == L13
+  next {
+    f'  = {..f, j - k: nil}
+    pc' = Lvr
+  }
+}
+
+action l14 {
+  require pc == L14
+  next {
+    f'  = {..f, j - k: i + 1}
+    pc' = Lvr
+  }
+}
+
+action lvr {
+  require pc == Lvr
+  next {
+    j'  = j + 1
+    pc' = L3
+  }
+}
+
+# Allow infinite stuttering to prevent deadlock on termination.
+action terminating {
+  require pc == Done
+  next {}
+}
+
+step {
+  choose {
+    l3
+    l5
+    l6
+    l7
+    l8
+    l9
+    l10
+    l11
+    l12
+    l13
+    l14
+    lvr
+    terminating
+  }
+}
+
+invariant type_invariant {
+  b in corpus
+    && n == b.size
+    && map.keys(f) == 0..(2 * n)
+    && all x in 0..(2 * n) { f[x] == nil || f[x] in 0..(2 * n) }
+    && i in (0..(2 * n)) union {nil}
+    && j in (0..(2 * n)) union {1}
+    && (k == 0 || (k >= 0 && k < n))
+}
+
+# Is this shift the lexicographically-minimal rotation?
+fn is_least_minimal_rotation(s: List(Int), r: Int) -> Bool {
+  if s.size == 0 {
+    True
+  } else {
+    let rotation = list.rotate(s, r)
+    all shift in 0..(s.size - 1) {
+      let other = list.rotate(s, shift)
+      list.lex_leq(rotation, other) && (rotation == other => r <= shift)
+    }
+  }
+}
+
+invariant correctness {
+  pc == Done => is_least_minimal_rotation(b, k)
+}
+
+scenario medium {
+  char_set_size     = 3
+  max_string_length = 8
+}
+
+scenario small {
+  char_set_size     = 2
+  max_string_length = 6
+}
+
+spec main {
+  expect Holds for type_invariant, correctness
+}

@@ -1,0 +1,9 @@
+fn id2(a: 0..3) -> 0..6 { a }
+state x: 0..6
+init { x = 2 }
+derived d = id2(x)
+action up { require x < 6
+  next { x' = x + 1 } }
+step { up }
+temporal small { always { d >= 0 } }
+spec main { allow Deadlock }

@@ -1,0 +1,29 @@
+state progress: Bool
+state noise: Bool
+
+init {
+  progress = False
+  noise    = False
+}
+
+action work {
+  choose {
+    next { progress' = True }
+    next { noise' = !noise }
+  }
+}
+
+step { work }
+
+temporal eventually_progress { eventually { progress } }
+
+spec full {
+  fair work
+  allow Stuttering
+  expect Counterexample for eventually_progress
+}
+
+spec subset {
+  fair work on (progress)
+  expect Holds for eventually_progress
+}

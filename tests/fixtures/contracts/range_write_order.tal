@@ -1,0 +1,15 @@
+# A range left and a zero divisor in one step. The writes are read in the
+# order of the states: the range of count comes first.
+state count: 0..1
+state a: Int
+init {
+  count = 0
+  a     = 0
+}
+step {
+  next {
+    a'     = 6 // (1 - count)
+    count' = count + 1
+  }
+}
+spec main {}

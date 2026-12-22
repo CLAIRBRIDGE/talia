@@ -1,0 +1,55 @@
+type Id {
+  I0
+  I1
+  I2
+  I3
+  I4
+  I5
+}
+
+type Color {
+  Red
+  Blue
+}
+
+type Msg {
+  Query(src: Id, dst: Id, color: Color)
+  Reply(src: Id, dst: Id, color: Color)
+}
+
+state message: Set(Msg)
+state count: Int
+
+fn pending(p: Id) -> Set(Msg) {
+  {Reply(src: s, dst: d, color: c) in message | d == p}
+}
+
+init {
+  message = {}
+  count   = 0
+}
+
+action send {
+  choose a in Id {
+    choose b in Id {
+      next { message' = message union {Reply(src: a, dst: b, color: Red)} }
+    }
+  }
+}
+
+action tally {
+  choose self in Id {
+    let red = {Reply(src: s, dst: d, color: c) in pending(self) | c == Red}.size
+    next { count' = red }
+  }
+}
+
+step {
+  choose {
+    send
+    tally
+  }
+}
+
+invariant small { count <= 1000 }
+

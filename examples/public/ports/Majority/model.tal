@@ -1,0 +1,108 @@
+# Port of tlaplus/Examples specifications/Majority/MCMajority.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Includes specifications/Majority/Majority.tla (INSTANCE Majority).
+
+type Value {
+  A
+  B
+  C
+}
+
+param bound: Int
+
+# ASSUME bound \in Nat (MCMajority.tla). ConstAssump of Majority.tla is not checked by TLC
+# (MCMajority reads Majority through INSTANCE) and holds here by the enum Value.
+assume bound_in_nat { bound >= 0 }
+
+const value = {A, B, C}
+
+state seq: List(Value)
+state i: Int
+state cand: Value
+state cnt: Int
+
+init {
+  choose s in list.bounded(value, bound) {
+    seq = s
+  }
+  i = 1
+  choose c in value {
+    cand = c
+  }
+  cnt = 0
+}
+
+# 1-based position k of the TLA+ sequence is index k - 1 of the list.
+fn positions_before(s: List(Value), v: Value, j: Int) -> Set(Int) {
+  {k in 1..(j - 1) | s[k - 1] == v}
+}
+
+fn occurrences_before(s: List(Value), v: Value, j: Int) -> Int {
+  set.size(positions_before(s, v, j))
+}
+
+fn occurrences(s: List(Value), x: Value) -> Int {
+  occurrences_before(s, x, list.length(s) + 1)
+}
+
+action advance {
+  require i <= list.length(seq)
+  choose {
+    action {
+      require cnt == 0
+      next {
+        i'    = i + 1
+        seq'  = seq
+        cand' = seq[i - 1]
+        cnt'  = 1
+      }
+    }
+    action {
+      require cnt != 0 && cand == seq[i - 1]
+      next {
+        i'    = i + 1
+        seq'  = seq
+        cand' = cand
+        cnt'  = cnt + 1
+      }
+    }
+    action {
+      require cnt != 0 && cand != seq[i - 1]
+      next {
+        i'    = i + 1
+        seq'  = seq
+        cand' = cand
+        cnt'  = cnt - 1
+      }
+    }
+  }
+}
+
+step {
+  advance
+}
+
+# TypeOK, with Seq <- BoundedSeq: seq \in BoundedSeq(Value) bounds its length. The
+# element type Value and cand \in Value are carried by the enum Value.
+invariant type_ok {
+  list.length(seq) <= bound && i >= 1 && i <= list.length(seq) + 1 && cnt >= 0
+}
+
+invariant correct {
+  i > list.length(seq) => all v in value { 2 * occurrences(seq, v) > list.length(seq) => v == cand }
+}
+
+invariant inv {
+  cnt <= occurrences_before(seq, cand, i)
+    && 2 * (occurrences_before(seq, cand, i) - cnt) <= i - 1 - cnt
+    && all v in value - {cand} { 2 * occurrences_before(seq, v, i) <= i - 1 - cnt }
+}
+
+scenario mc_majority { bound = 5 }
+
+spec main {
+  fair advance
+  allow Deadlock
+  run mc_majority
+  expect Holds for type_ok, correct, inv
+}

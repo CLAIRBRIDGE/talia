@@ -1,0 +1,50 @@
+# Keys over 4 KiB: each state holds a list of 3,000 numbers (about
+# 5.9 KB encoded), so in exact mode each entry of a run of the seen set takes a long page.
+# The grid of 12 x 12 positions revisits states from each level.
+const payload = set.to_list(0..2999)
+const side    = 11
+
+state a: Int
+state b: Int
+state data: List(Int)
+
+init {
+  a    = 0
+  b    = 0
+  data = payload
+}
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action a_down {
+  require a > 0
+  next { a' = a - 1 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action b_down {
+  require b > 0
+  next { b' = b - 1 }
+}
+
+step {
+  choose {
+    a_up
+    a_down
+    b_up
+    b_down
+  }
+}
+
+invariant inside { a <= side && b <= side }
+
+spec main {
+  check inside
+}

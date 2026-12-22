@@ -1,0 +1,5 @@
+# Deliberately outside the first proof pilot: arithmetic RHS translation.
+state count
+init { count = 0 }
+step { next { count' = count + 1 } }
+spec main {}

@@ -1,0 +1,68 @@
+# A later domain of a map from keys reads an earlier binder. The map has one key
+# for each tuple that the binders give in order, on each engine.
+const numbers = {1, 2}
+const pairs   = {(1, 2), (3, 4)}
+const sums    = {a in numbers, b in {a, a + 1} |-> a + b}
+
+state n: Int
+state table: Map((Int, Int), Int)
+
+init {
+  n     = 0
+  table = {a in numbers, b in {a, a + 1} |-> 0}
+}
+
+action go {
+  next {
+    n'     = 1 - n
+    table' = {a in numbers, b in {a, a + 1} |-> a * 10 + b + n}
+  }
+}
+
+step { go }
+
+invariant constant_map {
+  map.keys(sums) == {(a, b) for a in numbers, b in {a, a + 1}} &&
+    map.size(sums) == 4 &&
+    all key in map.keys(sums) { sums[key] == key.0 + key.1 }
+}
+
+invariant state_in_a_domain {
+  map.keys({a in numbers, b in {a, a + n}, c in {b + 1} |-> a + b + c}) ==
+    {(a, b, b + 1) for a in numbers, b in {a, a + n}} &&
+    all key in map.keys({a in numbers, b in {a, a + n}, c in {b + 1} |-> a + b + c}) {
+      {a in numbers, b in {a, a + n}, c in {b + 1} |-> a + b + c}[key] ==
+        key.0 + key.1 + key.2
+    }
+}
+
+invariant pattern_then_dependent {
+  map.size({(x, y) in pairs, z in {x + y} |-> x * y + z}) == 2 &&
+    all key in map.keys({(x, y) in pairs, z in {x + y} |-> x * y + z}) {
+      {(x, y) in pairs, z in {x + y} |-> x * y + z}[key] ==
+        key.0.0 * key.0.1 + key.1 && key.1 == key.0.0 + key.0.1
+    }
+}
+
+invariant grouped_then_dependent {
+  map.keys({a, b in numbers, c in {a + b} |-> c - a}) ==
+    {(a, b, a + b) for a in numbers, b in numbers} &&
+    all key in map.keys({a, b in numbers, c in {a + b} |-> c - a}) {
+      {a, b in numbers, c in {a + b} |-> c - a}[key] == key.1
+    }
+}
+
+invariant empty_dependent_domain {
+  map.size({a in numbers, b in {x in numbers | x > a + 1} |-> a + b}) == 0 &&
+    map.keys({a in numbers, b in {x in numbers | x > a} |-> a + b}) ==
+      {(a, b) for a in numbers, b in {x in numbers | x > a}}
+}
+
+invariant state_map {
+  map.size(table) == 4 &&
+    all key in map.keys(table) { table[key] == 0 || table[key] == key.0 * 10 + key.1 + 1 - n }
+}
+
+reach filled { all key in map.keys(table) { table[key] > 0 } }
+
+spec main {}

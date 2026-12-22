@@ -1,0 +1,9 @@
+param initial: Int
+
+pub state count: 0..3
+
+init { count = initial }
+
+pub fn plus(amount: Int) -> Int { count + amount }
+
+pub update add(amount: Int) { count' = count + amount }

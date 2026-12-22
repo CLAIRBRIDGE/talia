@@ -1,0 +1,11 @@
+# `pick` is a keyword only before an operand on the same line.
+state picked: Int
+init { picked = 0 }
+action pick(value: Int) { next { picked' = value } }
+step {
+  choose {
+    pick(1)
+    pick(2)
+  }
+}
+spec main {}

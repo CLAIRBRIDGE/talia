@@ -1,0 +1,7 @@
+use cell
+
+const size = 5
+
+inst b = cell()
+
+pub action go { b.go }

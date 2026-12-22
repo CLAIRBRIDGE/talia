@@ -1,0 +1,20 @@
+{
+  "id": "rewrite_forms_agree/003-fmt-when-in-unexpected-brace",
+  "test": "rewrite_forms_agree",
+  "form": "base",
+  "engines": ["native", "native"],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "fmt refuses a valid file: <loc> unexpected `{`, expected `'`, `(`, `[`, `.`, `<=>`, or ...",
+  "failure_mode": "fmt-refuses-valid",
+  "root": "fmt-when-in",
+  "count": 43,
+  "seeds": [4, 78, 150, 161, 177, 186, 191, 207, 227, 300, 319, 346, 423, 449, 492, 546, 558, 562, 583, 732, 742, 781, 806, 1059, 1112, 1130, 1227, 1371, 1386, 1396, 1400, 1428, 1485, 1527, 1583, 1617, 1713, 1741, 1807, 1826, 1842, 1940, 1995],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 4",
+  "first_finding": "0003-seed4-base",
+  "note": "fmt rewrites `when ((if ...) in S)` into text it cannot parse."
+}

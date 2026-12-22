@@ -1,0 +1,28 @@
+# A `let` inside a quantifier, named like the binder of the function that the
+# body calls, and an argument that reads the enclosing binder `v`. An authored
+# name cannot shadow an enclosing local (the checker says "duplicate local
+# binding"), so the inner names here are new names.
+# Expected: `ok` holds, `bad` fails at s = 1.
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn found(v: Int) -> Bool { any x in 0..3 { x == v } }
+
+invariant ok {
+  all v in 0..2 {
+    let x = v + 1
+    found(x) && any y in 0..3 { y == x }
+  }
+}
+
+invariant bad {
+  all v in 0..2 {
+    let x = v + 1 + s
+    found(x)
+  }
+}
+
+spec main {}

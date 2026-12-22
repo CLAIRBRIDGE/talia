@@ -1,0 +1,13 @@
+# A fold over a set inside a generic function (merge gate F1).
+# Prediction: native and TLC both hold `fold_aq_first`: the fold takes "aq" before
+# "spec_main" (first appearance) on both engines.
+use talia:functions { fold_set }
+fn joined(xs: Set(n), start: List(n)) -> List(n) {
+  fold_set(xs, fn(acc, item) { list.append(acc, item) }, start)
+}
+const both = {"aq", "spec_main"}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant fold_aq_first { joined(both, ["x0"]) == ["x0", "aq", "spec_main"] }
+spec main {}

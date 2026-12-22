@@ -1,0 +1,53 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/examples/CoffeeCan/CoffeeCan100Beans.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesCoffeeCan100BeansTest.java.
+param max_bean_count: Int
+assume positive_bound { max_bean_count >= 1 }
+type Beans { Beans(black: Int, white: Int) }
+state can: Beans
+init {
+  choose value in {Beans(black: black, white: white) for black, white in 0..max_bean_count |
+    black + white in 1..max_bean_count} {
+  can = value }
+}
+derived bean_count = can.black + can.white
+action pick_same_color_black {
+  require bean_count > 1 && can.black >= 2
+  next {
+  can' = Beans(..can, black: can.black - 1) }
+}
+action pick_same_color_white {
+  require bean_count > 1 && can.white >= 2
+  next {
+  can' = Beans(..can, black: can.black + 1, white: can.white - 2) }
+}
+action pick_different_color {
+  require bean_count > 1 && can.black >= 1 && can.white >= 1
+  next {
+  can' = Beans(..can, black: can.black - 1) }
+}
+action termination {
+  require bean_count == 1
+  next {} }
+action next_value {
+  choose { pick_same_color_white
+  pick_same_color_black
+  pick_different_color
+  termination } }
+step { next_value }
+invariant type_invariant { can.black in 0..max_bean_count && can.white in 0..max_bean_count }
+invariant monotonic_decrease { bean_count' < bean_count }
+invariant loop_invariant { (can.white % 2 == 0) <=> (can'.white % 2 == 0) }
+temporal eventually_terminates { eventually { enabled termination } }
+temporal termination_hypothesis {
+  ((can.white % 2 == 0) => eventually { can.black == 1 && can.white == 0 }) &&
+  ((can.white % 2 != 0) => eventually { can.black == 0 && can.white == 1 })
+}
+scenario regression {
+  max_bean_count = 100 }
+spec regression_spec {
+  run regression
+  check type_invariant, monotonic_decrease, loop_invariant, eventually_terminates, termination_hypothesis
+  fair next_value
+  allow Deadlock
+}

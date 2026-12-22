@@ -1,0 +1,48 @@
+# The twin of ixmid_in_indexed.tal: bad takes a[1] from 0 to 2, so by_one of
+# outer[1].inner[0] fails. The shortest trace is inc_a of index 0, then bad. Its
+# last step shows count 2 for outer[1].inner[0] and count 1 for outer[0].inner[0].
+use ixmid
+
+state a[0..1]: Int
+state b[0..1]: Int
+
+inst outer[k in 0..1] = ixmid() maps {
+  ys = {0: a[k], 1: b[k]}
+}
+
+init {
+  a |-> 0
+  b |-> 0
+}
+
+action inc_a(k: Int) {
+  require a[k] < 2
+  next { a'[k] = a[k] + 1 }
+}
+
+action inc_b(k: Int) {
+  require b[k] < 2
+  next { b'[k] = b[k] + 1 }
+}
+
+action bad {
+  require a[0] == 1 && a[1] == 0
+  next { a'[1] = 2 }
+}
+
+step {
+  choose {
+    choose k in 0..1 {
+      choose {
+        inc_a(k)
+        inc_b(k)
+      }
+    }
+    bad
+  }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for outer.inner.by_one
+}

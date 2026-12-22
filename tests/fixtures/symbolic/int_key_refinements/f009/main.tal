@@ -1,0 +1,38 @@
+use m1
+
+state y: 0..2
+
+inst c = m1()
+
+init {
+  y = 0
+}
+
+pub action go(k: Int) {
+  assert w0_ok { y < 2 }
+  require y < 2
+  c.go(k)
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+step {
+  choose {
+    choose k in {1, 2} { go(k) }
+    tick
+    c.tick
+    c.bump0
+    c.bump1
+    next {}
+  }
+}
+
+invariant e_inv { y <= 2 }
+temporal e_live { eventually { y == 2 } }
+
+spec main {
+  allow Deadlock
+}

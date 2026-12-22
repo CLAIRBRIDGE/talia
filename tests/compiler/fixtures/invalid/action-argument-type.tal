@@ -1,0 +1,7 @@
+state count: Int
+init { count = 0 }
+action set_to(value: Int) {
+  next { count' = value }
+}
+step { set_to(True) }
+spec main {}

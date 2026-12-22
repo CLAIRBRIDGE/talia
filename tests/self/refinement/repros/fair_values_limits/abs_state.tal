@@ -1,0 +1,22 @@
+# `fair t` over a step whose choose domain reads state.
+state v[1..2]: Int
+state active: Set(Int)
+
+init {
+  v      = {k in 1..2 |-> 0}
+  active = {1, 2}
+}
+
+pub action t(k: Int) {
+  require v[k] < 1
+  next { v'[k] = 1 }
+}
+
+step {
+  choose k in active { t(k) }
+}
+
+spec main {
+  allow Deadlock
+  fair t
+}

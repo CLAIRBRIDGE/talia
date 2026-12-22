@@ -1,0 +1,21 @@
+use abstract
+
+state count: 0..2
+init { count = 0 }
+
+action advance {
+  require count < 2
+  next { count' = count + 1 }
+}
+
+inst target = abstract() maps {
+  value = count
+}
+
+step {
+  choose {
+    advance
+    next {}
+  }
+}
+spec main { refines target }

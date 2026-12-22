@@ -1,0 +1,8 @@
+# A structural recursion on n - 1 whose argument becomes negative (F3 sibling).
+fn f(n: Int) -> Int {
+  if n == -3 { 0 } else { f(n - 1) }
+}
+state result: Int
+init { result = f(0) }
+step { next {} }
+spec main {}

@@ -1,0 +1,16 @@
+use cell
+
+inst cs[i in 0..1] = cell()
+
+step {
+  choose {
+    cs[0].go
+    cs[1].go
+  }
+}
+
+reach both { cs[0].n == 1 && cs[1].n == 1 }
+
+spec main {
+  action constraint !cs[0].up
+}

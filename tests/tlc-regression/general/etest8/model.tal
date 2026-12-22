@@ -1,0 +1,29 @@
+# Port of tlaplus/tlaplus general/tests/etest8.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+state x: String
+init {
+  choose value in {"a", "b"} {
+  x = value } }
+step {
+  choose {
+    action {
+  require x == "b"
+  next {
+  x' = "c" } }
+    action {
+  require x == "c"
+  next {
+  x' = "d" } }
+    action {
+      require x == "d"
+      assert completed { False }
+      next {
+  x' = "d" }
+    }
+  }
+}
+scenario regression {}
+spec regression_spec {
+  run regression
+  expect Deadlock for completed
+}

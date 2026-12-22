@@ -1,0 +1,15 @@
+=== TLC n1
+Semantic errors:
+*** Warnings: 1
+line 3, col 1 to line 3, col 16 of module Mid
+Multiple declarations or definitions for symbol a.  
+This duplicates the one at line 2, col 1 to line 2, col 6 of module E.
+Semantic errors:
+*** Warnings: 1
+line 3, col 1 to line 3, col 16 of module Mid
+Multiple declarations or definitions for symbol a.  
+This duplicates the one at line 2, col 1 to line 2, col 6 of module E.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 5.4E-20

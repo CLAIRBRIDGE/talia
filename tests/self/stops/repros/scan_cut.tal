@@ -1,0 +1,30 @@
+# F1: the deadline passes during the scan of `always` over the found states.
+# The search is complete and finds the deadlock at x == 3. The `always` clause
+# fails at x == 2. Each evaluation takes longer than the timeout. The scan polls
+# the deadline before each state; the first poll after the deadline creates the
+# deadline flag and still reads false (lifted.rs:146), so the scan reads x == 1
+# and stops before x == 2. The job reports Deadlock.
+# Run: talia check scan_cut.tal --engine native --timeout 1    -> Deadlock, exit 0: FALSE
+#      talia check scan_cut.tal --engine native --timeout 120  -> Counterexample, exit 1
+const work = 8000
+
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 3
+  next { x' = x + 1 }
+}
+
+step { go }
+
+fn heavy(v: Int) -> Bool {
+  all i in 0..work { all j in 0..work { i + j + v >= 0 } }
+}
+
+temporal small { always { heavy(x) && x < 2 } }
+
+spec main {
+  expect Deadlock for small
+}

@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/CodePlexBug08/InlineMC.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/CodePlexBug08/InlineMC.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/InliningTest.java",
+    "model": "InlineMC",
+    "subdirectory": "CodePlexBug08",
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"InlineMC\", \"CodePlexBug08\", ExitStatus.SUCCESS",
+    "inherited_driver": null,
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": ", \"CodePlexBug08\", ExitStatus.SUCCESS",
+    "check_deadlock": false
+  },
+  "notes": "Original N=6, all initial maps/token positions and weak fairness of System retained. No invariant/property configured by the original cfg; the runner compares the structural result and original state count.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/CodePlexBug08/InlineMC.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/CodePlexBug08/InlineMC.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/InliningTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/InliningTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [
+    "tlatools/org.lamport.tlatools/test-model/CodePlexBug08/EWD840.tla"
+  ],
+  "property_renames": {
+    "N": "n",
+    "Nodes": "nodes",
+    "NAssumption": "n_assumption",
+    "InitiateProbe": "initiate_probe",
+    "PassToken": "pass_token",
+    "System": "system",
+    "SendMsg": "send_msg",
+    "Deactivate": "deactivate",
+    "Environment": "environment",
+    "Next": "next_value",
+    "terminationDetected": "termination_detected"
+  }
+}

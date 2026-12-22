@@ -1,0 +1,12 @@
+state entries[0..1]: Int
+
+init { entries = {0: 0, 1: 3} }
+
+action advance {
+  require entries[0] < 2
+  next { entries'[0] = entries[0] + 1 }
+}
+
+step { advance }
+
+spec behavior { allow Deadlock }

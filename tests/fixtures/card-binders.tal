@@ -1,0 +1,29 @@
+type Acceptor {
+  A1
+  A2
+}
+
+type Message {
+  Prepare(ballot: 0..1)
+  Promise(acceptor: Acceptor, ballot: 0..1)
+}
+
+const acceptors = {A1, A2}
+
+state messages: Set(Message)
+
+init {
+  messages = {Prepare(ballot: 0)}
+}
+
+action promise {
+  choose acceptor in acceptors, Prepare(ballot) in messages {
+    next {
+      messages' = messages union {Promise(acceptor: acceptor, ballot: ballot)}
+    }
+  }
+}
+
+step { promise }
+
+spec main {}

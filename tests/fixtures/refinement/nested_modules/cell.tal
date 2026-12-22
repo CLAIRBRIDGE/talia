@@ -1,0 +1,6 @@
+pub state value: 0..2
+init { value = 0 }
+pub action bump {
+  require value < 2
+  next { value' = value + 1 }
+}

@@ -1,0 +1,12 @@
+# A pick inside a generic function (merge gate F1). The resolved model keeps the type `Set(n)`
+# of the operand, so a type variable counts as holding a String and every record: the TLA+
+# text writes Talia's order, and native ranks by it.
+# Prediction: native and TLC both hold `picks_aq` ("aq" by first appearance). Without the
+# repair, TLC read `spec_main` as a token before every string and picked it.
+fn first_of(xs: Set(n)) -> n { pick xs }
+const both = {"aq", "spec_main"}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks_aq { first_of(both) == "aq" }
+spec main {}

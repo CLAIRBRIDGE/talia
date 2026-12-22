@@ -1,0 +1,74 @@
+type Status {
+  Placed
+  Paid
+  Shipped
+  Cancelled
+}
+
+param order_count
+
+const orders = 1..order_count
+
+state status[orders]
+state refunded[orders]
+
+init {
+  status   |-> Placed
+  refunded |-> False
+}
+
+action pay(order) {
+  require status[order] == Placed
+  next {
+    status'[order] = Paid
+  }
+}
+
+env action ship(order) {
+  require status[order] == Paid
+  next {
+    status'[order] = Shipped
+  }
+}
+
+action cancel(order) {
+  require status[order] == Placed || status[order] == Paid
+  next {
+    status'[order]   = Cancelled
+    refunded'[order] = status[order] == Paid
+  }
+}
+
+step {
+  choose order in orders {
+    choose {
+      pay(order)
+      ship(order)
+      cancel(order)
+    }
+  }
+}
+
+invariant refunds_only_cancelled {
+  all order in orders { refunded[order] => status[order] == Cancelled }
+}
+
+reach something_ships {
+  any order in orders { status[order] == Shipped }
+}
+
+temporal paid_orders_leave_paid {
+  all order in orders {
+    always { status[order] == Paid => eventually { status[order] != Paid } }
+  }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for paid_orders_leave_paid
+  run two_orders
+}
+
+scenario two_orders {
+  order_count = 2
+}

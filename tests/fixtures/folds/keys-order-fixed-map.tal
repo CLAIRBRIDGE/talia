@@ -1,0 +1,37 @@
+use talia:functions
+
+type Color {
+  Red
+  Green
+  Blue
+}
+
+const ids = {10, 9}
+
+state score[ids]: Int
+state shade[Color]: Int
+state wide: Set(8..10)
+
+init {
+  score = {i in ids |-> 0}
+  shade = {c in Color |-> 0}
+  wide  = {8, 9, 10}
+}
+
+step { next { score' = score } }
+
+fn code(c: Color) -> Int {
+  case c {
+    Red   -> 1
+    Green -> 2
+    Blue  -> 3
+  }
+}
+
+invariant ids_pick { functions.fold_set(map.keys(score), fn(acc, x) { acc * 100 + x }, 0) == 910 }
+invariant color_pick_decl { functions.fold_set(map.keys(shade), fn(acc, c) { acc * 10 + code(c) }, 0) == 123 }
+invariant color_pick_name { functions.fold_set(map.keys(shade), fn(acc, c) { acc * 10 + code(c) }, 0) == 321 }
+invariant wide_pick { functions.fold_set(wide, fn(acc, x) { acc * 100 + x }, 0) == 80910 }
+
+spec main {}
+invariant ids_text_order { functions.fold_set(map.keys(score), fn(acc, x) { acc * 100 + x }, 0) == 1009 }

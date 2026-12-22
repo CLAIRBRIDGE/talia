@@ -1,0 +1,11 @@
+param start: Int
+state x: Int
+init { x = start }
+action go {
+  assert safe { 6 // x >= 0 }
+  next { x' = 1 }
+}
+step { choose { go } }
+spec main { check safe }
+scenario breach { start = 0 }
+scenario clean { start = 1 }

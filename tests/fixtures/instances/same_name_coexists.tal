@@ -1,0 +1,17 @@
+use red_light
+use blue_light
+
+inst red = red_light()
+inst blue = blue_light()
+
+step { next {} }
+
+invariant own_constructors {
+  red.phase == red.Off && blue.phase == blue.On
+}
+reach initial_values { red.phase == red.Off && blue.phase == blue.On }
+
+spec main {
+  expect Holds for own_constructors
+  expect Witness for initial_values
+}

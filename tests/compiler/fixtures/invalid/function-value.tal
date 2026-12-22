@@ -1,0 +1,7 @@
+state x
+init { x = 0 }
+fn identity(value: Int) { value }
+step { next {} }
+invariant same { identity == identity }
+
+spec main {}

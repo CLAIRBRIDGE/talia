@@ -1,0 +1,8 @@
+# A constant empty choice is an error, also in a spec with a constraint.
+state value
+init { value = False }
+derived unchanged = value == False
+step { choose id in set.of() { next { value' = id } } }
+spec main {
+  constraint unchanged
+}

@@ -1,0 +1,26 @@
+# Incoming state: writing index must not change which key the same next block updates.
+state index
+state flags[0..1]
+init {
+  index = 0
+  flags |-> False
+}
+step {
+  choose {
+    action {
+      require index == 0
+      next {
+        index'        = 1
+        flags'[index] = True
+      }
+    }
+    next {}
+  }
+}
+invariant old_key_written {
+  index == 1 => (flags[0] && !flags[1])
+}
+reach advanced { index == 1 }
+
+# Companion spec used by generated conformance models.
+spec main {}

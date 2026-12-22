@@ -1,0 +1,2 @@
+# Each prepend increases Len(seq); Len(seq) = N is the base case.
+Partitions: decreases N - Len(seq)

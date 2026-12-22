@@ -1,0 +1,34 @@
+# --inductive on Apalache must start a Set(String) state from each set of string literals
+# of the model, and from nothing else (tool_apalache_inductive_strings.rs).
+state picked: Set(String)
+state hits: 0..1
+
+init {
+  picked = {"a"}
+  hits   = 0
+}
+
+action from_special {
+  require picked == {"b"} && hits == 0
+  next { hits' = 1 }
+}
+
+action outside {
+  require any v in picked { v != "a" && v != "b" }
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special { hits == 0 && picked != {"b"} }
+
+spec main {
+  allow Deadlock
+}

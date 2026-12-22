@@ -1,0 +1,11 @@
+# countdown(0) calls countdown(-1), outside 0..4. Before, Apalache unrolled countdown to
+# the start measure 2 and never read the argument of the last call.
+fn countdown(n: 0..4) -> Int
+  decreases n
+{
+  if n == -1 { 0 } else { 1 + countdown(n - 1) }
+}
+state result: Int
+init { result = countdown(2) }
+step { next {} }
+spec main {}

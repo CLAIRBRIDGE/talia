@@ -1,0 +1,28 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/Liveness/APHourClock.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# HourClock.tla (the module APHourClock.tla INSTANCEs, and LiveHourClock.tla EXTENDS):
+#   HCini == hr \in (1 .. 12)
+#   HCnxt == hr' = IF hr # 12 THEN hr + 1 ELSE 1
+# The Apalache type annotation `@type: Int` becomes `state hr: Int`.
+
+state hr: Int
+
+init {
+  choose h in 1..12 {
+    hr = h
+  }
+}
+
+# HCnxt
+action hc_nxt {
+  next { hr' = if hr != 12 { hr + 1 } else { 1 } }
+}
+
+step {
+  hc_nxt
+}
+
+# HCini, checked as INVARIANT (APHourClock.cfg, APLiveHourClock.cfg) and as the
+# body of TypeInvariance (LiveHourClock.cfg).
+invariant hc_ini { hr in 1..12 }

@@ -1,0 +1,28 @@
+# The leads-to fallback finds a counterexample. Edges 0 -> 1, 0 -> 2,
+# 1 -> 2. The negated property is x == 0 ~> x == 1. The fair component is the
+# stutter at x = 2. The canonical prefix 0 -> 2 leaves x == 0 unanswered. The
+# witness prefix 1 -> 2 is clear, but the BFS parent of x = 2 is x = 0, so the
+# joined prefix fails the first-edge rule. Only the tableau fallback finds a
+# lasso (1 -> 2 or 0 -> 1 -> 2, then the stutter): Counterexample.
+state x: Int
+
+init {
+  choose s in {0, 1} { x = s }
+}
+
+action a {
+  require x != 2
+  choose t in {1, 2} {
+    require t > x
+    next { x' = t }
+  }
+}
+
+step { a }
+
+temporal unanswered { eventually { x == 0 && always { x != 1 } } }
+
+spec main {
+  fair a
+  allow Deadlock
+}

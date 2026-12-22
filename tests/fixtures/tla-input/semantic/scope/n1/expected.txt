@@ -1,0 +1,6 @@
+MEASURED: with TLC, case n1
+*** Warnings: 1
+line 3, col 1 to line 3, col 16 of module Mid
+Multiple declarations or definitions for symbol a.  
+This duplicates the one at line 2, col 1 to line 2, col 6 of module E.
+Model checking completed. No error has been found.

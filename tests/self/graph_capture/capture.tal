@@ -1,0 +1,134 @@
+# HISTORICAL design model (2026-11-21); it differs from the code in: it models the order of the spool route only.
+# The levels in memory with edge data deliver through the same closure
+# (`worker_live.rs`, `resolve_edges_ram` and `resolve_edges_with` both call `deliver`), but no step here names that
+# route. There is no stop in the middle of a level (NOTES.md, "What the model does not check"). The worker route is on
+# the main branch (this model was written when it was not).
+# The order in which the report graph is captured on the worker route.
+# A level k has these steps. Phase B stores the states of level k + 1 and the capture takes each
+# one, once, in ID order. Only then the edge spool of level k is resolved and delivered, in
+# (source, t) order, so the capture finds the source and the target of each edge already captured.
+# The model checks this order. It does not check the values of states, the seen move, the
+# numbers that phase B gives, the stopped (not counted) states or the size limit of the graph.
+# Edge index i is the place of the edge in (source, t) order. The source and the target are IDs.
+param case_id: Int
+
+type Phase {
+  Store
+  Deliver
+  Done
+}
+
+# Case 0: two levels of two states, an edge to an older state, a self edge, two edges to one
+# state. Case 1: a chain with a double edge (two t to one target) and an edge back to the start.
+const states_in_case = {0: 5, 1: 3}
+const levels_in_case = {0: 3, 1: 3}
+const level_table    = {0: {0: 0, 1: 1, 2: 1, 3: 2, 4: 2}, 1: {0: 0, 1: 1, 2: 2}}
+const source_table   = {0: {0: 0, 1: 0, 2: 1, 3: 1, 4: 2, 5: 2, 6: 3, 7: 4},
+                        1: {0: 0, 1: 0, 2: 1, 3: 1, 4: 2}}
+const target_table = {0: {0: 1, 1: 2, 2: 3, 3: 2, 4: 3, 5: 4, 6: 0, 7: 4},
+                        1: {0: 1, 1: 1, 2: 2, 3: 0, 4: 2}}
+const edge_count_in_case = {0: 8, 1: 5}
+
+const state_count = states_in_case[case_id]
+const levels      = levels_in_case[case_id]
+const edge_count  = edge_count_in_case[case_id]
+const source_of   = source_table[case_id]
+const target_of   = target_table[case_id]
+
+fn level_of(s: Int) -> Int { level_table[case_id][s] }
+# The states of the levels 0 to k, and the edges whose source is in them.
+fn states_through(k: Int) -> Int { set.size({s in 0..state_count - 1 | level_of(s) <= k}) }
+fn edges_through(k: Int) -> Int {
+  set.size({i in 0..edge_count - 1 | level_of(source_of[i]) <= k})
+}
+
+state phase: Phase
+state level: Int
+# The state IDs in the order of capture, and the edge indexes in the order of delivery.
+state captured: List(Int)
+state delivered: List(Int)
+
+init {
+  phase     = Store
+  level     = 0
+  captured  = [0]
+  delivered = []
+}
+
+# Phase B stores the next state of level k + 1, the lowest ID first.
+action capture(s: Int) {
+  require phase == Store && s == list.length(captured) && level_of(s) == level + 1
+  next { captured' = list.append(captured, s) }
+}
+
+action end_store {
+  require phase == Store && list.length(captured) == states_through(level + 1)
+  next { phase' = Deliver }
+}
+
+# The resolve gives the edges of level k in (source, t) order.
+action deliver(i: Int) {
+  require phase == Deliver && i == list.length(delivered) && level_of(source_of[i]) == level
+  next { delivered' = list.append(delivered, i) }
+}
+
+action end_level {
+  require phase == Deliver && list.length(delivered) == edges_through(level)
+  next {
+    phase' = if level + 1 == levels { Done } else { Store }
+    level' = if level + 1 == levels { level } else { level + 1 }
+  }
+}
+
+action terminal {
+  require phase == Done
+  next {}
+}
+
+step {
+  choose {
+    choose s in 0..state_count - 1 { capture(s) }
+    end_store
+    choose i in 0..edge_count - 1 { deliver(i) }
+    end_level
+    terminal
+  }
+}
+
+# Each state once, in ID order.
+invariant captured_once_in_id_order {
+  all i in 0..list.length(captured) - 1 { captured[i] == i }
+}
+# The capture holds the source and the target of an edge when the edge arrives.
+invariant target_captured_before_edge {
+  all i in delivered { source_of[i] < list.length(captured) && target_of[i] < list.length(captured) }
+}
+invariant edges_in_source_t_order {
+  all j in 0..list.length(delivered) - 1 { delivered[j] == j }
+}
+# The edges of a level come after every state of the next level.
+invariant states_before_level_edges {
+  phase == Deliver => list.length(captured) == states_through(level + 1)
+}
+invariant everything_captured_at_the_end {
+  phase == Done => list.length(captured) == state_count && list.length(delivered) == edge_count
+}
+
+reach finished { phase == Done }
+
+scenario grid {
+  case_id = 0
+}
+scenario chain {
+  case_id = 1
+}
+
+spec safety {
+  check captured_once_in_id_order, target_captured_before_edge, edges_in_source_t_order,
+    states_before_level_edges, everything_captured_at_the_end
+  run grid, chain
+}
+spec reaches {
+  check finished
+  run grid, chain
+}

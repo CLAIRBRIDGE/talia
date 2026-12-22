@@ -1,0 +1,120 @@
+# Port of tlaplus/Examples specifications/Disruptor/Disruptor_MPMC.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Models a Multi Producer, Multi Consumer Disruptor (MPMC). The producers
+# publish their claimed sequence number as value into the ring buffer and the
+# model verifies that no data races occur between the producers and the
+# consumers. Use this module with `inst`.
+
+use disruptor_common *
+use ring_buffer { Ring }
+
+param thread: Type
+param writers: Set(thread)
+param readers: Set(thread)
+param size: Int
+
+assume at_least_one_writer { writers.size >= 1 }
+assume at_least_one_reader { readers.size >= 1 }
+assume size_is_positive { size >= 1 }
+assume writers_readers_disjoint { (writers intersect readers).size == 0 }
+
+state ringbuffer: Ring(thread)
+state next_sequence: Int
+state claimed_sequence[writers]: Int
+state published[0..(size - 1)]: Bool
+state read[readers]: Int
+state pc[writers union readers]: Pc
+state consumed[readers]: List(Int)
+
+init {
+  ringbuffer       = ring_buffer.initial(size, writers)
+  next_sequence    = 0
+  claimed_sequence = {w in writers |-> -1}
+  published        = {i in 0..(size - 1) |-> False}
+  read             = {r in readers |-> -1}
+  consumed         = {r in readers |-> []}
+  pc               = {a in writers union readers |-> Advance}
+}
+
+derived min_read_sequence    = set.min({read[r] for r in readers})
+derived min_claimed_sequence = set.min({claimed_sequence[w] for w in writers})
+
+# Encode whether an index is published by tracking if the slot was published in
+# an even or odd round. This works because producers cannot overtake consumers.
+# The round is `sequence \div Size`; it is even exactly when `sequence` modulo
+# `2 * Size` is below `Size`.
+fn is_published(sequence: Int) -> Bool {
+  let index   = ring_buffer.index_of(sequence, size)
+  let is_even = sequence % (2 * size) < size
+  # published[index] is true if published in an even round otherwise false
+  # as it was published in an odd round number.
+  published[index] == is_even
+}
+
+# Computes the highest published sequence number that can be read. E.g. a
+# producer P1 can be about to publish sequence 5 while producer P2 has published
+# sequence 6 and thus consumers can neither read sequence 5 nor 6 (yet).
+derived guaranteed_published         = min_claimed_sequence - 1
+derived candidate_sequences          = {guaranteed_published} union {claimed_sequence[w] for w in writers}
+derived available_published_sequence = pick {candidate in candidate_sequences | is_published(candidate) => !any w in writers {
+  claimed_sequence[w] == candidate + 1 && is_published(claimed_sequence[w])
+}}
+
+action begin_write(writer: thread) {
+  let sequence = next_sequence
+  let index    = ring_buffer.index_of(sequence, size)
+  # Are we clear of all consumers? (Potentially a full cycle behind).
+  require min_read_sequence >= sequence - size
+  require pc[writer] == Advance
+  next {
+    claimed_sequence'[writer] = sequence
+    next_sequence'            = sequence + 1
+    pc'[writer]               = Access
+    ringbuffer'               = ring_buffer.write(ringbuffer, index, writer, sequence)
+  }
+}
+
+action end_write(writer: thread) {
+  let sequence = claimed_sequence[writer]
+  let index    = ring_buffer.index_of(sequence, size)
+  require pc[writer] == Access
+  next {
+    pc'[writer] = Advance
+    ringbuffer' = ring_buffer.end_write(ringbuffer, index, writer)
+    # Publish: flip whether we're at an even or odd round.
+    published'[index] = !published[index]
+  }
+}
+
+action begin_read(reader: thread) {
+  let next_read = read[reader] + 1
+  let index     = ring_buffer.index_of(next_read, size)
+  require is_published(next_read)
+  require pc[reader] == Advance
+  next {
+    pc'[reader] = Access
+    ringbuffer' = ring_buffer.begin_read(ringbuffer, index, reader)
+    # Track what we read from the ringbuffer.
+    consumed'[reader] = consumed[reader] + [ring_buffer.read(ringbuffer, index)]
+  }
+}
+
+action end_read(reader: thread) {
+  let next_read = read[reader] + 1
+  let index     = ring_buffer.index_of(next_read, size)
+  require pc[reader] == Access
+  next {
+    pc'[reader]   = Advance
+    ringbuffer'   = ring_buffer.end_read(ringbuffer, index, reader)
+    read'[reader] = next_read
+  }
+}
+
+derived no_data_races = ring_buffer.no_data_races(ringbuffer, size)
+
+# Buffer!TypeOk, then the Nat constraints. The Int, Bool, Seq and pc memberships of
+# TypeOk are carried by the declared types.
+derived type_ok = ring_buffer.type_ok(ringbuffer, size, readers, writers) && next_sequence >= 0 && all r in readers {
+  all event in list.to_set(consumed[r]) { event >= 0 }
+}

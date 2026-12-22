@@ -1,0 +1,19 @@
+use mode_cell
+
+inst cells[i in 0..1] = mode_cell(start = mode_cell.Idle)
+
+step {
+  choose {
+    choose i in 0..1 { cells[i].pick }
+    choose i in 0..1 { cells[i].pick_busy }
+    next {}
+  }
+}
+
+invariant idle_filters { cells[0].y != 2 && cells[1].y != 2 }
+
+invariant twin_idle_fires { cells[0].y != 1 }
+
+invariant twin_busy_fires { cells[0].z != 2 }
+
+spec main {}

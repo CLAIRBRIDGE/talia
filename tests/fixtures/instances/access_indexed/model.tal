@@ -1,0 +1,28 @@
+use counter
+
+inst nodes[n in 1..2] = counter(initial = n)
+
+state touched[1..2]: Bool
+
+init { touched |-> False }
+
+action advance(n: Int) {
+  require nodes[n].count < 3
+  next {
+    add(nodes[n], 1)
+    touched'[n] = True
+  }
+}
+
+step {
+  choose {
+    choose n in 1..2 { advance(n) }
+    next {}
+  }
+}
+
+invariant calls {
+  all n in 1..2 { plus(nodes[n], 0) == nodes[n].count }
+}
+
+spec main {}

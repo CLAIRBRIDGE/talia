@@ -1,0 +1,64 @@
+# The seen set on disk: two counters, 0 to 30 each, with back edges. `a` wraps from
+# 30 to 0 and `b` steps down when `a` is even, so a state arrives again from later levels: after
+# the move of the seen set such a state is a candidate that the confirm pass finds in a run. The
+# state (7, 20) has no successor: a deadlock of spec main. `far` fails at (25, 28), a state that
+# a run after the move finds late; `no_wrap` is a step check that fails at the first wrap; the
+# assert of `b_up` fails when b reaches 30 with a == 3. Spec `bounded` stops states with b > 27
+# by a constraint and allows the deadlock; `inside` holds.
+const side = 30
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+derived stuck = a == 7 && b == 20
+
+action a_up {
+  require !stuck && a < side
+  next { a' = a + 1 }
+}
+
+action a_wrap {
+  require !stuck && a == side
+  next { a' = 0 }
+}
+
+action b_up {
+  require !stuck && b < side
+  assert not_top { !(a == 3 && b + 1 == side) }
+  next { b' = b + 1 }
+}
+
+action b_down {
+  require !stuck && b > 0 && a % 2 == 0
+  next { b' = b - 1 }
+}
+
+step {
+  choose {
+    a_up
+    a_wrap
+    b_up
+    b_down
+  }
+}
+
+invariant inside { a <= side && b <= side }
+invariant far { !(a == 25 && b == 28) }
+invariant no_wrap { !(a == side && a' == 0) }
+
+derived low = b <= 27
+
+spec main {
+  check inside, far, no_wrap
+}
+
+spec bounded {
+  allow Deadlock
+  constraint low
+  check inside, far
+}

@@ -1,0 +1,54 @@
+type Kind {
+  Read
+  Write
+}
+
+type Request {
+  ReadRequest(actor: Int)
+  WriteRequest(actor: Int)
+}
+
+const values         = [3, 1, 3, 2]
+const filtered       = [value in values | value != 1]
+const imaged         = [value * 2 for value in values]
+const filtered_image = [value * 2 for value in values | value != 1]
+const long_filtered  = list.filter(values, fn(value) { value != 1 })
+const short_filtered = filter(values, fn(value) { value != 1 })
+const long_imaged    = list.map(values, fn(value) { value * 2 })
+const short_imaged   = map(values, fn(value) { value * 2 })
+const pairs          = [(left, right) for left in [1, 2], right in [left, left + 10]]
+const grouped_pairs  = [(left, right) for left, right in [1, 2]]
+const requests       = [(Read, 1), (Write, 2), (Read, 3), (Read, 1)]
+const reads          = [request in requests | request.0 == Read]
+const read_actors    = [actor for (kind, actor) in requests | {
+  let is_read = kind == Read
+  is_read
+}]
+const messages        = [ReadRequest(actor: 1), WriteRequest(actor: 2), ReadRequest(actor: 3)]
+const message_readers = [actor for ReadRequest(actor) in messages]
+
+state ready: Bool
+
+init { ready = True }
+step { next {} }
+
+invariant filter_order_and_duplicates { filtered == [3, 3, 2] }
+invariant image_order_and_duplicates { imaged == [6, 2, 6, 4] }
+invariant filtered_image_order { filtered_image == [6, 6, 4] }
+invariant long_forms_match {
+  long_filtered == filtered &&
+    short_filtered == filtered &&
+    long_imaged == imaged &&
+    short_imaged == imaged
+}
+invariant binder_lists_are_ordered {
+  pairs == [(1, 1), (1, 11), (2, 2), (2, 12)] &&
+    grouped_pairs == [(1, 1), (1, 2), (2, 1), (2, 2)]
+}
+invariant readers_writers_filter {
+  reads == [(Read, 1), (Read, 3), (Read, 1)] &&
+    read_actors == [1, 3, 1] &&
+    message_readers == [1, 3]
+}
+
+spec main {}

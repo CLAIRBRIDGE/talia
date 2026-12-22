@@ -1,0 +1,12 @@
+# rule: bounds
+# expect: k is outside its declared range
+param p: Int
+assume p_range { p >= 0 && 9 <= p }
+state y: Int
+init { y = 0 }
+action set(k: 0..9) {
+  next { y' = k }
+}
+step { set(p + 0) }
+scenario s { p = 12 }
+spec main { run s }

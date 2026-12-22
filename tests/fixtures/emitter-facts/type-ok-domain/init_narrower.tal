@@ -1,0 +1,8 @@
+# rule: type-ok-domain
+# expect: m does not have its declared fixed key set
+const nodes = 0..2
+state m[nodes]: Int
+
+init { m = {i in 0..1 |-> 0} }
+step { next {} }
+spec main {}

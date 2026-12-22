@@ -1,0 +1,12 @@
+# rule: strict-args
+# expect: division requires a positive divisor
+# site: Next
+state count: Int
+fn zero(value: Int) -> Int {
+  case value {
+    _ -> 0
+  }
+}
+init { count = 0 }
+step { next { count' = zero(1 // set.size({count} - {count})) } }
+spec main {}

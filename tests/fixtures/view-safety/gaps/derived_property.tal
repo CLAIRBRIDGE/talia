@@ -1,0 +1,20 @@
+# Gap test: a hidden read through a derived value in a property.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+derived hy = y
+
+step { next {} }
+
+invariant hidden_zero { hy == 0 }
+
+spec main { view v }

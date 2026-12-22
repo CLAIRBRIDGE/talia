@@ -1,0 +1,12 @@
+# `bump` has no `require`: its guard reads no state. An indexed mapped
+# instance (`model_bump`) gives the guard the index as a parameter that the
+# guard does not read.
+state v: Int
+
+init { v = 0 }
+
+pub action bump { next { v' = 1 - v } }
+
+step { bump }
+
+spec main {}

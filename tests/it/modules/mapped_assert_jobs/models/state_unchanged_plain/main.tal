@@ -1,0 +1,9 @@
+use cell
+
+inst c = cell()
+
+step {
+  choose k in 1..2 { c.stay(k) }
+}
+
+spec main {}

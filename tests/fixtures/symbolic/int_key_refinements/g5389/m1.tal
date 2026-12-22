@@ -1,0 +1,70 @@
+use m2
+
+state y: Int
+state cs_b_y: Map(0..0, Int)
+state cs_b_cs_c_n: Map(0..0, Map(0..0, Int))
+state cs_b_cs_c_f: Map(0..0, Map(0..0, Bool))
+
+inst cs_b[i in 0..0] = m2() maps {
+  y      = cs_b_y[i]
+  cs_c_n = cs_b_cs_c_n[i]
+  cs_c_f = cs_b_cs_c_f[i]
+}
+
+init {
+  y           = 0
+  cs_b_y      = {0: 0}
+  cs_b_cs_c_n = {0: {0: 0}}
+  cs_b_cs_c_f = {0: {0: False}}
+}
+
+pub action go(k: Int) {
+  choose i in 0..0 {
+    require cs_b_y[i] < 2 && k in 1..3
+    next { cs_b_y'[i] = cs_b_y[i] + 1 }
+  }
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+pub action bump0 {
+  choose i0 in 0..0 {
+  require cs_b_y[i0] < 2
+  next { cs_b_y'[i0] = cs_b_y[i0] + 1 }
+  }
+}
+
+pub action bump1 {
+  choose i0 in 0..0 {
+  choose i1 in 0..0 {
+  require cs_b_cs_c_n[i0][i1] < 2
+  next { cs_b_cs_c_n'[i0][i1] = cs_b_cs_c_n[i0][i1] + 1 }
+  }
+  }
+}
+
+pub action bump2 {
+  choose i0 in 0..0 {
+  choose i1 in 0..0 {
+  next { cs_b_cs_c_f'[i0][i1] = !cs_b_cs_c_f[i0][i1] }
+  }
+  }
+}
+
+step {
+  choose {
+    choose k in {1, 1 + y % 2} { go(k) }
+    bump0
+    bump1
+    bump2
+  }
+}
+
+invariant w1_bounded { y <= 2 }
+
+spec behavior {
+  allow Deadlock
+}

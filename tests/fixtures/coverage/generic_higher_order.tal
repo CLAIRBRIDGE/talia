@@ -1,0 +1,30 @@
+# A generic function used at an Int, a Bool and a pair, and a function value passed by name and as a lambda.
+fn identity(value: a) -> a { value }
+
+fn swap(pair: (a, b)) -> (b, a) { (pair.1, pair.0) }
+
+fn apply(op: fn(a) -> b, value: a) -> b { op(value) }
+
+fn twice(value: Int) -> Int { value * 2 }
+
+state n: 0..6
+
+init { n = 0 }
+
+step { next { n' = if n < 3 { n + 1 } else { n } } }
+
+invariant generic_holds {
+  identity(n) == n && identity(n > 1) == (n > 1) &&
+  swap((n, n > 1)).1 == n && apply(twice, n) == n * 2 &&
+  apply(fn(value) { value + 1 }, identity(n)) == n + 1
+}
+
+invariant generic_fails { apply(fn(value) { value + 1 }, identity(n)) <= 3 }
+
+invariant higher_order_fails { apply(twice, n) <= 4 }
+
+spec main {
+  expect Holds for generic_holds
+  expect Counterexample for generic_fails
+  expect Counterexample for higher_order_fails
+}

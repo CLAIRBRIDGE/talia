@@ -1,0 +1,84 @@
+# A plain instance whose argument `limit` has the name of a local of each
+# binder form of `abs_forms`. Expected: in `main` (limit = 2) each `by_` value
+# holds and each instance reaches x = 2; in `small` (limit = 1) each `by_`
+# value fails and each x stays at most 1. Before the fix, each local read in
+# place of `cap` gave the verdicts of `small` in `main` too.
+use abs_forms
+
+param limit: Int
+
+inst a = abs_forms(cap = limit)
+
+inst b = abs_forms(cap = limit)
+
+inst c = abs_forms(cap = limit)
+
+inst d = abs_forms(cap = limit)
+
+inst e = abs_forms(cap = limit)
+
+step {
+  choose {
+    a.t(1)
+    b.t_let
+    c.t_choose
+    d.t_pattern
+    e.t_update
+  }
+}
+
+invariant fn_parameter { a.by_fn_parameter }
+
+invariant fn_let { a.by_fn_let }
+
+invariant quantifier_all { a.by_all }
+
+invariant quantifier_any { a.by_any }
+
+invariant set_filter { a.by_set_filter }
+
+invariant list_filter { a.by_list_filter }
+
+invariant set_image { a.by_set_image }
+
+invariant list_image { a.by_list_image }
+
+invariant map_keys { a.by_map_keys }
+
+invariant body_let { a.by_body_let }
+
+invariant lambda { a.by_lambda }
+
+invariant case_tuple { a.by_case_tuple }
+
+invariant case_field { a.by_case_field }
+
+invariant all_tuple { a.by_all_tuple }
+
+invariant any_field { a.by_any_field }
+
+invariant action_parameter { a.x <= 1 }
+
+invariant action_let { b.x <= 1 }
+
+invariant action_choose { c.x <= 1 }
+
+invariant action_pattern { d.x <= 1 }
+
+invariant update_parameter { e.x <= 1 }
+
+scenario two { limit = 2 }
+
+scenario one { limit = 1 }
+
+spec main {
+  run two
+  allow Deadlock
+  expect Counterexample for action_parameter, action_let, action_choose, action_pattern, update_parameter
+}
+
+spec small {
+  run one
+  allow Deadlock
+  expect Counterexample for fn_parameter, fn_let, quantifier_all, quantifier_any, set_filter, list_filter, set_image, list_image, map_keys, body_let, lambda, case_tuple, case_field, all_tuple, any_field
+}

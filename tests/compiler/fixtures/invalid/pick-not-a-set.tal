@@ -1,0 +1,4 @@
+state value: Int
+init { value = pick 3 }
+step { next {} }
+spec main {}

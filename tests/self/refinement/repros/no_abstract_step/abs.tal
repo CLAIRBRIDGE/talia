@@ -1,0 +1,16 @@
+# A counter that goes up by one, with weak fairness.
+state count: Int
+
+init { count = 0 }
+
+pub action inc {
+  require count < 2
+  next { count' = count + 1 }
+}
+
+step { inc }
+
+spec main {
+  allow Deadlock
+  fair inc
+}

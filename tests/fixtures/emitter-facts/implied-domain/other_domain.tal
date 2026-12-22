@@ -1,0 +1,9 @@
+# rule: implied-domain
+# expect: verdict
+const nodes = 0..2
+state m[nodes]: Int
+
+init { m = {i in nodes |-> 0} }
+step { next {} }
+invariant ok { map.keys(m) == 0..3 && all k in nodes { m[k] in {0} } }
+spec main {}

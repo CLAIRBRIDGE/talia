@@ -1,0 +1,8 @@
+# rule: lazy-values
+# expect: division requires a positive divisor
+const f = {s in set.subsets({1, 2}) |-> 10 // set.size(s)}
+state y: Int
+init { y = 0 }
+step { next {} }
+invariant ok { f[{1}] == 10 }
+spec main {}

@@ -1,0 +1,17 @@
+# Sources with heap encodings: each published batch drops its blocks; after a spill they are freed.
+state lane: Int
+state phase: Int
+state note: String
+init { choose value in 0..7 { lane = value
+  phase = 0
+  note  = "a source block longer than an inline handle" } }
+action move { require phase < 2
+  next { phase' = phase + 1 } }
+step { move }
+invariant early { lane != 0 }
+temporal finishes { eventually { phase == 2 } }
+temporal tautology { always { True } }
+spec main { check early, finishes, tautology
+  allow Deadlock
+  fair move
+  expect Counterexample for early }

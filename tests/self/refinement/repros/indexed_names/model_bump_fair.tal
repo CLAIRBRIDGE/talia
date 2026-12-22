@@ -1,0 +1,26 @@
+# An indexed mapped instance of `abs_bump_fair`. Each flip(k) is the bump of
+# a[k]. Expected, `a` holds in each spec; `a.fairness`:
+#   fair_flips: holds: each flip(k) is taken infinitely often;
+#   unfair (no concrete fairness): fails: the run stutters at the start.
+use abs_bump_fair
+
+state w[1..2]: Int
+
+inst a[n in 1..2] = abs_bump_fair() maps {
+  v = w[n]
+}
+
+init { w = {k in 1..2 |-> 0} }
+
+action flip(k: Int) { next { w'[k] = 1 - w[k] } }
+
+step {
+  choose k in 1..2 { flip(k) }
+}
+
+spec fair_flips {
+  fair flip
+  refines a
+}
+
+spec unfair { refines a }

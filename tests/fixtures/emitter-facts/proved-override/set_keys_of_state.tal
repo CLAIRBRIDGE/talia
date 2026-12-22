@@ -1,0 +1,19 @@
+# rule: proved-override
+# expect: verdict
+state m: Map(Set(Int), Int)
+state out: Int
+
+init {
+  m   = {{1}: 1, {1, 2}: 2}
+  out = 0
+}
+
+action go {
+  next { out' = m[{2, 1}] + map.size(map.insert(m, {2, 1}, 5)) }
+}
+
+step { go }
+
+invariant two { out == 0 || out == 4 }
+
+spec main {}

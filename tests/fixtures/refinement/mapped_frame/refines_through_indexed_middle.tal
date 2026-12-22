@@ -1,0 +1,21 @@
+# refines n.mid.inner: n is a plain instance, and mid, one level down, is indexed.
+# Each index of mid has its own inner, but the TLA+ refinement takes the mapping of
+# inner at one index, which is not built yet: a compile error at each level of the
+# path (before: native Holds, TLC a ToolError).
+use indexed_middle
+
+inst n = indexed_middle()
+
+step {
+  choose i in 0..1 {
+    choose {
+      n.inc(i)
+      n.pass(i)
+    }
+  }
+}
+
+spec main {
+  allow Deadlock
+  refines n.mid.inner
+}

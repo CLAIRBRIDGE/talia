@@ -1,0 +1,24 @@
+use cell
+
+param node: Set(Int)
+inst cells[n in node] = cell(initial = False)
+
+step {
+  choose n in node {
+    choose {
+      cells[n].flip
+      next {}
+    }
+  }
+}
+
+invariant boolean_values { all n in node { cells[n].value || !cells[n].value } }
+
+spec main {
+  fair cells[n].flip
+  run one, two
+  expect Holds for boolean_values
+}
+
+scenario one { node = set.of(0) }
+scenario two { node = set.of(0, 1) }

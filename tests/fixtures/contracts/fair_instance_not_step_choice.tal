@@ -1,0 +1,7 @@
+state flag: Bool
+init { flag = False }
+action poke(d: Int) { next { flag' = d > 5 } }
+step { choose d in 1..2 { poke(d) } }
+spec main {
+  fair poke(99)
+}

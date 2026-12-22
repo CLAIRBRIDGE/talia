@@ -1,0 +1,19 @@
+# An init choice over an enclosing binder disables only that path.
+const values = set.of(1, 2, 3)
+state low: Int
+state high: Int
+
+init {
+  choose first in values {
+    choose second in set.filter(values, fn(other) { other > first + 1 }) {
+      low  = first
+      high = second
+    }
+  }
+}
+
+step { next {} }
+
+invariant pair { low == 1 && high == 3 }
+
+spec main {}

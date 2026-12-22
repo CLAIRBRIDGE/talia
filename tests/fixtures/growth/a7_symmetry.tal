@@ -1,0 +1,48 @@
+# Growth suite, item A7: symmetry. The canonical form encodes the
+# state once per permutation (`symmetry.rs`, `canonical_from`), so each
+# successor costs n! encodings. Cost measured: instructions per transition with
+# `symmetric procs` (spec sym, scenarios sN) against the same model without it
+# (spec plain, scenarios pN), N = 2..7 processes, each at a level 0..4. Open
+# item: today's growth is n! per successor. No engine count measures the
+# permutations: instruction count only.
+type P {
+  P1
+  P2
+  P3
+  P4
+  P5
+  P6
+  P7
+}
+param procs: Set(P)
+state level[procs]: Int
+init { level |-> 0 }
+action climb(p: P) {
+  require level[p] < 4
+  next { level'[p] = level[p] + 1 }
+}
+step {
+  choose p in procs { climb(p) }
+}
+invariant capped { all p in procs { level[p] <= 4 } }
+spec sym {
+  symmetric procs
+  run s2, s3, s4, s5, s6, s7
+  allow Deadlock
+}
+spec plain {
+  run p2, p3, p4, p5, p6, p7
+  allow Deadlock
+}
+scenario s2 { procs = set.of(P1, P2) }
+scenario s3 { procs = set.of(P1, P2, P3) }
+scenario s4 { procs = set.of(P1, P2, P3, P4) }
+scenario s5 { procs = set.of(P1, P2, P3, P4, P5) }
+scenario s6 { procs = set.of(P1, P2, P3, P4, P5, P6) }
+scenario s7 { procs = set.of(P1, P2, P3, P4, P5, P6, P7) }
+scenario p2 { procs = set.of(P1, P2) }
+scenario p3 { procs = set.of(P1, P2, P3) }
+scenario p4 { procs = set.of(P1, P2, P3, P4) }
+scenario p5 { procs = set.of(P1, P2, P3, P4, P5) }
+scenario p6 { procs = set.of(P1, P2, P3, P4, P5, P6) }
+scenario p7 { procs = set.of(P1, P2, P3, P4, P5, P6, P7) }

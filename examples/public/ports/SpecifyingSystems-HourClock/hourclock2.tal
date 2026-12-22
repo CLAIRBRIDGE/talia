@@ -1,0 +1,25 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/HourClock/HourClock2.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# HC2 == HCini /\ [][HCnxt2]_hr, as a module that model.tal instantiates as the
+# abstract spec that HC implies (HourClock2.cfg: PROPERTY HC2).
+
+state hr: Int
+
+# HCini == hr \in (1 .. 12)
+init {
+  choose h in 1..12 {
+    hr = h
+  }
+}
+
+# HCnxt2 == hr' = (hr % 12) + 1
+action hc_nxt2 {
+  next { hr' = (hr % 12) + 1 }
+}
+
+step {
+  hc_nxt2
+}
+
+spec main {}

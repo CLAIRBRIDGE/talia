@@ -1,0 +1,9 @@
+use cell
+
+inst bs[j in 0..1] = cell()
+
+pub state m: Int
+
+init { m = 0 }
+
+pub action go { next { m' = 1 - m } }

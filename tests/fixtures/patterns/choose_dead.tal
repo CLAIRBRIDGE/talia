@@ -1,0 +1,23 @@
+# The only element does not match the tuple pattern: the step has no successor.
+type Slot {
+  Used(k: Int)
+  Spare(k: Int)
+}
+
+state x: Int
+
+init { x = 0 }
+
+action flip(i: Int) {
+  next { x' = (x + i) % 2 }
+}
+
+step {
+  choose (Used(k), j) in {(Spare(k: 2), 1)} { flip(j) }
+}
+
+invariant small { x < 2 }
+
+spec main {
+  expect Deadlock for small
+}

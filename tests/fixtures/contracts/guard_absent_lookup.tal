@@ -1,0 +1,8 @@
+# A missing key in the guard of the only step is an error, not a deadlock.
+state flags: Map(Int, Bool)
+init { flags = { key in 0..0 |-> True } }
+step {
+  require flags[1]
+  next { flags' = flags }
+}
+spec main {}

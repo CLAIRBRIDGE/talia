@@ -1,0 +1,20 @@
+{
+  "id": "rewrite_forms_agree/022-fmt-when-in-target-counterexample",
+  "test": "rewrite_forms_agree",
+  "form": "inst_maps",
+  "engines": ["native", "native"],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "inst_maps: added job target is Counterexample: ",
+  "failure_mode": "fmt-changes-meaning",
+  "root": "fmt-when-in",
+  "count": 1,
+  "seeds": [344],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 344",
+  "first_finding": "0939-seed344-inst_maps",
+  "note": "fmt flips `when (B0 in v10)` to `notin`; the refinement of an identical copy then has a counterexample."
+}

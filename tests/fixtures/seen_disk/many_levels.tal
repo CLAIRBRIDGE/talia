@@ -1,0 +1,29 @@
+# A model with many levels and a wide frontier. 200 initial states, then a counter that climbs to 300: 300 levels of 200
+# states. The cut of a level (`renumber_cut.rs`) must hold no state for them: its `level` event fields are small and `cut_held_bytes` is 0.
+state x: Int
+state n: Int
+
+init {
+  choose v in 0..199 {
+    x = v
+    n = 0
+  }
+}
+
+action climb {
+  require n < 300
+  next { n' = n + 1 }
+}
+
+step {
+  choose {
+    climb
+  }
+}
+
+invariant small { x < 1000 }
+
+spec s {
+  allow Deadlock
+  check small
+}

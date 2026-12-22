@@ -1,0 +1,6 @@
+state value: Int
+init { value = 0 }
+update preserve() { next {} }
+action grouped { preserve() }
+step { grouped }
+spec main {}

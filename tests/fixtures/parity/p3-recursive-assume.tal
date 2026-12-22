@@ -1,0 +1,17 @@
+param n: Int
+
+assume n_positive { n > 0 }
+
+fn total(xs: List(Int)) -> Int {
+  if list.is_empty(xs) { 0 } else { list.first(xs) + total(list.rest(xs)) }
+}
+
+state x: Int
+init { x = total([n]) }
+step { next { x' = x } }
+
+scenario one { n = 1 }
+
+spec main {
+  run one
+}

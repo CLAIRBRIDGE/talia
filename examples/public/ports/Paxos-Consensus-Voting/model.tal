@@ -1,0 +1,295 @@
+# Port of tlaplus/Examples specifications/Paxos/MCPaxos.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Also ports specifications/Paxos/Paxos.tla (which MCPaxos extends, written out
+# below), MCConsensus.tla and MCVoting.tla (the same commit), with the Consensus
+# and Voting modules they extend, loaded below. The three .cfg models are the
+# three scenarios at the end of this file. `checked_model` selects which of the
+# three systems takes steps; the other two stay at their initial state
+# (see PORT-NOTES.md).
+
+use consensus
+use types *
+use voting
+
+type Model {
+  McConsensus
+  McPaxos
+  McVoting
+}
+
+param checked_model: Model
+param acceptors: Set(Acceptor)
+param values: Set(Value)
+# Ballot (Nat in Voting.tla and Paxos.tla) is overridden by MCBallot.
+param ballots: Set(Int)
+
+# MCQuorum: the majority quorums of the acceptors. The .cfg files give them as
+# {{a1}} (MCPaxos) and {{a1, a2}, {a1, a3}, {a2, a3}} (MCVoting), which this
+# evaluates to. A quorum written with constructors in a scenario is rejected
+# by `symmetric`, while a constant is accepted when permutations leave it unchanged.
+const quorums = {q in set.subsets(acceptors) | q.size * 2 > acceptors.size}
+
+assume quorum_assumption {
+  all q in quorums { q subseteq acceptors } &&
+    all q1, q2 in quorums { (q1 intersect q2).size != 0 }
+}
+
+# ASSUME ValuesNonempty (Consensus.tla, which MCConsensus.tla EXTENDS). The modules are
+# used with `inst`, which does not check their assumes, so it is stated here.
+assume values_nonempty { values != {} }
+
+# ASSUME QuorumNonEmpty!: (MCVoting.tla), the statement \A Q \in Quorum : Q # {} of
+# THEOREM QuorumNonEmpty in Voting.tla.
+assume quorum_non_empty { all q in quorums { q != {} } }
+
+# ---------------------------------------------------------------------------
+# Paxos.tla (MCPaxos).
+
+# The "1a", "1b", "2a" and "2b" messages. mbal and mval are the vote with the
+# largest ballot cast by the sender. mval is Value \cup {None}.
+type Message {
+  Msg1a(bal: Int)
+  Msg1b(acc: Acceptor, bal: Int, mbal: Int, mval: Option(Value))
+  Msg2a(bal: Int, val: Value)
+  Msg2b(acc: Acceptor, bal: Int, val: Value)
+}
+
+# <<max_vbal[a], max_val[a]>> is the vote with the largest ballot number cast
+# by a; it is <<-1, None>> if a has not cast any vote.
+state max_bal[acceptors]: Int
+state max_vbal[acceptors]: Int
+state max_val[acceptors]: Option(Value)
+# The set of all messages that have been sent.
+state msgs: Set(Message)
+
+init {
+  max_bal  = {a in acceptors |-> -1}
+  max_vbal = {a in acceptors |-> -1}
+  max_val  = {a in acceptors |-> None}
+  msgs     = set.empty()
+}
+
+# TypeOK
+derived type_ok = (
+  all a in acceptors {
+    max_bal[a] in ({-1} union ballots) &&
+      max_vbal[a] in ({-1} union ballots) &&
+      (max_val[a] == None || max_val[a].value in values)
+  } &&
+    all Msg1a(bal: b) in msgs { b in ballots } &&
+    all Msg1b(acc: x, bal: b, mbal: mb, mval: mv) in msgs {
+      x in acceptors && b in ballots && mb in ({-1} union ballots) && (mv == None || mv.value in values)
+    } &&
+    all Msg2a(bal: b, val: v) in msgs { b in ballots && v in values } &&
+    all Msg2b(acc: x, bal: b, val: v) in msgs { x in acceptors && b in ballots && v in values }
+)
+
+# Send(m)
+update send(m: Message) {
+  msgs' = msgs union {m}
+}
+
+action phase1a(b: Int) {
+  next { send(Msg1a(bal: b)) }
+}
+
+action phase1b(a: Acceptor) {
+  choose Msg1a(bal: b) in msgs {
+    require b > max_bal[a]
+    next {
+      max_bal'[a] = b
+      send(Msg1b(acc: a, bal: b, mbal: max_vbal[a], mval: max_val[a]))
+    }
+  }
+}
+
+action phase2a(b: Int, v: Value) {
+  require !any Msg2a(bal: bb, ..) in msgs { bb == b }
+  require any q in quorums {
+    # Q1b: the 1b messages for ballot b from acceptors of q.
+    let q1b = {Msg1b(acc: x, bal: bb, ..) in msgs | x in q && bb == b}
+    # Q1bv: those 1b messages that carry a vote.
+    let q1bv = {Msg1b(mbal: mc, ..) in q1b | mc >= 0}
+    all a in q { any Msg1b(acc: x, ..) in q1b { x == a } } &&
+      (q1bv.size == 0 ||
+        any Msg1b(mbal: mb, mval: mv, ..) in q1bv {
+          mv == Some(v) && all Msg1b(mbal: mm, ..) in q1bv { mb >= mm }
+        })
+  }
+  next { send(Msg2a(bal: b, val: v)) }
+}
+
+action phase2b(a: Acceptor) {
+  choose Msg2a(bal: b, val: v) in msgs {
+    require b >= max_bal[a]
+    next {
+      max_bal'[a]  = b
+      max_vbal'[a] = b
+      max_val'[a]  = Some(v)
+      send(Msg2b(acc: a, bal: b, val: v))
+    }
+  }
+}
+
+# Paxos!Next, taken only when MCPaxos is the model checked.
+action paxos_next {
+  require checked_model == McPaxos
+  choose {
+    choose b in ballots {
+      choose {
+        phase1a(b)
+        choose v in values { phase2a(b, v) }
+      }
+    }
+    choose a in acceptors {
+      choose {
+        phase1b(a)
+        phase2b(a)
+      }
+    }
+  }
+}
+
+# votes: the votes cast by each acceptor, read off its 2b messages. This is the
+# refinement mapping to Voting (V == INSTANCE Voting, votes <- votes, maxBal <- maxBal).
+derived paxos_votes = {a in acceptors |-> {(
+                                             b,
+                                             v
+                                           ) for Msg2b(acc: x, bal: b, val: v) in msgs | x == a}}
+
+# ---------------------------------------------------------------------------
+# Instances.
+
+# MCConsensus: ISpec starts from every chosen set allowed by IInv.
+inst consensus_model = consensus(values = values, inductive_init = checked_model == McConsensus)
+
+# MCVoting: Voting.Spec.
+inst voting_model = voting(values = values, acceptors = acceptors, quorums = quorums, ballots = ballots)
+
+action mc_consensus_next {
+  require checked_model == McConsensus
+  consensus_model.next_step
+}
+
+action mc_voting_next {
+  require checked_model == McVoting
+  voting_model.next_step
+}
+
+step {
+  choose {
+    mc_consensus_next
+    mc_voting_next
+    paxos_next
+  }
+}
+
+# MCConsensus: INVARIANT Inv.
+invariant consensus_inv { consensus_model.inv }
+
+# MCVoting: INVARIANT Inv.
+invariant voting_inv { voting_model.inv }
+
+# MCPaxos: Inv1 == Inv!1 (TypeOK).
+invariant inv1 { type_ok }
+
+# MCPaxos: Inv2 == Inv!2.
+invariant inv2 {
+  all a in acceptors {
+    if max_vbal[a] == -1 {
+      max_val[a] == None
+    } else {
+      max_val[a] != None && (max_vbal[a], max_val[a].value) in paxos_votes[a]
+    }
+  }
+}
+
+# MCPaxos: Inv3 == Inv!3.
+invariant inv3 {
+  all Msg1b(acc: x, bal: b, mbal: mb, mval: mv) in msgs {
+    max_bal[x] >= b && (mb >= 0 => (mv != None && (mb, mv.value) in paxos_votes[x]))
+  } &&
+    all Msg2a(bal: b, val: val) in msgs {
+      (any q in quorums { (q, b, val) in voting_bar.shows_safe }) &&
+        all Msg2a(bal: bb, val: vv) in msgs { bb == b => vv == val }
+    }
+}
+
+# MCPaxos: Inv4 == Inv!4 (V!Inv under the refinement mapping).
+invariant inv4 { voting_bar.inv }
+
+# MCPaxos: PROPERTY VotingSpecBar == V!Spec under the refinement mapping
+# votes <- votes, maxBal <- maxBal of Paxos.tla (V == INSTANCE Voting), where votes
+# is paxos_votes above, written out. Its binders differ from those of voting.tal.
+inst voting_bar = voting(values = values, acceptors = acceptors, quorums = quorums, ballots = ballots) maps {
+  votes = {
+    acc in acceptors |-> {(
+                            bal_n,
+                            val_n
+                          ) for Msg2b(acc: sender, bal: bal_n, val: val_n) in msgs | sender == acc}
+  }
+  max_bal = max_bal
+}
+
+# MCVoting: PROPERTY ConsensusSpecBar == C!Spec, with chosen the state function of
+# Voting (C == INSTANCE Consensus in Voting.tla). The mapping writes out
+# voting_defs.chosen on voting_model's votes, for the same reasons.
+inst consensus_bar = consensus(values = values, inductive_init = False) maps {
+  chosen = {
+    val_c in values | any bal_c in ballots {
+      any quo in quorums { all acc_c in quo { (bal_c, val_c) in voting_model.votes[acc_c] } }
+    }
+  }
+}
+
+# MCConsensus.cfg
+scenario mc_consensus {
+  checked_model = McConsensus
+  acceptors     = {}
+  values        = {V1, V2, V3}
+  ballots       = {}
+}
+
+# MCPaxos.cfg
+scenario mc_paxos {
+  checked_model = McPaxos
+  acceptors     = {A1}
+  values        = {V1}
+  ballots       = {0, 1}
+}
+
+# MCVoting.cfg
+scenario mc_voting {
+  checked_model = McVoting
+  acceptors     = {A1, A2, A3}
+  values        = {V1, V2}
+  ballots       = {0, 1}
+}
+
+# ISpec, CHECK_DEADLOCK FALSE.
+spec mc_consensus_spec {
+  check consensus_inv
+  allow Deadlock
+  run mc_consensus
+  expect Holds for consensus_inv
+}
+
+# Spec, INVARIANT Inv1 Inv2 Inv3 Inv4, PROPERTY VotingSpecBar (V!Spec), SYMMETRY.
+spec mc_paxos_spec {
+  symmetric acceptors, values
+  run mc_paxos
+  check inv1, inv2, inv3, inv4
+  refines voting_bar
+  expect Holds for inv1, inv2, inv3, inv4
+}
+
+# Spec, INVARIANT Inv, PROPERTY ConsensusSpecBar (C!Spec), SYMMETRY, CHECK_DEADLOCK FALSE.
+spec mc_voting_spec {
+  symmetric acceptors, values
+  allow Deadlock
+  run mc_voting
+  check voting_inv
+  refines consensus_bar
+  expect Holds for voting_inv
+}

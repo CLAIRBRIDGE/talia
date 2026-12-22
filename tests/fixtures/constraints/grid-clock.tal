@@ -1,0 +1,18 @@
+# A grid of 151 by 151 states (22,801) with one constraint, for stops by the clock and by the state budget.
+state x: 0..150
+state y: 0..150
+init { x = 0
+  y = 0 }
+action ix { require x < 150
+  next { x' = x + 1 } }
+action iy { require y < 150
+  next { y' = y + 1 } }
+step { choose { ix
+  iy } }
+derived keep = (x + 2 * y) % 7 != 3
+invariant ok { x + y >= 0 }
+spec main {
+  check ok
+  constraint keep
+  allow Deadlock
+}

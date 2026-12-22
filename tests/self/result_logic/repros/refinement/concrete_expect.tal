@@ -1,0 +1,22 @@
+# Can a refinement job expect Deadlock?
+use abstract
+
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x == 0
+  next { x' = 1 }
+}
+
+step { go }
+
+inst mapped = abstract() maps {
+  n = 0
+}
+
+spec main {
+  refines mapped
+  expect Deadlock for mapped
+}

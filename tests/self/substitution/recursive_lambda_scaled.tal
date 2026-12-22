@@ -1,0 +1,23 @@
+# The model of fault 1 with other numbers. walk(2, id) = walk(1, y -> y + 20)
+# = walk(0, y -> y + 10) = 15. A read of `n` where the lambda is applied (n = 0)
+# gives 5.
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn walk(n: 0..2, g: fn(Int) -> Int) -> Int
+  decreases n
+{
+  if n <= 0 { g(5) } else { walk(n - 1, fn(y) { y + 10 * n }) }
+}
+
+invariant is15 { walk(2, fn(y) { y }) == 15 || s > 5 }
+
+invariant is5 { walk(2, fn(y) { y }) == 5 || s > 5 }
+
+spec main {
+  expect Holds for is15
+  expect Counterexample for is5
+}

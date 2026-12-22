@@ -1,0 +1,32 @@
+# A long line of states that maps onto a toggle: the graph of over limit 3,000,000 bytes.
+use toggle
+
+state x: 0..120000
+
+inst parity = toggle() maps {
+  on = x % 2 == 1
+}
+
+init { x = 0 }
+
+action up {
+  require x < 120000
+  next { x' = x + 1 }
+}
+
+action down {
+  require x > 0
+  next { x' = x - 1 }
+}
+
+step {
+  choose {
+    up
+    down
+  }
+}
+
+spec main {
+  allow Deadlock
+  refines parity.main
+}

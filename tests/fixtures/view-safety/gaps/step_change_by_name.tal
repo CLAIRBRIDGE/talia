@@ -1,0 +1,31 @@
+# Gap test: as step_change.tal, but the only checked property reads the step invariant
+# x_moves by name. moves is a step invariant too, so it is checked only on a step that
+# changes some variable, the hidden y too. reset writes y = 0. From the kept y = 0 the
+# step changes nothing and is not checked; from y = 1 it changes y and breaks moves.
+#
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+action reset {
+  next { y' = 0 }
+}
+
+step { reset }
+
+invariant x_moves { x' != x }
+
+invariant moves { x_moves }
+
+spec main {
+  view v
+  check moves
+}

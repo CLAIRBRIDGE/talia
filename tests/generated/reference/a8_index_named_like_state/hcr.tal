@@ -1,0 +1,25 @@
+use cell
+
+state x: Int
+
+init { x = 0 }
+
+action up {
+  require x == 0
+  next { x' = 1 }
+}
+
+inst cs[i in 0..1] = cell() maps { n = i }
+
+step {
+  choose {
+    up
+    next {}
+  }
+}
+
+invariant ia { cs[1].n == 1 }
+
+invariant ib { cs[0].n == 0 }
+
+spec main {}

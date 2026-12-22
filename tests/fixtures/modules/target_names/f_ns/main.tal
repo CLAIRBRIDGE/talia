@@ -1,0 +1,14 @@
+use outer
+
+inst a = outer()
+
+step {
+  choose {
+    a.go
+    next {}
+  }
+}
+
+invariant never_two { a.b.n != 2 }
+
+spec main {}

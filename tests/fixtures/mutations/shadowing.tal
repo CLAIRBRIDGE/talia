@@ -1,0 +1,11 @@
+# The parameter must shadow the global constant with the same name.
+const limit = 5
+state result: Int
+
+fn identity(limit: Int) -> Int { limit }
+
+init { result = identity(1) }
+step { next {} }
+
+invariant parameter_shadows_global { result == 1 }
+spec main {}

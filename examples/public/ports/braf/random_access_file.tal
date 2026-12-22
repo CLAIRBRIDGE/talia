@@ -1,0 +1,106 @@
+# Port of tlaplus/Examples specifications/braf/BufferedRandomAccessFile.tla (module RandomAccessFile) at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Upstream copyright line: Copyright (c) 2024, Oracle and/or its affiliates.
+#
+# Specification of Java's RandomAccessFile. model.tal instantiates it with a mapping
+# (RAF == INSTANCE RandomAccessFile WITH file_content <- LogicalFileContent, file_pointer <- curr)
+# and checks that BufferedRandomAccessFile refines it. A TLA+ array [elems |-> seq] is a zero-based
+# List(Symbol): ArrayGet(a, i) is a[i], ArraySlice(a, s, e) is a[s:e], ArrayConcat is +, ArrayLen is
+# .size.
+
+use braf_types *
+
+# Symbols and MaxOffset (module Common). ArbitrarySymbol is the constructor ArbitrarySymbol.
+param symbols: Set(Symbol)
+param max_offset: Int
+
+# ASSUME ArbitrarySymbolIsDistinct, SymbolsIsNonEmpty, MaxOffsetIsNat (module Common)
+assume arbitrary_symbol_is_distinct { ArbitrarySymbol notin symbols }
+assume symbols_is_non_empty { symbols != {} }
+assume max_offset_is_nat { max_offset >= 0 }
+
+# Offset == 0..MaxOffset
+const offsets = 0..max_offset
+
+# SymbolOrArbitrary == Symbols \union {ArbitrarySymbol}
+const symbol_or_arbitrary = symbols union {ArbitrarySymbol}
+
+# \E len \in 1..MaxOffset: \E data \in Array(SymbolOrArbitrary, len)
+const data_arrays = {data in list.bounded(symbol_or_arbitrary, max_offset) | data.size >= 1}
+
+# WriteToFile(file, offset, data_to_write)
+fn write_to_file(file: List(Symbol), start: Int, data: List(Symbol)) -> List(Symbol) {
+  let file_len = file.size
+  let data_len = data.size
+  let length   = max(file_len, start + data_len)
+  [if i < start {
+    if i < file_len { file[i] } else { ArbitrarySymbol }
+  } else {
+    if i < start + data_len { data[i - start] } else { file[i] }
+  } for i in set.to_list(0..(length - 1))]
+}
+
+# TruncateOrExtendFile(file, new_length)
+fn truncate_or_extend_file(file: List(Symbol), new_length: Int) -> List(Symbol) {
+  if new_length > file.size {
+    file + [ArbitrarySymbol for i in set.to_list(0..(new_length - file.size - 1))]
+  } else {
+    file[0:new_length]
+  }
+}
+
+pub state file_content: List(Symbol)
+pub state file_pointer: Int
+
+init {
+  file_content = []
+  file_pointer = 0
+}
+
+pub action seek(new_offset: Int) {
+  require new_offset in offsets
+  next { file_pointer' = new_offset }
+}
+
+pub action set_length(new_length: Int) {
+  let pointers = if file_content.size > new_length && file_pointer > new_length { {new_length} } else { offsets }
+  choose pointer in pointers {
+    next {
+      file_content' = truncate_or_extend_file(file_content, new_length)
+      file_pointer' = pointer
+    }
+  }
+}
+
+pub action read(output: List(Symbol)) {
+  require output == file_content[file_pointer:min(file_pointer + output.size, file_content.size)]
+  next { file_pointer' = file_pointer + output.size }
+}
+
+pub action write(data: List(Symbol)) {
+  require file_pointer + data.size <= max_offset
+  next {
+    file_content' = write_to_file(file_content, file_pointer, data)
+    file_pointer' = file_pointer + data.size
+  }
+}
+
+step {
+  choose {
+    choose o in offsets {
+      choose {
+        seek(o)
+        set_length(o)
+      }
+    }
+    choose data in data_arrays {
+      choose {
+        write(data)
+        read(data)
+      }
+    }
+  }
+}
+
+# Spec == Init /\ [][Next]_vars (no fairness)
+spec main {}

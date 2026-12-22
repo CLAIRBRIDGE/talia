@@ -1,0 +1,12 @@
+# The left side of `&&` in a requires is false: the requires fails, and its right side,
+# which divides by zero, is not read. Before, Apalache gave the division error.
+fn f(x: Int) -> Int
+  requires x > 5 && 10 // (2 - x) > 0
+{
+  x
+}
+state s: Int
+init { s = 0 }
+step { next { s' = f(2) } }
+invariant p { s >= 0 }
+spec main {}

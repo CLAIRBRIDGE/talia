@@ -1,0 +1,22 @@
+use typed_light
+
+inst cells[i in 0..2] = typed_light()
+
+step {
+  choose i in 0..2 {
+    choose {
+      cells[i].change(cells[0].phase, cells[0].signal)
+      next {}
+    }
+  }
+}
+
+invariant shared_identity {
+  all i in 0..2 {
+    cells[i].phase == cells[0].phase ||
+    cells[i].phase != cells[0].phase ||
+    cells[i].Off == cells[0].Off
+  }
+}
+
+spec main { expect Holds for shared_identity }

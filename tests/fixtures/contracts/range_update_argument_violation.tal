@@ -1,0 +1,14 @@
+# An update argument outside the range of its parameter. The call
+# set_n(n + 1) reaches 4 at the second step: the error is at the argument, as for an
+# action argument.
+state n: Int
+init { n = 2 }
+update set_n(v: 0..3) { n' = v }
+step {
+  require n < 5
+  next { set_n(n + 1) }
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

@@ -1,0 +1,23 @@
+state n: Int
+
+init { n = 0 }
+
+action go { next { n' = 1 - n } }
+
+step { go }
+
+invariant mv { n' != n }
+
+temporal k1 { always { eventually { any n in 0..0 { go } } } }
+
+temporal k1c { always { eventually { any w in 0..0 { go } } } }
+
+temporal k2 { always { eventually { any n in 0..0 { mv } } } }
+
+temporal k2c { always { eventually { any w in 0..0 { mv } } } }
+
+temporal k3 { eventually { always { all n in 0..0 { !go } } } }
+
+temporal k3c { eventually { always { all w in 0..0 { !go } } } }
+
+spec main { fair go }

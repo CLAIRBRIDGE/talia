@@ -1,0 +1,76 @@
+pub type Kind0 {
+  A0
+  B0
+  C0
+}
+
+type Kind1 {
+  A1
+  B1
+  C1
+}
+
+pub type Rec0 {
+  MkRec0(fld1: Kind1, fld2: Kind0, fld3: Bool)
+}
+
+state v4: List(Kind1)
+state v5: Set(Kind1)
+state v6: Bool
+
+init {
+  v4 = if True { [C1] } else { [A1] }
+  v5 = remove({C1}, A1)
+  v6 = all b7 in ({1, 0}) { False }
+}
+
+action act10(q8: Kind1, q9: Kind1) {
+  require set.is_empty(v5)
+  next {
+    v6' = !(1 > 3)
+    v4' = if (0 > 1) { if v6 { [] } else { v4 } } else { [B1][:1] }
+  }
+}
+
+action act14(q11: 0..2) {
+  let t12 = {A0: False, B0: False, C0: False}
+  next {
+    v5' = if (set.is_empty({False})) { v5 } else { v5 intersect v5 }
+    v6' = any b13 in (v5 intersect v5) { False }
+  }
+}
+
+pub action act15 {
+  require v6
+  next {
+    v4' = v4
+    v6' = v6
+  }
+}
+
+step {
+  choose {
+    choose q11 in (0..2) { act14(q11) }
+    act15
+    next {}
+    choose q8 in ({A1, B1, C1}), q9 in ({A1, B1, C1}) { act10(q8, q9) }
+  }
+}
+
+invariant inv16 { v5 subseteq Kind1 }
+
+temporal live19 { always { 3 < (case C1 {
+  A1 -> { {b17 in Kind1 |-> 1}[C1] }
+  B1 -> { {b18 in Kind1 |-> 1}[A1] }
+  C1 -> v4.size
+}) } }
+
+invariant inv20 { v6 }
+
+reach reach21 { contains([2, 2][:1][1:], if v6 { 1 % 3 } else { 2 }) }
+
+spec main {
+  strong fair act10
+  fair act14
+  expect Holds for inv16
+}

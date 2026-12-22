@@ -1,0 +1,10 @@
+# A model with no liveness property: a complete search, and a signal after it keeps each result.
+state lane: Int
+state phase: Int
+init { choose value in 0..63 { lane = value
+  phase = 0 } }
+action move { next { phase' = (phase + 1) % 3 } }
+step { move }
+invariant bounded { phase >= 0 && phase <= 2 }
+reach two_reached { lane == 0 && phase == 2 }
+spec main { check bounded, two_reached }

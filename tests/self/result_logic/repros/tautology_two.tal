@@ -1,0 +1,27 @@
+# Two tautologies beside a violated `always`: each tautology holds as a tautology,
+# low has a counterexample, on native, TLC and Z3.
+state x: Int
+
+init { x = 0 }
+
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step {
+  choose {
+    up
+    next {}
+  }
+}
+
+temporal low { always { x <= 1 } }
+
+temporal vacuous { all id in set.empty() { eventually { x > 3 } } }
+
+temporal sure { eventually { True } }
+
+spec main {
+  check vacuous, low, sure
+}

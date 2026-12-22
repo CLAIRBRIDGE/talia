@@ -1,0 +1,14 @@
+use sub
+
+pub state n: Int
+
+init { n = 0 }
+
+pub action up {
+  require n == 0
+  next { n' = 1 }
+}
+
+inst e = sub() maps { m = n }
+
+step { next {} }

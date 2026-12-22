@@ -1,0 +1,15 @@
+type Acceptor {
+  A1
+}
+
+type Value {
+  V1
+}
+
+type Message {
+  Accepted(acceptor: Acceptor, ballot: Int, value: Value)
+}
+
+const ballot  = 1
+const value   = V1
+const invalid = Accepted(acceptor, ballot, value)

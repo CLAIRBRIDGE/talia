@@ -1,0 +1,22 @@
+# rule: nonempty-list
+# expect: list.first requires a non-empty list
+state xs: List(Int)
+state y: Int
+init {
+  xs = []
+  y  = 0
+}
+action take {
+  next { y' = list.first(xs) }
+}
+action guarded {
+  require !list.is_empty(xs)
+  take
+}
+step {
+  choose {
+    guarded
+    take
+  }
+}
+spec main {}

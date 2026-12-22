@@ -1,0 +1,35 @@
+# Edges of the map refinement over an Int key range: negative bounds, a one-member range, an empty range and a
+# nested map. Each scenario writes key k into each map; a key outside a range is a range error at the same place as
+# native (tests/it/symbolic/symbolic/tool_z3/map_refine_members.rs).
+param k: Int
+state neg: Map(-2..-1, 0..1)
+state one: Map(0..0, 0..1)
+state empty: Map(3..1, 0..1)
+state nest: Map(0..1, Map(-1..0, 0..1))
+state t: 0..1
+init {
+  neg   = {:}
+  one   = {:}
+  empty = {:}
+  nest  = {:}
+  t     = 0
+}
+action put {
+  require t == 0
+  next {
+    neg'   = if k < 0 { {k: 1} } else { {:} }
+    one'   = if k == 0 { {0: 1} } else { if k == 5 { {5: 1} } else { {:} } }
+    empty' = if k == 7 { {2: 1} } else { {:} }
+    nest'  = {0: {k: 1}}
+    t'     = 1
+  }
+}
+step { put }
+invariant ok { t <= 1 }
+scenario inside { k = -1 }
+scenario neg_low { k = -3 }
+scenario one_out { k = 5 }
+scenario empty_in { k = 7 }
+scenario zero { k = 0 }
+scenario inner_out { k = 1 }
+spec main { allow Deadlock }

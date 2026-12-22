@@ -1,0 +1,212 @@
+# Port of tlaplus/Examples specifications/locks_auxiliary_vars/LockHS.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Model: LockHS.cfg (scenario lock_hs_cfg; SPECIFICATION SpecHS, INVARIANTS TypeOKHS InvHS
+# LockInv, PROPERTIES Spec PSpec). LockHS EXTENDS Lock: the Lock declarations (pc, lock,
+# l0, l1, cs, l2, TypeOK, LockInv) are repeated below, because names of a `use`d file
+# cannot be read in the `maps` of an instance (see PORT-NOTES.md). The stuttering variable s of Stuttering.tla is an Option: top is None and
+# [id |-> ..., ctxt |-> ..., val |-> ...] is Some(Stutter(...)).
+
+use lock
+use peterson_core
+
+# --- Lock.tla (EXTENDS Lock) ---
+
+const proc_set = 1..2
+
+state pc[proc_set]: String
+state lock: Int
+
+action l0(self: Int) {
+  require pc[self] == "l0"
+  next { pc'[self] = "l1" }
+}
+
+action l1(self: Int) {
+  require pc[self] == "l1"
+  require lock == 1
+  next {
+    lock'     = 0
+    pc'[self] = "cs"
+  }
+}
+
+action cs(self: Int) {
+  require pc[self] == "cs"
+  next { pc'[self] = "l2" }
+}
+
+action l2(self: Int) {
+  require pc[self] == "l2"
+  next {
+    lock'     = 1
+    pc'[self] = "l0"
+  }
+}
+
+fn lockcs(i: Int) -> Bool {
+  pc[i] in {"cs", "l2"}
+}
+
+derived type_ok = lock in {0, 1} && all p in proc_set { pc[p] in {"l0", "l1", "cs", "l2"} }
+
+# --- LockHS.tla ---
+
+type Stutter {
+  Stutter(id: String, ctxt: Int, val: Int)
+}
+
+# History variable remembering the turn variable of Peterson.
+state h_turn: Int
+# Stuttering variable.
+state s: Stutter?
+
+fn other(p: Int) -> Int { if p == 1 { 2 } else { 1 } }
+
+# InitHS == Init /\ (h_turn = 1) /\ (s = top)
+init {
+  lock   = 1
+  pc     = {self in proc_set |-> "l0"}
+  h_turn = 1
+  s      = None
+}
+
+# NoStutter(NoHistoryChange(A)) == (s = top) /\ A /\ UNCHANGED h_turn /\ (s' = s)
+action l0_hs(self: Int) {
+  require s == None
+  l0(self)
+}
+
+# l1HS(self) == PostStutter(l1(self), "l1", self, 1, 2, LAMBDA j : j-1) /\ h_turn' = ...
+action l1_hs(self: Int) {
+  choose {
+    # s = top: run l1(self) and start stuttering with val = 2 (h_turn is unchanged, as s'.val = 2)
+    action {
+      require s == None
+      require pc[self] == "l1"
+      require lock == 1
+      next {
+        lock'     = 0
+        pc'[self] = "cs"
+        s'        = Some(Stutter(id: "l1", ctxt: self, val: 2))
+        h_turn'   = h_turn
+      }
+    }
+    # s # top: a stuttering step of this action and context
+    action {
+      require s != None
+      require s.value.id == "l1"
+      require s.value.ctxt == self
+      let next_s = if s.value.val == 1 {
+        None
+      } else {
+        Some(Stutter(id: s.value.id, ctxt: s.value.ctxt, val: s.value.val - 1))
+      }
+      next {
+        s'      = next_s
+        h_turn' = if next_s != None {
+          if next_s.value.val == 1 { other(self) } else { h_turn }
+        } else {
+          h_turn
+        }
+      }
+    }
+  }
+}
+
+action cs_hs(self: Int) {
+  require s == None
+  cs(self)
+}
+
+action l2_hs(self: Int) {
+  require s == None
+  l2(self)
+}
+
+action proc_hs(self: Int) {
+  choose {
+    l0_hs(self)
+    l1_hs(self)
+    cs_hs(self)
+    l2_hs(self)
+  }
+}
+
+step { choose self in proc_set { proc_hs(self) } }
+
+invariant type_ok_hs {
+  type_ok
+  && h_turn in 1..2
+  && (s == None || (s != None && s.value.id == "l1" && s.value.ctxt in {1, 2} && s.value.val in 1..2))
+}
+
+invariant inv_hs {
+  (all p in proc_set {
+    (if s != None { s.value.ctxt == p } else { False }) => pc[p] == "cs"
+  })
+  && all p in proc_set {
+    (pc[p] == "l2"
+      || (pc[p] == "cs" && s == None)
+      || (if s != None { s.value.ctxt == p && s.value.val == 1 } else { False })) => h_turn == other(p)
+  }
+}
+
+invariant lock_inv {
+  (all i, j in proc_set { i != j => !(lockcs(i) && lockcs(j)) })
+  && ((any p in proc_set { lockcs(p) }) => lock == 0)
+}
+
+fn pc_translation(self: Int, label: String, stutter: Stutter?) -> String {
+  if label == "l0" {
+    "a0"
+  } else {
+    if label == "l1" {
+      "a1"
+    } else {
+      if label == "l2" {
+        "a4"
+      } else {
+        if stutter != None {
+          if stutter.value.ctxt != self {
+            "cs"
+          } else {
+            if stutter.value.val == 2 {
+              "a2"
+            } else {
+              if stutter.value.val == 1 { "a3" } else { "error" }
+            }
+          }
+        } else {
+          "cs"
+        }
+      }
+    }
+  }
+}
+
+fn c_translation(alt_label: String) -> Bool {
+  alt_label in {"a2", "a3", "cs", "a4"}
+}
+
+# P == INSTANCE Peterson WITH pc <- ..., c <- ..., turn <- h_turn; PSpec == P!Spec
+inst peterson_abs = peterson_core() maps {
+  pc   = {q in proc_set |-> pc_translation(q, pc[q], s)}
+  c    = {q in proc_set |-> c_translation(pc_translation(q, pc[q], s))}
+  turn = h_turn
+}
+
+# The property Spec of LockHS.cfg is Lock!Spec over the same pc and lock.
+inst lock_abs = lock() maps {
+  pc   = pc
+  lock = lock
+}
+
+scenario lock_hs_cfg {}
+
+spec main {
+  refines lock_abs
+  refines peterson_abs
+  run lock_hs_cfg
+  expect Holds for type_ok_hs, inv_hs, lock_inv
+}

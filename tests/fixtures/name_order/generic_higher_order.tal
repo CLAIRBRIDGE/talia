@@ -1,0 +1,15 @@
+# A generic pick reached through a higher-order call (merge gate F1): `apply` calls a lambda
+# that calls `first_of` with the set of strings, so `n` takes String there, and the pick
+# counts, although the only direct call gives it integers. (A generic function cannot be
+# passed as a value itself: the compiler refuses `apply(first_of, both)`, measured.)
+# Prediction: the TLA+ text has `TaliaNameOrder`; native and TLC both hold `picks_aq`
+# ("aq" by first appearance, not `spec_main`) and `smallest`.
+fn first_of(xs: Set(n)) -> n { pick xs }
+fn apply(f: fn(Set(String)) -> String, xs: Set(String)) -> String { f(xs) }
+const both = {"aq", "spec_main"}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks_aq { apply(fn(s) { first_of(s) }, both) == "aq" }
+invariant smallest { first_of({3, 1, 2}) == 1 }
+spec main {}

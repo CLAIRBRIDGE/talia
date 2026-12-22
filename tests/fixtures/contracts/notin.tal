@@ -1,0 +1,27 @@
+const set_values  = {0, 1}
+const list_values = [0, 1]
+const map_values  = {0: True, 1: False}
+
+state value: 0..2
+
+init { value = 0 }
+
+action advance {
+  require value < 2
+  next { value' = value + 1 }
+}
+
+step {
+  choose {
+    advance
+    next {}
+  }
+}
+
+invariant set_membership { (value notin set_values) <=> !(value in set_values) }
+invariant list_membership { (value notin list_values) <=> !(value in list_values) }
+invariant map_membership { (value notin map_values) <=> !(value in map_values) }
+
+spec main {
+  expect Holds for set_membership, list_membership, map_membership
+}

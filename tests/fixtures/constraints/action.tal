@@ -1,0 +1,16 @@
+state net_size: 0..4
+
+init { net_size = 0 }
+
+derived current_net_size = net_size
+
+step { next { net_size' = net_size + 1 } }
+
+invariant at_most_two { net_size <= 2 }
+
+spec main {
+  action constraint current_net_size' <= 2
+  allow Deadlock
+  check at_most_two
+  expect Counterexample for at_most_two
+}

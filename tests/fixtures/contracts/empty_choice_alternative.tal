@@ -1,0 +1,14 @@
+# A constant empty choice next to an enabled alternative is still an error.
+state value: Int
+init { value = 0 }
+step {
+  choose {
+    action { next { value' = 1 - value } }
+    action {
+      choose next_value in set.filter(set.of(1, 2), fn(item) { item > 2 }) {
+        next { value' = next_value }
+      }
+    }
+  }
+}
+spec main {}

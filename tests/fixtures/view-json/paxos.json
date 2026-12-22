@@ -1,0 +1,875 @@
+{
+  "actions": [
+    {
+      "card": [
+        {
+          "condition": null,
+          "kind": "write",
+          "operator": "adds",
+          "target": "messages'",
+          "value": {
+            "source": "Prepare(ballot)",
+            "span": {
+              "column": 33,
+              "end": 3870,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 138,
+              "start": 3855
+            }
+          },
+          "via": null
+        }
+      ],
+      "env": false,
+      "name": "phase1a",
+      "parameters": [
+        {
+          "name": "ballot",
+          "type": "0..last_ballot"
+        }
+      ],
+      "reads": [
+        "messages"
+      ],
+      "source": {
+        "column": 1,
+        "end": 3779,
+        "file": "tests/fixtures/paxos-view.tal",
+        "line": 136,
+        "start": 3773
+      },
+      "writes": [
+        "messages"
+      ]
+    },
+    {
+      "card": [
+        {
+          "binder": {
+            "source": "Prepare(ballot)",
+            "span": {
+              "column": 10,
+              "end": 3940,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 143,
+              "start": 3925
+            }
+          },
+          "from": {
+            "source": "messages",
+            "span": {
+              "column": 29,
+              "end": 3952,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 143,
+              "start": 3944
+            }
+          },
+          "kind": "takes",
+          "pattern": "constructor"
+        },
+        {
+          "condition": {
+            "source": "ballot > max_ballot[acceptor]",
+            "span": {
+              "column": 13,
+              "end": 3996,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 144,
+              "start": 3967
+            }
+          },
+          "kind": "requires"
+        },
+        {
+          "condition": null,
+          "kind": "write",
+          "operator": "=",
+          "target": "max_ballot'[acceptor]",
+          "value": {
+            "source": "ballot",
+            "span": {
+              "column": 31,
+              "end": 4044,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 146,
+              "start": 4038
+            }
+          },
+          "via": null
+        },
+        {
+          "condition": null,
+          "kind": "write",
+          "operator": "adds",
+          "target": "messages'",
+          "value": {
+            "source": "Promise(acceptor, ballot, max_voted_ballot: max_voted_ballot[acceptor], max_value: max_value[acceptor])",
+            "span": {
+              "column": 9,
+              "end": 4254,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 148,
+              "start": 4100
+            }
+          },
+          "via": null
+        }
+      ],
+      "env": false,
+      "name": "phase1b",
+      "parameters": [
+        {
+          "name": "acceptor",
+          "type": "Acceptor"
+        }
+      ],
+      "reads": [
+        "max_ballot",
+        "max_value",
+        "max_voted_ballot",
+        "messages"
+      ],
+      "source": {
+        "column": 1,
+        "end": 3885,
+        "file": "tests/fixtures/paxos-view.tal",
+        "line": 142,
+        "start": 3879
+      },
+      "writes": [
+        "max_ballot",
+        "messages"
+      ]
+    },
+    {
+      "card": [
+        {
+          "condition": {
+            "source": "!any(Accept(ballot: proposed, ..) in messages | proposed == ballot)",
+            "span": {
+              "column": 11,
+              "end": 4410,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 160,
+              "start": 4342
+            }
+          },
+          "kind": "requires"
+        },
+        {
+          "condition": {
+            "source": "quorum_allows(ballot, value)",
+            "span": {
+              "column": 11,
+              "end": 4449,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 161,
+              "start": 4421
+            }
+          },
+          "kind": "requires"
+        },
+        {
+          "condition": null,
+          "kind": "write",
+          "operator": "adds",
+          "target": "messages'",
+          "value": {
+            "source": "Accept(ballot, value)",
+            "span": {
+              "column": 33,
+              "end": 4512,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 163,
+              "start": 4491
+            }
+          },
+          "via": null
+        }
+      ],
+      "env": false,
+      "name": "phase2a",
+      "parameters": [
+        {
+          "name": "ballot",
+          "type": "0..last_ballot"
+        },
+        {
+          "name": "value",
+          "type": "Value"
+        }
+      ],
+      "reads": [
+        "messages"
+      ],
+      "source": {
+        "column": 1,
+        "end": 4283,
+        "file": "tests/fixtures/paxos-view.tal",
+        "line": 159,
+        "start": 4277
+      },
+      "writes": [
+        "messages"
+      ]
+    },
+    {
+      "card": [
+        {
+          "binder": {
+            "source": "Accept(ballot, value)",
+            "span": {
+              "column": 10,
+              "end": 4588,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 168,
+              "start": 4567
+            }
+          },
+          "from": {
+            "source": "messages",
+            "span": {
+              "column": 35,
+              "end": 4600,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 168,
+              "start": 4592
+            }
+          },
+          "kind": "takes",
+          "pattern": "constructor"
+        },
+        {
+          "condition": {
+            "source": "ballot >= max_ballot[acceptor]",
+            "span": {
+              "column": 13,
+              "end": 4645,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 169,
+              "start": 4615
+            }
+          },
+          "kind": "requires"
+        },
+        {
+          "condition": null,
+          "kind": "write",
+          "operator": "=",
+          "target": "max_ballot'[acceptor]",
+          "value": {
+            "source": "ballot",
+            "span": {
+              "column": 37,
+              "end": 4699,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 171,
+              "start": 4693
+            }
+          },
+          "via": null
+        },
+        {
+          "condition": null,
+          "kind": "write",
+          "operator": "=",
+          "target": "max_voted_ballot'[acceptor]",
+          "value": {
+            "source": "ballot",
+            "span": {
+              "column": 37,
+              "end": 4742,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 172,
+              "start": 4736
+            }
+          },
+          "via": null
+        },
+        {
+          "condition": null,
+          "kind": "write",
+          "operator": "=",
+          "target": "max_value'[acceptor]",
+          "value": {
+            "source": "value",
+            "span": {
+              "column": 37,
+              "end": 4784,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 173,
+              "start": 4779
+            }
+          },
+          "via": null
+        },
+        {
+          "condition": null,
+          "kind": "write",
+          "operator": "adds",
+          "target": "messages'",
+          "value": {
+            "source": "Accepted(acceptor, ballot, value)",
+            "span": {
+              "column": 9,
+              "end": 4879,
+              "file": "tests/fixtures/paxos-view.tal",
+              "line": 175,
+              "start": 4846
+            }
+          },
+          "via": null
+        }
+      ],
+      "env": false,
+      "name": "phase2b",
+      "parameters": [
+        {
+          "name": "acceptor",
+          "type": "Acceptor"
+        }
+      ],
+      "reads": [
+        "max_ballot",
+        "messages"
+      ],
+      "source": {
+        "column": 1,
+        "end": 4527,
+        "file": "tests/fixtures/paxos-view.tal",
+        "line": 167,
+        "start": 4521
+      },
+      "writes": [
+        "max_ballot",
+        "max_value",
+        "max_voted_ballot",
+        "messages"
+      ]
+    }
+  ],
+  "files": [
+    "tests/fixtures/paxos-view.tal"
+  ],
+  "flow": [
+    {
+      "message": "Prepare",
+      "read_by": [
+        {
+          "how": "takes",
+          "kind": "action",
+          "name": "phase1b"
+        }
+      ],
+      "sent_by": [
+        "phase1a"
+      ],
+      "through": "messages"
+    },
+    {
+      "message": "Promise",
+      "read_by": [
+        {
+          "how": "reads",
+          "kind": "action",
+          "name": "phase2a"
+        }
+      ],
+      "sent_by": [
+        "phase1b"
+      ],
+      "through": "messages"
+    },
+    {
+      "message": "Accept",
+      "read_by": [
+        {
+          "how": "reads",
+          "kind": "action",
+          "name": "phase2a"
+        },
+        {
+          "how": "takes",
+          "kind": "action",
+          "name": "phase2b"
+        },
+        {
+          "how": "reads",
+          "kind": "property",
+          "name": "inv"
+        }
+      ],
+      "sent_by": [
+        "phase2a"
+      ],
+      "through": "messages"
+    },
+    {
+      "message": "Accepted",
+      "read_by": [
+        {
+          "how": "reads",
+          "kind": "property",
+          "name": "agreement"
+        },
+        {
+          "how": "reads",
+          "kind": "property",
+          "name": "inv"
+        },
+        {
+          "how": "reads",
+          "kind": "property",
+          "name": "value_can_be_chosen"
+        }
+      ],
+      "sent_by": [
+        "phase2b"
+      ],
+      "through": "messages"
+    }
+  ],
+  "format": "talia-view-v1",
+  "machines": [
+    {
+      "domain": "acceptors",
+      "edges": [
+        {
+          "action": "phase1a",
+          "condition": null,
+          "delta": [],
+          "delta_full": [
+            {
+              "condition": null,
+              "operator": "adds",
+              "target": "messages'",
+              "value": {
+                "source": "Prepare(ballot)",
+                "span": {
+                  "column": 33,
+                  "end": 3870,
+                  "file": "tests/fixtures/paxos-view.tal",
+                  "line": 138,
+                  "start": 3855
+                }
+              },
+              "via": null
+            }
+          ],
+          "from": "any",
+          "preserves": true,
+          "qualifier": null,
+          "source": {
+            "column": 1,
+            "end": 3779,
+            "file": "tests/fixtures/paxos-view.tal",
+            "line": 136,
+            "start": 3773
+          },
+          "to": {
+            "kind": "any",
+            "source": null
+          }
+        },
+        {
+          "action": "phase1b",
+          "condition": null,
+          "delta": [],
+          "delta_full": [
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "max_ballot'[acceptor]",
+              "value": {
+                "source": "ballot",
+                "span": {
+                  "column": 31,
+                  "end": 4044,
+                  "file": "tests/fixtures/paxos-view.tal",
+                  "line": 146,
+                  "start": 4038
+                }
+              },
+              "via": null
+            },
+            {
+              "condition": null,
+              "operator": "adds",
+              "target": "messages'",
+              "value": {
+                "source": "Promise(acceptor, ballot, max_voted_ballot: max_voted_ballot[acceptor], max_value: max_value[acceptor])",
+                "span": {
+                  "column": 9,
+                  "end": 4254,
+                  "file": "tests/fixtures/paxos-view.tal",
+                  "line": 148,
+                  "start": 4100
+                }
+              },
+              "via": null
+            }
+          ],
+          "from": "any",
+          "preserves": true,
+          "qualifier": null,
+          "source": {
+            "column": 1,
+            "end": 3885,
+            "file": "tests/fixtures/paxos-view.tal",
+            "line": 142,
+            "start": 3879
+          },
+          "to": {
+            "kind": "any",
+            "source": null
+          }
+        },
+        {
+          "action": "phase2a",
+          "condition": null,
+          "delta": [],
+          "delta_full": [
+            {
+              "condition": null,
+              "operator": "adds",
+              "target": "messages'",
+              "value": {
+                "source": "Accept(ballot, value)",
+                "span": {
+                  "column": 33,
+                  "end": 4512,
+                  "file": "tests/fixtures/paxos-view.tal",
+                  "line": 163,
+                  "start": 4491
+                }
+              },
+              "via": null
+            }
+          ],
+          "from": "any",
+          "preserves": true,
+          "qualifier": null,
+          "source": {
+            "column": 1,
+            "end": 4283,
+            "file": "tests/fixtures/paxos-view.tal",
+            "line": 159,
+            "start": 4277
+          },
+          "to": {
+            "kind": "any",
+            "source": null
+          }
+        },
+        {
+          "action": "phase2b",
+          "condition": null,
+          "delta": [
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "max_value'[acceptor]",
+              "value": {
+                "source": "value",
+                "span": {
+                  "column": 37,
+                  "end": 4784,
+                  "file": "tests/fixtures/paxos-view.tal",
+                  "line": 173,
+                  "start": 4779
+                }
+              },
+              "via": null
+            }
+          ],
+          "delta_full": [
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "max_ballot'[acceptor]",
+              "value": {
+                "source": "ballot",
+                "span": {
+                  "column": 37,
+                  "end": 4699,
+                  "file": "tests/fixtures/paxos-view.tal",
+                  "line": 171,
+                  "start": 4693
+                }
+              },
+              "via": null
+            },
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "max_voted_ballot'[acceptor]",
+              "value": {
+                "source": "ballot",
+                "span": {
+                  "column": 37,
+                  "end": 4742,
+                  "file": "tests/fixtures/paxos-view.tal",
+                  "line": 172,
+                  "start": 4736
+                }
+              },
+              "via": null
+            },
+            {
+              "condition": null,
+              "operator": "=",
+              "target": "max_value'[acceptor]",
+              "value": {
+                "source": "value",
+                "span": {
+                  "column": 37,
+                  "end": 4784,
+                  "file": "tests/fixtures/paxos-view.tal",
+                  "line": 173,
+                  "start": 4779
+                }
+              },
+              "via": null
+            },
+            {
+              "condition": null,
+              "operator": "adds",
+              "target": "messages'",
+              "value": {
+                "source": "Accepted(acceptor, ballot, value)",
+                "span": {
+                  "column": 9,
+                  "end": 4879,
+                  "file": "tests/fixtures/paxos-view.tal",
+                  "line": 175,
+                  "start": 4846
+                }
+              },
+              "via": null
+            }
+          ],
+          "from": "any",
+          "preserves": false,
+          "qualifier": null,
+          "source": {
+            "column": 1,
+            "end": 4527,
+            "file": "tests/fixtures/paxos-view.tal",
+            "line": 167,
+            "start": 4521
+          },
+          "to": {
+            "kind": "any",
+            "source": "value"
+          }
+        }
+      ],
+      "enum": "Value",
+      "instances": {
+        "generic": false,
+        "keys": [
+          "A1",
+          "A2",
+          "A3"
+        ],
+        "total": 3
+      },
+      "kind": "enum",
+      "map": true,
+      "nodes": [
+        {
+          "initial": false,
+          "kind": "any",
+          "name": "any",
+          "source": {
+            "column": 1,
+            "end": 293,
+            "file": "tests/fixtures/paxos-view.tal",
+            "line": 12,
+            "start": 289
+          }
+        },
+        {
+          "initial": false,
+          "kind": "variant",
+          "name": "V1",
+          "source": {
+            "column": 1,
+            "end": 293,
+            "file": "tests/fixtures/paxos-view.tal",
+            "line": 12,
+            "start": 289
+          }
+        },
+        {
+          "initial": false,
+          "kind": "variant",
+          "name": "V2",
+          "source": {
+            "column": 1,
+            "end": 293,
+            "file": "tests/fixtures/paxos-view.tal",
+            "line": 12,
+            "start": 289
+          }
+        },
+        {
+          "initial": true,
+          "kind": "variant",
+          "name": "NoValue",
+          "source": {
+            "column": 1,
+            "end": 293,
+            "file": "tests/fixtures/paxos-view.tal",
+            "line": 12,
+            "start": 289
+          }
+        }
+      ],
+      "scenario_instances": [],
+      "source": {
+        "column": 1,
+        "end": 1097,
+        "file": "tests/fixtures/paxos-view.tal",
+        "line": 48,
+        "start": 1092
+      },
+      "state": "max_value",
+      "trivial": true,
+      "unchanged_by": [
+        "phase1a",
+        "phase1b",
+        "phase2a"
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "body": {
+        "source": "invariant_holds()",
+        "span": {
+          "column": 3,
+          "end": 6669,
+          "file": "tests/fixtures/paxos-view.tal",
+          "line": 250,
+          "start": 6652
+        }
+      },
+      "kind": "invariant",
+      "name": "inv",
+      "reads": [
+        "max_ballot",
+        "max_value",
+        "max_voted_ballot",
+        "messages"
+      ],
+      "source": {
+        "column": 1,
+        "end": 6643,
+        "file": "tests/fixtures/paxos-view.tal",
+        "line": 249,
+        "start": 6634
+      }
+    },
+    {
+      "body": {
+        "source": "all left, right in values {\n    (chosen(left) && chosen(right)) => left == right\n  }",
+        "span": {
+          "column": 3,
+          "end": 6781,
+          "file": "tests/fixtures/paxos-view.tal",
+          "line": 254,
+          "start": 6697
+        }
+      },
+      "kind": "invariant",
+      "name": "agreement",
+      "reads": [
+        "messages"
+      ],
+      "source": {
+        "column": 1,
+        "end": 6682,
+        "file": "tests/fixtures/paxos-view.tal",
+        "line": 253,
+        "start": 6673
+      }
+    },
+    {
+      "body": {
+        "source": "any value in values { chosen(value) }",
+        "span": {
+          "column": 3,
+          "end": 6852,
+          "file": "tests/fixtures/paxos-view.tal",
+          "line": 260,
+          "start": 6815
+        }
+      },
+      "kind": "reach",
+      "name": "value_can_be_chosen",
+      "reads": [
+        "messages"
+      ],
+      "source": {
+        "column": 1,
+        "end": 6790,
+        "file": "tests/fixtures/paxos-view.tal",
+        "line": 259,
+        "start": 6785
+      }
+    }
+  ],
+  "scenario": null,
+  "state": [
+    {
+      "domain": "acceptors",
+      "name": "max_ballot",
+      "source": {
+        "column": 1,
+        "end": 987,
+        "file": "tests/fixtures/paxos-view.tal",
+        "line": 46,
+        "start": 982
+      },
+      "type": "no_ballot..last_ballot"
+    },
+    {
+      "domain": "acceptors",
+      "name": "max_voted_ballot",
+      "source": {
+        "column": 1,
+        "end": 1039,
+        "file": "tests/fixtures/paxos-view.tal",
+        "line": 47,
+        "start": 1034
+      },
+      "type": "no_ballot..last_ballot"
+    },
+    {
+      "domain": "acceptors",
+      "name": "max_value",
+      "source": {
+        "column": 1,
+        "end": 1097,
+        "file": "tests/fixtures/paxos-view.tal",
+        "line": 48,
+        "start": 1092
+      },
+      "type": "Value"
+    },
+    {
+      "domain": null,
+      "name": "messages",
+      "source": {
+        "column": 1,
+        "end": 1131,
+        "file": "tests/fixtures/paxos-view.tal",
+        "line": 49,
+        "start": 1126
+      },
+      "type": "Set(Message)"
+    }
+  ]
+}

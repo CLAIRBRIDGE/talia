@@ -1,0 +1,20 @@
+{
+  "id": "rewrite_forms_agree/011-native-overlap-invariant",
+  "test": "rewrite_forms_agree",
+  "form": "base",
+  "engines": ["native", "native"],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "base invN ToolError: Talia <loc> indexed update targets overlap; first write at <loc>",
+  "failure_mode": "backend-rejects-valid",
+  "root": "native-false-overlap",
+  "count": 43,
+  "seeds": [20, 121, 136, 275, 672, 807, 826, 828, 909, 970, 972, 977, 1268, 1270, 1279, 1626, 1631, 1650, 1947],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 20",
+  "first_finding": "0048-seed20-base",
+  "note": "Native reports a false 'indexed update targets overlap' ToolError on an invariant job."
+}

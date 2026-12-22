@@ -1,0 +1,52 @@
+# One symmetric spec only (the copy of coverage/symmetry.tal without `plain`), so that every search of a run is symmetric:
+# the seen set keys are canonical representatives and the parts scheme of the incremental state encoding is not used.
+# Three interchangeable nodes. `synced` fails once `skew` writes only one of the two states.
+type Node {
+  N1
+  N2
+  N3
+}
+
+const nodes = set.of(N1, N2, N3)
+
+state owner: Node
+state last: Node
+
+init {
+  choose node in Node {
+    owner = node
+    last  = node
+  }
+}
+
+action sync {
+  choose node in Node {
+    next {
+      owner' = node
+      last'  = node
+    }
+  }
+}
+
+action skew {
+  choose node in Node {
+    next { last' = node }
+  }
+}
+
+step {
+  choose {
+    sync
+    skew
+  }
+}
+
+invariant typed { owner in Node && last in Node }
+
+invariant synced { owner == last }
+
+spec reduced {
+  symmetric nodes
+  expect Holds for typed
+  expect Counterexample for synced
+}

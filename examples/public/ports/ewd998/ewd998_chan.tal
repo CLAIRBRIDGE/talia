@@ -1,0 +1,165 @@
+# Port of tlaplus/Examples specifications/ewd998/EWD998Chan.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module EWD998Chan (CONSTANT N): EWD998 where message channels are sequences (inbox).
+# mc_ewd998_chan.tal instantiates it for EWD998Chan.cfg and checks its refinement of EWD998;
+# ewd998_chan_id.tal refines it (EWD998Chan == INSTANCE EWD998Chan ...).
+# Indexes into an inbox are zero-based here (TLA+ uses 1..Len).
+# A mapped instance cannot target a module that declares a type, so a message is the tuple
+# (type, q, color) with type "tok" or "pl": the token message is ("tok", q, color) and the
+# payload message [type |-> "pl"] is ("pl", 0, "") (PORT-NOTES.md). Colors are strings.
+# StateConstraint is the derived value state_constraint; entries name it in `constraint`.
+
+# N, ASSUME NAssumption == N \in Nat \ {0}
+param n: Int
+
+assume n_assumption { n >= 1 }
+
+# Node == 0 .. N-1
+pub const nodes = 0..(n - 1)
+
+# StateConstraint == /\ \A i \in DOMAIN inbox : NumberOfMsg(inbox[i]) < 3
+#                    /\ \A i \in DOMAIN counter : counter[i] <= 3
+# with NumberOfMsg(ibx) == Len(SelectSeq(ibx, LAMBDA msg: msg.type = "pl"))
+pub derived state_constraint = all i in nodes {
+  [message in inbox[i] | message.0 == "pl"].size < 3 && counter[i] <= 3
+}
+
+pub state active[nodes]: Bool
+pub state color[nodes]: String
+pub state counter[nodes]: Int
+# Message == TokenMsg \cup BasicMsg: (type, q, color), see the header
+pub state inbox[nodes]: List((String, Int, String))
+
+# TypeOK. Booleans and Ints are typed statically; this checks the rest of the typing.
+pub derived type_ok = (
+  (all i in nodes { color[i] in {"white", "black"} })
+  && (all i in nodes, j in 0..(inbox[i].size - 1) {
+    (inbox[i][j].0 == "tok" && inbox[i][j].2 in {"white", "black"}) || inbox[i][j] == ("pl", 0, "")
+  })
+  # There is always exactly one token (singleton-type).
+  && (any i in nodes { any j in 0..(inbox[i].size - 1) { inbox[i][j].0 == "tok" } })
+  && all i, j in nodes {
+    all k in 0..(inbox[i].size - 1), l in 0..(inbox[j].size - 1) {
+      (inbox[i][k].0 == "tok" && inbox[j][l].0 == "tok") => (i == j && k == l)
+    }
+  }
+)
+
+init {
+  # The token may be at any node of the ring initially.
+  choose pos in nodes {
+    choose awake in set.subsets(nodes) {
+      choose black in set.subsets(nodes) {
+        # Rule 0
+        counter = {i in nodes |-> 0}
+        inbox   = {i in nodes |-> if i == pos { [("tok", 0, "black")] } else { [] }}
+        # EWD840
+        active = {i in nodes |-> i in awake}
+        color  = {i in nodes |-> if i in black { "black" } else { "white" }}
+      }
+    }
+  }
+}
+
+# Rule 1
+pub action initiate_probe {
+  # Token is at node 0.
+  choose j in 0..(inbox[0].size - 1) {
+    require inbox[0][j].0 == "tok"
+    # Previous round inconsistent, if:
+    require inbox[0][j].2 == "black" || color[0] == "black" || counter[0] + inbox[0][j].1 != 0
+    let last = n - 1
+    next {
+      # Rule 6, and consume the token message from inbox[0].
+      inbox'[last] = list.append(inbox[last], ("tok", 0, "white"))
+      inbox'[0]    = list.remove_at(inbox[0], j)
+      color'[0]    = "white"
+    }
+  }
+}
+
+# Rule 2
+pub action pass_token(i: Int) {
+  # If machine i is active, keep the token.
+  require !active[i]
+  choose j in 0..(inbox[i].size - 1) {
+    require inbox[i][j].0 == "tok"
+    let tkn      = inbox[i][j]
+    let previous = i - 1
+    next {
+      # pass on the token.
+      inbox'[previous] = list.append(inbox[previous], (
+        "tok",
+        tkn.1 + counter[i],
+        if color[i] == "black" { "black" } else { tkn.2 },
+      ))
+      inbox'[i] = list.remove_at(inbox[i], j)
+      # Rule 7
+      color'[i] = "white"
+    }
+  }
+}
+
+pub action system {
+  choose {
+    initiate_probe
+    choose i in nodes - {0} { pass_token(i) }
+  }
+}
+
+# Only allowed to send msgs if node i is active.
+pub action send_msg(i: Int) {
+  require active[i]
+  # Non-deterministically choose a receiver node and send a message (not the token) to it.
+  choose j in nodes - {i} {
+    next {
+      # Rule 0
+      counter'[i] = counter[i] + 1
+      inbox'[j]   = list.append(inbox[j], ("pl", 0, ""))
+    }
+  }
+}
+
+pub action recv_msg(i: Int) {
+  # Consume a message (not the token!).
+  choose j in 0..(inbox[i].size - 1) {
+    require inbox[i][j].0 == "pl"
+    next {
+      # Rule 0
+      counter'[i] = counter[i] - 1
+      # Rule 3
+      color'[i] = "black"
+      # Receipt of a message activates i.
+      active'[i] = True
+      inbox'[i]  = list.remove_at(inbox[i], j)
+    }
+  }
+}
+
+pub action deactivate(i: Int) {
+  require active[i]
+  next { active'[i] = False }
+}
+
+env action environment {
+  choose i in nodes {
+    choose {
+      send_msg(i)
+      recv_msg(i)
+      deactivate(i)
+    }
+  }
+}
+
+step {
+  choose {
+    system
+    environment
+  }
+}
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(System)
+spec main {
+  fair system
+}

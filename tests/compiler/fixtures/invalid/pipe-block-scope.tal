@@ -1,0 +1,5 @@
+const scoped = all number in {1, 2} {
+  let inside = number > 0
+  inside
+}
+const leaked = inside

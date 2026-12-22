@@ -1,0 +1,21 @@
+use lib *
+
+pub state v3[Kind0]: 0..1
+
+init {
+  v3 = {A0: 0, B0: 1}
+}
+
+pub action act41(q37: Kind1) {
+  next {
+    if True {
+      v3'[A0] = {b39 in Kind0 |-> 1}[{b40 in Kind1 |-> A0}[B1]]
+    } else {
+      v3'[if False { A0 } else { A0 }] = v3[B0]
+    }
+  }
+}
+
+step { choose q37 in ({A1, B1, C1}) { act41(q37) } }
+
+spec main {}

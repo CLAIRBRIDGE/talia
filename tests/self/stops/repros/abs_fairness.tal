@@ -1,0 +1,13 @@
+# The abstract module of `fairness_deadlock.tal`: `tick` is fair, so a refinement
+# has a `refinement_fairness` job.
+state n: Int
+
+init { n = 0 }
+
+action tick { next { n' = n + 1 } }
+
+step { tick }
+
+spec main {
+  fair tick
+}

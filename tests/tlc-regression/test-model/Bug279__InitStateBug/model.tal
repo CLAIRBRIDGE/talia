@@ -1,0 +1,50 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Bug279/InitStateBug.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/BugzillaBug279Test.java.
+fn all_subs(values: Set(Int)) -> Set(Set(Int)) {
+  if values == {} { {{}} } else {
+    let c    = pick values
+    let rest = all_subs(values - {c})
+    rest union {subset union {c} for subset in rest}
+  }
+}
+fn sum(values: Set(Int)) -> Int {
+  if values == {} { 0 } else {
+    let c = pick values
+    c + sum(values - {c})
+  }
+}
+fn ch(values: Set(Set(Int))) -> Set(Int) {
+  pick {value in values | sum(value) > 4}
+}
+const s1 = set.subsets(1..20)
+const s2 = all_subs(1..8)
+state pc: Int
+state subsets: Set(Set(Int))
+state fun: Set(Int)
+init {
+  pc      = 0
+  subsets = {}
+  fun     = {} }
+step {
+  choose {
+    action {
+  require pc == 0
+  next {
+  pc'      = 1
+  subsets' = s1
+  fun'     = ch(s1) } }
+    action {
+  require pc == 1
+  next {
+  pc'      = 2
+  subsets' = s2
+  fun'     = ch(s2) } }
+  }
+}
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+}

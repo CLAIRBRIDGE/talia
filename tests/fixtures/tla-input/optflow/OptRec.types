@@ -1,0 +1,2 @@
+buf: [val: Option(Int), n: Int]
+none NULL

@@ -1,0 +1,22 @@
+# A tautology and two `always` jobs beside a division by zero (x = 2: 2 // (1 - 2)).
+# Option B: vacuous holds as a tautology; early fails at
+# x = 2, before the error stops the search: Counterexample; late has no failure
+# before the error: the error. The structural job has the error. Native, TLC, Z3.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 5
+  next { x' = x + 2 // (1 - x) }
+}
+
+step { go }
+
+temporal early { always { x <= 1 } }
+
+temporal late { always { x <= 5 } }
+
+temporal vacuous { all id in set.empty() { eventually { x > 3 } } }
+
+spec main {}

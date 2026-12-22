@@ -1,0 +1,11 @@
+# A string equal to a record field name. "aq" appears first; TLC would read the field `zq`
+# as a token before every string.
+const both = {"aq", "zq"}
+type Rz {
+  Rz(zq: Int)
+}
+state r: Rz
+init { r = Rz(zq: 1) }
+step { next {} }
+invariant picks_aq { pick both == "aq" }
+spec main {}

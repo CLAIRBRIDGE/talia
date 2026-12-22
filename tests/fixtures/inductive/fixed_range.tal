@@ -1,0 +1,45 @@
+# --inductive must start the step from every map with the fixed domain 0..2 and values
+# of an enum, and from nothing else
+# (tests/it/apalache/apalache/tool_apalache_inductive_types.rs).
+type Mode {
+  Idle
+  Busy
+  Done
+}
+
+state slot[0..2]: Mode
+state hits: 0..1
+
+init {
+  slot |-> Idle
+  hits = 0
+}
+
+# Only a start with slot == {0: Idle, 1: Busy, 2: Done} takes this step.
+action from_special {
+  require slot[0] == Idle && slot[1] == Busy && slot[2] == Done && hits == 0
+  next { hits' = 1 }
+}
+
+# No map of the type takes this step; a start with another domain would.
+action outside {
+  require 2 notin slot || 3 in slot
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special {
+  hits == 0 && !(slot[0] == Idle && slot[1] == Busy && slot[2] == Done)
+}
+
+spec main {
+  allow Deadlock
+}

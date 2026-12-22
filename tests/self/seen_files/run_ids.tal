@@ -1,0 +1,119 @@
+# The IDs in the seen set on disk.
+# A state keeps the ID that it was given when it was stored, through the move of the table, the sweeps of R and the merges
+# of runs; no run entry has the ID of another state. A run holds (state, ID) pairs in the order of the fingerprint;
+# R holds the ID of a state that was stored and not swept yet. Not modeled: partitions, pages, tiers by eight, exact keys,
+# the levels and the confirm pass (confirm.tal), failures. Six states, a run order that is not the ID order.
+#
+# 0: the design. 1: a merge numbers the entries of the merged run by their place (the order of the fingerprint) and not
+# by the IDs that they hold. 2: the move numbers the initial states by their place in the table sorted by fingerprint,
+# and not by their IDs.
+param mutant: Int
+const nodes = 0..5
+# The order of a run: the order of the fingerprint. State 0 has the third smallest fingerprint, 1 the smallest.
+const fp      = {0: 3, 1: 1, 2: 5, 3: 0, 4: 2, 5: 4}
+const initial = {0, 1}
+
+# The place of a state among some states: the order of the fingerprint.
+fn rank(s: Int, among: Set(Int)) -> Int { set.size({t in among | fp[t] < fp[s]}) }
+
+state moved: Bool
+# The table before the move: the initial states; it holds no ID, the IDs are those of the rows.
+state table: Set(Int)
+state stored: Set(Int)
+# R: the states stored since the last sweep (each with its ID).
+state pinned: Set(Int)
+# The runs, oldest first: each a set of (state, ID held).
+state runs: List(Set((Int, Int)))
+state next_id: Int
+state id[nodes]: Int
+
+init {
+  moved   = False
+  table   = initial
+  stored  = initial
+  pinned  = {}
+  runs    = []
+  next_id = 2
+  id      = {s in nodes |-> if s in initial { s } else { -1 }}
+}
+
+# The move: the table is written as the first run, each state with its ID (its row).
+action move {
+  require !moved
+  let held = if mutant == 2 { {(
+                                 s,
+                                 rank(s, table)
+                               ) for s in table} } else { {(s, id[s]) for s in table} }
+  next { moved' = True
+    table' = {}
+    runs'  = [held] }
+}
+
+# A state that phase B stores: it gets the next ID and R holds it.
+action store(s) {
+  require moved && s notin stored && next_id < 6
+  next { id'[s]   = next_id
+    next_id' = next_id + 1
+    stored'  = stored union {s}
+    pinned'  = pinned union {s} }
+}
+
+# A sweep: the pinned states go to a new run with their IDs; R keeps a cache entry with no ID.
+action sweep {
+  require moved && pinned != {}
+  next { runs'   = runs + [{(s, id[s]) for s in pinned}]
+    pinned' = {} }
+}
+
+# A merge of two neighbouring runs: the entries are copied as they are. Mutant 1 numbers them by their place.
+action merge(i) {
+  require moved && i >= 0 && i + 1 < list.length(runs)
+  let both    = runs[i] union runs[i + 1]
+  let states  = {e.0 for e in both}
+  let merged  = if mutant == 1 { {(s, rank(s, states)) for s in states} } else { both }
+  let rebuilt = [(if k < i { runs[k] } else { if k == i { merged } else { runs[k + 1] } }) for k in set.to_list(0..list.length(runs) - 2)]
+  next { runs' = rebuilt }
+}
+
+step {
+  choose {
+    move
+    choose s in nodes { store(s) }
+    sweep
+    choose i in 0..4 { merge(i) }
+  }
+}
+
+# After the move, every run entry holds the ID that its state was given.
+invariant ids_survive { moved => all r in list.to_set(runs) { all e in r { e.1 == id[e.0] } } }
+# After the move, every stored state has its ID in R or in a run: the lookup answers with the ID that it was given.
+invariant lookup_gives_the_id {
+  moved => all s in stored { s in pinned || any r in list.to_set(runs) { (s, id[s]) in r } }
+}
+# No two stored states have one ID.
+invariant ids_unique {
+  set.size({id[s] for s in stored}) == set.size(stored)
+}
+# A merged run exists (it holds the entries of two runs).
+reach a_merged_run { any r in list.to_set(runs) { set.size(r) >= 4 } }
+
+spec safety {
+  allow Deadlock
+  check ids_survive, lookup_gives_the_id, ids_unique, a_merged_run
+  run design
+}
+spec bad_merge {
+  allow Deadlock
+  check ids_survive
+  expect Counterexample for ids_survive
+  run merge_by_place
+}
+spec bad_move {
+  allow Deadlock
+  check ids_survive
+  expect Counterexample for ids_survive
+  run move_by_place
+}
+scenario design { mutant = 0 }
+scenario merge_by_place { mutant = 1 }
+scenario move_by_place { mutant = 2 }

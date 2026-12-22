@@ -1,0 +1,40 @@
+use cell
+
+inst a = cell()
+
+inst b = cell()
+
+step { b.go }
+
+invariant q { a.up }
+
+invariant r { q }
+
+invariant w {
+  let k = 1
+  a.up && k == 1
+}
+
+invariant s_pos { q }
+
+invariant s_neg { !q }
+
+invariant s_negn { !a.up }
+
+invariant s_negr { !r }
+
+invariant p2_eq { q == False }
+
+invariant p2_ne { q != True }
+
+invariant p2_iff { q <=> False }
+
+invariant p2_eqn { a.up == False }
+
+invariant p9_arm { if b.n >= 0 { !q } else { True } }
+
+invariant p9_imp { q => False }
+
+invariant c_bneg { !b.up }
+
+spec main { }

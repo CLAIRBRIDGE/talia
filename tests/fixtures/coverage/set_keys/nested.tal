@@ -1,0 +1,40 @@
+# A map keyed by sets whose values are sets of sets: `link(k, m)` adds the key `m` to the
+# links of `k`. `no_self` holds (a key never links itself); `apart` fails once a key links
+# the key that holds 2.
+param keys: Set(Set(Int))
+
+state links: Map(Set(Int), Set(Set(Int)))
+
+init { links = {k in keys |-> set.empty()} }
+
+action link(k: Set(Int), m: Set(Int)) {
+  require m != k
+  require m notin links[k]
+  next { links'[k] = links[k] union {m} }
+}
+
+step {
+  choose k in keys {
+    choose m in keys {
+      link(k, m)
+    }
+  }
+}
+
+invariant no_self { all k in keys { k notin links[k] } }
+
+invariant apart { all k in keys { all m in keys { m in links[k] => 2 notin m } } }
+
+spec two {
+  run two_keys
+  allow Deadlock
+}
+
+spec three {
+  run three_keys
+  allow Deadlock
+}
+
+scenario two_keys { keys = set.of({1}, {1, 2}) }
+
+scenario three_keys { keys = set.of({}, {1}, {2, 3}) }

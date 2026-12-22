@@ -1,0 +1,18 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Github407.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/Github407Test.java.
+const data = {"d1", "d2"}
+state collected: Set(String)
+init {
+  collected = {} }
+step {
+  choose e in data {
+  next {
+  collected' = collected union {e} } } }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  allow Deadlock
+}

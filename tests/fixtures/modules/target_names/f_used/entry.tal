@@ -1,0 +1,23 @@
+use defs *
+
+fn max(a: Int, b: Int) -> Int { a + b }
+
+state n: Int
+
+init { n = 0 }
+
+action go {
+  require lim(n)
+  next { n' = n + 1 }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant never_two { n != 2 }
+
+spec main {}

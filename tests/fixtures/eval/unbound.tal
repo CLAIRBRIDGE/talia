@@ -1,0 +1,9 @@
+param configured: Int
+
+state count: Int
+
+init { count = 0 }
+
+step { next {} }
+
+spec main {}

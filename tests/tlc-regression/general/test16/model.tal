@@ -1,0 +1,22 @@
+# Port of tlaplus/tlaplus general/tests/test16.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+const s = {[y] for y in {1, 2, 3, 4}}
+state x: Bool
+init {
+  x = True }
+step {
+  next {} }
+invariant inv {
+  [1] in s && any seq in s { seq[0] == 2 } &&
+  any seq in s { seq[0] == 2 } &&
+  {seq in s | seq[0] > 3} == {[4]} &&
+  ([1] + [2]) == [1, 2] &&
+  {seq in s |-> seq[0] + 1}[[2]] == 3
+}
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  expect Holds for inv
+}

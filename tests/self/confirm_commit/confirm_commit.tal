@@ -1,0 +1,1119 @@
+# One parked phase-B publication and its following retained sweep. See NOTES.md.
+# The graph and candidate/confirm backbone come from ../seen_files/confirm.tal.
+#
+# One lookup is one step under the shard lock: in R = seen; in R as "waits" = a duplicate of a candidate of this
+# level (nothing is written); not in R and F "no" = new (stored, pinned in R); not in R and F "maybe" = a candidate
+# (the optimistic guess "seen"), written once, and its state enters R as "waits" until the end of the level. At a chunk join
+# (every worker parked) the new states of the chunk get their IDs in discovery-key order, R may be swept (its pinned
+# states go to the runs, and F gets their fingerprints), R may drop any state that is in a run, and F may gain a
+# false "maybe". At the end of a level the candidates that are in no run are the late states: stored, with the
+# last IDs of the level, and the next level is expanded in discovery-key order.
+# Select the boundary; the ordinary graph can take earlier joins.
+param refine_level: Int
+const refined = True
+param rlimit: Int
+param rmode: Bool
+param roverflow: Bool
+param worker_count: Int
+# Positions of a chunk.
+param chunk: Int
+# Exact mode with two states on one fingerprint: R, the runs and the compare use the state; F uses the fingerprint.
+param collide: Bool
+# 0: the design. 1: the confirm pass drops the candidates. 2: the confirm pass takes every candidate as new.
+# 3: R drops a pinned state (an eviction that loses a state). 4: F answers "no" for a fingerprint in a run.
+# 5: the late states go after the main part, not at their discovery place.
+# 6: a candidate's state enters R as an ordinary entry (it answers "seen") and no candidate is written.
+# 7: F loses a false "maybe" at a join inside a level (a rebuild while candidates wait).
+# 8: the pass picks the parent of a late state by the smallest (parent ID, t), not by the discovery key.
+# 9: the candidates are folded by fingerprint before the pass (one per fingerprint, the smallest key), so in exact
+#    mode (collide) a second key with that fingerprint loses its candidate.
+# 10: the ID remap at a chunk join skips the seen set (a hole of an earlier design of the join): an entry of
+#    exact mode keeps the ID that `store` gave in arrival order, not the final ID of the discovery-key order.
+param mutant: Int
+# Exact mode before the move of the seen set (`visited.rs`): an entry of R holds the key bytes until the join of its
+# chunk, then only the ID of its row; a later lookup compares the key with the row of that ID (`visited.rs:185-195`).
+# `store` gives a state an ID in arrival order; the join gives the chunk its final IDs in discovery-key order (the
+# remap) and writes each row at its final ID. With this parameter state 2 finds 4 before 3, so two workers can store
+# 4 before 3 in one chunk (arrival order is not key order), and state 5 also reaches 4 (a lookup after the join).
+param exact_ids: Bool
+const workers = 0..worker_count - 1
+const nodes   = 0..5
+# Levels {0}, {1, 2}, {3, 4}, {5}. Back edges (1 -> 0, 3 -> 1, 5 -> 2), a state with two parents in one level (3
+# from 1 and 2), a state found again in the same level (3 from 2 after 1).
+const graph = if exact_ids { {0: [1, 2], 1: [3, 0], 2: [4, 3], 3: [5, 1], 4: [5], 5: [2, 4]} } else {
+  {0: [1, 2], 1: [3, 0], 2: [3, 4], 3: [5, 1], 4: [5], 5: [2]} }
+# With collide: 3 and 4 share a fingerprint (one level), and 1 and 5 share one (two levels).
+const fp  = if collide { {0: 0, 1: 1, 2: 2, 3: 3, 4: 3, 5: 1} } else { {s in nodes |-> s} }
+const fps = 0..5
+# The IDs that a row can have (a state stored twice takes a second ID).
+const slots = 0..15
+fn successors(front: Set(Int)) -> Set(Int) {
+  {s in nodes | any p in front { list.contains(graph[p], s) }}
+}
+const ref0      = {0}
+const ref1      = successors(ref0) - ref0
+const ref2      = successors(ref1) - (ref0 union ref1)
+const ref3      = successors(ref2) - (ref0 union ref1 union ref2)
+const ref4      = successors(ref3) - (ref0 union ref1 union ref2 union ref3)
+const reachable = ref0 union ref1 union ref2 union ref3 union ref4
+fn depth(s) {
+  if s in ref0 { 0 } else { if s in ref1 { 1 } else { if s in ref2 { 2 } else { if s in ref3 { 3 } else { 4 } } } }
+}
+# A discovery key: (position of the parent in its level) * 8 + (index of the transition).
+fn in_key_order(states: Set(Int), keys: Map(Int, Int)) -> List(Int) {
+  [set.pick({s in states | keys[s] == k}) for k in set.to_list({keys[s] for s in states})]
+}
+# The keys of every transition from the level `prev` to s.
+fn finder_keys(s: Int, prev: List(Int)) -> Set(Int) {
+  {k in 0..63 | k // 8 < list.length(prev)
+    && (if k // 8 < list.length(prev) { k % 8 < list.length(graph[prev[k // 8]]) } else { False })
+    && (if k // 8 < list.length(prev) && k % 8 < list.length(graph[prev[k // 8]]) {
+      graph[prev[k // 8]][k % 8] == s } else { False })}
+}
+
+# 0: the search runs; 1: it returned complete.
+state phase: 0..1
+state level: Int
+state frontier: List(Int)
+# Ghost: the level before, for the first-finder check.
+state prev: List(Int)
+state cursor: Int
+state chunk_end: Int
+# 0: fetch; 1: expand; 2: parked at a join.
+state pc[workers]: 0..2
+state work[workers]: Int
+state edge[workers]: Int
+state recent: Set(Int)
+state pinned: Set(Int)
+# The states of R that wait for the confirm pass (one candidate of this level is written for each).
+state waits: Set(Int)
+state runs: Set(Int)
+# The fingerprints that F answers "maybe" for although no run holds them (false "maybe"s).
+state fmaybe: Set(Int)
+# (state, discovery key) of the new states of the current chunk, and of the candidates of the level.
+state pend: Set((Int, Int))
+state cands: Set((Int, Int))
+# The main part of the next level so far, in ID order.
+state next_main: List(Int)
+state next_id: Int
+state stores[nodes]: Int
+state id[nodes]: Int
+state key[nodes]: Int
+state lvl[nodes]: Int
+# Ghosts: the late states, and the count of candidates found in a run.
+state late_set: Set(Int)
+state seen_candidates: Bool
+# Ghost: every late state so far took the smallest key among the candidates written for it.
+state late_rule_ok: Bool
+# Exact mode (exact_ids): the ID that `store` gave (arrival order), the ID that the seen entry holds once its key is
+# released (-1 while the entry holds the key), and the rows by ID (-1: no row).
+state prov[nodes]: Int
+state sid[nodes]: Int
+state row[slots]: Int
+
+# R1: Freeze the backbone while a single bounded phase-B publication and sweep runs.
+# R2: A visible row has bytes and its key; a key failure hides the state suffix.
+# R3: Preflight charges independent live ownership and rejects overflow or excess.
+# R4: Allocation may fail after reservation; listed runs precede conversion.
+# R5: The reservation outlives sweep temporaries and retained handles.
+# R6: Stop/error is terminal, with cleanup and existing prefix reporting only.
+type RStage {
+  RIdle
+  RRow
+  ROffset
+  RKey
+  RWriter
+  RPreflight
+  RConstruct
+  RSort
+  RListed
+  RReplace
+  RCommitted
+  RDone
+  RTerminal
+}
+type ROutcome {
+  Running
+  Stopped
+  Error
+  Complete
+}
+type RRun {
+  NoRun
+  Built
+  Listed
+}
+type SumState {
+  Unchecked
+  Finite
+  Overflow
+}
+type Failure {
+  NoFailure
+  BudgetFailure
+  OverflowFailure
+  SortedFailure
+  BuiltFailure
+  ListedFailure
+  ReplaceFailure
+  OffsetFailure
+  KeyFailure
+  WriterFailure
+  StopFailure
+  EvalFailure
+}
+const shards     = 0..1
+const readers    = 0..1
+const late_slots = 0..1
+state rstage: RStage
+state outcome: ROutcome
+state run_state: RRun
+state sum_state: SumState
+state failure: Failure
+state fault_used: Bool
+state queues[readers]: Bool
+state heads[readers]: Bool
+state batch_live: Bool
+state writer_live: Bool
+state writer_grown: Bool
+state old_live: Bool
+state slab_live: Bool
+state trial_live: Bool
+state retained_live: Bool
+state reserve_live: Bool
+state phase_charge: 0..8
+state base_charge: 0..8
+state reserve_charge: 0..8
+state replaced[shards]: Bool
+state row_bytes[late_slots]: Bool
+state offset_visible[late_slots]: Bool
+state key_visible[late_slots]: Bool
+state level_visible[late_slots]: Bool
+state prefix: 0..2
+state staged: Set(Int)
+state old_pinned: Set(Int)
+state retention_inputs: Set(Int)
+state listed_pins: Set(Int)
+state sort_live: Bool
+state sort_split: Bool
+state sort_size: 0..2
+state sort_left: Set(Int)
+state flat_written: List(Int)
+state batch: List(Int)
+state batch_keys: Map(Int, Int)
+state current: 0..2
+# Abstract live objects: exact collision vector/key handles/slab identity set;
+# flat keep vector/replacement table/metadata. Distinct from charge counters.
+state exact_collision: Bool
+state exact_handles: Bool
+state exact_slabs: Bool
+state flat_keep: Bool
+state flat_table: Bool
+state flat_metadata: Bool
+state exposed: Bool
+state cleanup_attempted: Bool
+state cleanup_removed: Bool
+state converted: Bool
+state resumed: Bool
+state selected_late: Int
+
+init {
+  rstage            = RIdle
+  outcome           = Running
+  run_state         = NoRun
+  sum_state         = Unchecked
+  failure           = NoFailure
+  fault_used        = False
+  queues            |-> False
+  heads             |-> False
+  batch_live        = False
+  writer_live       = False
+  writer_grown      = False
+  old_live          = False
+  slab_live         = False
+  trial_live        = False
+  retained_live     = False
+  reserve_live      = False
+  phase_charge      = 0
+  base_charge       = 0
+  reserve_charge    = 0
+  replaced          |-> False
+  row_bytes         |-> False
+  offset_visible    |-> False
+  key_visible       |-> False
+  level_visible     |-> False
+  prefix            = 0
+  staged            = {}
+  old_pinned        = {}
+  retention_inputs  = {}
+  listed_pins       = {}
+  sort_live         = False
+  sort_split        = False
+  sort_size         = 0
+  sort_left         = {}
+  flat_written      = []
+  batch             = []
+  batch_keys        = {:}
+  current           = 0
+  exact_collision   = False
+  exact_handles     = False
+  exact_slabs       = False
+  flat_keep         = False
+  flat_table        = False
+  flat_metadata     = False
+  exposed           = False
+  cleanup_attempted = False
+  cleanup_removed   = False
+  converted         = False
+  resumed           = False
+  selected_late     = -1
+  phase             = 0
+  level             = 0
+  frontier          = [0]
+  prev              = []
+  cursor            = 0
+  chunk_end         = 0
+  pc                |-> 2
+  work              |-> -1
+  edge              |-> 0
+  recent            = {0}
+  pinned            = {0}
+  waits             = {}
+  runs              = {}
+  fmaybe            = {}
+  pend              = {}
+  cands             = {}
+  next_main         = []
+  next_id           = 1
+  stores            = {s in nodes |-> if s == 0 { 1 } else { 0 }}
+  id                = {s in nodes |-> if s == 0 { 0 } else { -1 }}
+  key               = {s in nodes |-> if s == 0 { 0 } else { -1 }}
+  lvl               = {s in nodes |-> if s == 0 { 0 } else { -1 }}
+  late_set          = {}
+  seen_candidates   = False
+  late_rule_ok      = True
+  prov              |-> -1
+  sid               = {s in nodes |-> if s == 0 && exact_ids { 0 } else { -1 }}
+  row               = {x in slots |-> if x == 0 { 0 } else { -1 }}
+}
+
+fn parked() -> Bool { all w in workers { pc[w] == 2 } }
+# F: "maybe" for a fingerprint of a run (no false "no"), and for each false "maybe".
+fn filter_maybe(t: Int) -> Bool {
+  fp[t] in fmaybe || (mutant != 4 && fp[t] in {fp[x] for x in runs})
+}
+
+# worker_levels.rs: the cursor fetch inside the chunk; a worker with no position parks.
+action fetch(w) {
+  require !refined || rstage == RIdle || rstage == RDone
+  require phase == 0 && pc[w] == 0
+  next { cursor' = if cursor < chunk_end { cursor + 1 } else { cursor }
+    work'[w] = cursor
+    edge'[w] = 0
+    pc'[w]   = if cursor < chunk_end { 1 } else { 2 } }
+}
+
+# One successor: the lookup under the shard lock (R, then F), as one step.
+action expand(w) {
+  require !refined || rstage == RIdle || rstage == RDone
+  require phase == 0 && pc[w] == 1
+  let s    = frontier[work[w]]
+  let more = edge[w] < list.length(graph[s])
+  let t    = if more { graph[s][edge[w]] } else { 0 }
+  let k    = work[w] * 8 + edge[w]
+  # Exact mode: an entry whose key is released matches only if the row of its ID holds this state; otherwise
+  # it is an entry of another key with the same fingerprint, and the lookup passes it over.
+  let hit   = t in recent && t notin waits && (sid[t] < 0 || (sid[t] in slots && row[sid[t]] == t))
+  let dup   = t in waits
+  let guess = !hit && !dup && filter_maybe(t)
+  let fresh = !hit && !dup && !guess
+  when more {
+    next { edge'[w] = edge[w] + 1
+      recent'    = if fresh || guess { recent union {t} } else { recent }
+      waits'     = if guess && mutant != 6 { waits union {t} } else { waits }
+      pinned'    = if fresh { pinned union {t} } else { pinned }
+      stores'[t] = if fresh { stores[t] + 1 } else { stores[t] }
+      lvl'[t]    = if fresh { level + 1 } else { lvl[t] }
+      pend'      = if fresh { pend union {(t, k)} } else { pend }
+      prov'[t]   = if fresh && exact_ids { next_id + set.size(pend) } else { prov[t] }
+      sid'[t]    = if fresh && exact_ids { -1 } else { sid[t] }
+      cands'     = if guess && mutant != 6 { cands union {(t, k)} } else { cands } }
+  } else { next { pc'[w] = 0 } }
+}
+
+# The new states of a chunk get the next IDs in discovery-key order, and join the main part of the next level.
+fn publish_keys(p: Set((Int, Int))) -> Map(Int, Int) {
+  {s in {q.0 for q in p} |-> set.min({q.1 for q in p | q.0 == s})}
+}
+# The final ID of a new state of a chunk: the next IDs in discovery-key order (the remap of `store`'s IDs).
+fn final_id(s: Int, fresh: Set(Int), keys: Map(Int, Int), base: Int) -> Int {
+  base + set.size({x in fresh | keys[x] < keys[s]})
+}
+# The join writes the row of each new state at its final ID, and releases its key: the seen entry keeps an ID. The
+# remap gives the entry the final ID; mutant 10 keeps the ID of arrival order.
+fn joined_sid(s: Int, fresh: Set(Int), keys: Map(Int, Int), base: Int) -> Int {
+  if s in fresh && exact_ids { if mutant == 10 { prov[s] } else { final_id(s, fresh, keys, base) } } else { sid[s] }
+}
+fn joined_row(x: Int, fresh: Set(Int), keys: Map(Int, Int), base: Int) -> Int {
+  if exact_ids && any s in fresh { final_id(s, fresh, keys, base) == x } {
+    set.pick({s in fresh | final_id(s, fresh, keys, base) == x})
+  } else { row[x] }
+}
+
+# The chunk join: publish the chunk, open the next chunk.
+action chunk_join {
+  require !refined || rstage == RIdle || rstage == RDone
+  require phase == 0 && parked() && chunk_end < list.length(frontier)
+  let keys  = publish_keys(pend)
+  let fresh = {q.0 for q in pend}
+  let order = in_key_order(fresh, keys)
+  next { next_main' = next_main + order
+    id'        = {s in nodes |-> if s in fresh { next_id + set.size({x in fresh | keys[x] < keys[s]}) } else { id[s] }}
+    key'       = {s in nodes |-> if s in fresh { keys[s] } else { key[s] }}
+    sid'       = {s in nodes |-> joined_sid(s, fresh, keys, next_id)}
+    row'       = {x in slots |-> joined_row(x, fresh, keys, next_id)}
+    next_id'   = next_id + set.size(fresh)
+    pend'      = {}
+    chunk_end' = min(list.length(frontier), chunk_end + chunk)
+    pc'        = {w in workers |-> 0} }
+}
+
+# A sweep at a join: the pinned states go to the runs (F gets their fingerprints: `maybe` reads the runs).
+action sweep {
+  require !refined
+  require phase == 0 && parked()
+  require pinned != {}
+  next { runs' = runs union pinned
+    pinned' = {} }
+}
+
+# R drops a state that is in a run, or a "waits" entry (form 3 of the design: a "waits" entry is dropped as a
+# cached entry; only the dedupe is lost, and a later lookup writes a second candidate). Mutant 3 also drops a
+# pinned state.
+action evict(s) {
+  require !refined || rstage == RIdle || rstage == RDone
+  require phase == 0 && parked() && s in recent
+  require mutant == 3 || s notin pinned
+  next { recent' = recent - {s}
+    waits'  = waits - {s}
+    pinned' = pinned - {s} }
+}
+
+# F gains a false "maybe" at a join (the bits of other fingerprints set them). The model keeps at most one.
+action filter_bit(x) {
+  require !refined || rstage == RIdle || rstage == RDone
+  require phase == 0 && parked() && (fmaybe == {} || (refined && set.size(fmaybe) < 2))
+  next { fmaybe' = fmaybe union {x} }
+}
+
+# A rebuild of F before a level: a false "maybe" can go (no candidate exists yet). Mutant 7: also at a join
+# inside a level, while candidates wait (the rule of the design forbids it).
+action filter_rebuild(x) {
+  require !refined || rstage == RIdle || rstage == RDone
+  require phase == 0 && parked() && x in fmaybe
+  require mutant == 7 || (cursor == 0 && cands == {} && pend == {})
+  next { fmaybe' = fmaybe - {x} }
+}
+
+# The end of a level: publish the last chunk, then the confirm pass: each candidate in a run is seen; the others
+# are the late states (one per state, its smallest key), stored with the last IDs, expanded at their place.
+action level_end {
+  require !refined || rstage == RIdle || rstage == RCommitted || rstage == RDone
+  require phase == 0 && parked() && chunk_end == list.length(frontier) && cursor == chunk_end
+  let keys      = publish_keys(pend)
+  let fresh     = {q.0 for q in pend}
+  let main_part = next_main + in_key_order(fresh, keys)
+  let kept      = if mutant == 9 { {c in cands | all d in cands { fp[d.0] == fp[c.0] => c.1 <= d.1 }} } else { cands }
+  let cstate    = {c.0 for c in kept}
+  # The ID-based key of a candidate (mutant 8): the ID of its parent, then the transition.
+  let idk  = {c in cands |-> id[frontier[c.1 // 8]] * 8 + c.1 % 8}
+  let late = if refined && rstage == RCommitted { list.to_set(batch) } else {
+    if mutant == 1 { {} } else { if mutant == 2 { cstate } else { {s in cstate | s notin runs} } } }
+  let lkeys = if refined && rstage == RCommitted { batch_keys } else { if mutant == 8 {
+    {s in late |-> set.pick({c.1 for c in cands | c.0 == s
+                                && idk[c] == set.min({idk[d] for d in cands | d.0 == s})})}
+  } else { publish_keys({c in kept | c.0 in late}) } }
+  let late_order = in_key_order(late, lkeys)
+  let main_set   = list.to_set(main_part)
+  let all_keys   = {s in main_set union late |-> if s in late { lkeys[s] } else { if s in fresh { keys[s] } else { key[s] } }}
+  let after      = if mutant == 5 { main_part + late_order } else { in_key_order(main_set union late, all_keys) }
+  let first_late = next_id + set.size(fresh)
+  next { phase' = if list.length(after) == 0 { 1 } else { 0 }
+    rstage'    = if refined && rstage == RCommitted { RDone } else { rstage }
+    staged'    = if refined && rstage == RCommitted { {} } else { staged }
+    level'     = level + 1
+    prev'      = frontier
+    frontier'  = after
+    cursor'    = 0
+    chunk_end' = 0
+    pc'        = {w in workers |-> 2}
+    recent'    = recent union late
+    waits'     = {}
+    pinned'    = if refined && rstage == RCommitted { pinned } else { pinned union late }
+    stores'    = {s in nodes |-> if s in late && !(refined && rstage == RCommitted) { stores[s] + 1 } else { stores[s] }}
+    lvl'       = {s in nodes |-> if s in late { level + 1 } else { lvl[s] }}
+    id'        = {s in nodes |-> if s in fresh { next_id + set.size({x in fresh | keys[x] < keys[s]}) } else {
+      if s in late { first_late + set.size({x in late | lkeys[x] < lkeys[s]}) } else { id[s] } }}
+    key' = {s in nodes |-> if s in late { lkeys[s] } else { if s in fresh { keys[s] } else { key[s] } }}
+    sid' = {s in nodes |-> if s in late && exact_ids {
+      first_late + set.size({x in late | lkeys[x] < lkeys[s]}) } else { joined_sid(s, fresh, keys, next_id) }}
+    row' = {x in slots |-> if exact_ids && any s in late { first_late + set.size({y in late | lkeys[y] < lkeys[s]}) == x } {
+                   set.pick({s in late | first_late + set.size({y in late | lkeys[y] < lkeys[s]}) == x})
+                 } else { joined_row(x, fresh, keys, next_id) }}
+    next_id'         = first_late + set.size(late)
+    late_set'        = late_set union late
+    late_rule_ok'    = late_rule_ok && all s in late { lkeys[s] == set.min({c.1 for c in cands | c.0 == s}) }
+    seen_candidates' = seen_candidates || cstate - late != {}
+    pend'            = {}
+    cands'           = {}
+    next_main'       = [] }
+}
+
+action return_complete {
+  require !refined || rstage == RIdle || rstage == RDone
+  require phase == 1
+  next {}
+}
+
+# Enter only at a real parked level-end with a candidate absent from runs.
+# The prefix representation below is a bounded ghost boundary, not a second store.
+action r_stop_before_activation {
+  require rstage == RIdle && phase == 0 && level == refine_level && parked() && !fault_used
+  require chunk_end == list.length(frontier) && cursor == chunk_end
+  require any c in cands { c.0 notin runs }
+  next { failure' = StopFailure
+    fault_used' = True
+    outcome'    = Stopped
+    rstage'     = RTerminal }
+}
+action r_begin {
+  require rstage == RIdle && phase == 0 && level == refine_level && parked()
+  require chunk_end == list.length(frontier) && cursor == chunk_end && pinned != {}
+  let late = {c.0 for c in cands | c.0 notin runs}
+  require late != {} && set.size(late) <= 2
+  let keys    = publish_keys({c in cands | c.0 in late})
+  let ordered = in_key_order(late, keys)
+  next { rstage' = RRow
+    selected_late' = ordered[0]
+    batch'         = ordered
+    old_pinned'    = pinned
+    batch_keys'    = keys
+    queues'        = {i in readers |-> True}
+    heads'         = {i in readers |-> True}
+    batch_live'    = True
+    writer_live'   = True
+    old_live'      = True
+    slab_live'     = True
+    base_charge'   = 2 }
+}
+# Each row advances only after row bytes, offset, key, writer and pin boundary.
+action r_row {
+  require rstage == RRow && outcome == Running && current < list.length(batch)
+  next { row_bytes'[current] = True
+    rstage' = if rmode { ROffset } else { RWriter } }
+}
+action r_offset {
+  require rstage == ROffset && outcome == Running && row_bytes[current]
+  next { offset_visible'[current] = True
+    rstage' = RKey }
+}
+action r_key {
+  require rstage == RKey && outcome == Running
+  next { key_visible'[current] = True
+    rstage' = RWriter }
+}
+action r_offset_fail {
+  require rstage == ROffset && outcome == Running && !fault_used
+  next { failure' = OffsetFailure
+    fault_used' = True
+    outcome'    = Error
+    rstage'     = RTerminal }
+}
+action r_writer_fail {
+  require rstage == RWriter && outcome == Running && !fault_used
+  next { failure' = WriterFailure
+    fault_used' = True
+    outcome'    = Error
+    rstage'     = RTerminal }
+}
+action r_publish_entry {
+  require rstage == RWriter && outcome == Running && current < list.length(batch)
+  let published    = batch[current]
+  let published_id = next_id + set.size(pend) + current
+  next { level_visible'[current] = True
+    staged'            = staged union {published}
+    recent'            = recent union {published}
+    pinned'            = pinned union {published}
+    waits'             = waits - {published}
+    stores'[published] = stores[published] + 1
+    lvl'[published]    = level + 1
+    id'[published]     = published_id
+    key'[published]    = batch_keys[published]
+    sid'[published]    = if exact_ids { published_id } else { sid[published] }
+    row'[published_id] = if exact_ids { published } else { row[published_id] }
+    prefix'            = prefix + 1
+    current'           = current + 1
+    rstage'            = if current + 1 == list.length(batch) { RPreflight } else { RRow }
+    writer_grown'      = True
+    phase_charge'      = (if queues[0] { 1 } else { 0 }) + (if queues[1] { 1 } else { 0 })
+      + (if heads[0] { 1 } else { 0 }) + (if heads[1] { 1 } else { 0 })
+      + (if batch_live { 1 } else { 0 }) + 1 }
+}
+# Partial offset is hidden if the paired key fails. Existing earlier prefix is retained.
+action r_key_fail {
+  require rstage == RKey && outcome == Running && !fault_used
+  next { failure' = KeyFailure
+    fault_used'              = True
+    outcome'                 = Error
+    rstage'                  = RTerminal
+    offset_visible'[current] = False }
+}
+# Stop at a row boundary, including after exactly the first entry of a two-entry batch.
+action r_stop {
+  require rstage == RRow && outcome == Running && !fault_used
+  next { failure' = StopFailure
+    fault_used' = True
+    outcome'    = Stopped
+    rstage'     = RTerminal }
+}
+# A check error can stop publication even if its row filled the batch.
+action r_eval_error {
+  require rstage == RPreflight && outcome == Running && !fault_used
+  next { failure' = EvalFailure
+    fault_used' = True
+    outcome'    = Error
+    rstage'     = RTerminal }
+}
+# Actual live ledger is computed independently from the implementation charge.
+fn live_phase() -> Int {
+  (if queues[0] { 1 } else { 0 }) + (if queues[1] { 1 } else { 0 })
+  + (if heads[0] { 1 } else { 0 }) + (if heads[1] { 1 } else { 0 })
+  + (if batch_live { 1 } else { 0 }) + (if writer_grown { 1 } else { 0 })
+}
+action r_preflight {
+  require rstage == RPreflight && outcome == Running
+  let over    = roverflow
+  let extra   = if rmode { 6 } else { 5 }
+  let refused = over || base_charge + phase_charge + extra > rlimit
+  next { sum_state' = if over { Overflow } else { Finite }
+    reserve_charge' = if refused { 0 } else { extra }
+    reserve_live'   = !refused
+    failure'        = if over { OverflowFailure } else { if refused { BudgetFailure } else { NoFailure } }
+    outcome'        = if refused { Error } else { Running }
+    rstage'         = if refused { RTerminal } else { RConstruct } }
+}
+action r_sorted_fail {
+  require rmode && rstage == RConstruct && run_state == NoRun && !fault_used
+  next { failure' = SortedFailure
+    fault_used' = True
+    outcome'    = Error
+    rstage'     = RTerminal }
+}
+action r_sort_flat {
+  require !rmode && rstage == RConstruct && run_state == NoRun && outcome == Running
+  next { sort_live' = True
+    sort_size'  = 1
+    sort_left'  = pinned
+    sort_split' = set.size(pinned) > 1
+    rstage'     = RSort }
+}
+action r_flat_emit {
+  require rstage == RSort && sort_left != {}
+  let leaf = set.min(sort_left)
+  let rest = sort_left - {leaf}
+  next { flat_written' = flat_written + [leaf]
+    sort_left' = rest
+    sort_size' = if rest == {} { 0 } else { 1 } }
+}
+action r_flat_sort_fail {
+  require rstage == RSort && outcome == Running && !fault_used
+  next { failure' = SortedFailure
+    fault_used' = True
+    outcome'    = Error
+    rstage'     = RTerminal }
+}
+action r_build {
+  require (if rmode { rstage == RConstruct } else { rstage == RSort && sort_left == {} }) &&
+    run_state == NoRun && outcome == Running
+  next { run_state' = Built
+    retained_live' = True
+    sort_live'     = False
+    sort_size'     = 0
+    rstage'        = RConstruct }
+}
+action r_built_fail {
+  require rstage == RConstruct && run_state == Built && !fault_used && outcome == Running
+  next { failure' = BuiltFailure
+    fault_used' = True
+    outcome'    = Error
+    rstage'     = RTerminal }
+}
+action r_list_fail {
+  require rstage == RListed && !fault_used && outcome == Running
+  next { failure' = ListedFailure
+    fault_used' = True
+    outcome'    = Error
+    rstage'     = RTerminal }
+}
+action r_list {
+  require rstage == RConstruct && run_state == Built && outcome == Running
+  next { run_state' = Listed
+    listed_pins' = pinned
+    rstage'      = RListed }
+}
+action r_allocate_first {
+  require rstage == RListed && outcome == Running && !trial_live
+  next { trial_live' = True
+    retention_inputs' = pinned
+    exact_collision'  = rmode && any a in staged,
+                                     b in old_pinned { a != b && b notin staged && a in pinned && b in pinned && b in recent && fp[a] == fp[b] }
+    exact_handles' = rmode
+    exact_slabs'   = rmode
+    flat_keep'     = !rmode
+    flat_table'    = !rmode
+    flat_metadata' = !rmode }
+}
+action r_replace_first {
+  require rstage == RListed && outcome == Running && trial_live
+  next { replaced'[0] = True
+    converted'       = True
+    trial_live'      = False
+    exact_collision' = False
+    exact_handles'   = False
+    flat_keep'       = False
+    flat_table'      = False
+    flat_metadata'   = False
+    rstage'          = RReplace }
+}
+action r_allocate_second {
+  require rstage == RReplace && outcome == Running && !replaced[1] && !trial_live
+  next { trial_live' = True
+    exact_collision' = rmode && any a in staged,
+                                    b in old_pinned { a != b && b notin staged && a in pinned && b in pinned && b in recent && fp[a] == fp[b] }
+    exact_handles' = rmode
+    flat_keep'     = !rmode
+    flat_table'    = !rmode
+    flat_metadata' = !rmode }
+}
+action r_replace_fail {
+  require rstage == RReplace && !replaced[1] && trial_live && !fault_used && outcome == Running
+  next { failure' = ReplaceFailure
+    fault_used' = True
+    outcome'    = Error
+    rstage'     = RTerminal }
+}
+action r_replace_second {
+  require rstage == RReplace && outcome == Running && !replaced[1] && trial_live
+  next { replaced'[1] = True }
+}
+action r_commit {
+  require rstage == RReplace && outcome == Running && replaced[1]
+  next { runs' = runs union listed_pins
+    pinned'          = {}
+    converted'       = True
+    trial_live'      = False
+    retained_live'   = False
+    exact_collision' = False
+    exact_handles'   = False
+    exact_slabs'     = False
+    flat_keep'       = False
+    flat_table'      = False
+    flat_metadata'   = False
+    reserve_live'    = False
+    reserve_charge'  = 0
+    rstage'          = RCommitted }
+}
+action r_cleanup {
+  require rstage == RTerminal && (trial_live || retained_live || reserve_live || !cleanup_attempted)
+  next { cleanup_attempted' = True
+    trial_live'      = False
+    retained_live'   = False
+    exact_collision' = False
+    exact_handles'   = False
+    exact_slabs'     = False
+    flat_keep'       = False
+    flat_table'      = False
+    flat_metadata'   = False
+    sort_live'       = False
+    sort_size'       = 0
+    reserve_live'    = False
+    reserve_charge'  = 0 }
+}
+# Removal is an independent successful event, not a consequence of attempting it.
+action r_remove {
+  require rstage == RTerminal && cleanup_attempted && run_state == Built && !cleanup_removed
+  next { cleanup_removed' = True }
+}
+action r_report_prefix {
+  require rstage == RTerminal && prefix > 0 && !exposed
+  next { exposed' = True }
+}
+fn live_extra() -> Int {
+  (if retained_live { 1 } else { 0 }) + (if trial_live { 1 } else { 0 })
+  + (if exact_collision { 1 } else { 0 }) + (if exact_handles { 1 } else { 0 })
+  + (if exact_slabs { 1 } else { 0 }) + (if flat_keep { 1 } else { 0 })
+  + (if flat_table { 1 } else { 0 }) + (if flat_metadata { 1 } else { 0 })
+  + (if sort_live { 1 } else { 0 })
+}
+invariant r_charge { rstage == RPreflight || reserve_live => phase_charge >= live_phase() }
+invariant r_limit { reserve_live => sum_state == Finite && base_charge >= (if old_live { 1 } else { 0 }) + (if slab_live { 1 } else { 0 }) && base_charge + live_phase() + reserve_charge <= rlimit }
+invariant r_reserve_covers_owners { reserve_live => reserve_charge >= live_extra() }
+invariant r_overflow_refuses {
+  roverflow && sum_state != Unchecked => sum_state == Overflow && !reserve_live && outcome == Error && run_state == NoRun
+}
+invariant r_budget_refuses {
+  sum_state == Finite && base_charge + live_phase() + (if rmode { 6 } else { 5 }) > rlimit =>
+    !reserve_live && outcome == Error && run_state == NoRun
+}
+invariant r_lifetime { live_extra() > 0 => reserve_live }
+invariant r_list_before_conversion { converted => run_state == Listed }
+invariant r_visible { all i in late_slots { if offset_visible[i] && i < list.length(batch) { row_bytes[i] && batch[i] in nodes } else { !offset_visible[i] } } }
+invariant r_prefix_order {
+  prefix <= list.length(batch) && current == prefix &&
+  all i in late_slots { i < prefix => row_bytes[i] && level_visible[i] &&
+    (if rmode { offset_visible[i] && key_visible[i] } else { !offset_visible[i] && !key_visible[i] }) } &&
+  all i in late_slots { level_visible[i] => i < prefix } &&
+  (if list.length(batch) == 2 { batch_keys[batch[0]] < batch_keys[batch[1]] } else { True })
+}
+invariant r_hidden_key_failure { if failure == KeyFailure && current < 2 {
+  !offset_visible[current] && !key_visible[current] && current == prefix
+} else { failure != KeyFailure } }
+invariant r_offset_failure_hides { if failure == OffsetFailure && current < 2 {
+  row_bytes[current] && !offset_visible[current] && !key_visible[current] && !level_visible[current]
+} else { failure != OffsetFailure } }
+invariant r_writer_failure_not_accepted { if failure == WriterFailure && current < 2 {
+  row_bytes[current] && !level_visible[current] &&
+    (if rmode { offset_visible[current] && key_visible[current] } else { !offset_visible[current] && !key_visible[current] })
+} else { failure != WriterFailure } }
+invariant r_full_error_no_sweep { failure == EvalFailure => outcome == Error && run_state == NoRun && !reserve_live }
+invariant r_flat_sort_bounded {
+  sort_live => !rmode && sort_size == (if sort_left == {} { 0 } else { 1 }) &&
+    (set.size(pinned) > 1 => sort_split) && !trial_live
+}
+invariant r_flat_sorted_output {
+  !rmode => (all i in 0..list.length(flat_written) - 2 { flat_written[i] < flat_written[i + 1] }) &&
+    (run_state == Built || run_state == Listed => list.to_set(flat_written) ==
+      (if rstage in {RCommitted, RDone} { listed_pins } else { pinned }))
+}
+invariant r_listing_covers_pins {
+  (run_state == Listed && rstage in {RListed, RReplace, RTerminal} => listed_pins == pinned) &&
+  (rstage in {RCommitted, RDone} => listed_pins subseteq runs && staged subseteq runs)
+}
+# A collision in the modeled exact replacement input has two distinct owners.
+fn exact_collision_input() -> Bool {
+  any a in staged,
+  b in old_pinned { a != b && a in retention_inputs && b in retention_inputs && fp[a] == fp[b] }
+}
+invariant r_collision_owners {
+  rmode && rstage == RReplace && trial_live && exact_collision_input() => exact_collision && exact_handles && exact_slabs
+}
+invariant r_finalizes_saved_batch {
+  rstage == RDone => list.to_set(batch) subseteq late_set &&
+    all s in list.to_set(batch) { stores[s] == 1 && s in runs && key[s] == batch_keys[s] }
+}
+invariant r_cleanup_releases_reservation {
+  cleanup_attempted => !reserve_live && reserve_charge == 0 && live_extra() == 0
+}
+invariant r_terminal { rstage == RTerminal => outcome != Running && outcome != Complete && !resumed }
+# No backbone lookup/progress/publication after terminal, independently of action guards.
+invariant r_terminal_step {
+  rstage == RTerminal => rstage' == rstage && failure' == failure && fault_used' == fault_used && outcome' == outcome && phase' == phase && level' == level &&
+    frontier' == frontier && prev' == prev && cursor' == cursor && chunk_end' == chunk_end &&
+    pc' == pc && work' == work && edge' == edge && recent' == recent && pinned' == pinned &&
+    waits' == waits && runs' == runs && fmaybe' == fmaybe && pend' == pend && cands' == cands &&
+    next_main' == next_main && next_id' == next_id && stores' == stores && id' == id &&
+    key' == key && lvl' == lvl && late_set' == late_set && seen_candidates' == seen_candidates &&
+    late_rule_ok' == late_rule_ok && prov' == prov && sid' == sid && row' == row &&
+    row_bytes' == row_bytes && offset_visible' == offset_visible && key_visible' == key_visible &&
+    level_visible' == level_visible && prefix' == prefix && current' == current && batch' == batch &&
+    batch_keys' == batch_keys && staged' == staged && old_pinned' == old_pinned && retention_inputs' == retention_inputs && run_state' == run_state &&
+    listed_pins' == listed_pins && sort_split' == sort_split && sort_left' == sort_left && flat_written' == flat_written &&
+    converted' == converted && replaced' == replaced && selected_late' == selected_late && resumed' == resumed
+}
+invariant r_staged_in_r { staged subseteq recent && staged subseteq (pinned union runs) }
+invariant r_batch_pinned_at_preflight { rstage == RPreflight => staged == list.to_set(batch) && staged subseteq pinned }
+reach r_reported_prefix { exposed && prefix == 1 && outcome == Stopped && rstage == RTerminal }
+reach r_removal { failure == BuiltFailure && cleanup_attempted && cleanup_removed }
+reach r_finalized { rstage == RDone && batch != [] && list.to_set(batch) subseteq late_set && all s in list.to_set(batch) { stores[s] == 1 && key[s] == batch_keys[s] && s in runs } }
+reach r_batch_swept { rstage == RCommitted && staged == list.to_set(batch) && staged subseteq runs && staged != {} }
+reach r_exact_collision_sources {
+  rmode && rstage == RReplace && exact_collision &&
+  any a in staged,
+      b in old_pinned { a != b && b notin staged && a in retention_inputs && b in retention_inputs && a in pinned && b in pinned && b in recent && fp[a] == fp[b] }
+}
+reach r_two_readers { rstage == RPreflight && queues[0] && queues[1] && heads[0] && heads[1] && batch_live && writer_grown }
+reach r_two_ordered { if list.length(batch) == 2 { prefix == 2 && batch_keys[batch[0]] < batch_keys[batch[1]] } else { False } }
+reach r_refusal { failure == BudgetFailure && run_state == NoRun }
+reach r_overflow { failure == OverflowFailure && run_state == NoRun }
+reach r_sorted_error { failure == SortedFailure && run_state == NoRun && reserve_live }
+reach r_built_error { failure == BuiltFailure && run_state == Built }
+reach r_listed_error { failure == ListedFailure && run_state == Listed }
+reach r_partial_error { failure == ReplaceFailure && run_state == Listed && replaced[0] && !replaced[1] && reserve_live && trial_live }
+reach r_exact_owners { rmode && rstage == RReplace && exact_collision && exact_handles && exact_slabs && reserve_live }
+reach r_flat_owners { !rmode && rstage == RReplace && flat_keep && flat_table && flat_metadata && reserve_live }
+reach r_success { rstage == RCommitted && replaced[0] && replaced[1] && !reserve_live }
+reach r_preactivation_stop { failure == StopFailure && selected_late == -1 && rstage == RTerminal }
+reach r_stop_prefix { failure == StopFailure && list.length(batch) == 2 && prefix == 1 && level_visible[0] && !level_visible[1] }
+reach r_full_stop { failure == EvalFailure && outcome == Error && list.length(batch) == 2 && prefix == 2 && run_state == NoRun }
+reach r_hidden { failure == KeyFailure && list.length(batch) == 2 && prefix == 1 && row_bytes[1] && !offset_visible[1] && offset_visible[0] }
+reach r_offset_error { failure == OffsetFailure && prefix == 1 && row_bytes[1] && !offset_visible[1] }
+reach r_writer_error { failure == WriterFailure && prefix == 1 && row_bytes[1] && !level_visible[1] }
+reach r_flat_sort { !rmode && rstage == RSort && sort_live && sort_split && set.size(pinned) > 1 && reserve_live }
+reach r_flat_sort_error { !rmode && failure == SortedFailure && run_state == NoRun && sort_live && reserve_live && flat_written != [] && sort_left != {} }
+reach r_cleanup_without_unlink { failure == BuiltFailure && cleanup_attempted && !cleanup_removed && !reserve_live }
+reach r_clean { failure == ReplaceFailure && cleanup_attempted && !reserve_live && live_extra() == 0 }
+
+step {
+  choose {
+    choose w in workers { fetch(w) }
+    choose w in workers { expand(w) }
+    chunk_join
+    sweep
+    choose s in nodes { evict(s) }
+    choose x in fps { filter_bit(x) }
+    choose x in fps { filter_rebuild(x) }
+    level_end
+    return_complete
+    r_stop_before_activation
+    r_begin
+    r_row
+    r_offset
+    r_offset_fail
+    r_key
+    r_key_fail
+    r_writer_fail
+    r_stop
+    r_eval_error
+    r_publish_entry
+    r_preflight
+    r_sorted_fail
+    r_sort_flat
+    r_flat_emit
+    r_flat_sort_fail
+    r_build
+    r_built_fail
+    r_list
+    r_list_fail
+    r_allocate_first
+    r_replace_first
+    r_allocate_second
+    r_replace_fail
+    r_replace_second
+    r_commit
+    r_cleanup
+    r_remove
+    r_report_prefix
+  }
+}
+
+# Each state is stored once.
+invariant no_double_store { all s in nodes { stores[s] <= 1 } }
+# I1: every stored state is in R or in a run.
+invariant stored_in_r_or_runs {
+  all s in nodes { stores[s] >= 1 => (s in recent && s notin waits) || s in runs }
+}
+# A "waits" state is in R, and it is in a run or not stored yet (a late state to be).
+invariant waits_in_r { all s in waits { s in recent && (s in runs || stores[s] == 0) } }
+# A pinned state is in R and in no run.
+invariant pinned_in_r { all s in pinned { s in recent && s notin runs } }
+# Each stored state is in the level of its breadth-first depth.
+invariant level_is_bfs_level { all s in nodes { stores[s] >= 1 => lvl[s] == depth(s) } }
+# The returned search has every reachable state and no other.
+invariant complete_reachable { phase == 1 => all s in nodes { (stores[s] >= 1) == (s in reachable) } }
+# Each level is expanded in discovery-key order.
+invariant expansion_in_discovery_order {
+  all i in 0..list.length(frontier) - 2 { key[frontier[i]] < key[frontier[i + 1]] }
+}
+# At 1 worker the parent of every state is its first finder, as in RAM. With several workers the parent is the
+# finder whose lookup won the shard lock first (NEW, or the one candidate written for the state): one of the
+# finders of the level before, as in RAM, where the winner of the insert is a race.
+invariant first_finder {
+  level > 0 && worker_count == 1 => all s in list.to_set(frontier) { key[s] == set.min(finder_keys(s, prev)) }
+}
+# At every worker count: the parent of a late state is its candidate with the smallest discovery key.
+invariant late_parent_smallest_candidate { late_rule_ok }
+invariant parent_is_a_finder {
+  level > 0 => all s in list.to_set(frontier) { key[s] in finder_keys(s, prev) }
+}
+# IDs: unique, dense, and the late states of a level after its main part.
+invariant unique_ids {
+  set.size({id[s] for s in {t in nodes | id[t] >= 0}}) == set.size({t in nodes | id[t] >= 0})
+}
+invariant dense_ids { phase == 0 && parked() && cursor == 0 => (0..next_id - 1) - {id[s] for s in nodes} == {} }
+invariant late_after_main {
+  all s in list.to_set(frontier) { s in late_set => all m in list.to_set(frontier) { m notin late_set => id[m] < id[s] } }
+}
+# Exact mode: the ID that a seen entry holds is the ID of its own row (the remap reached the seen set).
+invariant ids_match_rows { all s in nodes { sid[s] >= 0 => sid[s] in slots && row[sid[s]] == s } }
+# Witnesses: a late state is made; a candidate is found in a run; a state has two candidates in one level (a
+# dropped "waits" entry); a level holds a main state and a late state.
+reach a_late_state { late_set != {} }
+reach two_candidates_of_one_state { any s in nodes { set.size({c for c in cands | c.0 == s}) >= 2 } }
+reach main_and_late_in_one_level {
+  any s in list.to_set(frontier) { s in late_set } && any m in list.to_set(frontier) { m notin late_set }
+}
+reach a_candidate_found_in_a_run { seen_candidates }
+temporal every_search_ends { eventually { phase == 1 } }
+
+# Constrain only expansion: the leaves still receive checks. Allow intentional
+# terminal paths and leave deadlock and liveness to the backbone model.
+derived first_boundary = level == 0
+derived later_boundary = level <= refine_level && rstage != RDone
+
+reach r_exact_fit {
+  rstage == RConstruct && outcome == Running && sum_state == Finite &&
+    run_state == NoRun && reserve_live && base_charge == 2 && phase_charge == 6 &&
+    reserve_charge == (if rmode { 6 } else { 5 }) && base_charge + phase_charge + reserve_charge == rlimit
+}
+reach r_built_unlisted {
+  rstage == RConstruct && run_state == Built && retained_live && reserve_live && !converted
+}
+reach r_first_owned {
+  rstage == RListed && run_state == Listed && trial_live && retained_live && reserve_live &&
+    !replaced[0] && !replaced[1] && (if rmode { exact_handles && exact_slabs } else {
+      flat_keep && flat_table && flat_metadata })
+}
+reach r_row_ready {
+  rstage == RRow && outcome == Running && current == 0 && prefix == 0 &&
+    batch != [] && !row_bytes[0] && !offset_visible[0]
+}
+
+spec first_safety {
+  constraint first_boundary
+  allow Deadlock
+  check r_charge, r_limit, r_reserve_covers_owners, r_lifetime, r_list_before_conversion,
+    r_prefix_order, r_writer_failure_not_accepted, r_full_error_no_sweep,
+    r_listing_covers_pins, r_finalizes_saved_batch, r_cleanup_releases_reservation,
+    r_terminal, r_terminal_step, r_staged_in_r, r_batch_pinned_at_preflight,
+    waits_in_r, pinned_in_r, no_double_store, stored_in_r_or_runs, unique_ids,
+    late_parent_smallest_candidate, late_after_main, parent_is_a_finder, expansion_in_discovery_order, level_is_bfs_level, dense_ids
+  run refine_exact, refine_flat
+}
+spec exact_safety {
+  constraint first_boundary
+  allow Deadlock
+  check r_visible, r_hidden_key_failure, r_offset_failure_hides
+  run refine_exact
+}
+spec flat_safety {
+  constraint first_boundary
+  allow Deadlock
+  check r_flat_sort_bounded, r_flat_sorted_output
+  run refine_flat
+}
+spec first_paths {
+  constraint first_boundary
+  allow Deadlock
+  check r_two_readers, r_exact_fit, r_two_ordered, r_batch_swept, r_finalized, r_reported_prefix, r_removal, r_cleanup_without_unlink,
+    r_built_unlisted, r_first_owned, r_built_error, r_listed_error, r_partial_error, r_success,
+    r_preactivation_stop, r_stop_prefix, r_full_stop, r_row_ready, r_writer_error, r_clean
+  run refine_exact, refine_flat
+}
+spec exact_paths {
+  constraint first_boundary
+  allow Deadlock
+  check r_sorted_error, r_offset_error, r_hidden
+  run refine_exact
+}
+spec flat_paths {
+  constraint first_boundary
+  allow Deadlock
+  check r_flat_sort, r_flat_sort_error, r_flat_owners
+  run refine_flat
+}
+spec refusal_paths {
+  constraint first_boundary
+  allow Deadlock
+  check r_refusal, r_budget_refuses, r_charge, r_batch_pinned_at_preflight, r_prefix_order, r_terminal, r_terminal_step
+  run refine_refusal, refine_flat_refusal
+}
+spec overflow_paths {
+  constraint first_boundary
+  allow Deadlock
+  check r_overflow, r_overflow_refuses, r_charge, r_batch_pinned_at_preflight, r_prefix_order, r_terminal, r_terminal_step
+  run refine_overflow
+}
+spec later_safety {
+  constraint later_boundary
+  allow Deadlock
+  check r_charge, r_limit, r_reserve_covers_owners, r_lifetime, r_list_before_conversion, r_visible, r_prefix_order,
+    r_hidden_key_failure, r_offset_failure_hides, r_writer_failure_not_accepted, r_full_error_no_sweep, r_listing_covers_pins, r_collision_owners,
+    r_finalizes_saved_batch, r_cleanup_releases_reservation, r_terminal,
+    r_terminal_step, r_staged_in_r, r_batch_pinned_at_preflight, ids_match_rows, waits_in_r, pinned_in_r,
+    no_double_store, stored_in_r_or_runs, unique_ids, late_parent_smallest_candidate, first_finder,
+    late_after_main, parent_is_a_finder, expansion_in_discovery_order, level_is_bfs_level, dense_ids
+  run refine_exact_ids
+}
+spec later_paths {
+  constraint later_boundary
+  allow Deadlock
+  check r_exact_owners, r_exact_collision_sources, r_finalized
+  run refine_exact_ids
+}
+
+scenario refine_exact {
+  refine_level = 0
+  rlimit       = 14
+  rmode        = True
+  roverflow    = False
+  worker_count = 2
+  chunk        = 1
+  collide      = True
+  mutant       = 0
+  exact_ids    = False
+}
+scenario refine_flat {
+  refine_level = 0
+  rlimit       = 13
+  rmode        = False
+  roverflow    = False
+  worker_count = 2
+  chunk        = 1
+  collide      = False
+  mutant       = 0
+  exact_ids    = False
+}
+scenario refine_refusal {
+  refine_level = 0
+  rlimit       = 13
+  rmode        = True
+  roverflow    = False
+  worker_count = 2
+  chunk        = 1
+  collide      = True
+  mutant       = 0
+  exact_ids    = False
+}
+scenario refine_flat_refusal {
+  refine_level = 0
+  rlimit       = 12
+  rmode        = False
+  roverflow    = False
+  worker_count = 2
+  chunk        = 1
+  collide      = False
+  mutant       = 0
+  exact_ids    = False
+}
+scenario refine_overflow {
+  refine_level = 0
+  rlimit       = 14
+  rmode        = True
+  roverflow    = True
+  worker_count = 2
+  chunk        = 1
+  collide      = True
+  mutant       = 0
+  exact_ids    = False
+}
+scenario refine_exact_ids {
+  refine_level = 2
+  rlimit       = 14
+  rmode        = True
+  roverflow    = False
+  worker_count = 1
+  chunk        = 1
+  collide      = True
+  mutant       = 0
+  exact_ids    = True
+}

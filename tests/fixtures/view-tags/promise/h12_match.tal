@@ -1,0 +1,28 @@
+type Door {
+  Open
+  Shut
+  Locked(code: Int)
+}
+state door: Door
+init { door = Shut }
+action turn {
+  next {
+    door' = case door {
+      Open            -> Shut
+      Shut            -> Locked(code: 0)
+      Locked(code: c) -> Open
+    }
+  }
+}
+action force {
+  require door != Locked(code: 0)
+  next { door' = Shut }
+}
+step {
+  choose {
+    turn
+    force
+  }
+}
+invariant fine { door == door }
+spec main {}

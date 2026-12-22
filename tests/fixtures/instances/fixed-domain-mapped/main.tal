@@ -1,0 +1,21 @@
+use abstract
+
+state slots[0..1]: Int
+
+init { slots = {0: 0, 1: 3} }
+
+action advance {
+  require slots[0] < 2
+  next { slots'[0] = slots[0] + 1 }
+}
+
+inst target = abstract() maps {
+  entries = slots
+}
+
+step { advance }
+
+spec main {
+  refines target
+  allow Deadlock
+}

@@ -1,0 +1,11 @@
+# Two indexed writes to the same key in one step.
+state flags[0..1]
+init { flags |-> False }
+action write(first, second) {
+  next {
+    flags'[first]  = True
+    flags'[second] = False
+  }
+}
+step { write(0, 0) }
+spec main {}

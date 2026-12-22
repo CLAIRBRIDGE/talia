@@ -1,0 +1,3 @@
+---- MODULE L ----
+Good == TRUE
+====

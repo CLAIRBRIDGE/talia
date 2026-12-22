@@ -1,0 +1,125 @@
+/* The trace and details cards that float at the right edge of the canvas. The container spans the room between the
+   floating bars; the trace card sits at its top and the details card at its bottom. */
+.cards {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 340px;
+  pointer-events: none;
+}
+.card.inspector {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: var(--pane-shadow);
+  pointer-events: auto;
+}
+.trace-card {
+  max-height: 62%;
+}
+.details-card {
+  max-height: 38%;
+  margin-top: auto;
+}
+/* A folded card gives its room to the other one. */
+.cards:has(.details-card.folded) .trace-card,
+.cards:has(.trace-card.folded) .details-card {
+  max-height: calc(100% - 60px);
+}
+.card.inspector > .card-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 8px 6px;
+  border-bottom: 1px solid var(--rule);
+  cursor: grab;
+  touch-action: none;
+}
+.card.folded > .card-head {
+  border-bottom: 0;
+}
+.card.inspector > .card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.card-fold {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-2);
+}
+.card-fold:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+.card-fold svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 150ms ease;
+}
+.card.folded .card-fold svg {
+  transform: rotate(-90deg);
+}
+.card-title {
+  flex: 1;
+  min-width: 0;
+}
+.card-title .result {
+  padding: 0;
+}
+.card-title .result-line {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.card-title .source-ref {
+  margin-top: 2px;
+}
+/* In the trace card the step list is the part that scrolls, so it can keep the current step in view. The step
+   buttons stay above it and Walk from here below it. */
+.trace-card > .card-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.trace-card .walk {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.trace-card .walk > * {
+  flex: none;
+}
+.trace-card .walk > .steps {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-fold svg {
+    transition: none;
+  }
+}

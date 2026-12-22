@@ -1,0 +1,28 @@
+use talia:functions
+
+const ids = {3, 1, 2}
+
+state input: List(Int)
+state pair: List(Int)
+state score[ids]: Int
+state marks: Set(0..3)
+
+init {
+  input = [3, 1, 2]
+  pair  = [2, 1]
+  score = {i in ids |-> 0}
+  marks = {3, 1, 2}
+}
+
+step { next { input' = input } }
+
+invariant list_pick { functions.fold_set(list.to_set(input), fn(acc, x) { acc * 10 + x }, 0) == 123 }
+invariant list_order { functions.fold_set(list.to_set(input), fn(acc, x) { acc * 10 + x }, 0) == 312 }
+invariant rotation_pick { functions.fold_set(list.rotations(pair), fn(acc, r) { acc * 10 + r.1[0] }, 0) == 21 }
+invariant rotation_other { functions.fold_set(list.rotations(pair), fn(acc, r) { acc * 10 + r.1[0] }, 0) == 12 }
+invariant keys_pick { functions.fold_set(map.keys(score), fn(acc, x) { acc * 10 + x }, 0) == 123 }
+invariant keys_other { functions.fold_set(map.keys(score), fn(acc, x) { acc * 10 + x }, 0) == 312 }
+invariant refined_pick { functions.fold_set(marks, fn(acc, x) { acc * 10 + x }, 0) == 123 }
+invariant refined_other { functions.fold_set(marks, fn(acc, x) { acc * 10 + x }, 0) == 312 }
+
+spec main {}

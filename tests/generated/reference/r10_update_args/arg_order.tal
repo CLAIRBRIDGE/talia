@@ -1,0 +1,18 @@
+# THE RULE: as arg_fault.tal. Two bad arguments: the first argument in the order of a `fn`
+# call is the fault. Native and Z3 evaluate each argument first and then check the ranges, so
+# the fault is the division at `10 // n`; Apalache and TLC with --strict-tla take one argument
+# after the other, which here gives the same fault.
+state n: Int
+
+init { n = 0 }
+
+update two(a: Int, b: 0..3) { n' = n + 1 }
+
+step {
+  require n < 2
+  next { two(10 // n, 9) }
+}
+
+invariant p { n >= 0 }
+
+spec main { allow Deadlock }

@@ -1,0 +1,22 @@
+# x climbs to 3. The step 1 to 2 is no reference step; from 2 the reference's down divides by zero.
+use div_ref
+
+state x: 0..3
+
+inst r = div_ref() maps {
+  n = x
+}
+
+init { x = 0 }
+
+action climb {
+  require x < 3
+  next { x' = x + 1 }
+}
+
+step { climb }
+
+spec main {
+  allow Deadlock
+  refines r.main
+}

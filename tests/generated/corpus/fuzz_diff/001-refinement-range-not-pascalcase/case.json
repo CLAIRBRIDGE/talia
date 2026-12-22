@@ -1,0 +1,19 @@
+{
+  "engines": [
+    "native"
+  ],
+  "failure_mode": "backend-rejects-valid",
+  "fixed_in": "1.0.0-beta.1",
+  "form": "model",
+  "id": "fuzz_diff/001-refinement-range-not-pascalcase",
+  "note": "A valid model is refused: a mapped instance of a module with a ranged state, at module depth 2 or more, gives a generated name that is not PascalCase. Repaired by the nested-instance repairs of an earlier build.",
+  "replay": {
+    "length": 5,
+    "run": "new native",
+    "timeout": 60
+  },
+  "root": "refinement-range-not-pascalcase",
+  "signature": "refused, names a hidden name: <loc> XRefinementRangeX is not PascalCase; write XRefinementRangeX",
+  "status": "fixed",
+  "test": "fuzz_diff"
+}

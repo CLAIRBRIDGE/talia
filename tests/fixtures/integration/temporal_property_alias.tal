@@ -1,0 +1,6 @@
+state flag: Bool
+init { flag = True }
+step { next {} }
+temporal remains_true { always { flag } }
+temporal alias { remains_true }
+spec main {}

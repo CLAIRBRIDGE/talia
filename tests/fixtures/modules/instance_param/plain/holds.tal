@@ -1,0 +1,12 @@
+use cell
+
+inst c = cell(limit = 2)
+
+step {
+  choose {
+    c.inc
+    next {}
+  }
+}
+
+spec main {}

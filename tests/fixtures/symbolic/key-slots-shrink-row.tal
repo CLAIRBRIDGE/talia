@@ -1,0 +1,20 @@
+state done: Bool
+state m[1..2]: Map(Int, Int)
+
+init {
+  done = False
+  m    = {i in 1..2 |-> {k in 3..4 |-> 0}}
+}
+
+step {
+  require !done
+  next {
+    m'[1] = {k in 3..3 |-> 1}
+    done' = True
+  }
+}
+
+invariant shrunk { !done || m[1] == {3: 1} }
+invariant old_domain { !done || m[1] == {3: 1, 4: 0} }
+
+spec main { allow Deadlock }

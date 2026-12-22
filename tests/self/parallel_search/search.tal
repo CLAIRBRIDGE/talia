@@ -1,0 +1,1831 @@
+# TALIA native BFS, plus the frontier order, and the
+# batches, the batch stop and the --tlc-parity stop, and the flat seen table of
+# --fingerprint mode on the worker path, and the level on disk of the worker path
+# (expansion in chunks, publication at each chunk join). See NOTES.md.
+param worker_count: Int
+param entry_lookup: Bool
+param ordered: Bool
+param wide: Bool
+# Positions that one fetch claims. Direct mode: 1 (worker_levels.rs, fetch_add(1)).
+# Ordered mode: 16 in the code (expansion.rs, fetch_add(16)). The scenarios scale it
+# down, as they scale the edge threshold: 16 would give all small levels to one worker.
+param block: Int
+# States for each worker in one batch of an ordered level. The code has 256
+# (expansion.rs:370). The scenarios scale it down, as they scale `block`.
+param batch_states: Int
+# The memory check between batches may end the level (expansion.rs:483-486).
+param may_stop: Bool
+# --tlc-parity: the stop of search_lifecycle.rs:135-146.
+param parity: Bool
+param with_deadlock: Bool
+# --fingerprint on the worker path: the flat seen table (visited/flat.rs). The claim is
+# the insert under the shard lock; the worker whose insert adds the state wins it.
+param flat: Bool
+# The level of the worker path is on disk (src/explore/level_file.rs): it is read and expanded
+# in chunks of `batch_states` positions; at the join of each chunk the rows of the IDs that the
+# chunk reserved are published and its new waiting states are written to the next level file,
+# in ID order. The scenarios scale the chunk down, as they scale `block`.
+param disk: Bool
+# Start in RAM; at any joined batch, move this level and its built successors.
+param midlevel: Bool
+# Four initial states that each make one new state (states 4 to 7): with chunks of 2 positions
+# the first chunk of level 0 is not its last, so a join in the middle of a level publishes
+# and writes the states that two workers made.
+param four_initial: Bool
+# Repair 2b (worker side, model first). 0: no permits, as before.
+# n > 0: a worker takes one permit from a shared ledger before each successor transition, and
+# the ledger can grant `n` permits between two moves (the reserve that the move leaves free;
+# `reserve_left`). When no permit can be granted, the worker stops at its next transition
+# boundary, saves its parent, its successor position and its fetched positions, gives its part
+# of the next level, and parks at the join. When all workers are parked or done, the join
+# publishes the reserved rows and writes the new waiting states to the next level file (as a
+# chunk join does), the move gives the reserve back, and each parked worker resumes at its
+# saved position. Direct mode, level on disk.
+param permit_reserve: Int
+# Repair tier 1 (`src/explore/worker_discovery.rs`): `--deterministic`
+# and `--tlc-parity` on the worker loop, in discovery order. The states are not numbered at the
+# claim (the winner of a claim is the first worker in time). They enter the candidate protocol
+# before level 0 (`discovery_enter`: the seen set moves with only the initial states in it). A
+# worker records each transition that reaches a state that is not yet numbered, with its key
+# (parent position, transition index); at the join of a chunk (and at the end of the level) the
+# confirm pass keeps the smallest key for each state and numbers the new states in key order
+# (seen_late.rs `LateOrder::Discovery`). Direct mode, level on disk, no flat table, no stop.
+param discovery: Bool
+# The ID at the claim (the double ID for safety runs, `Search::claim_ids`): in the exact seen set of the worker path in RAM the NEW
+# entry takes its ID inside the claim (the insert, under the shard lock), not at the store. The scenarios that start on
+# disk, move in the middle of a level, or use permits keep the ID at the store: they model the run after the move
+# (`disk_claim` gives no entry and no ID), which the code takes as before.
+const claim_id     = entry_lookup && !ordered && !flat && !discovery && !disk && !midlevel && permit_reserve == 0
+const workers      = 0..worker_count - 1
+const nodes        = if four_initial { 0..7 } else { 0..4 }
+const initial      = if four_initial { [0, 1, 2, 3] } else { [0, 1] }
+const narrow_graph = {0: [2, 3], 1: [2], 2: [2, 3], 3: [3], 4: []}
+const wide_graph   = {0: [2, 3], 1: [2, 4], 2: [2, 4], 3: [4], 4: [4]}
+# State 1 has no successor: a deadlock in level 0, before the states of level 1.
+const deadlock_graph = {0: [2, 3], 1: [], 2: [4], 3: [3], 4: [4]}
+const four_graph     = {0: [4], 1: [5], 2: [6], 3: [7], 4: [], 5: [], 6: [], 7: []}
+const graph          = if four_initial { four_graph } else {
+  if with_deadlock { deadlock_graph } else { if wide { wide_graph } else { narrow_graph } } }
+const positions = 0..4
+# Exact byte equality is integer equality. The table below abstracts the fingerprint:
+# it models shards and equality, not the POLYVAL formula. With incremental encoding a seen key
+# hashes canonical fields and the stop tag; a replay row hashes raw fields with tag zero.
+# 2 and 3 share the same first word; exact equality still compares the state.
+const fingerprint = {0: 0, 1: 1, 2: 0, 3: 0, 4: 2, 5: 2, 6: 1, 7: 0}
+const buckets     = 0..2
+fn successors(front: Set(Int)) -> Set(Int) {
+  {s in nodes | any p in front { list.contains(graph[p], s) }}
+}
+const ref0      = list.to_set(initial)
+const ref1      = successors(ref0) - ref0
+const ref2      = successors(ref1) - (ref0 union ref1)
+const reachable = ref0 union ref1 union ref2
+fn depth(s) { if s in ref0 { 0 } else { if s in ref1 { 1 } else { 2 } } }
+# The flat table (visited/flat.rs). A bucket is a shard. The fingerprint of state s is
+# (hi, lo) = (fingerprint[s], s): states 0, 2 and 3 share a shard and their hi word. A slot
+# holds both words; empty_cell is an empty slot, (hi, -1) a slot with only hi written. Each
+# shard starts with 2 slots. The capacity rule is the dense layout of the code (flat.rs
+# load_limit and next_cap, `denseLayout` in FlatTable.lean) with the bucket scaled from 4
+# slots to `bucket_slots` = 1: a table holds at most limit(cap) = 7/8 of its slots, and a growth
+# adds `bucket_slots` slots for each started eighth of its buckets. So shard 0 grows from 2 to 3
+# slots at its second state and from 3 to 4 at its third, and then holds 3 states.
+# home(lo, cap) puts states 2 and 3 on one home at 3 and at 4 slots: a probe passes a full
+# slot. The code starts a table at one bucket and climbs to the seed of its shard (times four,
+# then the seed) before this rule applies; the model starts in the dense phase. The old table keeps its slots while the new one is filled (the old and the new
+# backing overlap): `cells` and `grown`.
+const empty_cell = (-1, -1)
+const start_cap  = 2
+const bucket_slots = 1
+fn limit(cap) { cap * 7 // 8 }
+fn next_cap(cap) { cap + bucket_slots * ((cap // bucket_slots + 7) // 8) }
+fn flat_key(s) { (fingerprint[s], s) }
+fn home(lo, cap) { bucket_slots * ((lo // 2) % (cap // bucket_slots)) }
+fn matches(c: (Int, Int), key: (Int, Int)) -> Bool { c == key }
+fn stops_at(c: (Int, Int), key: (Int, Int)) -> Bool { matches(c, key) || c == empty_cell }
+# The slot where the linear probe of key ends: its slot, or the first empty slot.
+fn probe_end(cells: Map(Int, (Int, Int)), cap: Int, key: (Int, Int)) -> Int {
+  let h = home(key.1, cap)
+  (h + set.min({d in 0..cap - 1 | stops_at(cells[(h + d) % cap], key)})) % cap
+}
+fn initial_cell(b, p) {
+  let here = {s in ref0 | fingerprint[s] == b && home(s, start_cap) == p}
+  if here == {} { empty_cell } else { flat_key(set.min(here)) }
+}
+# A complete slot of s is in its shard.
+fn member(cells: Map(Int, (Int, Int)), cap: Int, s: Int) -> Bool {
+  any p in 0..cap - 1 { cells[p] == flat_key(s) }
+}
+# Repair 2b: where a worker holds a permit: from the grant to the end of its transition.
+fn holds_permit(p: Int) -> Bool { (p >= 1 && p <= 13) || p == 17 || (p >= 21 && p <= 24) }
+fn entry_pc() -> Int { if permit_reserve > 0 { 25 } else { 1 } }
+fn permits_on() -> Bool { permit_reserve > 0 }
+fn permit_back() -> Int { if permit_reserve > 0 { 1 } else { 0 } }
+# Discovery numbering (param `discovery`). The key of a transition is (parent position, transition
+# index) = position * 10 + index (a row has fewer than 10 transitions). A state that is not yet
+# numbered and has a record is pending (claim -2). `rank_key` is the order of the confirm pass
+# (the smallest key of each state).
+fn pend() -> Set(Int) { {s in nodes | claim[s] == -2 && discovery} }
+fn rank_key(s: Int) -> Int { cand_key[s] }
+fn pend_rank(s: Int) -> Int { set.size({t in pend() | rank_key(t) < rank_key(s)}) }
+fn disc_list() -> List(Int) {
+  [set.pick({s in pend() | rank_key(s) == k}) for k in set.to_list({rank_key(t) for t in pend()})]
+}
+fn level_list() -> List(Int) { if discovery { segment } else { next_frontier } }
+# The serial reference: the order in which one thread finds the states, level by level. The first
+# key of a state in a level is its smallest (position in the level before, transition index).
+fn padded(prev: List(Int), c: Int) -> Int {
+  (graph[prev[c // 10]] + [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1])[c % 10]
+}
+fn first_code(prev: List(Int), s: Int) -> Int {
+  set.min({c in 0..10 * list.length(prev) - 1 | padded(prev, c) == s})
+}
+fn level_after(prev: List(Int), done: Set(Int)) -> List(Int) {
+  let news = {s in nodes | s notin done && any c in 0..10 * list.length(prev) - 1 { padded(prev, c) == s }}
+  [set.pick({s in news | first_code(prev, s) == k}) for k in set.to_list({first_code(prev, t) for t in news})]
+}
+const disc0    = initial
+const disc1    = level_after(disc0, list.to_set(disc0))
+const disc2    = level_after(disc1, list.to_set(disc0) union list.to_set(disc1))
+const disc_all = disc0 + disc1 + disc2
+fn disc_id(s: Int) -> Int { set.min({i in 0..list.length(disc_all) - 1 | disc_all[i] == s}) }
+# Not in the code: a read of the table without the shard lock. The mutant m19 turns it on.
+const unlocked_read = False
+# States in one batch of a level of n states. Direct mode in RAM has no batches
+# (worker_levels.rs); direct mode on disk has chunks of `batch_states` positions.
+# Ordered: expansion_batch.rs, min(W, n) * 256. Trace replay can publish each batch.
+const publish_batches = False
+fn level_batch(n) { if ordered { min(worker_count, n) * batch_states } else { if disk { batch_states } else { n } } }
+fn first_batch_end(n) { min(n, level_batch(n)) }
+# Workers that a batch of b states of a level of n states uses. Direct: min(W, n),
+# worker_levels.rs. Ordered: expansion.rs:415-453 sends one chunk of
+# ceil(b / min(W, n)) states to each worker, so a batch can use fewer workers, for
+# example 3 of 4 for b = 6.
+fn active_workers(n, b) {
+  let wanted = min(worker_count, n)
+  if ordered && wanted > 1 {
+    let chunk = (b + wanted - 1) // wanted
+    (b + chunk - 1) // chunk
+  } else {
+    min(wanted, b)
+  }
+}
+# The ordered trace assigns node numbers by serial discovery (legacy logs use key order).
+fn serial_before(a, b) { depth(a) < depth(b) || (depth(a) == depth(b) && a < b) }
+fn serial_id(s) { set.size({t in reachable | serial_before(t, s)}) }
+# worker_store_level.rs next_level orders by assigned ID even if only one
+# worker contributes a part. See claim_join.tal for that reservation race.
+fn by_assigned_id(front) {
+  [set.pick({s in list.to_set(front) | claim[s] == id}) for id in set.to_list({claim[s] for s in list.to_set(front)})]
+}
+# The states of a set in assigned-ID order: the order of the records of a level file.
+fn in_id_order(states: Set(Int)) -> List(Int) {
+  [set.pick({s in states | claim[s] == id}) for id in set.to_list({claim[s] for s in states})]
+}
+
+# 7: the search stopped and returned with work left.
+state phase: 0..7
+state init_cursor: 0..4
+state frontier: List(Int)
+state next_frontier: List(Int)
+state cursor: Int
+# The end of the current batch of the level: the fetch stops here.
+state batch_end: Int
+state level: 0..3
+# 25: the worker asks the ledger for a permit (2b only); 26: a non-atomic grant (mutant only).
+state pc[workers]: 0..27
+state work[workers]: Int
+state block_left[workers]: Int
+state edge[workers]: Int
+state target[workers]: Int
+state allocated[workers]: Int
+# The ID that the entry took at its claim (`claim_id`); -1 before.
+state entry_id[nodes]: Int
+state local_next[workers]: List(Int)
+state locks[buckets]: Int
+state slots[buckets]: List(Int)
+state scan[workers]: Int
+state insertions[nodes]: 0..2
+state shared: Int
+# -3 = absent; -2 = pending; -1 = reserved; nonnegative = assigned ID.
+state claim[nodes]: Int
+state reservations[nodes]: 0..2
+state checked[nodes]: Bool
+state rows[nodes]: Bool
+state next_id: 0..8
+state published: Set(Int)
+state candidates: Set(Int)
+state prepared: Set(Int)
+state pub_cursor: 0..5
+state serial_ok: Bool
+state publisher_pc: 0..3
+state publisher_id: 0..5
+# graph.deadlock: the first state with no successor (search_level.rs:84-101).
+state dead: Int
+# Ghost: the ID of each state's parent, each frontier position's visits in this
+# level, the states whose checks ran (ordered: at expansion), and why a run stopped
+# (1: the memory check between batches, 2: --tlc-parity).
+state parent[nodes]: Int
+# Direct workers record the winning edge, without the ordered first-source contract.
+state trace_parent[nodes]: Int
+state visits[positions]: Int
+state expanded[nodes]: Bool
+state stop_reason: 0..2
+# The flat table: each shard's slots, size and members, the new table during a growth, the
+# slot a worker writes, the next old slot that a growth moves, and whether the insert of a
+# worker added its state. found_ok is a ghost: false when a worker took a state that is
+# not a complete member as found.
+state cells[buckets]: Map(Int, (Int, Int))
+state caps[buckets]: Int
+state lens[buckets]: Int
+state grown[buckets]: Map(Int, (Int, Int))
+state write_at[workers]: Int
+state move_index[workers]: Int
+state won[workers]: Bool
+state found_ok[workers]: Bool
+# The level on disk: the records written to the next level file so far (in the order of the
+# file), and the first ID that the current chunk can reserve (the ID count at its start).
+state segment: List(Int)
+state chunk_first_id: Int
+# The current suffix is written separately from the next-level segment. The expected
+# suffix is a ghost snapshot, independent of the write and the later read.
+state current_file: List(Int)
+state expected_suffix: List(Int)
+state move_taken: Int
+# Ownership at the handoff: encoded bytes survive, kept decoded handles do not.
+state disk_ready: Bool
+state collect_pending: Bool
+state kept: Set(Int)
+state alive: Set(Int)
+state encoded: Set(Int)
+state expansions[nodes]: Int
+state edge_counts[nodes]: Int
+# Repair 2b. reserve_left: permits the ledger can still grant before the next move; it never
+# goes below 0. held: permits that are out (taken, not given back). join_request: some worker
+# was refused a permit. parked[w]: w stopped inside its parent (or before a fetch) and waits
+# for the join; resume_pc[w]: where it resumes (0: the fetch, 25: the permit before the
+# transition at edge[w]). joins: how many early joins ran, 2 at most (a witness).
+state reserve_left: Int
+state held: Int
+state join_request: Bool
+state parked[workers]: Bool
+state resume_pc[workers]: Int
+state joins: Int
+# Ghost: set when an early join ran with a worker not parked or done, a shard lock held, or a
+# permit out.
+state dirty_join: Bool
+# Discovery numbering: the smallest key of each pending state and the ID of the parent at that
+# key; the arrival number of its first record (used by a mutant only); the count of records; and
+# whether the run entered the candidate protocol, and which states the seen set held then.
+state cand_key[nodes]: Int
+state cand_parent[nodes]: Int
+state cand_time[nodes]: Int
+state arrivals: Int
+state candidate_mode: Bool
+state entered_with: Set(Int)
+
+init {
+  phase           = 0
+  init_cursor     = 0
+  frontier        = initial
+  next_frontier   = []
+  cursor          = 0
+  batch_end       = first_batch_end(list.length(initial))
+  level           = 0
+  pc              = {w in workers |-> if w < active_workers(list.length(initial), first_batch_end(list.length(initial))) { 0 } else { 15 }}
+  work            |-> -1
+  block_left      |-> 0
+  edge            |-> 0
+  target          |-> -1
+  allocated       |-> -1
+  entry_id        = {s in nodes |-> if s in ref0 { s } else { -1 }}
+  local_next      |-> []
+  locks           |-> -1
+  slots           = {b in buckets |-> set.to_list({s in ref0 | fingerprint[s] == b})}
+  scan            |-> 0
+  insertions      = {s in nodes |-> if s in ref0 { 1 } else { 0 }}
+  shared          = -1
+  claim           = {s in nodes |-> if s in ref0 { s } else { -3 }}
+  reservations    = {s in nodes |-> if s in ref0 { 1 } else { 0 }}
+  checked         |-> False
+  rows            = {s in nodes |-> s in ref0}
+  next_id         = set.size(ref0)
+  published       = ref0
+  candidates      = {}
+  prepared        = {}
+  pub_cursor      = 0
+  serial_ok       = True
+  publisher_pc    = 0
+  publisher_id    = 0
+  dead            = -1
+  parent          |-> -1
+  trace_parent    |-> -1
+  visits          |-> 0
+  expanded        |-> False
+  stop_reason     = 0
+  cells           = {b in buckets |-> {p in 0..start_cap - 1 |-> initial_cell(b, p)}}
+  caps            |-> start_cap
+  lens            = {b in buckets |-> set.size({s in ref0 | fingerprint[s] == b})}
+  grown           |-> {:}
+  write_at        |-> -1
+  move_index      |-> 0
+  won             |-> False
+  found_ok        |-> True
+  segment         = []
+  current_file    = []
+  expected_suffix = []
+  move_taken      = 0
+  disk_ready      = disk && !midlevel
+  collect_pending = False
+  kept            = {}
+  alive           = nodes
+  encoded         = ref0
+  expansions      |-> 0
+  edge_counts     |-> 0
+  reserve_left    = permit_reserve
+  held            = 0
+  join_request    = False
+  parked          |-> False
+  resume_pc       |-> 0
+  joins           = 0
+  dirty_join      = False
+  cand_key        |-> -1
+  cand_parent     |-> -1
+  cand_time       |-> -1
+  arrivals        = 0
+  candidate_mode  = False
+  entered_with    = {}
+  chunk_first_id  = set.size(ref0)
+}
+
+# src/explore/worker_initial.rs:53-87, one initial check returns.
+action worker_initial_check_range {
+  require phase == 0 && init_cursor < list.length(initial)
+  next { checked'[initial[init_cursor]] = True
+    init_cursor' = init_cursor + 1 }
+}
+# src/explore/worker_initial.rs:3-37; checks join before expansion.
+action worker_initial_check {
+  require phase == 0 && init_cursor == list.length(initial) && !discovery
+  next { phase' = 1 }
+}
+# worker_discovery.rs `start_discovery`: after the initial checks and before level 0, the state
+# tables go to the spill folder and the seen set moves with only the initial states in it
+# (`enter_candidate_mode`); every level is a level file from here.
+action discovery_enter {
+  require phase == 0 && init_cursor == list.length(initial) && discovery && !candidate_mode
+  next { candidate_mode' = True
+    entered_with' = {s in nodes | claim[s] >= 0}
+    phase'        = 1 }
+}
+# src/explore/worker_levels.rs and expansion.rs: cursor.fetch_add; exhausted worker
+# exits. A worker visits the rest of its block in order, with no shared step. The
+# fetch and the block end at the end of the batch (expansion.rs:238-246).
+action worker_search_run_fetch(w) {
+  require phase == 1 && pc[w] == 0
+  require !(permits_on() && join_request)
+  when block_left[w] > 0 {
+    next { work'[w] = work[w] + 1
+      block_left'[w] = block_left[w] - 1
+      edge'[w]       = 0
+      pc'[w]         = entry_pc() }
+  } else {
+    next { cursor' = cursor + block
+      work'[w]       = cursor
+      block_left'[w] = max(0, min(block, batch_end - cursor) - 1)
+      edge'[w]       = 0
+      pc'[w]         = if cursor < batch_end { entry_pc() } else { 14 } }
+  }
+}
+# src/explore/worker_search.rs:345-357: one successor evaluation returns. The first
+# one of a position is its visit: the state's checks run (expansion.rs:49-84).
+action worker_search_expand(w) {
+  require phase == 1 && pc[w] == 1
+  let first = edge[w] == 0
+  when edge[w] < list.length(graph[frontier[work[w]]]) {
+    next { target'[w] = graph[frontier[work[w]]][edge[w]]
+      edge_counts'[frontier[work[w]]] = edge_counts[frontier[work[w]]] + 1
+      visits'[work[w]]                = visits[work[w]] + (if first { 1 } else { 0 })
+      expansions'[frontier[work[w]]]  = expansions[frontier[work[w]]] + (if first { 1 } else { 0 })
+      kept'                           = kept - {frontier[work[w]]}
+      expanded'[frontier[work[w]]]    = expanded[frontier[work[w]]] || first
+      pc'[w]                          = 2 }
+  } else { next { pc'[w] = 0
+      held' = held - permit_back()
+      visits'[work[w]]               = visits[work[w]] + (if first { 1 } else { 0 })
+      expansions'[frontier[work[w]]] = expansions[frontier[work[w]]] + (if first { 1 } else { 0 })
+      kept'                          = kept - {frontier[work[w]]}
+      expanded'[frontier[work[w]]]   = expanded[frontier[work[w]]] || first } }
+}
+# src/explore/visited.rs:195 / :242: shard mutex acquire.
+action claim_fingerprint_until_lock(w) {
+  require phase == 1 && pc[w] == 2
+  require locks[fingerprint[target[w]]] == -1
+  next { locks'[fingerprint[target[w]]] = w
+    pc'[w] = 3 }
+}
+# src/explore/visited.rs:196-211: primary/collision equality under shard lock.
+action claim_fingerprint_until(w) {
+  require phase == 1 && pc[w] == 3 && !entry_lookup && !flat
+  let bucket = slots[fingerprint[target[w]]]
+  next { pc'[w] = if list.length(bucket) == 0 { 4 } else { if bucket[0] == target[w] { 5 } else { 17 } }
+    scan'[w] = 1 }
+}
+# src/explore/visited.rs:243-271: Entry lookup and exact collision fallback.
+action claim_entry_until(w) {
+  require phase == 1 && pc[w] == 3 && entry_lookup && !flat
+  let bucket = slots[fingerprint[target[w]]]
+  next { pc'[w] = if list.length(bucket) == 0 { 4 } else { if bucket[0] == target[w] { 5 } else { 17 } }
+    scan'[w] = 1 }
+}
+# src/explore/visited.rs:202-211 / :264-271: read one collision slot.
+action claim_fingerprint_until_collision(w) {
+  require phase == 1 && pc[w] == 17
+  let bucket = slots[fingerprint[target[w]]]
+  when scan[w] < list.length(bucket) {
+    next { pc'[w] = if bucket[scan[w]] == target[w] { 5 } else { 17 }
+      scan'[w] = scan[w] + 1 }
+  } else { next { pc'[w] = 4 } }
+}
+# visited/claims.rs inserts a pending slot under lock. This graph fits in the
+# ID space. claim_join.tal splits allocation, rejection and reporting for
+# both numbering points, at this insert and at worker_store_store_fetch_add.
+action claim_fingerprint_until_insert(w) {
+  require phase == 1 && pc[w] == 4
+  next { claim'[target[w]] = -2
+    slots'[fingerprint[target[w]]] = list.append(slots[fingerprint[target[w]]], target[w])
+    insertions'[target[w]]         = insertions[target[w]] + 1
+    entry_id'[target[w]]           = if claim_id { next_id } else { entry_id[target[w]] }
+    next_id'                       = if claim_id { next_id + 1 } else { next_id }
+    cand_time'[target[w]]          = if discovery { arrivals } else { cand_time[target[w]] }
+    arrivals'                      = if discovery { arrivals + 1 } else { arrivals }
+    pc'[w]                         = 5 }
+}
+# visited/flat.rs FlatSeen::insert: the probe, whole under the shard lock. Found: the
+# insert returns false. Absent: write here, or grow first when the shard already holds
+# limit(cap) states (flat.rs load_limit).
+action flat_probe(w) {
+  require phase == 1 && pc[w] == 3 && flat
+  let b     = fingerprint[target[w]]
+  let key   = flat_key(target[w])
+  let end   = probe_end(cells[b], caps[b], key)
+  let found = matches(cells[b][end], key)
+  next { pc'[w] = if found { 5 } else { if lens[b] >= limit(caps[b]) { 21 } else { 22 } }
+    write_at'[w] = end
+    won'[w]      = False
+    found_ok'[w] = found_ok[w] && (!found || member(cells[b], caps[b], target[w])) }
+}
+# visited/flat.rs FlatSeen::grow, under the shard lock: a new table of next_cap(cap) slots.
+action flat_grow_start(w) {
+  require phase == 1 && pc[w] == 21
+  let b = fingerprint[target[w]]
+  next { grown'[b] = {p in 0..next_cap(caps[b]) - 1 |-> empty_cell}
+    move_index'[w] = 0
+    pc'[w]         = 24 }
+}
+# One old slot moves to the end of its probe in the new table; after the last one the new
+# table replaces the old one, and the insert probes again.
+action flat_grow_move(w) {
+  require phase == 1 && pc[w] == 24
+  let b = fingerprint[target[w]]
+  let i = move_index[w]
+  let c = if i < caps[b] { cells[b][i] } else { empty_cell }
+  when i < caps[b] {
+    next { grown'[b] = if c == empty_cell { grown[b] } else {
+      map.insert(grown[b], probe_end(grown[b], next_cap(caps[b]), c), c) }
+      move_index'[w] = i + 1 }
+  } else {
+    next { cells'[b] = grown[b]
+      caps'[b]  = next_cap(caps[b])
+      grown'[b] = {:}
+      pc'[w]    = 3 }
+  }
+}
+# visited/flat.rs FlatSeen::insert: the slot is written under the lock. The model writes its
+# two words as two steps; only the lock keeps a reader from the slot between them.
+action flat_write_hi(w) {
+  require phase == 1 && pc[w] == 22
+  let b = fingerprint[target[w]]
+  next { cells'[b][write_at[w]] = (flat_key(target[w]).0, -1)
+    pc'[w] = 23 }
+}
+action flat_write_lo(w) {
+  require phase == 1 && pc[w] == 23
+  let b = fingerprint[target[w]]
+  next { cells'[b][write_at[w]] = flat_key(target[w])
+    lens'[b]                 = lens[b] + 1
+    insertions'[target[w]]   = insertions[target[w]] + 1
+    reservations'[target[w]] = reservations[target[w]] + 1
+    claim'[target[w]]        = -1
+    won'[w]                  = True
+    pc'[w]                   = 5 }
+}
+# Not in the code (unlocked_read is False): a probe without the lock that skips a state it
+# finds. With the match test of the code it can only find a complete slot.
+action flat_probe_unlocked(w) {
+  require phase == 1 && pc[w] == 2 && flat && unlocked_read
+  let b   = fingerprint[target[w]]
+  let key = flat_key(target[w])
+  require matches(cells[b][probe_end(cells[b], caps[b], key)], key)
+  next { pc'[w] = 13
+    found_ok'[w] = found_ok[w] && member(cells[b], caps[b], target[w]) }
+}
+# src/explore/visited.rs:231 / :287: mutex guard drop. Flat: the winner stores the state.
+action claim_fingerprint_until_unlock(w) {
+  require phase == 1 && pc[w] == 5
+  let key = work[w] * 10 + edge[w]
+  let record = discovery && claim[target[w]] < 0
+  let first_record = cand_key[target[w]] == -1 || key < cand_key[target[w]]
+  next { locks'[fingerprint[target[w]]] = -1
+    pc'[w]      = if ordered || discovery { 13 } else { if flat { if won[w] { 7 } else { 13 } } else { 6 } }
+    candidates' = if ordered { candidates union {target[w]} } else { candidates }
+    cand_key'[target[w]]    = if record && first_record { key } else { cand_key[target[w]] }
+    cand_parent'[target[w]] = if record && first_record { claim[frontier[work[w]]] } else { cand_parent[target[w]] } }
+}
+# src/explore/visited.rs:20-28: one SeenEntry compare_exchange.
+action seen_entry_reserve(w) {
+  require phase == 1 && pc[w] == 6
+  when claim[target[w]] == -2 {
+    next { claim'[target[w]] = -1
+      reservations'[target[w]] = reservations[target[w]] + 1
+      pc'[w]                   = 7 }
+  } else { next { pc'[w] = 13 } }
+}
+# src/explore/worker_store.rs:22: one next_id.fetch_add, no budget in BFS model. With `claim_id` (the ID at the claim) the ID was
+# taken at the claim insert and the store reads it from the entry: the winner of the reserve need not be the worker
+# that created the entry.
+action worker_store_store_fetch_add(w) {
+  require phase == 1 && pc[w] == 7
+  next { allocated'[w] = if claim_id { entry_id[target[w]] } else { next_id }
+    next_id'                 = if claim_id { next_id } else { next_id + 1 }
+    trace_parent'[target[w]] = claim[frontier[work[w]]]
+    claim'[target[w]]        = if flat { next_id } else { if claim_id { entry_id[target[w]] } else { claim[target[w]] } }
+    pc'[w]                   = 8 }
+}
+# src/explore/worker_store.rs:64-72: local pending row append (no shared lock).
+# Flat: the pending row holds the ID, and the table none (no assign step). With `claim_id` the entry has its ID: no assign step.
+action worker_store_store_pending(w) {
+  require phase == 1 && pc[w] == 8
+  next { rows'[target[w]] = True
+    pc'[w] = if flat || claim_id { 10 } else { 9 } }
+}
+# src/explore/visited.rs:31-32, via worker_store.rs:86: atomic ID store.
+action seen_entry_assign(w) {
+  require phase == 1 && pc[w] == 9
+  next { claim'[target[w]] = allocated[w]
+    pc'[w] = 10 }
+}
+# src/explore/worker_checks.rs:58-94, worker_search.rs:388-390: successful check.
+action worker_checks_successor(w) {
+  require phase == 1 && pc[w] == 10
+  next { checked'[target[w]] = True
+    pc'[w] = 11 }
+}
+# src/explore/worker_search.rs:394-397: append to this worker's next frontier.
+action worker_search_expand_enqueue(w) {
+  require phase == 1 && pc[w] == 11
+  next { local_next'[w] = list.append(local_next[w], target[w])
+    encoded' = encoded union {target[w]}
+    kept'    = if midlevel && !disk_ready { kept union {target[w]} } else { kept }
+    pc'[w]   = 13 }
+}
+# src/explore/worker_search.rs:354: advance local transition iterator.
+action worker_search_expand_next(w) {
+  require phase == 1 && pc[w] == 13
+  next { edge'[w] = edge[w] + 1
+    target'[w]    = -1
+    allocated'[w] = -1
+    scan'[w]      = 0
+    held'         = held - permit_back()
+    pc'[w]        = entry_pc() }
+}
+# src/explore/worker_search.rs:195: shared mutex acquire.
+action worker_store_merge_worker_lock(w) {
+  require phase == 1 && pc[w] == 14 && shared == -1
+  next { shared' = w
+    pc'[w] = 18 }
+}
+# src/explore/worker_levels.rs `expand_level`: the worker gives its part of the next level
+# (`next_parts`) under the shared mutex; `merge_states` joins the parts.
+# This append is one visible operation while shared is held; no nested lock here.
+action worker_store_merge_worker(w) {
+  require phase == 1 && pc[w] == 18 && shared == w
+  next { next_frontier' = next_frontier + local_next[w]
+    pc'[w] = 19 }
+}
+# src/explore/worker_search.rs:200: shared mutex guard drop.
+action worker_store_merge_worker_unlock(w) {
+  require phase == 1 && pc[w] == 19
+  next { shared' = -1
+    work'[w]       = if parked[w] { work[w] } else { -1 }
+    edge'[w]       = if parked[w] { edge[w] } else { 0 }
+    target'[w]     = -1
+    allocated'[w]  = -1
+    scan'[w]       = 0
+    local_next'[w] = []
+    pc'[w]         = 15 }
+}
+# src/explore/expansion.rs:454-486: the results of a batch are in. The next batch
+# gets a new counter at its first position, and its own count of workers.
+# Direct mode on disk (worker_levels.rs, the chunk join): every worker has joined; the rows
+# of the IDs that the chunk reserved are published, and its new waiting states (the parts
+# that the workers gave) go to the next level file in ID order.
+action expand_level_with_pool_batch {
+  require phase == (if publish_batches { 5 } else { 1 })
+  require (ordered || disk) && !collect_pending && batch_end < list.length(frontier)
+  require all w in workers { pc[w] == 15 && !parked[w] }
+  let n = list.length(frontier)
+  let b = min(n, batch_end + level_batch(n)) - batch_end
+  next { batch_end' = batch_end + b
+    phase'      = 1
+    candidates' = if publish_batches { {} } else { candidates }
+    prepared'   = if publish_batches { {} } else { prepared }
+    cursor'     = batch_end
+    pc'         = {w in workers |-> if w < active_workers(n, b) { 0 } else { 15 }}
+    work'       = {w in workers |-> -1}
+    block_left' = {w in workers |-> 0}
+    published'  = if disk_ready && !ordered { {s in nodes | claim[s] >= 0 || s in pend()} } else { published }
+    segment'    = if disk_ready && !ordered {
+      if discovery { segment + disc_list() } else {
+        segment + in_id_order(list.to_set(next_frontier) - list.to_set(segment)) } } else { segment }
+    chunk_first_id' = if disk_ready && !ordered { next_id + set.size(pend()) } else { chunk_first_id }
+    claim'          = {s in nodes |-> if s in pend() { next_id + pend_rank(s) } else { claim[s] }}
+    next_id'        = next_id + set.size(pend())
+    rows'           = {s in nodes |-> rows[s] || s in pend()}
+    reservations'   = {s in nodes |-> reservations[s] + (if s in pend() { 1 } else { 0 })}
+    checked'        = {s in nodes |-> checked[s] || s in pend()}
+    parent'         = {s in nodes |-> if s in pend() { cand_parent[s] } else { parent[s] }}
+    trace_parent'   = {s in nodes |-> if s in pend() { cand_parent[s] } else { trace_parent[s] }} }
+}
+# worker_levels.rs / worker_ram.rs. All workers are idle. Drop decoded values at a
+# requested spill before publishing the reserved rows and writing the suffix and next level.
+action ram_level_to_disk {
+  require phase == 1 && disk && midlevel && !disk_ready
+  require batch_end > 0 && batch_end < list.length(frontier)
+  require all w in workers { pc[w] == 15 }
+  let suffix = frontier[batch_end:list.length(frontier)]
+  next { current_file' = suffix
+    expected_suffix' = frontier[batch_end:list.length(frontier)]
+    move_taken'      = batch_end
+    disk_ready'      = True
+    collect_pending' = True
+    published'       = {s in nodes | claim[s] >= 0}
+    chunk_first_id'  = next_id
+    segment'         = in_id_order(list.to_set(next_frontier))
+    kept'            = {}
+    encoded'         = encoded }
+}
+# worker_disk.rs: its first collection has no frontier roots. A surviving kept handle
+# would dangle; losing bytes needed for a later decode is a different ownership failure.
+action ram_move_collect {
+  require collect_pending
+  next { alive' = {}
+    # Expansion resumes from the file contents, preserving already visited positions.
+    frontier'        = frontier[:move_taken] + current_file
+    collect_pending' = False }
+}
+# The level on disk: a stop at a chunk join (a violation, the state limit, the deadline,
+# Ctrl-C, the memory stop, a file error). The chunk is published first, as the level end
+# publishes its rows before a stop (worker_store.rs `merge_states`); no next level follows.
+action level_chunk_stop {
+  require phase == 1 && disk_ready && !ordered && may_stop
+  require all w in workers { pc[w] == 15 && !parked[w] }
+  next { phase'      = 7
+    published'   = {s in nodes | claim[s] >= 0}
+    stop_reason' = 1 }
+}
+# src/explore/expansion.rs:483-489: after a batch, transient bytes over the limit end
+# the level with memory_exceeded; search_level.rs:18-24 makes it an error and
+# ordered_search.rs:97-106 breaks. The level is not published.
+action expansion_memory_stop {
+  require phase == 1 && ordered && may_stop
+  require all w in workers { pc[w] == 15 }
+  next { phase' = 7
+    stop_reason' = 1 }
+}
+# src/explore/worker_search.rs:203-219: thread::scope returns, then merge rows.
+action worker_store_merge_states {
+  require phase == 1 && all w in workers { pc[w] == 15 && !parked[w] }
+  require !collect_pending && (publish_batches || batch_end >= list.length(frontier))
+  next { phase' = if ordered { 2 } else { 5 }
+    published'  = {s in nodes | claim[s] >= 0 || s in pend()}
+    pub_cursor' = 0
+    segment'    = if disk_ready && !ordered {
+      if discovery { segment + disc_list() } else {
+        segment + in_id_order(list.to_set(next_frontier) - list.to_set(segment)) } } else { segment }
+    claim'          = {s in nodes |-> if s in pend() { next_id + pend_rank(s) } else { claim[s] }}
+    next_id'        = next_id + set.size(pend())
+    rows'           = {s in nodes |-> rows[s] || s in pend()}
+    reservations'   = {s in nodes |-> reservations[s] + (if s in pend() { 1 } else { 0 })}
+    checked'        = {s in nodes |-> checked[s] || s in pend()}
+    parent'         = {s in nodes |-> if s in pend() { cand_parent[s] } else { parent[s] }}
+    trace_parent'   = {s in nodes |-> if s in pend() { cand_parent[s] } else { trace_parent[s] }} }
+}
+# src/explore/search_level.rs:112: all expansions joined before publication. Lines
+# 84-101 keep the first state with no successor, in ID order. Then
+# ordered_search.rs:108-110 and search_lifecycle.rs:135-146: under --tlc-parity a
+# deadlock of an earlier level ends the search here, after this level's checks.
+action search_level_candidates {
+  require phase == 2
+  let dead_here = {s in list.to_set(frontier[0:batch_end]) | list.length(graph[s]) == 0}
+  let dead_next = if dead == -1 && dead_here != {} {
+    set.pick({s in dead_here | claim[s] == set.min({claim[t] for t in dead_here})})
+  } else { dead }
+  let stop = parity && dead_next >= 0 && claim[dead_next] < claim[frontier[0]]
+  next { phase' = if stop { 7 } else { 3 }
+    dead'        = dead_next
+    stop_reason' = if stop { 2 } else { stop_reason } }
+}
+# src/explore/parallel_publication.rs:82-101: one edge preparation returns.
+# Small bounds scale the 8192-edge threshold down; only independent data is staged.
+action parallel_publication_edge(s) {
+  require phase == 3 && s in candidates && s notin prepared
+  next { prepared' = prepared union {s} }
+}
+# src/explore/parallel_publication.rs:108-113: all chunk joins, in input order.
+action parallel_publication_prepare {
+  require phase == 3 && prepared == candidates
+  next { phase' = 4 }
+}
+# src/explore/ordered_search.rs:156-219: sole publisher's destination-order slot.
+# Allocation and row writes are split below; other publishers do not exist.
+action ordered_search_run_next {
+  require phase == 4 && pub_cursor < 5 && publisher_pc == 0
+  require pub_cursor notin candidates || claim[pub_cursor] >= 0
+  next { pub_cursor' = pub_cursor + 1 }
+}
+# src/explore/ordered_search.rs:185: sole publisher reads graph.states.len().
+action ordered_search_run_id(s) {
+  require phase == 4 && publisher_pc == 0 && s == pub_cursor
+  require s in candidates && claim[s] == -2
+  next { publisher_id' = next_id
+    publisher_pc' = 1 }
+}
+# src/explore/ordered_search.rs:215: push_spilled_state appends one row.
+action ordered_search_run_push {
+  require phase == 4 && publisher_pc == 1
+  next { rows'[pub_cursor] = True
+    next_id'      = next_id + 1
+    publisher_pc' = 2 }
+}
+# src/explore/ordered_search.rs:219; visited.rs:31: atomic assigned ID store.
+action ordered_search_run_assign {
+  require phase == 4 && publisher_pc == 2
+  next { claim'[pub_cursor] = publisher_id
+    reservations'[pub_cursor] = reservations[pub_cursor] + 1
+    published'                = published union {pub_cursor}
+    parent'[pub_cursor]       = set.min({claim[p] for p in {q in list.to_set(frontier) | list.contains(graph[q], pub_cursor)}})
+    publisher_pc'             = 3 }
+}
+# src/explore/ordered_search.rs:382-395: publish next frontier entry.
+# Ordered expansion checks each source before making its candidates.
+action ordered_search_run_enqueue {
+  require phase == 4 && publisher_pc == 3
+  next { checked'[pub_cursor] = True
+    next_frontier' = list.append(next_frontier, pub_cursor)
+    publisher_pc'  = 0 }
+}
+# src/explore/ordered_search.rs:422: publication completes before next level.
+action ordered_search_run_published {
+  require phase == 4 && publisher_pc == 0 && all s in candidates { claim[s] >= 0 }
+  next { phase' = 5 }
+}
+# src/explore/search_lifecycle.rs:163-174: level frontier move after all joins.
+action search_lifecycle_next_frontier {
+  require phase == 5 && (!publish_batches || batch_end >= list.length(frontier))
+  next { phase' = if list.length(level_list()) == 0 { 6 } else { 1 }
+    frontier' = if disk_ready && !ordered { segment } else {
+      if worker_count > 1 && !ordered { by_assigned_id(next_frontier) } else { next_frontier } }
+    next_frontier'   = []
+    segment'         = []
+    current_file'    = []
+    expected_suffix' = []
+    move_taken'      = 0
+    chunk_first_id'  = next_id
+    reserve_left'    = permit_reserve
+    join_request'    = False
+    cursor'          = 0
+    batch_end'       = first_batch_end(list.length(level_list()))
+    level'           = level + 1
+    pc'              = {w in workers |-> if w < active_workers(list.length(level_list()), first_batch_end(list.length(level_list()))) { 0 } else { 15 }}
+    visits'          = {p in positions |-> 0}
+    work'            = {w in workers |-> -1}
+    edge'            = {w in workers |-> 0}
+    target'          = {w in workers |-> -1}
+    allocated'       = {w in workers |-> -1}
+    scan'            = {w in workers |-> 0}
+    local_next'      = {w in workers |-> []}
+    candidates'      = {}
+    prepared'        = {}
+    serial_ok'       = serial_ok && (all s in published { claim[s] == serial_id(s) })
+      && (all i in 0..list.length(level_list()) - 2 {
+        serial_id(level_list()[i]) < serial_id(level_list()[i + 1]) }) }
+}
+# src/explore/worker_search.rs:254: returned graph is a terminal state.
+action worker_search_run_return {
+  require phase == 6
+  next {}
+}
+# src/explore/ordered_search.rs:454-464: a stopped search returns with work left.
+action ordered_search_run_stopped {
+  require phase == 7
+  next {}
+}
+
+# Repair 2b (not built). The ledger grants one permit for one successor transition
+# (the grant and the check of the reserve are one atomic step). It covers the whole transition:
+# the claim, a growth of the shard under its lock, the token and the pending row. A grant never
+# waits and never fails after the claim. When no permit can be granted, the worker has not
+# started the transition: it asks for the early join and stops at this boundary (steps 3 and 4
+# of the admission and join protocol).
+action worker_permit(w) {
+  require phase == 1 && pc[w] == 25
+  when reserve_left > 0 && !join_request {
+    next { reserve_left' = reserve_left - 1
+      held' = held + 1
+      pc'[w] = 1 }
+  } else {
+    next { join_request' = True
+      parked'[w]    = True
+      resume_pc'[w] = 25
+      pc'[w]        = 14 }
+  }
+}
+# A worker at the fetch stops when the join is requested. It has not claimed a block, or it
+# keeps the rest of the block that it has (block_left, work): the positions that it fetched and
+# has not visited stay with it. Nothing is returned to the cursor, so there is no hole.
+action worker_permit_stop_fetch(w) {
+  require phase == 1 && pc[w] == 0 && permits_on() && join_request
+  next { parked'[w] = True
+    resume_pc'[w]   = 0
+    pc'[w]          = 14 }
+}
+# Every worker is parked or done and holds no permit and no lock: the early join. The parts of
+# the workers were given when they parked. As a chunk join does, it publishes the rows of the
+# reserved IDs and writes the new waiting states to the next level file in ID order. Then the
+# move gives the reserve back. A parked worker resumes after it.
+action early_join {
+  require phase == 1 && disk_ready && !ordered && permits_on() && join_request
+  require all w in workers { pc[w] == 15 }
+  require any w in workers { parked[w] }
+  next { published' = {s in nodes | claim[s] >= 0}
+    segment'        = segment + in_id_order(list.to_set(next_frontier) - list.to_set(segment))
+    chunk_first_id' = next_id
+    reserve_left'   = permit_reserve
+    join_request'   = False
+    joins'          = min(joins + 1, 2)
+    dirty_join'     = dirty_join || (any w in workers { pc[w] != 15 })
+      || (any b in buckets { locks[b] != -1 }) || held != 0 }
+}
+# The worker resumes at its saved position: the same parent, the same successor position, the
+# same fetched positions.
+action worker_resume(w) {
+  require phase == 1 && pc[w] == 15 && parked[w] && !join_request
+  next { pc'[w] = resume_pc[w]
+    parked'[w]  = False }
+}
+
+action worker_progress(w) {
+  choose {
+    worker_permit(w)
+    worker_permit_stop_fetch(w)
+    worker_resume(w)
+    worker_search_run_fetch(w)
+    worker_search_expand(w)
+    claim_fingerprint_until_lock(w)
+    claim_fingerprint_until(w)
+    claim_entry_until(w)
+    claim_fingerprint_until_collision(w)
+    claim_fingerprint_until_insert(w)
+    flat_probe(w)
+    flat_grow_start(w)
+    flat_grow_move(w)
+    flat_write_hi(w)
+    flat_write_lo(w)
+    flat_probe_unlocked(w)
+    claim_fingerprint_until_unlock(w)
+    seen_entry_reserve(w)
+    worker_store_store_fetch_add(w)
+    worker_store_store_pending(w)
+    seen_entry_assign(w)
+    worker_checks_successor(w)
+    worker_search_expand_enqueue(w)
+    worker_search_expand_next(w)
+    worker_store_merge_worker_lock(w)
+    worker_store_merge_worker(w)
+    worker_store_merge_worker_unlock(w)
+  }
+}
+step {
+  choose {
+    worker_initial_check_range
+    worker_initial_check
+    discovery_enter
+    choose w in workers { worker_progress(w) }
+    expand_level_with_pool_batch
+    early_join
+    ram_level_to_disk
+    ram_move_collect
+    expansion_memory_stop
+    level_chunk_stop
+    worker_store_merge_states
+    search_level_candidates
+    choose s in nodes { parallel_publication_edge(s) }
+    parallel_publication_prepare
+    ordered_search_run_next
+    ordered_search_run_push
+    ordered_search_run_assign
+    ordered_search_run_enqueue
+    choose s in nodes { ordered_search_run_id(s) }
+    ordered_search_run_published
+    search_lifecycle_next_frontier
+    worker_search_run_return
+    ordered_search_run_stopped
+  }
+}
+invariant no_double_claim { all s in nodes { reservations[s] <= 1 && insertions[s] <= 1 } }
+invariant complete_reachable {
+  phase == 6 => all s in nodes { (reservations[s] == 1) == (s in reachable) }
+}
+# The same statements as pairs and as a search for each ID, in a form whose cost is
+# linear in the number of states, for the large generated models of the validator.
+invariant unique_ids {
+  set.size({claim[s] for s in {t in nodes | claim[t] >= 0}}) == set.size({t in nodes | claim[t] >= 0})
+}
+invariant dense_ids {
+  phase == 5 || phase == 6 => (0..next_id - 1) - {claim[s] for s in nodes} == {}
+}
+invariant serial_level_order { serial_ok }
+invariant frontier_in_id_order {
+  phase == 1 && !ordered && worker_count > 1 =>
+    all i in 0..list.length(frontier) - 2 { claim[frontier[i]] < claim[frontier[i + 1]] }
+}
+# The level on disk. Its file is in ID order, and it holds each state that the level
+# in RAM holds, in the order of the level in RAM (the order that by_assigned_id gives at 2 or
+# more workers; at 1 worker the IDs ascend in the order of the parts).
+invariant level_file_in_id_order {
+  disk_ready => all i in 0..list.length(segment) - 2 { claim[segment[i]] < claim[segment[i + 1]] }
+}
+invariant level_file_is_the_level {
+  phase == 5 && disk_ready && !ordered && !discovery => segment == by_assigned_id(next_frontier)
+}
+# Every ID reserved before the current chunk has its published row: a chunk join publishes
+# the rows of its chunk before the next chunk fetches, and a stop publishes them too.
+invariant rows_before_next_chunk {
+  disk_ready && !ordered && (phase == 1 || phase == 7) =>
+    all s in nodes { claim[s] >= 0 && claim[s] < chunk_first_id => s in published }
+}
+invariant stopped_chunk_published {
+  phase == 7 && disk_ready && !ordered => all s in nodes { claim[s] >= 0 => s in published }
+}
+invariant checked_before_expand {
+  phase == 1 && !ordered => all s in list.to_set(frontier) { checked[s] }
+}
+# Each frontier position of a level is visited once, also across batches.
+invariant each_position_once {
+  (all p in positions { visits[p] <= 1 }) &&
+  (phase >= 2 && phase <= 5 => all p in positions {
+    if publish_batches { visits[p] == (if p < batch_end { 1 } else { 0 }) } else {
+      p < list.length(frontier) => visits[p] == 1 } })
+}
+# A --tlc-parity stop comes only when every state that TLC generates before it
+# expands the deadlock state has been checked: the initial states and each successor
+# of a state whose ID comes before the deadlock state's, published or not.
+invariant parity_stop_after_earlier_states {
+  phase == 7 && stop_reason == 2 => all s in nodes {
+    (s in ref0 || any p in nodes { claim[p] >= 0 && claim[p] < claim[dead] && list.contains(graph[p], s) })
+    => expanded[s] }
+}
+# The parent record: a published state's parent is the first source in ID order.
+invariant parent_is_first_source {
+  all s in nodes {
+    claim[s] >= 0 && s notin ref0 && parent[s] >= 0 =>
+      any p in nodes { claim[p] == parent[s] && list.contains(graph[p], s) } &&
+      all q in nodes { claim[q] >= 0 && claim[q] < parent[s] && depth(q) == depth(s) - 1 => !list.contains(graph[q], s) }
+  }
+}
+# Serial RAM reference: the graph's reachable nodes and distinct outgoing edges.
+invariant no_state_expanded_twice { all s in nodes { expansions[s] <= 1 } }
+invariant counts_and_verdict_equal_ram {
+  phase == 6 => next_id == set.size(reachable)
+    && (all s in nodes { expansions[s] == (if s in reachable { 1 } else { 0 })
+      && edge_counts[s] == (if s in reachable { list.length(graph[s]) } else { 0 }) })
+    && (checked[set.max(nodes)] == (set.max(nodes) in reachable))
+}
+# A parent is an actual edge one depth earlier. Repeating this relation reaches an
+# initial node, so a counterexample at the largest reachable node replays in RAM.
+invariant counterexample_trace_replays {
+  all s in nodes { claim[s] >= 0 && s notin ref0 =>
+    any p in nodes { claim[p] == (if ordered { parent[s] } else { trace_parent[s] })
+      && depth(p) + 1 == depth(s) && list.contains(graph[p], s) } }
+}
+invariant current_file_is_the_suffix {
+  current_file == expected_suffix
+    && (all i in 0..list.length(current_file) - 2 {
+      claim[current_file[i]] < claim[current_file[i + 1]] })
+}
+invariant no_dangling_kept_value { kept subseteq alive }
+invariant waiting_states_have_bytes {
+  midlevel => (list.to_set(next_frontier) union
+    {frontier[i] for i in {p in 0..list.length(frontier) - 1 | visits[p] == 0}}) subseteq encoded
+}
+# The flat table: an inserted state stays a complete member (growth loses none); no
+# shard holds more than limit(cap) states; a state taken as found is a complete member.
+invariant inserted_is_member {
+  flat => all s in nodes { insertions[s] >= 1 => member(cells[fingerprint[s]], caps[fingerprint[s]], s) }
+}
+invariant load_rule { flat => all b in buckets { lens[b] <= limit(caps[b]) } }
+invariant found_is_member { all w in workers { found_ok[w] } }
+# Witness: one worker has written the hi word of a slot while another waits for the lock
+# of that shard for the same state; and a worker waits while another grows the shard.
+# Without the flat table (the other scenarios, whose spec checks every property) each is
+# the initial state.
+reach two_workers_meet_on_one_slot {
+  !flat || any v in workers { any u in workers {
+    v != u && pc[v] == 23 && pc[u] == 2 && target[u] == target[v] } }
+}
+reach a_worker_waits_on_a_growth {
+  !flat || any v in workers { any u in workers {
+    v != u && pc[v] == 24 && pc[u] == 2 && fingerprint[target[u]] == fingerprint[target[v]] } }
+}
+# A witness prevents the new ownership properties from passing only in runs that
+# never choose a move. Both the remaining current file and the next prefix are nonempty.
+reach midlevel_move_in_progress {
+  !midlevel || (disk_ready && level == 0 && list.length(current_file) > 0
+    && list.length(segment) > 0)
+}
+# The run returns: complete (6), or stopped with work left (7, only with a stop).
+temporal every_worker_ends { eventually { phase == 6 || phase == 7 } }
+spec fair_search {
+  fair worker_initial_check_range
+  fair worker_initial_check
+  fair discovery_enter
+  fair worker_progress
+  fair worker_store_merge_states
+  fair search_level_candidates
+  fair parallel_publication_edge
+  fair parallel_publication_prepare
+  fair ordered_search_run_next
+  fair ordered_search_run_push
+  fair ordered_search_run_assign
+  fair ordered_search_run_enqueue
+  fair ordered_search_run_id
+  fair ordered_search_run_published
+  fair search_lifecycle_next_frontier
+  fair expand_level_with_pool_batch
+  fair early_join
+  fair ram_move_collect
+}
+scenario direct_two { worker_count = 2
+  entry_lookup  = False
+  ordered       = False
+  wide          = False
+  block         = 1
+  batch_states  = 256
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+scenario entry_two { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = False
+  block         = 1
+  batch_states  = 256
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+scenario ordered_two { worker_count = 2
+  entry_lookup  = True
+  ordered       = True
+  wide          = False
+  block         = 1
+  batch_states  = 256
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+scenario direct_three { worker_count = 3
+  entry_lookup  = False
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 256
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+scenario entry_three { worker_count = 3
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 256
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+scenario ordered_three { worker_count = 3
+  entry_lookup  = True
+  ordered       = True
+  wide          = True
+  block         = 1
+  batch_states  = 256
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+scenario smoke { worker_count = 1
+  entry_lookup  = True
+  ordered       = False
+  wide          = False
+  block         = 1
+  batch_states  = 256
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+scenario ordered_three_block { worker_count = 3
+  entry_lookup  = True
+  ordered       = True
+  wide          = True
+  block         = 2
+  batch_states  = 256
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+# Batches: a level of 3 states at 2 workers has batches of 2 and 1 (one state for
+# each worker in a batch), so the second batch uses one worker.
+scenario ordered_two_batch { worker_count = 2
+  entry_lookup  = True
+  ordered       = True
+  wide          = True
+  block         = 1
+  batch_states  = 1
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+# A block of 3 is longer than a batch of 2: it ends at the end of its batch.
+scenario ordered_two_batch_block { worker_count = 2
+  entry_lookup  = True
+  ordered       = True
+  wide          = True
+  block         = 3
+  batch_states  = 1
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+# One worker: the serial path also splits a level into batches.
+scenario ordered_one_batch { worker_count = 1
+  entry_lookup  = True
+  ordered       = True
+  wide          = True
+  block         = 1
+  batch_states  = 1
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+# The memory check between batches may stop the level.
+scenario ordered_two_batch_stop { worker_count = 2
+  entry_lookup  = True
+  ordered       = True
+  wide          = True
+  block         = 1
+  batch_states  = 1
+  may_stop      = True
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+# --tlc-parity with a deadlock in level 0.
+scenario ordered_two_parity { worker_count = 2
+  entry_lookup  = True
+  ordered       = True
+  wide          = False
+  block         = 1
+  batch_states  = 256
+  may_stop      = False
+  parity        = True
+  with_deadlock = True
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+# The same graph without --tlc-parity: the search runs to the end.
+scenario ordered_two_deadlock { worker_count = 2
+  entry_lookup  = True
+  ordered       = True
+  wide          = False
+  block         = 1
+  batch_states  = 256
+  may_stop      = False
+  parity        = False
+  with_deadlock = True
+  flat          = False
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+# --fingerprint on the worker path: the flat seen table, 2 and 3 workers.
+scenario flat_two { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = False
+  block         = 1
+  batch_states  = 256
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = True
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+scenario flat_three { worker_count = 3
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 256
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = True
+  midlevel      = False
+  disk          = False
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+# The level on disk: chunks of one position at 2 workers, of two positions at 3 workers
+# (a level of 3 states has chunks of 2 and 1), one worker, the flat table, and a stop at a
+# chunk join.
+scenario disk_two { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = False
+  block         = 1
+  batch_states  = 1
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+scenario disk_three { worker_count = 3
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 2
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+scenario disk_one { worker_count = 1
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 1
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+scenario disk_flat_three { worker_count = 3
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 2
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = True
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+scenario disk_two_stop { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 1
+  may_stop      = True
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+# A join in the middle of a level: level 0 has four states, chunks of 2 positions, two
+# workers; the first chunk's two workers each make a new state.
+scenario disk_four { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = False
+  block         = 1
+  batch_states  = 2
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = True
+  permit_reserve = 0
+  discovery      = False }
+spec flat_witnesses {
+  check two_workers_meet_on_one_slot, a_worker_waits_on_a_growth
+  run flat_two, flat_three
+}
+
+# Arrival-order batch publication and its edge-record refinement are checked in
+# batch_publication.tal. This model retains the deterministic ordered publisher.
+
+scenario midlevel_one { worker_count = 1
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 1
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = True
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+
+scenario midlevel_four { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = False
+  block         = 1
+  batch_states  = 2
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = True
+  disk          = True
+  four_initial  = True
+  permit_reserve = 0
+  discovery      = False }
+
+scenario midlevel_flat_three { worker_count = 3
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 2
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = True
+  midlevel      = True
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+
+scenario midlevel_stop { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 1
+  may_stop      = True
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = True
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = False }
+
+# Safety properties for direct RAM/disk runs; serial_level_order is deliberately
+# excluded because direct parallel IDs follow the winning workers.
+spec midlevel_safety {
+  check current_file_is_the_suffix, no_double_claim, complete_reachable, unique_ids, dense_ids,
+    frontier_in_id_order, level_file_in_id_order, level_file_is_the_level,
+    rows_before_next_chunk, stopped_chunk_published, checked_before_expand,
+    each_position_once, no_state_expanded_twice, counts_and_verdict_equal_ram,
+    counterexample_trace_replays, no_dangling_kept_value, waiting_states_have_bytes
+  run midlevel_one, midlevel_four, midlevel_flat_three, midlevel_stop
+}
+
+# ---- Repair 2b, worker side (model first) ----
+# A worker may stop inside a parent's successors when the ledger refuses a permit, save its
+# position and resume after the early join. See `permit_reserve`.
+# The permit ledger is never below 0: a grant never spends the reserve that the move needs.
+invariant reserve_never_overspent { reserve_left >= 0 }
+# A permit is out exactly while its worker is inside a transition: none is taken without a
+# release, and a refused worker holds none.
+invariant permits_match_in_flight {
+  !permits_on() || held == set.size({w in workers | holds_permit(pc[w])})
+}
+# No worker parks while it holds a shard lock (the join would wait for the lock, the lock
+# for the join).
+invariant no_lock_when_parked {
+  all w in workers { parked[w] => all b in buckets { locks[b] != w } }
+}
+# At the early join no permit is out and no shard lock is held.
+invariant join_is_quiescent {
+  (permits_on() && join_request && all w in workers { pc[w] == 15 }) =>
+    held == 0 && all b in buckets { locks[b] == -1 }
+}
+# The early join ran only when every worker was parked or done, with no shard lock and no
+# permit out (it reads the ghost `dirty_join`).
+invariant join_only_when_quiescent { !dirty_join }
+# No transition is repeated: a parent never has more evaluated successors than its graph row.
+# No transition is lost: at the end `counts_and_verdict_equal_ram` has the exact count.
+invariant no_transition_repeated {
+  all s in nodes { edge_counts[s] <= list.length(graph[s]) }
+}
+# A parked worker keeps its place: its parent is a real position of the level, and its
+# successor position is inside the row of that parent.
+invariant parked_position_is_saved {
+  all w in workers { (parked[w] && resume_pc[w] == 25) =>
+    work[w] >= 0 && work[w] < list.length(frontier)
+      && edge[w] <= list.length(graph[frontier[work[w]]]) }
+}
+# Nobody is parked when a level ends: the early join comes first.
+invariant no_parked_at_level_end { phase != 1 => all w in workers { !parked[w] } }
+# Witnesses: a worker stops inside a parent after one of its successors; a worker keeps
+# fetched positions across the join; a run resumes and completes after an early join.
+reach worker_stops_inside_a_parent {
+  !permits_on() || any w in workers { parked[w] && resume_pc[w] == 25 && edge[w] > 0
+    && edge[w] < list.length(graph[frontier[work[w]]]) }
+}
+reach worker_keeps_fetched_positions {
+  !permits_on() || any w in workers { parked[w] && resume_pc[w] == 0 && block_left[w] > 0 }
+}
+reach resumed_run_completes { !permits_on() || (phase == 6 && joins >= 1) }
+reach two_joins_in_one_level { !permits_on() || joins >= 2 }
+
+scenario permit_two { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 2
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 1
+  discovery      = False }
+scenario permit_three { worker_count = 3
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 2
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 2
+  discovery      = False }
+# The flat table: a growth of a shard happens inside a permitted transition, under its lock.
+scenario permit_flat_two { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 2
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = True
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 1
+  discovery      = False }
+# Blocks of two positions, two workers, one batch of four: a worker stops at its fetch with
+# fetched positions left (the other worker was refused a permit).
+scenario permit_block { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = False
+  block         = 2
+  batch_states  = 4
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = True
+  permit_reserve = 2
+  discovery      = False }
+# A stop at a chunk join next to parked workers.
+scenario permit_stop { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 1
+  may_stop      = True
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 1
+  discovery      = False }
+
+# Safety and witnesses of the stop-and-resume path. `serial_level_order` is left out for the
+# reason given at `midlevel_safety`.
+spec permit_safety {
+  check join_only_when_quiescent, reserve_never_overspent, permits_match_in_flight, no_lock_when_parked,
+    join_is_quiescent, no_transition_repeated, parked_position_is_saved,
+    no_parked_at_level_end, current_file_is_the_suffix, no_double_claim, complete_reachable,
+    unique_ids, dense_ids, frontier_in_id_order, level_file_in_id_order,
+    level_file_is_the_level, rows_before_next_chunk, stopped_chunk_published,
+    checked_before_expand, each_position_once, no_state_expanded_twice,
+    counts_and_verdict_equal_ram, counterexample_trace_replays, found_is_member,
+    inserted_is_member, load_rule, worker_stops_inside_a_parent, resumed_run_completes
+  run permit_two, permit_three, permit_flat_two, permit_stop
+}
+spec permit_block_safety {
+  check join_only_when_quiescent, reserve_never_overspent, permits_match_in_flight, no_lock_when_parked,
+    join_is_quiescent, no_transition_repeated, parked_position_is_saved,
+    no_parked_at_level_end, no_double_claim, complete_reachable, unique_ids, dense_ids,
+    frontier_in_id_order, level_file_in_id_order, level_file_is_the_level,
+    rows_before_next_chunk, checked_before_expand, each_position_once,
+    no_state_expanded_twice, counts_and_verdict_equal_ram, counterexample_trace_replays,
+    worker_keeps_fetched_positions, resumed_run_completes
+  run permit_block
+}
+spec permit_progress {
+  check every_worker_ends
+  fair worker_initial_check_range
+  fair worker_initial_check
+  fair worker_progress
+  fair worker_store_merge_states
+  fair search_level_candidates
+  fair search_lifecycle_next_frontier
+  fair expand_level_with_pool_batch
+  fair early_join
+  run permit_two, permit_three, permit_flat_two, permit_block
+}
+
+# ---- Tier 1: discovery numbering ----
+# Each state is numbered once, at the join, in the order of its smallest key (parent position,
+# transition index): the order of the serial run, so the number does not depend on the worker
+# count. The scenarios `discovery_one`, `discovery_two`, `discovery_three` and `discovery_four`
+# differ in the worker count and the chunk size, and all compare with the same reference
+# `disc_id`, a function of the graph only.
+invariant discovery_numbers_are_serial {
+  all s in nodes { claim[s] >= 0 => claim[s] == disc_id(s) }
+}
+# The smallest key is kept: a pending state has a record whose key is a real transition of the
+# level to the state, and its parent is the state of that position.
+invariant discovery_key_is_a_real_transition {
+  !discovery || all s in nodes { (claim[s] == -2 && cand_key[s] >= 0) =>
+    cand_key[s] // 10 < list.length(frontier)
+      && padded(frontier, cand_key[s]) == s
+      && cand_parent[s] == claim[frontier[cand_key[s] // 10]] }
+}
+# The run is in the candidate protocol before any worker expands, with only the initial states in
+# the seen set.
+invariant candidate_mode_before_level_zero {
+  !discovery || ((phase >= 1 => candidate_mode) && (candidate_mode => entered_with == ref0))
+}
+reach discovery_numbers_late_state { !discovery || (phase == 6 && next_id == set.size(reachable)) }
+# A chunk join in the middle of a level numbers the states that its workers found (not in the
+# scenarios whose levels have one chunk).
+reach discovery_chunk_join_numbers {
+  !discovery || (phase == 1 && any s in nodes { claim[s] >= 0 && depth(s) == level + 1 })
+}
+
+scenario discovery_one { worker_count = 1
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 1
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = True }
+scenario discovery_two { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 1
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = True }
+scenario discovery_three { worker_count = 3
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 2
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = True }
+# Level 0 has four states and chunks of two positions: the first chunk joins in the middle of the
+# level and numbers the states that its two workers found.
+scenario discovery_four { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = False
+  block         = 1
+  batch_states  = 2
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = True
+  permit_reserve = 0
+  discovery      = True }
+# Two workers in one chunk of two positions (the wide graph: 0 to 2 and 3, 1 to 2 and 4): both
+# expand at the same time, so the arrival order of the records is not their key order.
+scenario discovery_concurrent { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 2
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = True }
+# Three workers, a level of three states and chunks of three positions.
+scenario discovery_concurrent_three { worker_count = 3
+  entry_lookup  = True
+  ordered       = False
+  wide          = True
+  block         = 1
+  batch_states  = 3
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = True }
+# The narrow graph: state 2 has two parents (positions 0 and 1), so its smallest key is not its
+# first record in time at two workers.
+scenario discovery_narrow { worker_count = 2
+  entry_lookup  = True
+  ordered       = False
+  wide          = False
+  block         = 1
+  batch_states  = 2
+  may_stop      = False
+  parity        = False
+  with_deadlock = False
+  flat          = False
+  midlevel      = False
+  disk          = True
+  four_initial  = False
+  permit_reserve = 0
+  discovery      = True }
+
+spec discovery_safety {
+  check discovery_numbers_are_serial, discovery_key_is_a_real_transition,
+    candidate_mode_before_level_zero, no_double_claim, complete_reachable, unique_ids, dense_ids,
+    frontier_in_id_order, level_file_in_id_order, level_file_is_the_level,
+    rows_before_next_chunk, checked_before_expand, each_position_once,
+    no_state_expanded_twice, counts_and_verdict_equal_ram, counterexample_trace_replays,
+    parent_is_first_source, discovery_numbers_late_state, discovery_chunk_join_numbers
+  run discovery_one, discovery_two, discovery_three, discovery_four, discovery_narrow,
+    discovery_concurrent, discovery_concurrent_three
+}
+spec discovery_progress {
+  check every_worker_ends
+  fair worker_initial_check_range
+  fair discovery_enter
+  fair worker_progress
+  fair worker_store_merge_states
+  fair search_lifecycle_next_frontier
+  fair expand_level_with_pool_batch
+  run discovery_one, discovery_two, discovery_three, discovery_four, discovery_narrow,
+    discovery_concurrent, discovery_concurrent_three
+}

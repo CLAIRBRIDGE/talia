@@ -1,0 +1,17 @@
+# The literal "z" is only in the invariant: --inductive on Apalache must start the String
+# state from it too (tests/it/apalache/apalache/tool_apalache_inductive_strings.rs).
+state name: String
+
+init { name = "a" }
+
+action rename {
+  next { name' = if name == "a" { "a" } else { "b" } }
+}
+
+step { rename }
+
+# True on each reachable state (name stays "a"), and not inductive: the step from
+# name == "z" gives "b".
+invariant known { name == "a" || name == "z" }
+
+spec main {}

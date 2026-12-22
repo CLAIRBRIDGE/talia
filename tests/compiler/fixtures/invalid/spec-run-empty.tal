@@ -1,0 +1,4 @@
+state ready: Bool
+init { ready = False }
+step { next {} }
+spec main { run }

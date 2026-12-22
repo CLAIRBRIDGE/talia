@@ -1,0 +1,10 @@
+fn down(n: Int) -> Int
+  decreases n
+{
+  if n <= 0 { 0 } else { down(n - 1) }
+}
+invariant ok { down(3) == 0 }
+state x: 0..3
+init { x = 0 }
+step { next {} }
+spec main { allow Deadlock }

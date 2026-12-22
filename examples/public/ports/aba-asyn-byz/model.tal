@@ -1,0 +1,157 @@
+# Port of tlaplus/Examples specifications/aba-asyn-byz/aba_asyn_byz.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+# License: the upstream file says "This file is a subject to the license that is bundled together
+# with this package and can be found in the file LICENSE." tlaplus/Examples bundles no such file with
+# it. What tlaplus/Examples states for its examples is the MIT License (LICENSE.md at the commit
+# above; see ../../upstream/LICENSE.md).
+
+type Location {
+  V0
+  V1
+  EC
+  RD
+  AC
+  BYZ
+}
+
+param n: Int
+param t: Int
+param f: Int
+
+assume ntf {
+  n > 3 * t && t >= f && f >= 0
+}
+
+const procs = 1..n
+
+# (N + T + 2) \div 2, as the largest q with 2q <= N + T + 2.
+const guard_e  = set.max({q in 0..(n + t + 2) | q * 2 <= n + t + 2})
+const guard_r1 = t + 1
+const guard_r2 = 2 * t + 1
+
+state n_snt_e: Int
+state n_snt_r: Int
+state n_rcvd_e[procs]: Int
+state n_rcvd_r[procs]: Int
+state n_byz: Int
+state pc[procs]: Location
+
+# Each function from Proc to {V0, V1} is one subset of Proc (those proposing 1).
+init {
+  n_snt_e  = 0
+  n_snt_r  = 0
+  n_rcvd_e = {i in procs |-> 0}
+  n_rcvd_r = {i in procs |-> 0}
+  n_byz    = 0
+  choose ones in set.subsets(procs) {
+    pc = {i in procs |-> if i in ones { V1 } else { V0 }}
+  }
+}
+
+action become_byzantine(i: Int) {
+  require n_byz < f
+  require pc[i] == V1 || pc[i] == V0
+  next {
+    n_byz' = n_byz + 1
+    pc'[i] = BYZ
+  }
+}
+
+action receive(i: Int, include_byz: Bool) {
+  choose {
+    action {
+      require n_rcvd_e[i] < n_snt_e + (if include_byz { n_byz } else { 0 })
+      next { n_rcvd_e'[i] = n_rcvd_e[i] + 1 }
+    }
+    action {
+      require n_rcvd_r[i] < n_snt_r + (if include_byz { n_byz } else { 0 })
+      next { n_rcvd_r'[i] = n_rcvd_r[i] + 1 }
+    }
+  }
+}
+
+action send_echo(i: Int) {
+  require pc[i] == V1 || (pc[i] == V0 && (n_rcvd_e[i] >= guard_e || n_rcvd_r[i] >= guard_r1))
+  next {
+    pc'[i]   = EC
+    n_snt_e' = n_snt_e + 1
+  }
+}
+
+action send_ready(i: Int) {
+  require pc[i] == EC
+  require n_rcvd_e[i] >= guard_e || n_rcvd_r[i] >= guard_r1
+  next {
+    pc'[i]   = RD
+    n_snt_r' = n_snt_r + 1
+  }
+}
+
+action decide(i: Int) {
+  require pc[i] == RD
+  require n_rcvd_r[i] >= guard_r2
+  next { pc'[i] = AC }
+}
+
+# The disjunction under WF_vars in Spec: receives count only correct processes.
+action correct_progress {
+  choose self in procs {
+    choose {
+      receive(self, False)
+      send_echo(self)
+      send_ready(self)
+      decide(self)
+    }
+  }
+}
+
+step {
+  choose {
+    choose self in procs {
+      choose {
+        become_byzantine(self)
+        receive(self, True)
+        send_echo(self)
+        send_ready(self)
+        decide(self)
+      }
+    }
+    correct_progress
+    next {}
+  }
+}
+
+invariant type_ok {
+  all i in procs {
+    pc[i] in {V0, V1, EC, RD, AC, BYZ}
+    && n_rcvd_e[i] in 0..(n_snt_e + n_byz)
+    && n_rcvd_r[i] in 0..(n_snt_r + n_byz)
+  } && n_snt_e in 0..n && n_snt_r in 0..n && n_byz in 0..f
+}
+
+temporal unforg_ltl {
+  (all i in procs { pc[i] == V0 }) => always { all i in procs { pc[i] != AC } }
+}
+
+temporal corr_ltl {
+  (all i in procs { pc[i] == V1 }) => eventually { any i in procs { pc[i] == AC } }
+}
+
+temporal agreement_ltl {
+  always {
+    (any i in procs { pc[i] == AC })
+      => eventually { all i in procs { pc[i] == AC || pc[i] == BYZ } }
+  }
+}
+
+scenario main_model {
+  n = 4
+  t = 1
+  f = 1
+}
+
+spec main {
+  fair correct_progress
+  run main_model
+  expect Holds for type_ok, unforg_ltl, corr_ltl, agreement_ltl
+}

@@ -1,0 +1,15 @@
+const workers = 0..1
+state flags[workers]
+init { flags |-> False }
+step { next {} }
+invariant binders {
+  all id in workers { !flags[id] }
+  && !any id in workers { flags[id] }
+}
+invariant callbacks {
+  all(workers, fn(id) { !flags[id] })
+  && !any(workers, fn(id) { flags[id] })
+}
+
+# Companion spec used by generated conformance models.
+spec main {}

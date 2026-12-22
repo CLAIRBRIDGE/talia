@@ -1,0 +1,61 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/symmetry/May09MC.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/May09Test.java.
+type Value {
+  V1
+  V2
+}
+param a: Value
+param b: Value
+param s: Set(Value)
+
+state x: Value
+state y: Int
+init {
+  choose value in s {
+  x = value
+  y = 0 } }
+action next_a {
+  require y == 0
+  next {
+  y' = 1 } }
+action next_b {
+  require y >= 1 && y < 5
+  next {
+  y' = y + 1 } }
+action next_c {
+  require y == 5
+  next {
+  y' = 1 } }
+action next_d {
+  require y == 5
+  choose value in s - {x} {
+  next {
+  x' = value
+  y' = 1 } } }
+action next_value {
+  choose { next_a
+  next_b
+  next_c } }
+step { next_value }
+
+temporal prop_146183936178122000 { (always { eventually { x == a } }) && (always { eventually { x == b } }) }
+temporal neg_prop_146183936178122000 { !((always { eventually { x == a } }) && (always { eventually { x == b } })) }
+temporal y_one_inf_often { always { eventually { y == 1 } } }
+temporal tautology { always { (x, y) == (x, y) => eventually { (x, y) == (x, y) } } }
+scenario regression {
+  a = V1
+  b = V2
+  s = {V1, V2}
+}
+spec regression_spec {
+  run regression
+  symmetric s
+  check prop_146183936178122000, neg_prop_146183936178122000, y_one_inf_often, tautology
+  allow Deadlock
+  fair next_value
+  expect Counterexample for prop_146183936178122000
+  expect Holds for neg_prop_146183936178122000
+  expect Holds for y_one_inf_often
+  expect Holds for tautology
+}

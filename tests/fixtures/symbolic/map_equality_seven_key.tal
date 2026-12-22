@@ -1,0 +1,77 @@
+# A 7-member enum key: the flat equality has 7 copies and the nest 3 + 3 x 7 = 24. Every job is under the write-out
+# measure, so each map equality is written out. The same properties as map_equality_tuple_nest
+# (tests/it/symbolic/symbolic/tool_z3/map_equality.rs and the symbolic seed unit).
+type Mode {
+  A
+  B
+  C
+}
+
+type Key {
+  K1
+  K2
+  K3
+  K4
+  K5
+  K6
+  K7
+}
+
+state m: Map(Key, 0..1)
+state h: Map(Mode, Map(Key, 0..1))
+state t: 0..3
+
+init {
+  m = {:}
+  h = {:}
+  t = 0
+}
+
+action one {
+  require t == 0
+  next {
+    m' = map.insert(m, K1, 1)
+    h' = map.insert(h, A, {K2: 0})
+    t' = 1
+  }
+}
+
+action two {
+  require t == 1 && any x in {A, B, C} { m == {K5: 1} || x == C }
+  next {
+    m' = map.insert(m, K3, 0)
+    t' = 2
+  }
+}
+
+action three {
+  require t == 2 && h != {B: {K2: 0}}
+  next {
+    h' = map.insert(h, A, {K2: 0, K4: 1})
+    t' = 3
+  }
+}
+
+step {
+  choose {
+    one
+    two
+    three
+  }
+}
+
+invariant neg_holds { t < 2 || m != {K1: 1} }
+invariant bound_fails { all x in {A, B, C} { h != {x: {K2: 0}} } }
+invariant bound_holds { t != 1 || any x in {A, B, C} { m == {K5: 1} || x == C } }
+invariant nested_fails { t < 3 || h == {A: {K2: 0}} }
+invariant absent_ok { t < 2 || m == {K3: 0, K1: 1} }
+
+temporal alw_eq { always { t != 2 || m == {K1: 1, K3: 0} } }
+temporal alw_bad { always { h == {:} } }
+
+spec main {
+  fair one
+  fair two
+  fair three
+  allow Deadlock
+}

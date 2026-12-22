@@ -1,0 +1,41 @@
+# The model of stop_wide.tal, with a name `limit` that a report shows as `model.limit`.
+# The words of the message of a stop at the memory limit keep their form.
+use part
+
+const limit = 1000
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+action spread_a {
+  require a == 0 && b == 0
+  choose x in 1..limit {
+    next { a' = x }
+  }
+}
+
+action spread_b {
+  require a > 0 && b == 0
+  choose y in 1..limit {
+    next { b' = y }
+  }
+}
+
+step {
+  choose {
+    spread_a
+    spread_b
+  }
+}
+
+invariant small { a <= limit }
+
+spec main {
+  allow Deadlock
+  check small
+}

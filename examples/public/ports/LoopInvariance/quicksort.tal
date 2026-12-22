@@ -1,0 +1,150 @@
+# Port of tlaplus/Examples specifications/LoopInvariance/MCQuicksort.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers Quicksort.tla (the generated translation of the PlusCal algorithm).
+#
+# TLA+ sequences are one-based and Talia lists are zero-based, so seq[i] is written
+# seq[i - 1]. The index sets in U keep the TLA+ numbering.
+
+type Pc {
+  A
+  Done
+}
+
+param values: Set(Int)
+
+# MCQuicksort.tla: CONSTANT MaxSeqLen, ASSUME MaxSeqLen \in Nat.
+param max_seq_len: Int
+
+assume max_seq_len_is_nat { max_seq_len >= 0 }
+
+# MCQuicksort.tla: LimitedSeq(S) == UNION {[1 .. n -> S] : n \in 1 .. MaxSeqLen},
+# which the cfg substitutes for Seq. Seq(Values) \ {<< >>} is therefore this set.
+const limited_seq = {l in list.bounded(values, max_seq_len) | l.size >= 1}
+
+# PermsOf(s) == { s ** f : f \in Automorphisms(DOMAIN s) }, with
+# s ** f == [x \in DOMAIN f |-> s[f[x]]]. The automorphisms of 1..Len(s) are its
+# permutations, written as lists f with f[x] = f_list[x - 1].
+fn perms_of(s: List(Int)) -> Set(List(Int)) {
+  {[s[k - 1] for k in f] for f in list.permutations(1..s.size)}
+}
+
+fn is_partition(t: List(Int), i: Set(Int), p: Int, s: List(Int)) -> Bool {
+  (all k in (1..s.size) - i { t[k - 1] == s[k - 1] })
+  && (all k in i { any j in i { t[k - 1] == s[j - 1] } })
+  && (all k, j in i { (k <= p && p < j) => t[k - 1] <= t[j - 1] })
+}
+
+fn partitions(i: Set(Int), p: Int, s: List(Int)) -> Set(List(Int)) {
+  {t in perms_of(s) | is_partition(t, i, p, s)}
+}
+
+fn big_union(sets: Set(Set(Int))) -> Set(Int) {
+  {x for s in sets, x in s}
+}
+
+state seq: List(Int)
+state seq0: List(Int)
+state u: Set(Set(Int))
+state pc: Pc
+
+init {
+  choose s in limited_seq {
+    seq  = s
+    seq0 = s
+    u    = {1..s.size}
+  }
+  pc = A
+}
+
+action a {
+  require pc == A
+  when !set.is_empty(u) {
+    choose i in u {
+      when i.size == 1 {
+        next { u' = u - {i} }
+      } else {
+        choose p in set.min(i)..(set.max(i) - 1) {
+          let i1 = set.min(i)..p
+          let i2 = (p + 1)..set.max(i)
+          choose newseq in partitions(i, p, seq) {
+            next {
+              seq' = newseq
+              u'   = (u - {i}) union {i1, i2}
+            }
+          }
+        }
+      }
+    }
+  } else {
+    next { pc' = Done }
+  }
+}
+
+action terminating {
+  require pc == Done
+  next {}
+}
+
+# Next == a \/ Terminating
+action next_step {
+  choose {
+    a
+    terminating
+  }
+}
+
+step { next_step }
+
+invariant p_correct {
+  pc == Done => (seq in perms_of(seq0)
+    && all p, q in 1..seq.size { p < q => seq[p - 1] <= seq[q - 1] })
+}
+
+# UV == U \cup {{i} : i \in 1..Len(seq) \ UNION U}
+derived uv = u union {{i} for i in (1..seq.size) - big_union(u)}
+
+# Membership in DomainPartitions, which is {DP \in SUBSET SUBSET (1..Len(seq0)) : ...}
+# and is only used as UV \in DomainPartitions.
+fn in_domain_partitions(dp: Set(Set(Int))) -> Bool {
+  dp subseteq set.subsets(1..seq0.size)
+  && big_union(dp) == 1..seq0.size
+  && (all i in dp { any mn, mx in 1..seq0.size { i == mn..mx } })
+  && (all i, j in dp { i != j => (i intersect j) == {} })
+}
+
+fn rel_sorted(i: Set(Int), j: Set(Int)) -> Bool {
+  all x in i, y in j { x < y => seq[x - 1] <= seq[y - 1] }
+}
+
+derived type_ok_holds = seq in limited_seq
+  && seq0 in limited_seq
+  && u subseteq (set.subsets(1..seq0.size) - {set.empty()})
+
+invariant type_ok { type_ok_holds }
+
+invariant inv {
+  type_ok_holds
+    && (pc == Done => set.is_empty(u))
+    && in_domain_partitions(uv)
+    && seq in perms_of(seq0)
+    && big_union(uv) == 1..seq0.size
+    && (all i, j in uv { i != j => rel_sorted(i, j) })
+}
+
+# Termination == <>(pc = "Done")
+temporal termination {
+  eventually { pc == Done }
+}
+
+# MCQuicksort.cfg
+scenario mc_quicksort {
+  values      = {1, 2, 3}
+  max_seq_len = 4
+}
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
+spec main {
+  fair next_step
+  expect Holds for p_correct, type_ok, inv, termination
+  run mc_quicksort
+}

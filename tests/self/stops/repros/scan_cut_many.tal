@@ -1,0 +1,27 @@
+# F1, the form of the test `scan_cut_by_the_deadline_is_timeout`. The search of the
+# 2001 states is short and finds the deadlock at x == 2000. The scan of `always`
+# over the found states takes seconds (`heavy`, about 75,000 steps per state), so
+# `--timeout 1` passes during the scan, long before it reaches x == 1999, where
+# the clause fails. Before the fix: Deadlock, matched, exit 0. Fixed: Timeout.
+const work = 300
+
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 2000
+  next { x' = x + 1 }
+}
+
+step { go }
+
+fn heavy(v: Int) -> Bool {
+  all i in 0..work { all j in 0..250 { i + j + v >= 0 } }
+}
+
+temporal small { always { heavy(x) && x < 1999 } }
+
+spec main {
+  expect Deadlock for small
+}

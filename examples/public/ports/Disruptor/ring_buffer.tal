@@ -1,0 +1,83 @@
+# Port of tlaplus/Examples specifications/Disruptor/RingBuffer.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Models a RingBuffer where each slot can contain an Int or NULL. NULL is the
+# integer sentinel -1, outside Nat. Each slot tracks read and write accesses
+# to detect data races. Disruptor models keep the `ringbuffer` variable and use
+# these operators on it, as `Buffer == INSTANCE RingBuffer` does upstream.
+
+type Ring(t) {
+  Ring(slots: Map(Int, Int), readers: Map(Int, Set(t)), writers: Map(Int, Set(t)))
+}
+
+# NULL: the absent slot value.
+pub fn null() -> Int { -1 }
+
+# A slot holding a value.
+pub fn stored(number: Int) -> Int { number }
+
+pub fn last_index(size: Int) -> Int { size - 1 }
+
+pub fn no_data_races(ring: Ring(t), size: Int) -> Bool {
+  all i in 0..last_index(size) {
+    (set.is_empty(ring.readers[i]) || set.is_empty(ring.writers[i])) && ring.writers[i].size <= 1
+  }
+}
+
+# TypeOk == ringbuffer \in [slots: UNION {[0..LastIndex -> Values \union {NULL}]},
+#                           readers: UNION {[0..LastIndex -> SUBSET(Readers)]},
+#                           writers: UNION {[0..LastIndex -> SUBSET(Writers)]}]
+# Values is Int (Buffer == INSTANCE RingBuffer WITH Values <- Int) and NULL is -1, so the
+# Int slot type carries the slot values.
+pub fn type_ok(ring: Ring(t), size: Int, readers: Set(t), writers: Set(t)) -> Bool {
+  let indices = 0..last_index(size)
+  map.keys(ring.slots) == indices &&
+    map.keys(ring.readers) == indices &&
+    map.keys(ring.writers) == indices &&
+    all i in indices { ring.readers[i] subseteq readers && ring.writers[i] subseteq writers }
+}
+
+# `threads` (the Readers and Writers) only fixes the thread type.
+pub fn initial(size: Int, threads: Set(t)) -> Ring(t) {
+  Ring(
+    slots: {i in 0..last_index(size) |-> null()},
+    readers: {i in 0..last_index(size) |-> set.empty()},
+    writers: {i in 0..last_index(size) |-> set.empty()}
+  )
+}
+
+pub fn index_of(sequence: Int, size: Int) -> Int { sequence % size }
+
+pub fn write(ring: Ring(t), index: Int, writer: t, number: Int) -> Ring(t) {
+  Ring(
+    slots: {..ring.slots, index: stored(number)},
+    readers: ring.readers,
+    writers: {..ring.writers, index: ring.writers[index] union {writer}}
+  )
+}
+
+pub fn end_write(ring: Ring(t), index: Int, writer: t) -> Ring(t) {
+  Ring(
+    slots: ring.slots,
+    readers: ring.readers,
+    writers: {..ring.writers, index: ring.writers[index] - {writer}}
+  )
+}
+
+pub fn begin_read(ring: Ring(t), index: Int, reader: t) -> Ring(t) {
+  Ring(
+    slots: ring.slots,
+    readers: {..ring.readers, index: ring.readers[index] union {reader}},
+    writers: ring.writers
+  )
+}
+
+pub fn read(ring: Ring(t), index: Int) -> Int { ring.slots[index] }
+
+pub fn end_read(ring: Ring(t), index: Int, reader: t) -> Ring(t) {
+  Ring(
+    slots: ring.slots,
+    readers: {..ring.readers, index: ring.readers[index] - {reader}},
+    writers: ring.writers
+  )
+}

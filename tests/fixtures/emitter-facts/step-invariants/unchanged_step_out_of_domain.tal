@@ -1,0 +1,20 @@
+# rule: step-invariants
+# expect: holds
+state x: 0..1
+state phase[0..1]: 0..2
+init {
+  x     = 0
+  phase |-> 0
+}
+action flip {
+  require x == 0
+  next { x' = 1 }
+}
+step {
+  choose {
+    flip
+    next {}
+  }
+}
+invariant bad { phase'[x + 1] == 0 }
+spec main {}

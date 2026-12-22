@@ -1,0 +1,56 @@
+# Port of tlaplus/Examples specifications/Stones/Stones.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+param w: Int
+param n: Int
+
+fn seq_sum(s: List(Int)) -> Int
+  decreases s.size
+{
+  if s.size == 0 { 0 } else { list.first(s) + seq_sum(list.rest(s)) }
+}
+
+fn partitions(seq: List(Int), wt: Int) -> Set(List(Int))
+  decreases n - seq.size
+{
+  if seq.size == n {
+    {seq}
+  } else {
+    let r        = n - seq.size
+    let max_part = if seq.size == 0 { wt } else { list.first(seq) }
+    let s        = {x in 1..max_part | (r - 1) <= (wt - x) && wt <= x * r}
+    {p for x in s, p in partitions([x] + seq, wt - x)}
+  }
+}
+
+fn weighs(seq: List(Int), wt: Int) -> Bool {
+  any coef in {c in list.bounded(-1..1, n) | c.size == n} {
+    seq_sum([coef[i] * seq[i] for i in set.to_list(0..n - 1)]) == wt
+  }
+}
+
+state idle: Bool
+
+init {
+  idle = True
+}
+
+step {
+  next {}
+}
+
+scenario stones {
+  w = 40
+  n = 4
+}
+
+spec main {
+  run stones
+}
+
+# The assumptions are at the end of the file.
+assume w_and_n { w >= 0 && n in 1..w }
+
+assume has_solution_or_none {
+  (any p in partitions([], w) { all wt in 1..w { weighs(p, wt) } }) || True
+}

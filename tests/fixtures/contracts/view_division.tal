@@ -1,0 +1,9 @@
+# A zero divisor in a view is an error.
+state x: Int
+init { x = 0 }
+step { next {} }
+derived seen = 6 // x
+invariant ok { x >= 0 }
+spec main {
+  view seen
+}

@@ -1,0 +1,16 @@
+state x: Int
+init { choose value in 0..4095 { x = value } }
+action up { next { x' = (x + 1) % 4096 } }
+action down { next { x' = (x + 4095) % 4096 } }
+step { choose { up
+ down } }
+invariant bounded { x >= 0 && x < 4096 }
+temporal stays_bounded { always { x >= 0 && x < 4096 } }
+temporal reaches_zero { eventually { x == 0 } }
+spec safety { check bounded
+ expect Holds for bounded }
+spec live { check bounded, stays_bounded, reaches_zero
+ fair up
+ fair down
+ expect Holds for bounded, stays_bounded
+ expect Counterexample for reaches_zero }

@@ -1,0 +1,21 @@
+# The concrete run flips c for ever under `fair flip`. `a` stays 0, so `t` is
+# enabled for ever and never taken. Expected: `a.fairness` fails, and the trace
+# must be a fair run: it flips c, it does not stutter (flip is always enabled).
+use abs
+
+state c: Int
+
+inst a = abs() maps {
+  a = 0
+}
+
+init { c = 0 }
+
+action flip { next { c' = 1 - c } }
+
+step { flip }
+
+spec main {
+  fair flip
+  refines a
+}

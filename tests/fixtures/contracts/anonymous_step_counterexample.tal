@@ -1,0 +1,11 @@
+# The steps of a counterexample are named as native names them.
+state x: Int
+init { x = 0 }
+step {
+  require x < 3
+  next { x' = x + 1 }
+}
+invariant small { x <= 1 }
+spec main {
+  allow Deadlock
+}

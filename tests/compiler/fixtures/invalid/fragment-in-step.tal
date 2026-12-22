@@ -1,0 +1,5 @@
+state value: Int
+init { value = 0 }
+update preserve() { next {} }
+step { preserve }
+spec main {}

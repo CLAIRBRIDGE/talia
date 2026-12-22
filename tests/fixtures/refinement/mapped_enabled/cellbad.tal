@@ -1,0 +1,18 @@
+# The twin of cell.tal: always_on says that go is enabled in each state. It fails
+# at n == 2.
+pub state n: Int
+
+init { n = 0 }
+
+pub action go {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+step { go }
+
+invariant always_on { enabled go }
+
+spec main {
+  allow Deadlock
+}

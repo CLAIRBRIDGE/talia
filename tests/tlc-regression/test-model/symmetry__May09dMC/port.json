@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/symmetry/May09dMC.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/symmetry/May09dMC.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "prop_146183936178122000",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/May09dTest.java",
+    "model": "May09dMC",
+    "subdirectory": "symmetry",
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"May09dMC\", \"symmetry\"",
+    "inherited_driver": null,
+    "asserted_verdict": null,
+    "ignored": true,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": ", \"symmetry\"",
+    "check_deadlock": false
+  },
+  "notes": "Exact two model values, cfg constants, symmetry domain, selected property aliases and fairness retained. Java @Ignore status and the actual violation assertions are preserved in java_expectation; constructor SUCCESS is not treated as a contradictory passing golden. No symmetry or property is removed to obtain agreement.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/symmetry/May09dMC.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/symmetry/May09dMC.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/May09dTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/May09dTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [
+    "tlatools/org.lamport.tlatools/test-model/symmetry/May09.tla"
+  ],
+  "property_renames": {
+    "S": "s",
+    "NextA": "next_a",
+    "NextB": "next_b",
+    "NextC": "next_c",
+    "NextD": "next_d",
+    "Next": "next_value"
+  }
+}

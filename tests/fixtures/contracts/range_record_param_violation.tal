@@ -1,0 +1,9 @@
+# A record param with a field outside its range: the error names the range of the field.
+type Slot { Slot(id: 0..1) }
+param slot: Slot
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { x <= 5 }
+scenario wide { slot = Slot(id: 5) }
+spec main { run wide }

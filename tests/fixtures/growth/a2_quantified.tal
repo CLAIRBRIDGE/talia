@@ -1,0 +1,25 @@
+# Growth suite, item A2: a quantified temporal property is unrolled
+# before the tableau. Cost that must not grow: the unrolled leads-to clauses go
+# through A1, so the assumption form gave 5^n tableau states (scale-live). The
+# plain property and the assumption form are measured at n = 2..6 (scenarios
+# n2..n6). Open item: the unrolling itself stays (n copies of the clause).
+# weak fairness of `tick` makes both hold.
+state x: Int
+init { x = 0 }
+action tick { next { x' = (x + 1) % 4 } }
+step { tick }
+derived req   = {i in 0..5 |-> (x + i) % 4 == 0}
+derived grant = {i in 0..5 |-> (x + i) % 4 == 1}
+
+param n: Int
+temporal quantified { all i in 0..n - 1 { always { req[i] => eventually { grant[i] } } } }
+temporal quantified_lhs { (all i in 0..n - 1 { always { req[i] => eventually { grant[i] } } }) => eventually { x == 3 } }
+scenario n2 { n = 2 }
+scenario n3 { n = 3 }
+scenario n4 { n = 4 }
+scenario n5 { n = 5 }
+scenario n6 { n = 6 }
+spec main {
+  fair tick
+  run n2, n3, n4, n5, n6
+}

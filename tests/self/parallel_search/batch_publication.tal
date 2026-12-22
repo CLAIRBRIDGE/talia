@@ -1,0 +1,561 @@
+# Arrival publication refinement of search.tal's ordered batch join.
+# Edge fields: source, target, label, flags, step bits. Parallel targets retain labels.
+param worker_count: Int
+param batch_sources: Int
+param may_stop: Bool
+param mutation: Int
+param chunk_records: Int
+const nodes    = 0..5
+const authored = [(0, 3, 0, 2, 1), (0, 3, 1, 4, 1), (0, 0, 2, 2, 1),
+                  (1, 3, 3, 8, 1), (1, 4, 4, 16, 1), (3, 5, 5, 2, 1), (4, 5, 6, 4, 1)]
+# Label 4 represents a failed assertion: store/enqueue its target, but no edge/parent.
+const failed_assertion_label = 4
+# Literal successful-edge oracle, including a self-loop and old/parallel targets.
+const successful = [(0, 3, 0, 2, 1), (0, 3, 1, 4, 1), (0, 0, 2, 2, 1),
+                    (1, 3, 3, 8, 1), (3, 5, 5, 2, 1), (4, 5, 6, 4, 1)]
+const reference_edge_facts = [(0, 3, 0, 2, 1, True), (0, 3, 1, 4, 1, True),
+  (0, 0, 2, 2, 1, False), (1, 3, 3, 8, 1, True), (3, 5, 5, 2, 1, True), (4, 5, 6, 4, 1, True)]
+fn view_key(s: Int) { s + 100 }
+const absent = -1
+fn edges(front: List(Int)) { [e in authored | list.contains(front, e.0)] }
+fn prefix(xs: List(Int), end: Int) { xs[:end] }
+fn slice(xs: List(Int), start: Int, end: Int) { xs[start:end] }
+# Records are (stored ID, encoded identity, flags); bit 1 means queued.
+fn queued(flags: Int) { flags in {1, 3, 5, 7} }
+fn flags(s: Int) { if s == 2 { 7 } else { 1 } }
+fn decode_records(records: List((Int, Int, Int))) {
+  [r.1 for r in [r in records | queued(r.2)]]
+}
+# Bounded blocks have at most four records. Decode every physical slot, including gaps.
+fn read_records(records: List((Int, Int, Int))) {
+  let positions = [i in [0, 1, 2, 3] | i < list.length(records)]
+  [(if mutation == 21 { i } else { records[0].0 + i }, records[i].1,
+    if mutation == 22 { if queued(records[i].2) { 1 } else { 0 } } else { records[i].2 }) for i in positions]
+}
+const metadata_fixture = [(7, 42, 1), (8, -1, 6), (9, 43, 5), (10, 44, 3)]
+# Whole-level BFS for this graph, independent of the batch implementation.
+const reference_states  = [0, 1, 2, 3, 4, 5]
+const reference_parents = {0: -1, 1: -1, 2: -1, 3: 0, 4: -1, 5: 3}
+fn reference_id(s) { list.index_of(reference_states, s) }
+fn first_bad(front: List(Int), property: Int) {
+  let bad = [s in front | if property == 0 { s == 1 || s == 4 } else { s == 0 || s == 3 }]
+  if list.length(bad) == 0 { absent } else { bad[0] }
+}
+fn first_dead(front: List(Int)) {
+  let dead = [s in front | list.length(edges([s])) == 0]
+  if list.length(dead) == 0 { absent } else { dead[0] }
+}
+state frontier: List(Int)
+state next_frontier: List(Int)
+state start: Int
+state end: Int
+state phase: Int
+state level: Int
+state batch: List((Int, Int, Int, Int, Int))
+state joined: List((Int, Int, Int, Int, Int))
+state published: List((Int, Int, Int, Int, Int))
+state cursor: Int
+state ids: Map(Int, Int)
+state parents: Map(Int, Int)
+state labels: List(Int)
+state rows: List((Int, Int, Int, Int, Int))
+state witnesses: Map(Int, Int)
+state dead: Int
+state stopped: Bool
+# Publication completion; holds below models permission to use a completed graph.
+state complete: Bool
+state stop_rows: Int
+state barrier_ok: Bool
+state current_file: List((Int, Int, Int))
+state next_file: List((Int, Int, Int))
+state disk_publications: List((Int, Int, Int))
+state file_cursor: Int
+state readback: List(Int)
+state batch_ends: List(Int)
+state crossed_chunk: Bool
+state sealed: Bool
+state holds: Bool
+state stop_file: List((Int, Int, Int))
+state rollback_kind: Int
+state rollback_current: List((Int, Int, Int))
+state io_failed: Int
+state runtime_error: Bool
+state metadata_checked: Bool
+state metadata_read: List((Int, Int, Int))
+# A level checkpoint; the current reader/file is deliberately outside it.
+state saved_ids: Map(Int, Int)
+state saved_parents: Map(Int, Int)
+state saved_labels: List(Int)
+state saved_rows: List((Int, Int, Int, Int, Int))
+state tail_cursor: Int
+state tail_sources: List(Int)
+state tail_next: List((Int, Int, Int))
+state tail_ends: List(Int)
+state assertion_targets: List(Int)
+state source_rows: Map(Int, Int)
+state saved_source_rows: Map(Int, Int)
+state edge_facts: List((Int, Int, Int, Int, Int, Bool))
+state saved_edge_facts: List((Int, Int, Int, Int, Int, Bool))
+state source_seals: List((Int, Int))
+state promotions: List((Int, Int))
+state required_current: List((Int, Int, Int))
+state current_needed: Bool
+# Stop routes: timeout, time budget, state budget, memory, disk, interrupt.
+state stop_kind: Int
+state interrupted: Bool
+init {
+  frontier          = [0, 1, 2]
+  next_frontier     = []
+  start             = 0
+  end               = 0
+  phase             = 0
+  level             = 0
+  batch             = []
+  joined            = []
+  published         = []
+  cursor            = 0
+  ids               = {0: 0, 1: 1, 2: 2}
+  parents           = {0: -1, 1: -1, 2: -1}
+  labels            = []
+  rows              = []
+  witnesses         = {0: -1, 1: -1}
+  dead              = -1
+  stopped           = False
+  complete          = False
+  stop_rows         = 0
+  barrier_ok        = True
+  current_file      = [(0, 0, 1), (1, 1, 1), (2, 2, 7)]
+  next_file         = []
+  disk_publications = []
+  file_cursor       = 0
+  readback          = []
+  batch_ends        = []
+  crossed_chunk     = False
+  sealed            = False
+  holds             = False
+  stop_file         = []
+  rollback_kind     = 0
+  rollback_current  = []
+  io_failed         = 0
+  runtime_error     = False
+  metadata_checked  = False
+  metadata_read     = []
+  saved_ids         = {0: 0, 1: 1, 2: 2}
+  saved_parents     = {0: -1, 1: -1, 2: -1}
+  saved_labels      = []
+  saved_rows        = []
+  tail_cursor       = 0
+  tail_sources      = []
+  tail_next         = []
+  tail_ends         = []
+  assertion_targets = []
+  source_rows       = {s in nodes |-> 0}
+  saved_source_rows = {s in nodes |-> 0}
+  edge_facts        = []
+  saved_edge_facts  = []
+  source_seals      = []
+  promotions        = []
+  required_current  = [(0, 0, 1), (1, 1, 1), (2, 2, 7)]
+  current_needed    = True
+  stop_kind         = 0
+  interrupted       = False
+}
+# Read independently of batches. A batch may need several chunks or a chunk suffix.
+action read_chunk {
+  require phase == 0 && !stopped && file_cursor < list.length(current_file)
+  let last   = min(list.length(current_file), file_cursor + chunk_records)
+  let chunk  = decode_records(read_records(current_file[file_cursor:last]))
+  let actual = if mutation == 8 { chunk[1:list.length(chunk)] } else {
+    if mutation == 9 { chunk + chunk } else {
+      if mutation == 10 && list.length(chunk) == 2 { [chunk[1], chunk[0]] } else { chunk } } }
+  next { readback' = readback + actual
+    file_cursor' = last }
+}
+# A joined batch is restored to source order independently of worker completion order.
+action expand_batch {
+  require phase == 0 && start < list.length(frontier) && !stopped
+  let ram_last = min(list.length(frontier), start + min(worker_count, batch_sources))
+  let last     = if mutation == 11 { min(ram_last, list.length(readback)) } else { ram_last }
+  require last > start && list.length(readback) >= last
+  let sources = slice(readback, start, last)
+  let out     = edges(sources)
+  next {
+    end'           = last
+    batch'         = if mutation == 1 { [] } else { out }
+    joined'        = joined + (if mutation == 1 { [] } else { out })
+    cursor'        = 0
+    phase'         = 1
+    batch_ends'    = list.append(batch_ends, last)
+    crossed_chunk' = crossed_chunk || (start < chunk_records && chunk_records < last && level == 0)
+    next_file'     = if mutation == 15 { list.append(next_file, (99, 99, 1)) } else { next_file }
+    witnesses'     = {p in 0..1 |-> if witnesses[p] != absent { witnesses[p] } else {
+      if mutation == 5 { absent } else { first_bad(sources, p) } }}
+    dead' = if dead != absent { dead } else { first_dead(sources) }
+  }
+}
+# One publisher, including already assigned targets. The next frontier spans all batches.
+action publish_edge {
+  require phase == 1 && cursor < list.length(batch) && !stopped
+  let e      = batch[cursor]
+  let failed = e.2 == failed_assertion_label
+  let fresh  = e.1 notin map.keys(ids)
+  let target = if fresh { map.size(ids) } else { ids[e.1] }
+  let label  = if list.contains(labels, e.2) { list.index_of(labels, e.2) } else { list.length(labels) }
+  next {
+    ids'     = if fresh { map.insert(ids, e.1, target) } else { ids }
+    parents' = if (fresh && !failed) || (mutation == 7 && start > 0) { map.insert(parents, e.1, ids[e.0]) } else { if fresh { map.insert(parents, e.1, -1) } else { parents } }
+    labels'  = if list.contains(labels, e.2) { labels } else { list.append(labels, e.2) }
+    rows'    = if failed { rows } else { if mutation == 6 && start > 0 && !fresh { rows } else {
+      list.append(rows, (ids[e.0], target, label, if mutation == 2 { 0 } else { e.3 }, e.4)) } }
+    source_rows' = if failed { source_rows } else { map.insert(source_rows, e.0, source_rows[e.0] + 1) }
+    edge_facts'  = if failed { edge_facts } else { list.append(edge_facts,
+      (ids[e.0], target, label, e.3, e.4,
+       if mutation == 33 { False } else { readback[list.index_of(frontier, e.0)] != e.1 })) }
+    assertion_targets' = if fresh && failed { list.append(assertion_targets, e.1) } else { assertion_targets }
+    next_frontier'     = if fresh { list.append(next_frontier, e.1) } else { next_frontier }
+    published'         = list.append(published, e)
+    disk_publications' = if fresh { list.append(disk_publications, (
+                                                                     target,
+                                                                     e.1,
+                                                                     flags(e.1)
+                                                                   )) } else { disk_publications }
+    next_file' = if !fresh || mutation == 12 || (mutation == 28 && failed) { next_file } else {
+      if mutation == 13 { next_file + [(
+                                         target,
+                                         e.1,
+                                         flags(e.1)
+                                       ), (target, e.1, flags(e.1))] } else {
+                                         if mutation == 14 { [(
+                                                                target,
+                                                                e.1,
+                                                                flags(e.1)
+                                                              )] + next_file } else {
+                                                                list.append(next_file, (
+                                   target,
+                                   if mutation == 27 { view_key(e.1) } else { e.1 },
+                                   flags(e.1)
+                                 )) } } }
+    cursor' = cursor + 1
+  }
+}
+# Production has no collection between batches. This is only a publication barrier.
+action finish_batch {
+  require phase == 1 && cursor == list.length(batch) && !stopped
+  next { phase' = 2 }
+}
+action stop_between_batches {
+  require phase == 2 && may_stop && end < list.length(frontier)
+  next { stopped' = True
+    stop_kind' = 1
+    stop_rows' = list.length(rows)
+    complete'  = mutation == 4
+    stop_file' = next_file
+    sealed'    = mutation == 16
+    holds'     = mutation == 17
+    phase'     = 4 }
+}
+action stop_inside_batch {
+  require phase == 1 && may_stop && !stopped && cursor > 0 && cursor < list.length(batch)
+  next { stopped' = True
+    stop_kind' = 1
+    stop_rows' = list.length(rows)
+    stop_file' = next_file
+    sealed'    = mutation == 16
+    holds'     = mutation == 17
+    phase'     = 4 }
+}
+action append_after_stop {
+  require stopped && phase == 4 && mutation == 18 && next_file == stop_file
+  next { next_file' = list.append(next_file, (99, 99, 1)) }
+}
+action stop_at_boundary(cause) {
+  require (phase == 0 || phase == 2) && may_stop && !stopped
+  next { stopped' = True
+    stop_kind'   = cause
+    interrupted' = cause == 6
+    stop_rows'   = list.length(rows)
+    stop_file'   = next_file
+    sealed'      = mutation == 16
+    holds'       = mutation == 17
+    phase'       = 4 }
+}
+action begin_tail_scan {
+  require phase == 1 && !stopped && cursor > 0 && end < list.length(frontier)
+  next { phase' = 3
+    tail_cursor'  = end
+    tail_sources' = []
+    tail_next'    = next_file
+    tail_ends'    = [] }
+}
+action scan_tail_source {
+  require phase == 3 && tail_cursor < list.length(frontier)
+  let from_file = decode_records(read_records(current_file))
+  let size      = if mutation == 31 { chunk_records } else { min(worker_count, batch_sources) }
+  let last      = min(list.length(frontier), tail_cursor + size)
+  let first     = if mutation == 30 { min(last, tail_cursor + 1) } else { tail_cursor }
+  next { tail_sources' = tail_sources + from_file[first:last]
+    tail_ends'   = list.append(tail_ends, last)
+    tail_cursor' = last }
+}
+# Cause 1 is a terminal source error; cause 2 is its discovery in an expand-only tail.
+action rollback(cause) {
+  require !stopped && list.length(next_file) > 0
+  require (cause == 1 && phase == 1 && cursor > 0) ||
+    (cause == 2 && phase == 3 && tail_cursor == list.length(frontier))
+  next { rollback_kind' = cause
+    rollback_current'  = current_file
+    current_file'      = if mutation == 20 || (mutation == 26 && cause == 2) { [] } else { current_file }
+    next_file'         = if mutation == 19 || (mutation == 25 && cause == 2) { next_file } else { [] }
+    disk_publications' = []
+    next_frontier'     = []
+    ids'               = saved_ids
+    parents'           = saved_parents
+    labels'            = saved_labels
+    rows'              = saved_rows
+    source_rows'       = {s in nodes |-> if list.contains(frontier, s) &&
+      (mutation != 29 || list.contains(frontier[start:end], s)) { saved_source_rows[s] } else { source_rows[s] }}
+    edge_facts'        = saved_edge_facts
+    assertion_targets' = []
+    published'         = []
+    phase'             = 4 }
+}
+# Short/error reads must be distinguished from an ordinary end of the level.
+action read_error {
+  require phase == 0 && !stopped && file_cursor < list.length(current_file)
+  next { io_failed' = 1
+    runtime_error' = mutation != 23
+    complete'      = mutation == 23
+    holds'         = mutation == 23
+    phase'         = 4 }
+}
+action write_error {
+  require phase == 1 && !stopped && cursor < list.length(batch)
+  require batch[cursor].1 notin map.keys(ids)
+  next { io_failed' = 2
+    runtime_error' = mutation != 24
+    complete'      = mutation == 24
+    holds'         = mutation == 24
+    phase'         = 4 }
+}
+# A separate round trip includes an unqueued gap and both stop bits.
+action roundtrip_metadata {
+  require !metadata_checked
+  let actual = read_records(metadata_fixture[:2]) + read_records(metadata_fixture[2:4])
+  next { metadata_checked' = True
+    metadata_read' = actual }
+}
+action advance_batch {
+  require phase == 2 && !stopped && end < list.length(frontier)
+  next { start' = end
+    phase' = 0 }
+}
+action advance_level {
+  require phase == 2 && !stopped
+  require end == list.length(frontier) || mutation == 3
+  next {
+    barrier_ok'        = barrier_ok && end == list.length(frontier)
+    promotions'        = list.append(promotions, (end, list.length(frontier)))
+    source_seals'      = list.append(source_seals, (end, list.length(frontier)))
+    required_current'  = next_file
+    current_needed'    = list.length(next_frontier) > 0
+    frontier'          = next_frontier
+    current_file'      = next_file
+    next_file'         = []
+    disk_publications' = []
+    file_cursor'       = 0
+    readback'          = []
+    batch_ends'        = []
+    saved_ids'         = ids
+    saved_parents'     = parents
+    saved_labels'      = labels
+    saved_rows'        = rows
+    saved_source_rows' = source_rows
+    saved_edge_facts'  = edge_facts
+    assertion_targets' = []
+    sealed'            = list.length(next_frontier) == 0
+    holds'             = list.length(next_frontier) == 0
+    next_frontier'     = []
+    start'             = 0
+    end'               = 0
+    joined'            = []
+    published'         = []
+    witnesses'         = {0: -1, 1: -1}
+    dead'              = -1
+    level'             = level + 1
+    phase'             = if list.length(next_frontier) == 0 { 4 } else { 0 }
+    complete'          = list.length(next_frontier) == 0
+  }
+}
+# File boundaries are not logical source seals or level handoffs.
+action seal_chunk_early {
+  require mutation == 32 && phase == 2 && end < list.length(frontier) && !sealed
+  next { sealed' = True
+    source_seals' = list.append(source_seals, (end, list.length(frontier))) }
+}
+action promote_early {
+  require mutation == 34 && phase == 2 && end < list.length(frontier) && current_file != next_file
+  next { promotions' = list.append(promotions, (end, list.length(frontier)))
+    current_file' = next_file }
+}
+action retire_borrowed_current {
+  require mutation == 35 && current_needed && list.length(current_file) > 0
+  require (phase == 1 && cursor > 0) || phase == 3
+  next { current_file' = [] }
+}
+action interrupt_report_holds {
+  require mutation == 36 && interrupted && !holds
+  next { holds' = True }
+}
+action returned { require phase == 4
+  next {} }
+step { choose { expand_batch
+  read_chunk
+  publish_edge
+  finish_batch
+  stop_between_batches
+  stop_inside_batch
+  choose cause in 1..6 { stop_at_boundary(cause) }
+  seal_chunk_early
+  promote_early
+  retire_borrowed_current
+  interrupt_report_holds
+  append_after_stop
+  begin_tail_scan
+  scan_tail_source
+  choose cause in 1..2 { rollback(cause) }
+  read_error
+  write_error
+  roundtrip_metadata
+  advance_batch
+  advance_level
+  returned } }
+invariant p1_concatenation {
+  joined == edges(prefix(frontier, end)) && (phase != 2 || published == joined)
+}
+invariant p2_publication {
+  (!complete || list.length(rows) == list.length(successful)) &&
+  all s in map.keys(ids) { ids[s] == reference_id(s) && parents[s] == reference_parents[s] } &&
+  all i in 0..list.length(rows) - 1 {
+    let e = successful[i]
+    rows[i] == (reference_id(e.0), reference_id(e.1), e.2, e.3, e.4)
+  }
+}
+invariant p3_barrier { barrier_ok }
+invariant p4_stop { stopped => !complete && list.length(rows) == stop_rows && phase == 4 }
+# Per-level prefix accumulation only: witnesses and dead reset at advance_level.
+invariant p5_witnesses {
+  all p in 0..1 { witnesses[p] == first_bad(prefix(frontier, end), p) } &&
+  dead == first_dead(prefix(frontier, end))
+}
+invariant a_disk_source_sequence {
+  list.length(readback) <= list.length(frontier) &&
+  readback == frontier[:min(list.length(readback), list.length(frontier))] &&
+  (file_cursor == list.length(current_file) && rollback_kind == 0 => readback == frontier)
+}
+invariant b_disk_ram_batches {
+  all i in 0..list.length(batch_ends) - 1 {
+    batch_ends[i] == min(list.length(frontier), (i + 1) * min(worker_count, batch_sources))
+  }
+}
+invariant c_disk_publication {
+  next_file == disk_publications &&
+  [r.1 for r in next_file] == next_frontier
+}
+invariant d_disk_stop_prefix {
+  (stopped || interrupted) => stop_kind in 1..6 && next_file == stop_file && next_file == disk_publications && !sealed && !complete && !holds
+}
+invariant e_disk_rollback {
+  (phase == 3 => next_file == tail_next && tail_sources == frontier[end:tail_cursor]) &&
+  (rollback_kind != 0 => next_file == [] && current_file == rollback_current &&
+    decode_records(current_file) == frontier && !sealed && !holds)
+}
+invariant f_disk_flags_gaps {
+  (!metadata_checked || (metadata_read == metadata_fixture &&
+    [r.0 for r in [r in metadata_read | queued(r.2)]] == [7, 9, 10])) &&
+  all r in list.to_set(current_file) { r.0 == ids[r.1] && r.2 == flags(r.1) }
+}
+invariant g_disk_error_is_runtime {
+  io_failed != 0 => runtime_error && !complete && !sealed && !holds && phase == 4
+}
+# Independent identity and edge oracles, rather than two copies of producer output.
+invariant h_disk_encoded_not_key {
+  all r in list.to_set(current_file + next_file) { r.1 == reference_states[r.0] }
+}
+invariant i_disk_assertion_append {
+  all s in list.to_set(assertion_targets) { list.contains(decode_records(next_file), s) }
+}
+invariant j_disk_all_source_rows {
+  rollback_kind != 0 => source_rows == saved_source_rows
+}
+invariant k_disk_tail_batches {
+  (phase == 3 || rollback_kind == 2) => tail_sources == frontier[end:tail_cursor] &&
+    all i in 0..list.length(tail_ends) - 1 {
+      tail_ends[i] == min(list.length(frontier), end + (i + 1) * min(worker_count, batch_sources))
+    }
+}
+invariant l_disk_logical_seal { all seal in list.to_set(source_seals) { seal.0 == seal.1 } }
+invariant m_disk_edge_facts {
+  list.length(edge_facts) == list.length(rows) &&
+  all i in 0..list.length(edge_facts) - 1 {
+    (
+      edge_facts[i].0,
+      edge_facts[i].1,
+      edge_facts[i].2,
+      edge_facts[i].3,
+      edge_facts[i].4
+    ) == rows[i] &&
+    edge_facts[i] == reference_edge_facts[i]
+  }
+}
+invariant n_disk_file_lifetime {
+  all promotion in list.to_set(promotions) { promotion.0 == promotion.1 } &&
+  (current_needed => current_file == required_current)
+}
+reach disk_cross_chunk_batch { crossed_chunk }
+reach disk_partial_stop { stopped && cursor > 0 && cursor < list.length(batch) && list.length(next_file) > 0 }
+reach disk_terminal_rollback { rollback_kind == 1 }
+reach disk_assertion_stored { list.length(assertion_targets) > 0 }
+reach disk_interrupt { interrupted && !holds && !complete }
+reach disk_tail_rollback { rollback_kind == 2 }
+reach disk_metadata_gap { metadata_checked && metadata_read == metadata_fixture }
+reach disk_read_error { io_failed == 1 && runtime_error }
+reach disk_write_error { io_failed == 2 && runtime_error }
+reach disk_finished { complete && io_failed == 0 && !stopped }
+spec arrival_batch_self_model {
+  check p1_concatenation, p2_publication, p3_barrier, p4_stop, p5_witnesses,
+    a_disk_source_sequence, b_disk_ram_batches, c_disk_publication,
+    d_disk_stop_prefix, e_disk_rollback, f_disk_flags_gaps, g_disk_error_is_runtime,
+    h_disk_encoded_not_key, i_disk_assertion_append, j_disk_all_source_rows,
+    k_disk_tail_batches, l_disk_logical_seal, m_disk_edge_facts, n_disk_file_lifetime
+  run one, four, eight, cross
+}
+spec disk_witnesses {
+  check disk_cross_chunk_batch, disk_partial_stop, disk_terminal_rollback,
+    disk_metadata_gap, disk_read_error, disk_write_error, disk_finished,
+    disk_assertion_stored, disk_interrupt
+  run cross
+}
+spec disk_tail_witness {
+  check disk_tail_rollback
+  run eight
+}
+scenario one { worker_count = 1
+  chunk_records = 1
+  batch_sources = 1
+  may_stop      = True
+  mutation      = 0 }
+scenario four { worker_count = 4
+  chunk_records = 2
+  batch_sources = 1
+  may_stop      = True
+  mutation      = 0 }
+scenario eight { worker_count = 8
+  chunk_records = 1
+  batch_sources = 2
+  may_stop      = True
+  mutation      = 0 }
+scenario cross { worker_count = 4
+  chunk_records = 2
+  batch_sources = 3
+  may_stop      = True
+  mutation      = 0 }

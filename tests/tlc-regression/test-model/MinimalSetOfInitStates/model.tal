@@ -1,0 +1,25 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/MinimalSetOfInitStates.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/MinimalSetOfInitStatesTest.java.
+fn init_value(value: Int) -> Bool {
+  (value == 0 && (1 == 1 || 2 == 2 || 3 == 3)) ||
+  ((1 == 1 || 2 == 2 || 3 == 3) && value == 1) ||
+  (!(!(1 == 1 || 2 == 2 || 3 == 3)) && value == 2) ||
+  (value == 3 && (1 == 2 || 2 == 3 || 3 == 1)) ||
+  ((1 == 2 || 2 == 3 || 3 == 1) && value == 4) ||
+  (value == 5 || (value == 6 && ((1 == 2 || 1 == 1) || 2 == 3 || 3 == 2))) ||
+  value == 7
+}
+state x: Int
+init {
+  choose value in {value in 0..7 | init_value(value)} {
+  x = value } }
+step {
+  next {} }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  allow Deadlock
+}

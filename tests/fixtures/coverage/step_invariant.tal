@@ -1,0 +1,31 @@
+# A step invariant that holds and one that a step breaks: `jump` adds 3.
+state n: 0..6
+
+init { n = 0 }
+
+action inc {
+  require n < 3
+  next { n' = n + 1 }
+}
+
+action jump {
+  require n == 1
+  next { n' = n + 3 }
+}
+
+step {
+  choose {
+    inc
+    jump
+  }
+}
+
+invariant never_down { n' >= n }
+
+invariant small_steps { n' <= n + 1 }
+
+spec main {
+  allow Deadlock
+  expect Holds for never_down
+  expect Counterexample for small_steps
+}

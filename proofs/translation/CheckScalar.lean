@@ -1,0 +1,4 @@
+import ScalarCertificate
+open Talia.ScalarNext
+
+certify_scalar_from_env

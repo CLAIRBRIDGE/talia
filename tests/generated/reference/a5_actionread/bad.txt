@@ -1,0 +1,4 @@
+min.tal	action	a.k2	Holds
+min.tal	action	a.k3	Counterexample
+main.tal	action	a.k2	Holds
+main.tal	action	a.k3	Counterexample

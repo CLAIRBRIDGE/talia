@@ -1,0 +1,44 @@
+Model	Length	Options	Reason
+tests/fixtures/symbolic/scenario-definitions.tal	2		Two scenarios bind integers, enums, sets, nested sets, maps, records and lists.
+tests/fixtures/symbolic/fixed-domain-paths.tal	3		Fixed maps use integer, Boolean and enum keys and cover both equality and symbolic reads.
+tests/fixtures/symbolic/fixed-domain-second-error.tal	2		A second scoped check detects an out-of-domain access.
+tests/fixtures/symbolic/fixed-domain-symbolic-miss.tal	2		A symbolic key can miss the fixed domain.
+tests/fixtures/contracts/nested_maps.tal	2		Nested maps update and read an inner cell.
+tests/fixtures/symbolic/collections-holds.tal	2		A scenario binds a list and a map of lists.
+tests/fixtures/symbolic/collections-counterexample.tal	2		A collection invariant fails and the solver returns a model.
+tests/fixtures/symbolic/records-tuples-holds.tal	2		A scenario binds a tuple and the model checks record and tuple operations.
+tests/fixtures/contracts/scenario_parameters.tal	2		A scenario binds Boolean, integer, enum and set values, including the empty set.
+tests/fixtures/contracts/range_holds.tal	2		A scenario binds a ranged integer that sets a state bound.
+tests/fixtures/contracts/scenario_record.tal	2		A scenario binds a record literal.
+tests/fixtures/name_order/scenario_strings.tal	2		A scenario binds a string and a set of strings. The symbolic encoder rejects string scenario values before it writes a question, so no model covers them yet.
+tests/fixtures/contracts/parameterized_options.tal	2		Option values include nested options, records and tuples.
+tests/fixtures/contracts/parameterized_branches.tal	2		Three scenarios choose different branches, including the `pair` witness.
+tests/fixtures/instances/access_ordinary/model.tal	2		The model reads an ordinary instance.
+tests/fixtures/instances/indexed_cells.tal	2		A scenario supplies the keys for indexed instances.
+tests/fixtures/instances/key-slots-nested/main.tal	2		A nested instance maps its keys through its parent.
+tests/fixtures/instances/fixed-domain-mapped/main.tal	2		A refinement maps a concrete fixed map to an abstract map.
+tests/fixtures/instances/nested_refinement/model.tal	2		Refinement maps through an intermediate instance.
+tests/fixtures/instances/function_parameter/main.tal	2		An instance binds a function parameter.
+tests/fixtures/inductive/fixed_map.tal	2	--inductive no_hits	Induction checks a fixed map.
+tests/fixtures/symbolic/inductive_nested_maps.tal	2	--inductive no_hits	Induction checks nested maps.
+tests/self/refinement/repros/fair_patterns/model_two.tal	8		Weak and strong fairness use a two-element tuple pattern.
+tests/self/refinement/repros/fair_patterns/model_three.tal	8		Fairness uses a three-element tuple pattern.
+tests/self/refinement/repros/fair_patterns/model_deep.tal	8		Fairness uses nested tuple patterns.
+tests/self/refinement/repros/fair_patterns/model_indexed.tal	7		Fairness uses tuple patterns under an indexed instance.
+tests/self/refinement/repros/fair_patterns/model_indexed_i.tal	7		The instance index and the abstract parameter have the same name.
+tests/fixtures/process/chang_roberts.tal	2		The MC fixture checks ring election and temporal liveness.
+tests/fixtures/process-ports/chang_roberts/model.tal	2		The AP fixture uses scenario lists and checks ring election.
+examples/public/ports/CigaretteSmokers/model.tal	2		The structural and invariant jobs previously depended on the seed.
+examples/public/ports/transaction_commit/paxos_commit.tal	2		The transaction model previously reached a seed-sensitive check before an unsupported set image.
+tests/fixtures/coverage/set_keys/structured_keys.tal	2		Maps use tuple keys, record keys, option keys and variant keys that hold a set.
+tests/fixtures/card-tuples.tal	2		A set holds tuples of enum values.
+tests/fixtures/contracts/range_composite_holds.tal	2		A scenario binds a ranged list parameter, a ranged set parameter and a record with a ranged field.
+tests/fixtures/symbolic/map_equality_tuple_nest.tal	4		A tuple key of 6 members and a nested map equality; the inner quantifier made Z3 answer unknown at some seeds.
+tests/fixtures/symbolic/map_equality_seven_key.tal	4		A 7-member key and a 3 x 7 nest, under the write-out measure: every map equality is written out; in the small form Z3 answered unknown at some seeds.
+tests/fixtures/symbolic/int_key_refinements/f009/main.tal	5	--property w0_ok	A map refinement over a finite Int key range (a fuzzer finding, its job w0_ok); the quantified form answered unknown at some seeds. Other jobs keep map-equality quantifiers over Int keys, as in the earlier build.
+tests/fixtures/symbolic/int_key_refinements/g5099/main.tal	5	--property w0_ok	A map refinement over a finite Int key range (a fuzzer finding, its job w0_ok); the quantified form answered unknown at some seeds. Other jobs keep map-equality quantifiers over Int keys, as in the earlier build.
+tests/fixtures/symbolic/int_key_refinements/g5282/main.tal	5	--property w0_ok	A map refinement over a finite Int key range (a fuzzer finding, its job w0_ok); the quantified form answered unknown at some seeds. Other jobs keep map-equality quantifiers over Int keys, as in the earlier build.
+tests/fixtures/symbolic/int_key_refinements/g5370/main.tal	5	--property w0_ok	A map refinement over a finite Int key range (a fuzzer finding, its job w0_ok); the quantified form answered unknown at some seeds. Other jobs keep map-equality quantifiers over Int keys, as in the earlier build.
+tests/fixtures/symbolic/int_key_refinements/g5389/main.tal	5	--property w0_ok	A map refinement over a finite Int key range (a fuzzer finding, its job w0_ok); the quantified form answered unknown at some seeds. Other jobs keep map-equality quantifiers over Int keys, as in the earlier build.
+tests/fixtures/symbolic/int_key_refinements/g5416/main.tal	5	--property w0_ok	A map refinement over a finite Int key range (a fuzzer finding, its job w0_ok); the quantified form answered unknown at some seeds. Other jobs keep map-equality quantifiers over Int keys, as in the earlier build.
+tests/fixtures/symbolic/int_key_refinements/g5467/main.tal	5	--property w0_ok	A map refinement over a finite Int key range (a fuzzer finding, its job w0_ok); the quantified form answered unknown at some seeds. Other jobs keep map-equality quantifiers over Int keys, as in the earlier build.

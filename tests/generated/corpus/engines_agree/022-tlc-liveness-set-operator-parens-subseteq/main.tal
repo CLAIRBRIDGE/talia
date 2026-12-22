@@ -1,0 +1,36 @@
+type Kind0 {
+  A0
+  B0
+}
+
+type Kind1 {
+  A1
+  B1
+}
+
+param k4: Set(Kind0)
+
+state v20: Kind1
+
+init {
+  v20 = B1
+}
+
+action act29 {
+  require k4 subseteq (k4 union k4)
+  next {}
+}
+
+step { act29 }
+
+temporal live32 { always { True } }
+
+scenario sc34 {
+  k4 = {A0, B0}
+}
+
+spec main {
+  strong fair act29
+  allow Deadlock
+  run sc34
+}

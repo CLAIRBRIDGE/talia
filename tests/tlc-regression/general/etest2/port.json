@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "general/tests/etest2.tla",
+  "upstream_config": "general/tests/etest2.cfg",
+  "manifest_result": "error",
+  "manifest_distinct_states": null,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "Foo receives one argument instead of two; expected static diagnostic.",
+  "models": [
+    {
+      "upstream_module": "general/tests/etest2.tla",
+      "upstream_config": "general/tests/etest2.cfg",
+      "scenario": "regression",
+      "manifest_result": "error",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "error",
+        "distinct_states": null,
+        "source": "general/tests/README and paired .cfg; Foo receives one argument instead of two; expected static diagnostic.",
+        "error_pattern": "argument|arity|parameter",
+        "phase": "static"
+      }
+    }
+  ],
+  "property_renames": {
+    "Foo": "foo",
+    "Inv": "inv"
+  }
+}

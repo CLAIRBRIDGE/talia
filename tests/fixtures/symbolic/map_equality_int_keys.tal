@@ -1,0 +1,30 @@
+# Map equality with an Int key: the key type has no finite member list, so the Z3 encoding
+# keeps its quantifier (tests/it/symbolic/symbolic/tool_z3/map_equality.rs).
+state m: Map(Int, 0..2)
+state copy: Map(Int, 0..2)
+state k: 0..2
+
+init {
+  m    = {:}
+  copy = {:}
+  k    = 0
+}
+
+action grow {
+  require k < 2
+  next {
+    m'    = map.insert(m, k, 1)
+    copy' = map.insert(copy, k, if k == 1 { 2 } else { 1 })
+    k'    = k + 1
+  }
+}
+
+step { grow }
+
+invariant agree_before_two { k == 2 || m == copy }
+
+invariant never_differ { m == copy }
+
+spec main {
+  allow Deadlock
+}

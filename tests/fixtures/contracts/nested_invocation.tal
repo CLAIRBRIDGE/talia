@@ -1,0 +1,39 @@
+# A named action may end in another named action; locals, guards, indices
+# and right-hand sides all read the incoming state.
+state cursor: Int
+const positions = set.of(0, 1, 2)
+state slots[positions]: Int
+
+init {
+  cursor = 0
+  slots  |-> 0
+}
+
+action write(position: Int, value: Int) {
+  next {
+    slots'[position] = value
+    cursor'          = position + 1
+  }
+}
+
+action advance {
+  let here = cursor
+  require here < 2
+  let label = slots[here] + here + 10
+  write(here, label)
+}
+
+step {
+  choose {
+    advance
+    next {}
+  }
+}
+
+invariant written_from_old_cursor { all position in set.of(0, 1) { slots[position] == 0 || slots[position] == position + 10 } }
+
+invariant untouched_tail { slots[2] == 0 }
+
+reach both_written { slots[0] == 10 && slots[1] == 11 && cursor == 2 }
+
+spec main {}

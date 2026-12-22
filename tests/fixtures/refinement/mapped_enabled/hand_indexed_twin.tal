@@ -1,0 +1,22 @@
+# indexed_twin.tal by hand.
+state xs[0..1]: Int
+
+init { xs |-> 0 }
+
+action go(i: Int) {
+  require xs[i] < 2
+  next { xs'[i] = xs[i] + 1 }
+}
+
+step {
+  choose i in 0..1 { go(i) }
+}
+
+invariant always_on {
+  all i in 0..1 { enabled go(i) }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for always_on
+}

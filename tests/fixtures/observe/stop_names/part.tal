@@ -1,0 +1,3 @@
+# A module that declares `limit` too: a report shows the `limit` of model.tal as
+# `model.limit`.
+pub const limit = 2

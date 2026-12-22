@@ -1,0 +1,12 @@
+# A step invariant that reads a key after the step holds.
+state xs[1..2]: Int
+init { xs = { i in 1..2 |-> 0 } }
+step {
+  choose i in 1..2 {
+    next { xs'[i] = 1 }
+  }
+}
+invariant grows { xs'[1] >= xs[1] }
+spec main {
+  allow Deadlock
+}

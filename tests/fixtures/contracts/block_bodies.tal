@@ -1,0 +1,54 @@
+type Message {
+  Item(value: Int, keep: Bool)
+  Other(value: Int)
+}
+
+const numbers  = {1, 2, 3}
+const messages = {
+  Item(value: 1, keep: False),
+  Item(value: 2, keep: True),
+  Other(value: 3),
+}
+
+const mapped = {number in numbers |-> {
+  let doubled = number * 2
+  doubled + 1
+}}
+const filtered = {number in numbers | {
+  let floor = 1
+  number > floor
+}}
+const plain_image = {number * 10 for number in numbers | {
+  let floor = 1
+  number > floor
+}}
+const pattern_image = {value for Item(value, keep) in messages | {
+  let selected = keep
+  selected
+}}
+
+state ready: Bool
+init { ready = True }
+step { next {} }
+
+invariant block_forms {
+  all number in numbers {
+    let limit = 3
+    number <= limit
+  } &&
+    any number in numbers {
+      let found = any other in numbers {
+        let total = number + other
+        total == 4
+      }
+      found
+    } &&
+    filtered == {2, 3} &&
+    map.size(mapped) == 3
+}
+
+invariant image_filters {
+  plain_image == {20, 30} && pattern_image == {2}
+}
+
+spec main {}

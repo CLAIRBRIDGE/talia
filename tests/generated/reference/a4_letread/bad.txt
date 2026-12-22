@@ -1,0 +1,6 @@
+main.tal	binder	a.l1	Holds
+main.tal	binder	a.l2	Counterexample
+main.tal	binder	a.l4	Holds
+main.tal	binder	a.l5	Holds
+main.tal	binder	a.l6	Holds
+main.tal	binder	a.l7	Counterexample

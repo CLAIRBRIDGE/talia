@@ -1,0 +1,1458 @@
+{
+  "holds": {
+    "model": "tests/fixtures/refinement-view/lease_lock.tal",
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        { "property": "<structural>", "scenario": "main", "actual": "Holds", "trace": null },
+        { "property": "spec_lock.main", "scenario": "main", "actual": "Holds", "trace": null }
+      ]
+    },
+    "request": { "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "limit_bytes": 200000,
+      "bytes": 1124,
+      "state_count": 7,
+      "states": [
+        { "id": 0, "initial": true, "values": { "holder": { "record": "None", "fields": {} }, "ttl": 0 } },
+        {
+          "id": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 2 }
+        },
+        {
+          "id": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 2 }
+        },
+        {
+          "id": 3,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 1 }
+        },
+        {
+          "id": 4,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 0 }
+        },
+        {
+          "id": 5,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 1 }
+        },
+        {
+          "id": 6,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 0 }
+        }
+      ],
+      "edges": [
+        [0, 1, "lease_lock.acquire"],
+        [0, 2, "lease_lock.acquire"],
+        [1, 3, "tick"],
+        [1, 1, "renew"],
+        [1, 4, "lease_lock.release"],
+        [2, 5, "tick"],
+        [2, 2, "renew"],
+        [2, 6, "lease_lock.release"],
+        [3, 4, "tick"],
+        [3, 1, "renew"],
+        [3, 4, "lease_lock.release"],
+        [4, 1, "lease_lock.acquire"],
+        [4, 2, "lease_lock.acquire"],
+        [5, 6, "tick"],
+        [5, 2, "renew"],
+        [5, 6, "lease_lock.release"],
+        [6, 1, "lease_lock.acquire"],
+        [6, 2, "lease_lock.acquire"]
+      ],
+      "traces": []
+    }
+  },
+  "bug_with_trace": {
+    "model": "tests/fixtures/refinement-view/lease_lock_bug.tal",
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        { "property": "<structural>", "scenario": "main", "actual": "Holds", "trace": null },
+        {
+          "property": "spec_lock.main",
+          "scenario": "main",
+          "actual": "Counterexample",
+          "trace": {
+            "end": null,
+            "steps": [
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "init",
+                  "name": "init",
+                  "source": {
+                    "column": 1,
+                    "end": 304,
+                    "file": "tests/fixtures/refinement-view/lease_lock_bug.tal",
+                    "line": 12,
+                    "start": 300
+                  }
+                },
+                "changes": [
+                  { "after": { "fields": {}, "record": "None" }, "before": null, "path": "holder" },
+                  { "after": 0, "before": null, "path": "ttl" }
+                ],
+                "index": 0,
+                "initial": true,
+                "mapped": { "spec_lock": { "owner": { "fields": {}, "record": "None" } } }
+              },
+              {
+                "action": {
+                  "arguments": [{ "name": "c", "role": "argument", "value": 1 }],
+                  "call": "lease_lock_bug.acquire(1)",
+                  "name": "lease_lock_bug.acquire",
+                  "source": {
+                    "column": 1,
+                    "end": 345,
+                    "file": "tests/fixtures/refinement-view/lease_lock_bug.tal",
+                    "line": 17,
+                    "start": 339
+                  }
+                },
+                "changes": [
+                  {
+                    "after": { "fields": { "value": 1 }, "record": "Some" },
+                    "before": { "fields": {}, "record": "None" },
+                    "path": "holder"
+                  },
+                  { "after": 2, "before": 0, "path": "ttl" }
+                ],
+                "index": 1,
+                "initial": false,
+                "mapped": { "spec_lock": { "owner": { "fields": { "value": 1 }, "record": "Some" } } }
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "tick",
+                  "name": "tick",
+                  "source": {
+                    "column": 1,
+                    "end": 565,
+                    "file": "tests/fixtures/refinement-view/lease_lock_bug.tal",
+                    "line": 30,
+                    "start": 559
+                  }
+                },
+                "changes": [{ "after": 1, "before": 2, "path": "ttl" }],
+                "index": 2,
+                "initial": false,
+                "mapped": { "spec_lock": { "owner": { "fields": { "value": 1 }, "record": "Some" } } }
+              },
+              {
+                "action": {
+                  "arguments": [{ "name": "c", "role": "argument", "value": 2 }],
+                  "call": "lease_lock_bug.acquire(2)",
+                  "name": "lease_lock_bug.acquire",
+                  "source": {
+                    "column": 1,
+                    "end": 345,
+                    "file": "tests/fixtures/refinement-view/lease_lock_bug.tal",
+                    "line": 17,
+                    "start": 339
+                  }
+                },
+                "changes": [
+                  {
+                    "after": { "fields": { "value": 2 }, "record": "Some" },
+                    "before": { "fields": { "value": 1 }, "record": "Some" },
+                    "path": "holder"
+                  },
+                  { "after": 2, "before": 1, "path": "ttl" }
+                ],
+                "index": 3,
+                "initial": false,
+                "mapped": { "spec_lock": { "owner": { "fields": { "value": 2 }, "record": "Some" } } }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "request": { "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "limit_bytes": 200000,
+      "bytes": 1331,
+      "state_count": 7,
+      "states": [
+        { "id": 0, "initial": true, "values": { "holder": { "record": "None", "fields": {} }, "ttl": 0 } },
+        {
+          "id": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 2 }
+        },
+        {
+          "id": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 2 }
+        },
+        {
+          "id": 3,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 1 }
+        },
+        {
+          "id": 4,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 0 }
+        },
+        {
+          "id": 5,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 1 }
+        },
+        {
+          "id": 6,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 2 } }, "ttl": 0 }
+        }
+      ],
+      "edges": [
+        [0, 1, "lease_lock_bug.acquire"],
+        [0, 2, "lease_lock_bug.acquire"],
+        [1, 3, "tick"],
+        [1, 1, "renew"],
+        [1, 4, "lease_lock_bug.release"],
+        [2, 5, "tick"],
+        [2, 2, "renew"],
+        [2, 6, "lease_lock_bug.release"],
+        [3, 4, "tick"],
+        [3, 1, "lease_lock_bug.acquire"],
+        [3, 1, "renew"],
+        [3, 4, "lease_lock_bug.release"],
+        [3, 2, "lease_lock_bug.acquire"],
+        [4, 1, "lease_lock_bug.acquire"],
+        [4, 2, "lease_lock_bug.acquire"],
+        [5, 6, "tick"],
+        [5, 1, "lease_lock_bug.acquire"],
+        [5, 2, "lease_lock_bug.acquire"],
+        [5, 2, "renew"],
+        [5, 6, "lease_lock_bug.release"],
+        [6, 1, "lease_lock_bug.acquire"],
+        [6, 2, "lease_lock_bug.acquire"]
+      ],
+      "traces": [{ "job": "spec_lock.main", "states": [0, 1, 3, 2] }]
+    }
+  },
+  "lasso": {
+    "model": "tests/fixtures/liveness/array_lasso.tal",
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        { "property": "<structural>", "scenario": "fair_turns", "actual": "Holds", "trace": null },
+        {
+          "property": "settles",
+          "scenario": "fair_turns",
+          "actual": "Counterexample",
+          "trace": {
+            "end": { "kind": "loop", "step": 3 },
+            "steps": [
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "init",
+                  "name": "init",
+                  "source": {
+                    "column": 1,
+                    "end": 355,
+                    "file": "tests/fixtures/liveness/array_lasso.tal",
+                    "line": 14,
+                    "start": 351
+                  }
+                },
+                "changes": [
+                  { "after": "Idle", "before": null, "path": "turn" },
+                  { "after": { "set": [] }, "before": null, "path": "seen" },
+                  {
+                    "after": {
+                      "map": [{ "key": "Idle", "value": false }, { "key": "Busy", "value": false }]
+                    },
+                    "before": null,
+                    "path": "marks"
+                  },
+                  { "after": { "tuple": [{ "set": ["Idle"] }, false] }, "before": null, "path": "last" }
+                ],
+                "index": 0,
+                "initial": true
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "go_busy",
+                  "name": "go_busy",
+                  "source": {
+                    "column": 1,
+                    "end": 439,
+                    "file": "tests/fixtures/liveness/array_lasso.tal",
+                    "line": 21,
+                    "start": 433
+                  }
+                },
+                "changes": [
+                  { "after": "Busy", "before": "Idle", "path": "turn" },
+                  { "after": { "set": ["Idle"] }, "before": { "set": [] }, "path": "seen" },
+                  { "after": true, "before": false, "path": "marks[Idle]" },
+                  {
+                    "after": { "tuple": [{ "set": [] }, true] },
+                    "before": { "tuple": [{ "set": ["Idle"] }, false] },
+                    "path": "last"
+                  }
+                ],
+                "index": 1,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "go_idle",
+                  "name": "go_idle",
+                  "source": {
+                    "column": 1,
+                    "end": 612,
+                    "file": "tests/fixtures/liveness/array_lasso.tal",
+                    "line": 31,
+                    "start": 606
+                  }
+                },
+                "changes": [
+                  { "after": "Idle", "before": "Busy", "path": "turn" },
+                  { "after": { "set": ["Idle", "Busy"] }, "before": { "set": ["Idle"] }, "path": "seen" },
+                  { "after": true, "before": false, "path": "marks[Busy]" },
+                  {
+                    "after": { "tuple": [{ "set": ["Idle"] }, false] },
+                    "before": { "tuple": [{ "set": [] }, true] },
+                    "path": "last"
+                  }
+                ],
+                "index": 2,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "go_busy",
+                  "name": "go_busy",
+                  "source": {
+                    "column": 1,
+                    "end": 439,
+                    "file": "tests/fixtures/liveness/array_lasso.tal",
+                    "line": 21,
+                    "start": 433
+                  }
+                },
+                "changes": [
+                  { "after": "Busy", "before": "Idle", "path": "turn" },
+                  {
+                    "after": { "tuple": [{ "set": ["Idle", "Busy"] }, true] },
+                    "before": { "tuple": [{ "set": ["Idle"] }, false] },
+                    "path": "last"
+                  }
+                ],
+                "index": 3,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "go_idle",
+                  "name": "go_idle",
+                  "source": {
+                    "column": 1,
+                    "end": 612,
+                    "file": "tests/fixtures/liveness/array_lasso.tal",
+                    "line": 31,
+                    "start": 606
+                  }
+                },
+                "changes": [
+                  { "after": "Idle", "before": "Busy", "path": "turn" },
+                  {
+                    "after": { "tuple": [{ "set": ["Idle", "Busy"] }, false] },
+                    "before": { "tuple": [{ "set": ["Idle", "Busy"] }, true] },
+                    "path": "last"
+                  }
+                ],
+                "index": 4,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "go_busy",
+                  "name": "go_busy",
+                  "source": {
+                    "column": 1,
+                    "end": 439,
+                    "file": "tests/fixtures/liveness/array_lasso.tal",
+                    "line": 21,
+                    "start": 433
+                  }
+                },
+                "changes": [
+                  { "after": "Busy", "before": "Idle", "path": "turn" },
+                  {
+                    "after": { "tuple": [{ "set": ["Idle", "Busy"] }, true] },
+                    "before": { "tuple": [{ "set": ["Idle", "Busy"] }, false] },
+                    "path": "last"
+                  }
+                ],
+                "index": 5,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "go_idle",
+                  "name": "go_idle",
+                  "source": {
+                    "column": 1,
+                    "end": 612,
+                    "file": "tests/fixtures/liveness/array_lasso.tal",
+                    "line": 31,
+                    "start": 606
+                  }
+                },
+                "changes": [
+                  { "after": "Idle", "before": "Busy", "path": "turn" },
+                  {
+                    "after": { "tuple": [{ "set": ["Idle", "Busy"] }, false] },
+                    "before": { "tuple": [{ "set": ["Idle", "Busy"] }, true] },
+                    "path": "last"
+                  }
+                ],
+                "index": 6,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "go_busy",
+                  "name": "go_busy",
+                  "source": {
+                    "column": 1,
+                    "end": 439,
+                    "file": "tests/fixtures/liveness/array_lasso.tal",
+                    "line": 21,
+                    "start": 433
+                  }
+                },
+                "changes": [
+                  { "after": "Busy", "before": "Idle", "path": "turn" },
+                  {
+                    "after": { "tuple": [{ "set": ["Idle", "Busy"] }, true] },
+                    "before": { "tuple": [{ "set": ["Idle", "Busy"] }, false] },
+                    "path": "last"
+                  }
+                ],
+                "index": 7,
+                "initial": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "request": { "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "limit_bytes": 200000,
+      "bytes": 1218,
+      "state_count": 5,
+      "states": [
+        {
+          "id": 0,
+          "initial": true,
+          "values": {
+            "last": { "tuple": [{ "set": ["Idle"] }, false] },
+            "marks": { "map": [{ "key": "Idle", "value": false }, { "key": "Busy", "value": false }] },
+            "seen": { "set": [] },
+            "turn": "Idle"
+          }
+        },
+        {
+          "id": 1,
+          "initial": false,
+          "values": {
+            "last": { "tuple": [{ "set": [] }, true] },
+            "marks": { "map": [{ "key": "Idle", "value": true }, { "key": "Busy", "value": false }] },
+            "seen": { "set": ["Idle"] },
+            "turn": "Busy"
+          }
+        },
+        {
+          "id": 2,
+          "initial": false,
+          "values": {
+            "last": { "tuple": [{ "set": ["Idle"] }, false] },
+            "marks": { "map": [{ "key": "Idle", "value": true }, { "key": "Busy", "value": true }] },
+            "seen": { "set": ["Idle", "Busy"] },
+            "turn": "Idle"
+          }
+        },
+        {
+          "id": 3,
+          "initial": false,
+          "values": {
+            "last": { "tuple": [{ "set": ["Idle", "Busy"] }, true] },
+            "marks": { "map": [{ "key": "Idle", "value": true }, { "key": "Busy", "value": true }] },
+            "seen": { "set": ["Idle", "Busy"] },
+            "turn": "Busy"
+          }
+        },
+        {
+          "id": 4,
+          "initial": false,
+          "values": {
+            "last": { "tuple": [{ "set": ["Idle", "Busy"] }, false] },
+            "marks": { "map": [{ "key": "Idle", "value": true }, { "key": "Busy", "value": true }] },
+            "seen": { "set": ["Idle", "Busy"] },
+            "turn": "Idle"
+          }
+        }
+      ],
+      "edges": [
+        [0, 1, "go_busy"],
+        [1, 2, "go_idle"],
+        [2, 3, "go_busy"],
+        [3, 4, "go_idle"],
+        [4, 3, "go_busy"]
+      ],
+      "traces": [{ "job": "settles", "states": [0, 1, 2, 3, 4, 3, 4, 3], "loop": 3 }]
+    }
+  },
+  "reduced_symmetric": {
+    "model": "tests/fixtures/stop-verdict/m07_symmetry.tal",
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        { "property": "<structural>", "scenario": "main", "actual": "Holds", "trace": null },
+        {
+          "property": "inv_three",
+          "scenario": "main",
+          "actual": "Counterexample",
+          "trace": {
+            "end": null,
+            "steps": [
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "init",
+                  "name": "init",
+                  "source": {
+                    "column": 1,
+                    "end": 92,
+                    "file": "tests/fixtures/stop-verdict/m07_symmetry.tal",
+                    "line": 9,
+                    "start": 88
+                  }
+                },
+                "changes": [
+                  { "after": "N1", "before": null, "path": "owner" },
+                  { "after": 0, "before": null, "path": "n" }
+                ],
+                "index": 0,
+                "initial": true
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 143,
+                    "file": "tests/fixtures/stop-verdict/m07_symmetry.tal",
+                    "line": 11,
+                    "start": 137
+                  }
+                },
+                "changes": [{ "after": 1, "before": 0, "path": "n" }],
+                "index": 1,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 143,
+                    "file": "tests/fixtures/stop-verdict/m07_symmetry.tal",
+                    "line": 11,
+                    "start": 137
+                  }
+                },
+                "changes": [{ "after": 2, "before": 1, "path": "n" }],
+                "index": 2,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 143,
+                    "file": "tests/fixtures/stop-verdict/m07_symmetry.tal",
+                    "line": 11,
+                    "start": 137
+                  }
+                },
+                "changes": [{ "after": 3, "before": 2, "path": "n" }],
+                "index": 3,
+                "initial": false
+              }
+            ]
+          }
+        },
+        {
+          "property": "alw_small",
+          "scenario": "main",
+          "actual": "Counterexample",
+          "trace": {
+            "end": { "kind": "stuttering", "step": 3 },
+            "steps": [
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "init",
+                  "name": "init",
+                  "source": {
+                    "column": 1,
+                    "end": 92,
+                    "file": "tests/fixtures/stop-verdict/m07_symmetry.tal",
+                    "line": 9,
+                    "start": 88
+                  }
+                },
+                "changes": [
+                  { "after": "N1", "before": null, "path": "owner" },
+                  { "after": 0, "before": null, "path": "n" }
+                ],
+                "index": 0,
+                "initial": true
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 143,
+                    "file": "tests/fixtures/stop-verdict/m07_symmetry.tal",
+                    "line": 11,
+                    "start": 137
+                  }
+                },
+                "changes": [{ "after": 1, "before": 0, "path": "n" }],
+                "index": 1,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 143,
+                    "file": "tests/fixtures/stop-verdict/m07_symmetry.tal",
+                    "line": 11,
+                    "start": 137
+                  }
+                },
+                "changes": [{ "after": 2, "before": 1, "path": "n" }],
+                "index": 2,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 143,
+                    "file": "tests/fixtures/stop-verdict/m07_symmetry.tal",
+                    "line": 11,
+                    "start": 137
+                  }
+                },
+                "changes": [{ "after": 3, "before": 2, "path": "n" }],
+                "index": 3,
+                "initial": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "request": { "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "limit_bytes": 200000,
+      "bytes": 536,
+      "state_count": 5,
+      "reduced": "symmetric",
+      "states": [
+        { "id": 0, "initial": true, "values": { "n": 0, "owner": "N1" } },
+        { "id": 1, "initial": false, "values": { "n": 1, "owner": "N1" } },
+        { "id": 2, "initial": false, "values": { "n": 2, "owner": "N1" } },
+        { "id": 3, "initial": false, "values": { "n": 3, "owner": "N1" } },
+        { "id": 4, "initial": false, "values": { "n": 4, "owner": "N1" } }
+      ],
+      "edges": [[0, 1, "up"], [1, 2, "up"], [2, 3, "up"], [3, 4, "up"]],
+      "traces_omitted": [
+        { "job": "inv_three", "reason": "reduced" },
+        { "job": "alw_small", "reason": "reduced" }
+      ]
+    }
+  },
+  "reduced_view": {
+    "model": "tests/fixtures/refinement-view/hidden_view.tal",
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        { "property": "<structural>", "scenario": "main", "actual": "Holds", "trace": null },
+        { "property": "spec_lock.main", "scenario": "main", "actual": "Holds", "trace": null }
+      ]
+    },
+    "request": { "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "limit_bytes": 200000,
+      "bytes": 520,
+      "state_count": 3,
+      "reduced": "view",
+      "states": [
+        { "id": 0, "initial": true, "values": { "holder": { "record": "None", "fields": {} }, "ttl": 0 } },
+        {
+          "id": 1,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 2 }
+        },
+        {
+          "id": 2,
+          "initial": false,
+          "values": { "holder": { "record": "Some", "fields": { "value": 1 } }, "ttl": 1 }
+        }
+      ],
+      "edges": [
+        [0, 1, "hidden_view.acquire"],
+        [1, 2, "tick"],
+        [1, 1, "renew"],
+        [1, 0, "hidden_view.release"],
+        [2, 0, "tick"],
+        [2, 1, "renew"],
+        [2, 0, "hidden_view.release"]
+      ]
+    }
+  },
+  "omitted_too_large": {
+    "model": "tests/fixtures/refinement-view/near_limit.tal",
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        { "property": "<structural>", "scenario": "main", "actual": "Holds", "trace": null },
+        { "property": "parity.main", "scenario": "main", "actual": "Holds", "trace": null }
+      ]
+    },
+    "request": { "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "limit_bytes": 200000,
+      "omitted": "too_large",
+      "bytes": 6413516
+    }
+  },
+  "omitted_specs": {
+    "model": "tests/fixtures/refinement-view/merged.tal",
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        { "property": "<structural>", "scenario": "s", "actual": "Holds", "trace": null },
+        { "property": "spec_lock.main", "scenario": "s", "actual": "Holds", "trace": null },
+        { "property": "<structural>", "scenario": "s", "actual": "Holds", "trace": null }
+      ]
+    },
+    "request": { "run": 1 },
+    "status": 200,
+    "answer": { "protocol": "talia-serve-v1", "limit_bytes": 200000, "omitted": "specs" }
+  },
+  "omitted_not_run": {
+    "model": "tests/fixtures/refinement-view/lease_lock.tal",
+    "request": {},
+    "status": 200,
+    "answer": { "protocol": "talia-serve-v1", "limit_bytes": 200000, "omitted": "not_run" }
+  },
+  "step_invariant": {
+    "model": "tests/fixtures/graph-view/step_jump.tal",
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        { "property": "<structural>", "scenario": "main", "actual": "Holds", "trace": null },
+        {
+          "property": "by_one",
+          "scenario": "main",
+          "actual": "Counterexample",
+          "trace": {
+            "end": null,
+            "steps": [
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "init",
+                  "name": "init",
+                  "source": {
+                    "column": 1,
+                    "end": 116,
+                    "file": "tests/fixtures/graph-view/step_jump.tal",
+                    "line": 4,
+                    "start": 112
+                  }
+                },
+                "changes": [{ "after": 0, "before": null, "path": "x" }],
+                "index": 0,
+                "initial": true
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 134,
+                    "file": "tests/fixtures/graph-view/step_jump.tal",
+                    "line": 6,
+                    "start": 128
+                  }
+                },
+                "changes": [{ "after": 1, "before": 0, "path": "x" }],
+                "index": 1,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 134,
+                    "file": "tests/fixtures/graph-view/step_jump.tal",
+                    "line": 6,
+                    "start": 128
+                  }
+                },
+                "changes": [{ "after": 2, "before": 1, "path": "x" }],
+                "index": 2,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 134,
+                    "file": "tests/fixtures/graph-view/step_jump.tal",
+                    "line": 6,
+                    "start": 128
+                  }
+                },
+                "changes": [{ "after": 3, "before": 2, "path": "x" }],
+                "index": 3,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "jump",
+                  "name": "jump",
+                  "source": {
+                    "column": 1,
+                    "end": 187,
+                    "file": "tests/fixtures/graph-view/step_jump.tal",
+                    "line": 11,
+                    "start": 181
+                  }
+                },
+                "changes": [{ "after": 6, "before": 3, "path": "x" }],
+                "index": 4,
+                "initial": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "request": { "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "limit_bytes": 200000,
+      "bytes": 403,
+      "state_count": 5,
+      "states": [
+        { "id": 0, "initial": true, "values": { "x": 0 } },
+        { "id": 1, "initial": false, "values": { "x": 1 } },
+        { "id": 2, "initial": false, "values": { "x": 2 } },
+        { "id": 3, "initial": false, "values": { "x": 3 } },
+        { "id": 4, "initial": false, "values": { "x": 6 } }
+      ],
+      "edges": [[0, 1, "up"], [1, 2, "up"], [2, 3, "up"], [3, 4, "jump"]],
+      "traces": [{ "job": "by_one", "states": [0, 1, 2, 3, 4] }]
+    }
+  },
+  "step_to_a_stopped_state": {
+    "model": "tests/fixtures/graph-view/step_jump_stopped.tal",
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        { "property": "<structural>", "scenario": "main", "actual": "Holds", "trace": null },
+        {
+          "property": "by_one",
+          "scenario": "main",
+          "actual": "Counterexample",
+          "trace": {
+            "end": null,
+            "steps": [
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "init",
+                  "name": "init",
+                  "source": {
+                    "column": 1,
+                    "end": 122,
+                    "file": "tests/fixtures/graph-view/step_jump_stopped.tal",
+                    "line": 4,
+                    "start": 118
+                  }
+                },
+                "changes": [{ "after": 0, "before": null, "path": "x" }],
+                "index": 0,
+                "initial": true
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 140,
+                    "file": "tests/fixtures/graph-view/step_jump_stopped.tal",
+                    "line": 6,
+                    "start": 134
+                  }
+                },
+                "changes": [{ "after": 1, "before": 0, "path": "x" }],
+                "index": 1,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 140,
+                    "file": "tests/fixtures/graph-view/step_jump_stopped.tal",
+                    "line": 6,
+                    "start": 134
+                  }
+                },
+                "changes": [{ "after": 2, "before": 1, "path": "x" }],
+                "index": 2,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 140,
+                    "file": "tests/fixtures/graph-view/step_jump_stopped.tal",
+                    "line": 6,
+                    "start": 134
+                  }
+                },
+                "changes": [{ "after": 3, "before": 2, "path": "x" }],
+                "index": 3,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "jump",
+                  "name": "jump",
+                  "source": {
+                    "column": 1,
+                    "end": 193,
+                    "file": "tests/fixtures/graph-view/step_jump_stopped.tal",
+                    "line": 11,
+                    "start": 187
+                  }
+                },
+                "changes": [{ "after": 6, "before": 3, "path": "x" }],
+                "index": 4,
+                "initial": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "request": { "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "limit_bytes": 200000,
+      "bytes": 351,
+      "state_count": 4,
+      "states": [
+        { "id": 0, "initial": true, "values": { "x": 0 } },
+        { "id": 1, "initial": false, "values": { "x": 1 } },
+        { "id": 2, "initial": false, "values": { "x": 2 } },
+        { "id": 3, "initial": false, "values": { "x": 3 } }
+      ],
+      "edges": [[0, 1, "up"], [1, 2, "up"], [2, 3, "up"]],
+      "traces": [{ "job": "by_one", "states": [0, 1, 2, 3, null] }]
+    }
+  },
+  "live_column": {
+    "model": "tests/fixtures/graph-view/live.tal",
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        { "property": "<structural>", "scenario": "main", "actual": "Holds", "trace": null },
+        {
+          "property": "gets_three",
+          "scenario": "main",
+          "actual": "Counterexample",
+          "trace": {
+            "end": { "kind": "loop", "step": 1 },
+            "steps": [
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "init",
+                  "name": "init",
+                  "source": {
+                    "column": 1,
+                    "end": 18,
+                    "file": "tests/fixtures/graph-view/live.tal",
+                    "line": 2,
+                    "start": 14
+                  }
+                },
+                "changes": [{ "after": 0, "before": null, "path": "x" }],
+                "index": 0,
+                "initial": true
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 35,
+                    "file": "tests/fixtures/graph-view/live.tal",
+                    "line": 3,
+                    "start": 29
+                  }
+                },
+                "changes": [{ "after": 1, "before": 0, "path": "x" }],
+                "index": 1,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "up",
+                  "name": "up",
+                  "source": {
+                    "column": 1,
+                    "end": 35,
+                    "file": "tests/fixtures/graph-view/live.tal",
+                    "line": 3,
+                    "start": 29
+                  }
+                },
+                "changes": [{ "after": 2, "before": 1, "path": "x" }],
+                "index": 2,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "back",
+                  "name": "back",
+                  "source": {
+                    "column": 1,
+                    "end": 87,
+                    "file": "tests/fixtures/graph-view/live.tal",
+                    "line": 7,
+                    "start": 81
+                  }
+                },
+                "changes": [{ "after": 1, "before": 2, "path": "x" }],
+                "index": 3,
+                "initial": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "request": { "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "limit_bytes": 200000,
+      "bytes": 319,
+      "state_count": 3,
+      "states": [
+        { "id": 0, "initial": true, "values": { "x": 0 } },
+        { "id": 1, "initial": false, "values": { "x": 1 } },
+        { "id": 2, "initial": false, "values": { "x": 2 } }
+      ],
+      "edges": [[0, 1, "up"], [1, 2, "up"], [2, 1, "back"]],
+      "traces": [{ "job": "gets_three", "states": [0, 1, 2, 1], "loop": 1 }]
+    }
+  },
+  "diehard": {
+    "model": "examples/public/ports/DieHard/model.tal",
+    "check": {
+      "status": 200,
+      "run": 1,
+      "graph_kept": true,
+      "graph_omitted": null,
+      "jobs": [
+        { "property": "<structural>", "scenario": "main", "actual": "Holds", "trace": null },
+        { "property": "type_ok", "scenario": "main", "actual": "Holds", "trace": null },
+        {
+          "property": "not_solved",
+          "scenario": "main",
+          "actual": "Counterexample",
+          "trace": {
+            "end": null,
+            "steps": [
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "init",
+                  "name": "init",
+                  "source": {
+                    "column": 1,
+                    "end": 191,
+                    "file": "examples/public/ports/DieHard/model.tal",
+                    "line": 7,
+                    "start": 187
+                  }
+                },
+                "changes": [
+                  { "after": 0, "before": null, "path": "big" },
+                  { "after": 0, "before": null, "path": "small" }
+                ],
+                "index": 0,
+                "initial": true
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "fill_big",
+                  "name": "fill_big",
+                  "source": {
+                    "column": 1,
+                    "end": 272,
+                    "file": "examples/public/ports/DieHard/model.tal",
+                    "line": 16,
+                    "start": 266
+                  }
+                },
+                "changes": [{ "after": 5, "before": 0, "path": "big" }],
+                "index": 1,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "big_to_small",
+                  "name": "big_to_small",
+                  "source": {
+                    "column": 1,
+                    "end": 560,
+                    "file": "examples/public/ports/DieHard/model.tal",
+                    "line": 37,
+                    "start": 554
+                  }
+                },
+                "changes": [
+                  { "after": 2, "before": 5, "path": "big" },
+                  { "after": 3, "before": 0, "path": "small" }
+                ],
+                "index": 2,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "empty_small",
+                  "name": "empty_small",
+                  "source": {
+                    "column": 1,
+                    "end": 313,
+                    "file": "examples/public/ports/DieHard/model.tal",
+                    "line": 20,
+                    "start": 307
+                  }
+                },
+                "changes": [{ "after": 0, "before": 3, "path": "small" }],
+                "index": 3,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "big_to_small",
+                  "name": "big_to_small",
+                  "source": {
+                    "column": 1,
+                    "end": 560,
+                    "file": "examples/public/ports/DieHard/model.tal",
+                    "line": 37,
+                    "start": 554
+                  }
+                },
+                "changes": [
+                  { "after": 0, "before": 2, "path": "big" },
+                  { "after": 2, "before": 0, "path": "small" }
+                ],
+                "index": 4,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "fill_big",
+                  "name": "fill_big",
+                  "source": {
+                    "column": 1,
+                    "end": 272,
+                    "file": "examples/public/ports/DieHard/model.tal",
+                    "line": 16,
+                    "start": 266
+                  }
+                },
+                "changes": [{ "after": 5, "before": 0, "path": "big" }],
+                "index": 5,
+                "initial": false
+              },
+              {
+                "action": {
+                  "arguments": [],
+                  "call": "big_to_small",
+                  "name": "big_to_small",
+                  "source": {
+                    "column": 1,
+                    "end": 560,
+                    "file": "examples/public/ports/DieHard/model.tal",
+                    "line": 37,
+                    "start": 554
+                  }
+                },
+                "changes": [
+                  { "after": 4, "before": 5, "path": "big" },
+                  { "after": 3, "before": 2, "path": "small" }
+                ],
+                "index": 6,
+                "initial": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "request": { "scenario": ["main"], "run": 1 },
+    "status": 200,
+    "answer": {
+      "protocol": "talia-serve-v1",
+      "limit_bytes": 200000,
+      "bytes": 2945,
+      "state_count": 16,
+      "states": [
+        { "id": 0, "initial": true, "values": { "big": 0, "small": 0 } },
+        { "id": 1, "initial": false, "values": { "big": 0, "small": 3 } },
+        { "id": 2, "initial": false, "values": { "big": 5, "small": 0 } },
+        { "id": 3, "initial": false, "values": { "big": 5, "small": 3 } },
+        { "id": 4, "initial": false, "values": { "big": 3, "small": 0 } },
+        { "id": 5, "initial": false, "values": { "big": 2, "small": 3 } },
+        { "id": 6, "initial": false, "values": { "big": 3, "small": 3 } },
+        { "id": 7, "initial": false, "values": { "big": 2, "small": 0 } },
+        { "id": 8, "initial": false, "values": { "big": 5, "small": 1 } },
+        { "id": 9, "initial": false, "values": { "big": 0, "small": 2 } },
+        { "id": 10, "initial": false, "values": { "big": 0, "small": 1 } },
+        { "id": 11, "initial": false, "values": { "big": 5, "small": 2 } },
+        { "id": 12, "initial": false, "values": { "big": 1, "small": 0 } },
+        { "id": 13, "initial": false, "values": { "big": 4, "small": 3 } },
+        { "id": 14, "initial": false, "values": { "big": 1, "small": 3 } },
+        { "id": 15, "initial": false, "values": { "big": 4, "small": 0 } }
+      ],
+      "edges": [
+        [0, 1, "fill_small"],
+        [0, 2, "fill_big"],
+        [0, 0, "empty_small"],
+        [0, 0, "empty_big"],
+        [0, 0, "small_to_big"],
+        [0, 0, "big_to_small"],
+        [1, 1, "fill_small"],
+        [1, 3, "fill_big"],
+        [1, 0, "empty_small"],
+        [1, 1, "empty_big"],
+        [1, 4, "small_to_big"],
+        [1, 1, "big_to_small"],
+        [2, 3, "fill_small"],
+        [2, 2, "fill_big"],
+        [2, 2, "empty_small"],
+        [2, 0, "empty_big"],
+        [2, 2, "small_to_big"],
+        [2, 5, "big_to_small"],
+        [3, 3, "fill_small"],
+        [3, 3, "fill_big"],
+        [3, 2, "empty_small"],
+        [3, 1, "empty_big"],
+        [3, 3, "small_to_big"],
+        [3, 3, "big_to_small"],
+        [4, 6, "fill_small"],
+        [4, 2, "fill_big"],
+        [4, 4, "empty_small"],
+        [4, 0, "empty_big"],
+        [4, 4, "small_to_big"],
+        [4, 1, "big_to_small"],
+        [5, 5, "fill_small"],
+        [5, 3, "fill_big"],
+        [5, 7, "empty_small"],
+        [5, 1, "empty_big"],
+        [5, 2, "small_to_big"],
+        [5, 5, "big_to_small"],
+        [6, 6, "fill_small"],
+        [6, 3, "fill_big"],
+        [6, 4, "empty_small"],
+        [6, 1, "empty_big"],
+        [6, 8, "small_to_big"],
+        [6, 6, "big_to_small"],
+        [7, 5, "fill_small"],
+        [7, 2, "fill_big"],
+        [7, 7, "empty_small"],
+        [7, 0, "empty_big"],
+        [7, 7, "small_to_big"],
+        [7, 9, "big_to_small"],
+        [8, 3, "fill_small"],
+        [8, 8, "fill_big"],
+        [8, 2, "empty_small"],
+        [8, 10, "empty_big"],
+        [8, 8, "small_to_big"],
+        [8, 6, "big_to_small"],
+        [9, 1, "fill_small"],
+        [9, 11, "fill_big"],
+        [9, 0, "empty_small"],
+        [9, 9, "empty_big"],
+        [9, 7, "small_to_big"],
+        [9, 9, "big_to_small"],
+        [10, 1, "fill_small"],
+        [10, 8, "fill_big"],
+        [10, 0, "empty_small"],
+        [10, 10, "empty_big"],
+        [10, 12, "small_to_big"],
+        [10, 10, "big_to_small"],
+        [11, 3, "fill_small"],
+        [11, 11, "fill_big"],
+        [11, 2, "empty_small"],
+        [11, 9, "empty_big"],
+        [11, 11, "small_to_big"],
+        [11, 13, "big_to_small"],
+        [12, 14, "fill_small"],
+        [12, 2, "fill_big"],
+        [12, 12, "empty_small"],
+        [12, 0, "empty_big"],
+        [12, 12, "small_to_big"],
+        [12, 10, "big_to_small"],
+        [13, 13, "fill_small"],
+        [13, 3, "fill_big"],
+        [13, 15, "empty_small"],
+        [13, 1, "empty_big"],
+        [13, 11, "small_to_big"],
+        [13, 13, "big_to_small"],
+        [14, 14, "fill_small"],
+        [14, 3, "fill_big"],
+        [14, 12, "empty_small"],
+        [14, 1, "empty_big"],
+        [14, 15, "small_to_big"],
+        [14, 14, "big_to_small"],
+        [15, 13, "fill_small"],
+        [15, 2, "fill_big"],
+        [15, 15, "empty_small"],
+        [15, 0, "empty_big"],
+        [15, 15, "small_to_big"],
+        [15, 14, "big_to_small"]
+      ],
+      "traces": [{ "job": "not_solved", "states": [0, 2, 5, 7, 9, 11, 13] }]
+    }
+  }
+}

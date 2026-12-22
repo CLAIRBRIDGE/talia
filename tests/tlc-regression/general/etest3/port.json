@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "general/tests/etest3.tla",
+  "upstream_config": "general/tests/etest3.cfg",
+  "manifest_result": "deadlock",
+  "manifest_distinct_states": 2,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "Init explicitly expects deadlock after two states. y' in SUBSET x' and y'={} are both retained.",
+  "models": [
+    {
+      "upstream_module": "general/tests/etest3.tla",
+      "upstream_config": "general/tests/etest3.cfg",
+      "scenario": "regression",
+      "manifest_result": "deadlock",
+      "manifest_distinct_states": 2,
+      "expected": {
+        "verdict": "deadlock",
+        "distinct_states": 2,
+        "source": "general/tests/README and paired .cfg; Init explicitly expects deadlock after two states. y' in SUBSET x' and y'={} are both retained.; identical suite model: tlatools/org.lamport.tlatools/test/tlc2/tool/suite/ETest3.java"
+      }
+    }
+  ],
+  "property_renames": {
+    "Inv": "inv"
+  }
+}

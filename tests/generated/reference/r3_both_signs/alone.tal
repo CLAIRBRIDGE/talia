@@ -1,0 +1,33 @@
+state n: Int
+
+init { n = 7 }
+
+action inc {
+  require n < 9
+  next { n' = n + 1 }
+}
+
+invariant mixand { n' >= n && n < 5 }
+
+invariant por { n' < n || n > 5 }
+
+temporal epor { always { eventually { por } } }
+
+temporal epor_e { always { eventually { por == True } } }
+
+temporal epor_n { always { eventually { por != False } } }
+
+temporal aand { eventually { always { mixand } } }
+
+temporal aand_e { eventually { always { mixand == True } } }
+
+temporal aand_n { eventually { always { mixand != True } } }
+
+step {
+  choose {
+    inc
+    next {}
+  }
+}
+
+spec main { fair inc }

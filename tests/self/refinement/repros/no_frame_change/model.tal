@@ -1,0 +1,26 @@
+# Each concrete step is the y branch of `t`: an abstract step of `t` that does
+# not change the frame x. `t` stays enabled on x and no step changes x.
+# Expected: `a` holds and `a.fairness` fails.
+use abs
+
+state cx: Int
+state cy: Int
+
+inst a = abs() maps {
+  x = cx
+  y = cy
+}
+
+init {
+  cx = 0
+  cy = 0
+}
+
+action flip { next { cy' = 1 - cy } }
+
+step { flip }
+
+spec main {
+  fair flip
+  refines a
+}

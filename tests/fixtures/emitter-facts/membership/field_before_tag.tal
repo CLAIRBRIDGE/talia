@@ -1,0 +1,17 @@
+# rule: membership
+# expect: verdict
+type Two {
+  A(a: Int)
+  B(a: Bool)
+}
+state t: Two
+init { t = B(a: True) }
+step { next {} }
+fn ok(v: Two) -> Bool {
+  case v {
+    A(a) -> a in 1..2
+    B(a) -> a in {True}
+  }
+}
+invariant typed { ok(t) }
+spec main {}

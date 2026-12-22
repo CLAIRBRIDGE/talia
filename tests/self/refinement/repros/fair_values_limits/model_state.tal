@@ -1,0 +1,27 @@
+# Form 2: a choose domain of the abstract step reads state. Expected
+# (definition): `a.fairness` holds.
+use abs_state
+
+state w[1..2]: Int
+
+inst a = abs_state() maps {
+  v      = w
+  active = {1, 2}
+}
+
+init { w = {k in 1..2 |-> 0} }
+
+action move(i: Int) {
+  require w[i] < 1
+  next { w'[i] = 1 }
+}
+
+step {
+  choose i in 1..2 { move(i) }
+}
+
+spec main {
+  allow Deadlock
+  fair move
+  refines a
+}

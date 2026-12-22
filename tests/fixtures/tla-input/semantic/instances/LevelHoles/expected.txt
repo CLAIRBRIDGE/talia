@@ -1,0 +1,48 @@
+=== TLC Hole
+(Use the -nowarning option to disable this warning.)
+Semantic errors:
+
+*** Errors: 1
+
+line 5, col 1 to line 5, col 34 of module HoleMid
+
+Level error in instantiating module 'HoleLib':
+The level of the expression or operator substituted for 'Op' 
+must be at most 0.
+
+
+
+Semantic errors:
+
+*** Errors: 1
+
+line 5, col 1 to line 5, col 34 of module HoleMid
+
+Level error in instantiating module 'HoleLib':
+The level of the expression or operator substituted for 'Op' 
+must be at most 0.
+=== TLC Hole2
+(Use the -nowarning option to disable this warning.)
+Semantic errors:
+
+*** Errors: 1
+
+line 5, col 1 to line 5, col 21 of module Hole2Mid
+
+Level error in instantiating module 'HoleLib':
+The level of the expression or operator substituted for 'Op' 
+must be at most 0.
+
+
+
+Semantic errors:
+
+*** Errors: 1
+
+line 5, col 1 to line 5, col 21 of module Hole2Mid
+
+Level error in instantiating module 'HoleLib':
+The level of the expression or operator substituted for 'Op' 
+must be at most 0.
+wrote <OUT>/Hole2.tal
+✓ a_inv holds               Hole2.tal:31

@@ -1,0 +1,19 @@
+param n: Int
+
+state v[1..n]: Int
+
+init { v = {k in 1..n |-> 0} }
+
+pub action tick(k: Int) {
+  require v[k] < 1
+  next { v'[k] = 1 }
+}
+
+step {
+  choose k in 1..n { tick(k) }
+}
+
+spec main {
+  allow Deadlock
+  fair tick
+}

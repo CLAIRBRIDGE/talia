@@ -1,0 +1,7 @@
+fn identity(n: Int) -> Int { n }
+const values = {identity(identity(2))}
+state x: Int
+init { choose n in values { x = n } }
+step { next {} }
+invariant correct { x == 2 }
+spec main {}

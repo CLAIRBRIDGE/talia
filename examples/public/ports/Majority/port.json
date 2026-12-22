@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/Majority/MCMajority.tla",
+  "upstream_config": "specifications/Majority/MCMajority.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 2733,
+  "comparison_property": "inv",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/Majority/MCMajority.tla",
+      "upstream_config": "specifications/Majority/MCMajority.cfg",
+      "scenario": "mc_majority",
+      "manifest_result": "success",
+      "manifest_distinct_states": 2733,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 2733,
+        "seconds": 1.1,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

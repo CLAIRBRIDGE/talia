@@ -1,0 +1,23 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Github971.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/Github971dTest.java.
+state x: Int
+init {
+  x = 0 }
+action next_ab {
+  choose value in {0, 1} {
+  next {
+  x' = value } } }
+step { next_ab }
+temporal leads_to { always { x == 0 => eventually { always { x == 1 => always { x == 1 } } } } }
+temporal tautology { always { x ==
+  x => eventually { x == x } } }
+scenario regression {}
+spec regression_spec {
+  run regression
+  check leads_to, tautology
+  expect Counterexample for leads_to
+  expect Holds for tautology
+  fair next_ab
+  allow Deadlock
+}

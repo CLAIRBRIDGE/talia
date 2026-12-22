@@ -1,0 +1,21 @@
+pub type Kind0 {
+  A0
+  B0
+  C0
+}
+
+pub state v5: Kind0
+
+init {
+  choose b7 in ({A0, B0, C0}) {
+    v5 = b7
+  }
+}
+
+pub action act19 {
+  next {}
+}
+
+step { act19 }
+
+spec main {}

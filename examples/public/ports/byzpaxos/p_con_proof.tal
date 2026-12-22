@@ -1,0 +1,173 @@
+# Port of tlaplus/Examples specifications/byzpaxos/PConProof.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module PConProof (CONSTANTS Value, Acceptor, Quorum; Ballot, which is Nat
+# in the module, is overridden by PConProof.cfg, and None is the model value
+# None, which is the `None` of Option(Value)). Use it with `inst`: model.tal runs
+# it for PConProof.cfg. V == INSTANCE VoteProof is vote_defs.tal, applied to
+# the state function `votes` and to max_bal.
+
+use types *
+use vote_defs
+
+param values: Set(Value)
+param acceptors: Set(Acceptor)
+param quorums: Set(Set(Acceptor))
+param ballots: Set(Int)
+
+# QA. BallotAssump, (Ballot \cup {-1}) \cap Acceptor = {}, needs no assumption:
+# ballots are integers and acceptors are constructors of Acceptor.
+assume quorum_assumption {
+  all q in quorums { q subseteq acceptors } &&
+    all q1, q2 in quorums { (q1 intersect q2) != {} }
+}
+
+# Message: the five kinds of message. In "1b" messages, mbal is the highest
+# ballot voted in or -1, and mval the value voted for or None.
+type Message {
+  Msg1a(bal: Int)
+  Msg1b(acc: Acceptor, bal: Int, mbal: Int, mval: Option(Value))
+  Msg1c(bal: Int, val: Value)
+  Msg2a(bal: Int, val: Value)
+  Msg2b(acc: Acceptor, bal: Int, val: Value)
+}
+
+pub state max_bal[acceptors]: Int
+pub state max_vbal[acceptors]: Int
+pub state max_vval[acceptors]: Option(Value)
+pub state msgs: Set(Message)
+
+init {
+  max_bal  = {a in acceptors |-> -1}
+  max_vbal = {a in acceptors |-> -1}
+  max_vval = {a in acceptors |-> None}
+  msgs     = {}
+}
+
+# Phase1a(self)
+action phase1a(self: Int) {
+  next { msgs' = msgs union {Msg1a(bal: self)} }
+}
+
+# Phase1c(self, S)
+action phase1c(self: Int, s: Set(Value)) {
+  # \A v \in S : \E Q \in Quorum : ShowsSafeAt(Q, self, v), with ShowsSafeAt(Q, b, v) written out:
+  # Q1b == {m \in sentMsgs("1b", b) : m.acc \in Q}
+  require all v in s {
+    any q in quorums {
+      let q1b = {Msg1b(acc: x, bal: mb, ..) in msgs | mb == self && x in q}
+      all a in q { any Msg1b(acc: x, ..) in q1b { x == a } } &&
+        (all Msg1b(mbal: mb, ..) in q1b { mb == -1 } ||
+          any Msg1c(bal: cb, val: cv) in msgs {
+            cv == v &&
+              all Msg1b(mbal: mb, mval: mv, ..) in q1b { cb >= mb && (cb == mb => mv == Some(v)) }
+          })
+    }
+  }
+  next { msgs' = msgs union {Msg1c(bal: self, val: v) for v in s} }
+}
+
+# Phase2a(self, v)
+action phase2a(self: Int, v: Value) {
+  # sentMsgs("2a", self) = {}
+  require !any Msg2a(bal: mb, ..) in msgs { mb == self }
+  require Msg1c(bal: self, val: v) in msgs
+  next { msgs' = msgs union {Msg2a(bal: self, val: v)} }
+}
+
+# Phase1b(self, b)
+action phase1b(self: Acceptor, b: Int) {
+  require b > max_bal[self]
+  # sentMsgs("1a", b) # {}
+  require any Msg1a(bal: mb) in msgs { mb == b }
+  next {
+    max_bal'[self] = b
+    msgs'          = msgs union {Msg1b(acc: self, bal: b, mbal: max_vbal[self], mval: max_vval[self])}
+  }
+}
+
+# Phase2b(self, b)
+action phase2b(self: Acceptor, b: Int) {
+  require b >= max_bal[self]
+  # \E m \in sentMsgs("2a", b)
+  choose Msg2a(bal: mb, val: mv) in msgs {
+    require mb == b
+    next {
+      max_bal'[self]  = b
+      max_vbal'[self] = b
+      max_vval'[self] = Some(mv)
+      msgs'           = msgs union {Msg2b(acc: self, bal: b, val: mv)}
+    }
+  }
+}
+
+# Next == (\E self \in Acceptor : acceptor(self)) \/ (\E self \in Ballot : leader(self))
+pub action next_step {
+  choose {
+    choose self in acceptors {
+      choose b in ballots {
+        choose {
+          phase1b(self, b)
+          phase2b(self, b)
+        }
+      }
+    }
+    choose self in ballots {
+      choose {
+        phase1a(self)
+        choose s in set.subsets(values) { phase1c(self, s) }
+        choose v in values { phase2a(self, v) }
+      }
+    }
+  }
+}
+
+# TypeOK == maxBal, maxVBal \in [Acceptor -> Ballot \cup {-1}], maxVVal \in [Acceptor -> Value \cup {None}],
+#           msgs \subseteq Message
+pub derived type_ok = (
+  all a in acceptors {
+    max_bal[a] in ({-1} union ballots) &&
+      max_vbal[a] in ({-1} union ballots) &&
+      (max_vval[a] == None || max_vval[a].value in values)
+  } &&
+    all Msg1a(bal: b) in msgs { b in ballots } &&
+    all Msg1b(acc: x, bal: b, mbal: mb, mval: mv) in msgs {
+      x in acceptors && b in ballots && mb in ({-1} union ballots) && (mv == None || mv.value in values)
+    } &&
+    all Msg1c(bal: b, val: v) in msgs { b in ballots && v in values } &&
+    all Msg2a(bal: b, val: v) in msgs { b in ballots && v in values } &&
+    all Msg2b(acc: x, bal: b, val: v) in msgs { x in acceptors && b in ballots && v in values }
+)
+
+# votes: for each acceptor, the votes <<m.bal, m.val>> of its 2b messages (m.type = "2b" and m.acc = a)
+pub derived votes = {a in acceptors |-> { {(
+                                             b,
+                                             v
+                                           ) for Msg2b(acc: x, bal: b, val: v) in msgs | x == a} }}
+
+# PAccInv
+pub derived p_acc_inv = (
+  all a in acceptors {
+    max_bal[a] >= max_vbal[a] &&
+      all b in (max_vbal[a] + 1)..(max_bal[a] - 1) { vote_defs.did_not_vote_in(votes, values, a, b) } &&
+      (max_vbal[a] != -1 =>
+        (max_vval[a] != None && vote_defs.voted_for(votes, a, max_vbal[a], max_vval[a].value)))
+  }
+)
+
+# P1bInv
+pub derived p1b_inv = (
+  all Msg1b(acc: x, bal: b, mbal: mb, ..) in msgs {
+    max_bal[x] >= b && b > mb && all c in (mb + 1)..(b - 1) { vote_defs.did_not_vote_in(votes, values, x, c) }
+  }
+)
+
+# P1cInv
+pub derived p1c_inv = (
+  all Msg1c(bal: b, val: v) in msgs { vote_defs.safe_at(votes, max_bal, quorums, values, b, v) }
+)
+
+# P2aInv
+pub derived p2a_inv = (
+  all Msg2a(bal: b, val: v) in msgs { any Msg1c(bal: cb, val: cv) in msgs { cb == b && cv == v } }
+)

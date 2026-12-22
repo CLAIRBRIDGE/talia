@@ -1,0 +1,45 @@
+# A mapped instance. Expected: `main` (w counts to limit = 2) refines `a`;
+# `bad` (w counts to 3) does not. Before the fix the abstract `t` read its own
+# `limit` (1) in place of `cap`, so its step stopped at 1 and `main` failed.
+use abs_mapped
+
+param limit: Int
+
+param extra: Int
+
+state w: Int
+
+inst a = abs_mapped(cap = limit) maps {
+  v = w
+}
+
+init { w = 0 }
+
+action up {
+  require w < limit + extra
+  next { w' = w + 1 }
+}
+
+step { up }
+
+scenario exact {
+  limit = 2
+  extra = 0
+}
+
+scenario over {
+  limit = 2
+  extra = 1
+}
+
+spec main {
+  run exact
+  allow Deadlock
+  refines a
+}
+
+spec bad {
+  run over
+  allow Deadlock
+  refines a
+}

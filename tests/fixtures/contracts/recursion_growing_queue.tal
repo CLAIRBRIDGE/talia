@@ -1,0 +1,24 @@
+fn sum(values: List(Int)) -> Int {
+  if list.is_empty(values) { 0 } else { list.first(values) + sum(list.rest(values)) }
+}
+
+state queue: List(Int)
+
+init { queue = [] }
+
+action grow {
+  require list.length(queue) < 6
+  next { queue' = queue + [1] }
+}
+
+# A full queue stutters instead of deadlocking.
+step {
+  choose {
+    grow
+    next {}
+  }
+}
+
+invariant correct { sum(queue) == list.length(queue) }
+invariant wrong { sum(queue) < 6 }
+spec main {}

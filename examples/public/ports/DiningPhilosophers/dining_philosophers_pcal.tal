@@ -1,0 +1,141 @@
+# Port of tlaplus/Examples specifications/DiningPhilosophers/DiningPhilosophersPCal.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Ported from the generated TLA+ translation, not the PlusCal text.
+
+type Pc {
+  Loop
+  Eat
+  Think
+}
+
+type Fork {
+  Fork(holder: Int, clean: Bool)
+}
+
+# Number of philosophers.
+param np: Int
+
+assume np_is_pos_nat { np >= 1 }
+
+const philosopher_ids = 1..np
+
+fn left_fork(p: Int) -> Int { p }
+
+fn right_fork(p: Int) -> Int { if p == np { 1 } else { p + 1 } }
+
+fn left_philosopher(p: Int) -> Int { if p == 1 { np } else { p - 1 } }
+
+fn right_philosopher(p: Int) -> Int { if p == np { 1 } else { p + 1 } }
+
+state forks[philosopher_ids]: Fork
+state hungry[philosopher_ids]: Bool
+state pc[philosopher_ids]: Pc
+
+fn is_holding_both_forks(p: Int) -> Bool {
+  forks[left_fork(p)].holder == p && forks[right_fork(p)].holder == p
+}
+
+fn both_forks_are_clean(p: Int) -> Bool {
+  forks[left_fork(p)].clean && forks[right_fork(p)].clean
+}
+
+fn can_eat(p: Int) -> Bool { is_holding_both_forks(p) && both_forks_are_clean(p) }
+
+init {
+  # We start with each fork held by the lowest-number philosopher adjacent to
+  # the fork, and every fork dirty.
+  forks  = {f in philosopher_ids |-> Fork(holder: if f == 2 { 1 } else { f }, clean: False)}
+  hungry = {s in philosopher_ids |-> True}
+  pc     = {s in philosopher_ids |-> Loop}
+}
+
+action loop(self: Int) {
+  require pc[self] == Loop
+  # Check if we're holding dirty forks that other philosophers might want.
+  let give_left  = forks[left_fork(self)].holder == self && !forks[left_fork(self)].clean
+  let give_right = !give_left && forks[right_fork(self)].holder == self && !forks[right_fork(self)].clean
+  next {
+    if give_left {
+      forks'[left_fork(self)] = Fork(holder: left_philosopher(self), clean: True)
+    }
+    if give_right {
+      forks'[right_fork(self)] = Fork(holder: right_philosopher(self), clean: True)
+    }
+    pc'[self] = if hungry[self] { if can_eat(self) { Eat } else { Loop } } else { Think }
+  }
+}
+
+action think(self: Int) {
+  require pc[self] == Think
+  next {
+    hungry'[self] = True
+    pc'[self]     = Loop
+  }
+}
+
+action eat(self: Int) {
+  require pc[self] == Eat
+  next {
+    hungry'[self]            = False
+    forks'[left_fork(self)]  = Fork(..forks[left_fork(self)], clean: False)
+    forks'[right_fork(self)] = Fork(..forks[right_fork(self)], clean: False)
+    pc'[self]                = Loop
+  }
+}
+
+# Philosopher(self) == Loop(self) \/ Think(self) \/ Eat(self)
+action philosopher(self: Int) {
+  choose {
+    loop(self)
+    think(self)
+    eat(self)
+  }
+}
+
+step {
+  choose self in philosopher_ids {
+    philosopher(self)
+  }
+}
+
+# TRUE iff philosophers p and q share a fork between them.
+fn share_fork(p: Int, q: Int) -> Bool {
+  ({left_fork(p), right_fork(p)} intersect {left_fork(q), right_fork(q)}) != {}
+}
+
+invariant type_ok {
+  all f in philosopher_ids { forks[f].holder in philosopher_ids }
+}
+
+# If two philosophers share a fork, they cannot eat at the same time.
+invariant exclusive_access {
+  all p, q in philosopher_ids {
+    p != q && share_fork(p, q) => !(pc[p] == Eat && pc[q] == Eat)
+  }
+}
+
+# Every philosopher will eventually get to eat again.
+temporal nobody_starves {
+  all p in philosopher_ids { always { eventually { !hungry[p] } } }
+}
+
+# DiningPhilosophersPCal.cfg
+scenario dining_philosophers_pcal { np = 5 }
+
+# APDiningPhilosophersPCal.cfg: INIT Init, NEXT Next, no fairness.
+scenario ap_dining_philosophers_pcal { np = 5 }
+
+spec main {
+  check type_ok, exclusive_access, nobody_starves
+  fair philosopher
+  expect Holds for type_ok, exclusive_access, nobody_starves
+  run dining_philosophers_pcal
+}
+
+# APDiningPhilosophersPCal.cfg: INIT Init, NEXT Next, INVARIANT TypeOK ExclusiveAccess.
+spec ap {
+  check type_ok, exclusive_access
+  expect Holds for type_ok, exclusive_access
+  run ap_dining_philosophers_pcal
+}

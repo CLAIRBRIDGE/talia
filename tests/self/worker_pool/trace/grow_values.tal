@@ -1,0 +1,26 @@
+# A model for real runs that allocates arena values, so that a level boundary
+# collects: each state holds a list and a set built from earlier values.
+param n: Int
+state items: List(Int)
+state seen: Set(Int)
+init {
+  items = []
+  seen  = {}
+}
+action add(v) {
+  require list.length(items) < n && v notin seen
+  next {
+    items' = list.append(items, v)
+    seen'  = seen union {v}
+  }
+}
+step {
+  choose v in 0..n - 1 { add(v) }
+}
+invariant bounded { list.length(items) <= n }
+spec main {
+  check bounded
+  allow Deadlock
+  run eight
+}
+scenario eight { n = 8 }

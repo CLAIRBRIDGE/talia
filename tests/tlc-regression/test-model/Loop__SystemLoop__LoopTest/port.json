@@ -1,0 +1,71 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/Loop/SystemLoop.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/Loop/SystemLoop.cfg",
+  "manifest_result": "temporal",
+  "manifest_distinct_states": 4,
+  "comparison_property": "Liveness,neg_Liveness,XInitZero,Tautology",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/LoopTest.java",
+    "model": "SystemLoop",
+    "subdirectory": "Loop",
+    "exit_status": "VIOLATION_LIVENESS",
+    "constructor_exit_status": "VIOLATION_LIVENESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"SystemLoop\", \"Loop\", ExitStatus.VIOLATION_LIVENESS",
+    "inherited_driver": null,
+    "asserted_verdict": "temporal",
+    "ignored": false,
+    "distinct_states": [
+      4
+    ],
+    "stats": [
+      {
+        "generated": 5,
+        "distinct": 4,
+        "queue": 0,
+        "line": 53
+      }
+    ],
+    "config": null,
+    "arguments": ", \"Loop\", ExitStatus.VIOLATION_LIVENESS",
+    "check_deadlock": false
+  },
+  "notes": "All four named actions and exact selected properties retained. Weak fairness is present only for the Java configuration selecting SpecWeakFair. Four distinct states asserted by Java.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/Loop/SystemLoop.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/Loop/SystemLoop.cfg",
+      "scenario": "regression",
+      "manifest_result": "temporal",
+      "manifest_distinct_states": 4,
+      "expected": {
+        "verdict": "temporal",
+        "distinct_states": 4,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/LoopTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_LIVENESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/LoopTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "One": "one",
+    "Two": "two",
+    "Three": "three",
+    "Back": "back",
+    "Next": "next_value",
+    "Liveness": "liveness",
+    "neg_Liveness": "neg_liveness",
+    "XInitZero": "x_init_zero",
+    "Tautology": "tautology"
+  }
+}

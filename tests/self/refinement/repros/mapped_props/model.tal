@@ -1,0 +1,26 @@
+# The properties of a mapped instance, read through the mapping. Expected:
+# `a.small` and `a.stays_low` fail, `a.by_one` holds, `a` holds. Each engine
+# must name the failed property: this measures how TLC names it.
+use abs
+
+state x: Int
+
+inst a = abs() maps {
+  count = x
+}
+
+init { x = 0 }
+
+action inc {
+  require x < 3
+  next { x' = x + 1 }
+}
+
+step { inc }
+
+spec main {
+  allow Deadlock
+  refines a
+  expect Counterexample for a.small, a.stays_low
+  expect Holds for a.by_one
+}

@@ -1,0 +1,33 @@
+use lib
+
+type Mode {
+  Fast
+  Safe
+}
+
+type Pair {
+  Pair(left: Int, ready: Bool)
+}
+
+type Message {
+  Notice(code: Int)
+  Idle
+}
+
+param configured: Int
+
+const base = 3
+
+fn plus_configured(value: Int) -> Int { configured + value }
+
+state count: Int
+
+init { count = 0 }
+
+action advance { next { count' = count + 1 } }
+
+step { advance }
+
+scenario small { configured = 4 }
+
+spec main {}

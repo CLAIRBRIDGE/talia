@@ -1,0 +1,39 @@
+# --inductive must start the step from None and from Some(v) for each v in 0..2, and
+# from nothing else (tests/it/apalache/apalache/tool_apalache_inductive_types.rs).
+state slot: Option(0..2)
+state hits: 0..1
+
+init {
+  slot = None
+  hits = 0
+}
+
+# Only a start with slot == Some(2) takes this step.
+action from_special {
+  require slot == Some(2) && hits == 0
+  next { hits' = 1 }
+}
+
+# No value of the type takes this step; a Some outside the range would.
+action outside {
+  require case slot {
+    Some(value: v) -> v > 2 || v < 0
+    None           -> False
+  }
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special { hits == 0 && slot != Some(2) }
+
+spec main {
+  allow Deadlock
+}

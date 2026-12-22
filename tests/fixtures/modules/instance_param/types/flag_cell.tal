@@ -1,0 +1,12 @@
+param flag: Bool
+
+pub state count: Int
+
+init { count = 0 }
+
+pub action inc {
+  require count < 1
+  next { count' = count + 1 }
+}
+
+pub invariant same { flag == flag }

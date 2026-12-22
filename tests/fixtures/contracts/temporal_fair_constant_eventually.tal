@@ -1,0 +1,12 @@
+# A constant eventually { P } with P not a literal, under fairness: TLC 2.19 cannot check it, and the report says so.
+state x: 0..2
+init { x = 0 }
+action up { require x < 2
+  next { x' = x + 1 } }
+step { up }
+const off = 0
+temporal t { always { eventually { off == 1 } } }
+spec main {
+  allow Deadlock
+  fair up
+}

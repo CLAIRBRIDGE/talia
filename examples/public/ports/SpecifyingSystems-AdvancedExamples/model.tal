@@ -1,0 +1,254 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/AdvancedExamples/MCInnerSequential.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+# ---- RegisterInterface.tla (inlined; see PORT-NOTES.md) ----
+
+type Adr {
+  A1
+}
+
+type Val {
+  V1
+  V2
+}
+
+type Proc {
+  P1
+  P2
+}
+
+# Reg together with Done, the model value that is not a register
+# (`Done == CHOOSE v : v \notin Reg`). The param `regs` is the set Reg.
+type Reg {
+  R1
+  Done
+}
+
+type RegOp {
+  Rd
+  Wr
+  Free
+}
+
+# RdRequest, WrRequest, FreeRegValue and Request are all this record; the
+# field `op` tells them apart.
+type RegValue {
+  RegValue(adr: Adr, val: Val, op: RegOp)
+}
+
+param adrs: Set(Adr)
+param vals: Set(Val)
+param procs: Set(Proc)
+param regs: Set(Reg)
+
+state reg_file: Map(Proc, Map(Reg, RegValue))
+
+# RegFileTypeInvariant == regFile \in [Proc -> [Reg -> RegValue]]
+derived reg_file_type_invariant =
+  map.keys(reg_file) == procs &&
+    all proc in procs {
+      map.keys(reg_file[proc]) == regs &&
+        all reg in regs { reg_file[proc][reg].adr in adrs && reg_file[proc][reg].val in vals }
+    }
+
+# Every request: [adr : Adr, val : Val, op : {"Rd", "Wr"}].
+const requests = {RegValue(adr: adr, val: val, op: op) for adr in adrs, val in vals, op in {Rd, Wr}}
+
+# Init: regFile \in [Proc -> [Reg -> FreeRegValue]].
+const free_reg_values = {RegValue(adr: adr, val: val, op: Free) for adr in adrs, val in vals}
+
+# [Reg -> values], every function from keys to values.
+fn reg_maps(keys: Set(Reg), values: Set(RegValue)) -> Set(Map(Reg, RegValue))
+  decreases set.size(keys)
+{
+  if keys == {} {
+    {{:}}
+  } else {
+    let key  = pick keys
+    let rest = reg_maps(keys - {key}, values)
+    {{..partial, key: value} for partial in rest, value in values}
+  }
+}
+
+# [Proc -> values], every function from keys to values.
+fn proc_maps(keys: Set(Proc), values: Set(Map(Reg, RegValue))) -> Set(Map(Proc, Map(Reg, RegValue)))
+  decreases set.size(keys)
+{
+  if keys == {} {
+    {{:}}
+  } else {
+    let key  = pick keys
+    let rest = proc_maps(keys - {key}, values)
+    {{..partial, key: value} for partial in rest, value in values}
+  }
+}
+
+# [Adr -> values], every function from keys to values.
+fn adr_maps(keys: Set(Adr), values: Set(Val)) -> Set(Map(Adr, Val))
+  decreases set.size(keys)
+{
+  if keys == {} {
+    {{:}}
+  } else {
+    let key  = pick keys
+    let rest = adr_maps(keys - {key}, values)
+    {{..partial, key: value} for partial in rest, value in values}
+  }
+}
+
+const initial_reg_files = proc_maps(procs, reg_maps(regs, free_reg_values))
+
+# [list EXCEPT ![index] = item], with a zero-based index.
+fn replace_at(items: List(a), index: Int, item: a) -> List(a) {
+  items[:index] + [item] + items[index + 1:]
+}
+
+# ---- InnerSequential.tla and MCInnerSequential.tla ----
+
+param max_q_len: Int
+
+type OpEntry {
+  OpEntry(req: RegValue, reg: Reg)
+}
+
+state op_q: Map(Proc, List(OpEntry))
+state mem: Map(Adr, Val)
+
+init {
+  choose file in initial_reg_files {
+    reg_file = file
+  }
+  op_q = {proc in procs |-> []}
+  choose contents in adr_maps(adrs, vals) {
+    mem = contents
+  }
+}
+
+# The zero-based position in op_q[proc] of the entry that uses reg:
+# CHOOSE i \in DOMAIN opQ[proc] : opQ[proc][i].reg = reg.
+fn entry_index(entries: List(OpEntry), reg: Reg) -> Int {
+  pick {i in 0..(entries.size - 1) | entries[i].reg == reg}
+}
+
+fn request_ok(request: RegValue) -> Bool {
+  request.adr in adrs && request.val in vals && request.op != Free
+}
+
+fn op_entry_ok(entry: OpEntry) -> Bool {
+  request_ok(entry.req) && entry.reg in (regs union {Done})
+}
+
+invariant data_invariant {
+  reg_file_type_invariant &&
+    map.keys(op_q) == procs &&
+    all proc in procs { all entry in list.to_set(op_q[proc]) { op_entry_ok(entry) } } &&
+    map.keys(mem) == adrs &&
+    all adr in adrs { mem[adr] in vals } &&
+    all proc in procs {
+      all reg in regs {
+        {i in 0..(op_q[proc].size - 1) | op_q[proc][i].reg == reg}.size == (if reg_file[proc][reg].op == Free {
+          0
+        } else {
+          1
+        })
+      }
+    }
+}
+
+action issue_request(proc: Proc, req: RegValue, reg: Reg) {
+  require reg_file[proc][reg].op == Free
+  next {
+    reg_file' = {..reg_file, proc: {..reg_file[proc], reg: req}}
+    op_q'     = {..op_q, proc: op_q[proc] + [OpEntry(req: req, reg: reg)]}
+  }
+}
+
+action respond_to_rd(proc: Proc, reg: Reg) {
+  require reg_file[proc][reg].op == Rd
+  let idx = entry_index(op_q[proc], reg)
+  choose val in vals {
+    next {
+      reg_file' = {..reg_file, proc: {..reg_file[proc], reg: RegValue(..reg_file[proc][reg], val: val, op: Free)}}
+      op_q'     = {
+        ..op_q,
+        proc: replace_at(op_q[proc], idx, OpEntry(req: RegValue(..op_q[proc][idx].req, val: val), reg: Done)),
+      }
+    }
+  }
+}
+
+action respond_to_wr(proc: Proc, reg: Reg) {
+  require reg_file[proc][reg].op == Wr
+  let idx = entry_index(op_q[proc], reg)
+  next {
+    reg_file' = {..reg_file, proc: {..reg_file[proc], reg: RegValue(..reg_file[proc][reg], op: Free)}}
+    op_q'     = {..op_q, proc: replace_at(op_q[proc], idx, OpEntry(..op_q[proc][idx], reg: Done))}
+  }
+}
+
+# RespondToRd(proc, reg) \/ RespondToWr(proc, reg), the disjunction under WF.
+action respond(proc: Proc, reg: Reg) {
+  choose {
+    respond_to_rd(proc, reg)
+    respond_to_wr(proc, reg)
+  }
+}
+
+action remove_op(proc: Proc) {
+  require op_q[proc] != []
+  let head = op_q[proc][0]
+  require head.reg == Done
+  next {
+    mem'  = if head.req.op == Rd { mem } else { {..mem, head.req.adr: head.req.val} }
+    op_q' = {..op_q, proc: op_q[proc][1:]}
+  }
+}
+
+action internal(proc: Proc) {
+  require op_q[proc] != []
+  require (op_q[proc][0].req.op == Rd) => (mem[op_q[proc][0].req.adr] == op_q[proc][0].req.val)
+  remove_op(proc)
+}
+
+step {
+  choose proc in procs {
+    choose {
+      choose reg in regs {
+        choose {
+          choose req in requests { issue_request(proc, req, reg) }
+          respond(proc, reg)
+        }
+      }
+      internal(proc)
+    }
+  }
+}
+
+# Every request eventually generates a response.
+temporal always_responds {
+  all proc in procs {
+    all reg in regs {
+      always { reg_file[proc][reg].op != Free => eventually { reg_file[proc][reg].op == Free } }
+    }
+  }
+}
+
+# Constraint == \A p \in Proc : Len(opQ[p]) \leq MaxQLen (the CONSTRAINT of MCInnerSequential.cfg)
+derived constraint_ok = all p in procs { op_q[p].size <= max_q_len }
+
+scenario mc_inner_sequential {
+  adrs      = {A1}
+  vals      = {V1, V2}
+  procs     = {P1, P2}
+  regs      = {R1}
+  max_q_len = 2
+}
+
+spec main {
+  constraint constraint_ok
+  check data_invariant, always_responds
+  fair respond
+  fair remove_op
+  run mc_inner_sequential
+  expect Holds for data_invariant, always_responds
+}

@@ -1,0 +1,10 @@
+const ids = set.of(0, 1)
+state count: Int
+init { count = 0 }
+action pick(id: Int) {
+  choose id in ids {
+    next { count' = id }
+  }
+}
+step { pick(0) }
+spec main {}

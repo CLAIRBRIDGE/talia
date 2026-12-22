@@ -1,0 +1,12 @@
+# Abstract module for the refinement tests: one counter.
+state count: Int
+
+init { count = 0 }
+
+action inc {
+  next { count' = count + 1 }
+}
+
+step { inc }
+
+spec main {}

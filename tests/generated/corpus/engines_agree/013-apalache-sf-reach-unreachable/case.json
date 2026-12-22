@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/013-apalache-sf-reach-unreachable",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["apalache", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "apalache",
+    "length": 3,
+    "property": "reach24",
+    "scenario": "main"
+  },
+  "signature": "apalache vs native: reach reachN expects BoundedUnreachable, got ToolError: Operator spec_main of N arguments is defined as: (Init() ∧ □([Next()]_",
+  "failure_mode": "engine-rejects-emitted",
+  "root": "apalache-quantified-fairness",
+  "count": 12,
+  "seeds": [24, 28, 50, 56, 79, 101, 118, 204, 292],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 24",
+  "first_finding": "0037-seed24-base",
+  "note": "Apalache rejects spec_main (quantified SF) on an unreachable reach job."
+}

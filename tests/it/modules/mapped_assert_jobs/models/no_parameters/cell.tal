@@ -1,0 +1,16 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action go {
+  require n == 0
+  assert not_two { n == 1 }
+  next { n' = 1 }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}

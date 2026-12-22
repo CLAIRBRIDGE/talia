@@ -1,0 +1,16 @@
+# One level of 5,001 sources, which moves the seen set to disk; sources 2 and 5000 step to one state whose check divides by zero.
+state lane: Int
+state phase: Int
+init { phase = 0
+  lane = 0 }
+action spread { require phase == 0
+  choose value in 0..5000 { next { lane' = value
+    phase' = 1 } } }
+action grow { require phase >= 1 && phase < 3
+  require True
+  choose k in 0..3 { next { phase' = phase + 1
+    lane' = if phase == 1 && (lane == 1 || lane == 4999) { 5008 } else { lane } } } }
+step { choose { spread
+  grow } }
+invariant ok { (lane != 5008 || 1 // (5008 - lane) > 0) }
+spec main { check ok }

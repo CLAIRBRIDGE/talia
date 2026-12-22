@@ -1,0 +1,14 @@
+type Phase {
+  Publish
+  Done
+}
+state phase
+init { phase = Publish }
+step { next {} }
+invariant flag {
+  case phase {
+    Publish -> True
+  }
+}
+
+spec main {}

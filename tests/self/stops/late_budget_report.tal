@@ -1,0 +1,74 @@
+# The final budget-report placement, after searches and per-job reports.
+# Inputs are the reports at entry to BudgetPlacement::finish. `Skipped`
+# represents a job left NotChecked by --stop-at-first, with no budget details.
+# `WithBudget` has the same actual but has reason "budget exhausted" and an
+# `incomplete` object. No outer-always conversion or NotRun is needed here.
+type JobReport {
+  Decided
+  Skipped
+  WithBudget
+}
+
+const ids    = {0, 1, 2}
+const inputs = {
+  [Decided, Decided, Decided],
+  [Decided, Skipped, Skipped],
+  [Decided, WithBudget, Skipped],
+}
+
+state expired: Bool
+state before: List(JobReport)
+state after: List(JobReport)
+state done: Bool
+
+init {
+  choose budget in {False, True}, jobs in inputs {
+    expired = budget
+    before  = jobs
+  }
+  after = []
+  done  = False
+}
+
+# stopped_reporting.rs:145–168: no other report supplies the details, and
+# only the last eligible undecided job receives them.
+fn place_budget(expired: Bool, reports: List(JobReport)) -> List(JobReport) {
+  let candidates = {i in ids | reports[i] == Skipped}
+  if !expired || any report in reports { report == WithBudget } || set.is_empty(candidates) {
+    reports
+  } else {
+    let target = max(candidates)
+    [if i == target { WithBudget } else { reports[i] } for i in set.to_list(ids)]
+  }
+}
+
+action finish {
+  require !done
+  next {
+    done'  = True
+    after' = place_budget(expired, before)
+  }
+}
+step { finish }
+
+invariant final_budget_attaches_details_to_last_skipped {
+  (done && expired && before == [Decided, Skipped, Skipped])
+  => after == [Decided, Skipped, WithBudget]
+}
+
+invariant final_budget_does_not_replace_a_decided_or_annotated_job {
+  (done && (!expired || before != [Decided, Skipped, Skipped])) => after == before
+}
+
+reach late_budget_after_stop_at_first {
+  done && expired && before == [Decided, Skipped, Skipped] && after[2] == WithBudget
+}
+
+scenario finish_budget {}
+spec main {
+  allow Deadlock
+  run finish_budget
+  check final_budget_attaches_details_to_last_skipped,
+    final_budget_does_not_replace_a_decided_or_annotated_job,
+    late_budget_after_stop_at_first
+}

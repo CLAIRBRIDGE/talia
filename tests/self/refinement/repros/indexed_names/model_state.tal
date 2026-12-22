@@ -1,0 +1,41 @@
+# An indexed mapped instance of `abs_state` whose index is named like its
+# state `i`. Each inc(k) is the `up` of a[k]. With `over` (scenario `uncapped`),
+# inc takes w[k] to 3, which `up` (i < 2) does not allow.
+# Expected: `a` holds in `main` and fails in `bad`. A read of the index in
+# place of the state would fail `main`: up of a[2] would need 2 < 2.
+use abs_state
+
+param over: Bool
+
+state w[1..2]: Int
+
+inst a[i in 1..2] = abs_state() maps {
+  i = w[i]
+}
+
+init { w = {k in 1..2 |-> 0} }
+
+action inc(k: Int) {
+  require w[k] < 2 || (over && w[k] < 3)
+  next { w'[k] = w[k] + 1 }
+}
+
+step {
+  choose k in 1..2 { inc(k) }
+}
+
+scenario capped { over = False }
+
+scenario uncapped { over = True }
+
+spec main {
+  run capped
+  allow Deadlock
+  refines a
+}
+
+spec bad {
+  run uncapped
+  allow Deadlock
+  refines a
+}

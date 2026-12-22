@@ -1,0 +1,17 @@
+# One level of 5,001 sources, which moves the seen set to disk; an action guard divides by zero at source 2501; a temporal property.
+state lane: Int
+state phase: Int
+init { phase = 0
+  lane = 0 }
+action spread { require phase == 0
+  choose value in 0..5000 { next { lane' = value
+    phase' = 1 } } }
+action grow { require phase >= 1 && phase < 3
+  require (lane != 2500 || 1 // (2500 - lane) > 0)
+  choose k in 0..3 { next { phase' = phase + 1
+    lane' = lane } } }
+step { choose { spread
+  grow } }
+invariant ok { phase < 9 }
+temporal fin { eventually { phase == 3 } }
+spec main { check ok, fin }

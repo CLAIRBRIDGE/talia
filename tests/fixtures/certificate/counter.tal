@@ -1,0 +1,39 @@
+# The certificate of a counterexample: the test
+# certificate::reference::tool_lean::corrupt changes the traces of this model, and
+# the Lean check of a trace must reject each change.
+state x: Int
+
+init { x = 0 }
+
+action up {
+  require x < 3
+  next { x' = x + 1 }
+}
+
+action down {
+  require x > 0
+  next { x' = x - 1 }
+}
+
+action jump {
+  require x == 2
+  next { x' = 0 }
+}
+
+step {
+  choose {
+    up
+    down
+    jump
+  }
+}
+
+invariant small { x < 3 }
+
+invariant no_drop { x' >= x - 1 }
+
+reach two { x == 2 }
+
+spec main {
+  expect Counterexample for small, no_drop
+}

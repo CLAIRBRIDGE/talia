@@ -1,0 +1,56 @@
+# Repro: a deadline during a disk comparison on the last level gives a false Holds.
+# Run: talia check deadline_compare.tal --engine native --workers 1 --memory-limit 16 --timeout 1
+# See ../NOTES.md, "Real bug".
+const payload = set.to_list(0..999)
+const count   = 4000
+const work    = 8000
+
+state phase: Int
+state tag: Int
+state data: List(Int)
+
+init {
+  phase = 0
+  choose x in 0..count - 1 { tag = x }
+  data = payload
+}
+
+action to_source {
+  require phase == 0
+  next {
+    phase' = 1
+    tag'   = 0
+  }
+}
+
+# The quantifier takes longer than the timeout, so the deadline passes before
+# the two transitions below are claimed. The first target is a state that
+# already sits on disk. The second target is new and breaks the invariant.
+action from_source {
+  require phase == 1
+  require all i in 0..work { all j in 0..work { i + j >= 0 } }
+  choose {
+    action {
+      next {
+        phase' = 0
+        tag'   = 0
+      }
+    }
+    action { next { phase' = 2 } }
+  }
+}
+
+step {
+  choose {
+    to_source
+    from_source
+    action {
+      require phase == 2
+      next {}
+    }
+  }
+}
+
+invariant never_two { phase != 2 }
+
+spec main { check never_two }

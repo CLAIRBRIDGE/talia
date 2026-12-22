@@ -1,0 +1,39 @@
+# The recursions of the error fixtures in a branch that no state reaches, and valid
+# recursions of each kind: no error on any engine.
+fn negative(n: Int) -> Int
+  decreases n
+{
+  if n <= -3 { 0 } else { negative(n - 1) }
+}
+fn below_zero(n: Int) -> Int {
+  if n == -3 { 0 } else { below_zero(n - 1) }
+}
+fn rest_of_empty(l: List(Int)) -> Int {
+  if list.length(l) == 99 { 0 } else { rest_of_empty(list.rest(l)) }
+}
+fn down(n: Int) -> Int
+  requires n != 7
+  decreases n
+{
+  if n <= 0 { 0 } else { down(n - 1) }
+}
+fn count(n: Int) -> Int {
+  if n <= 0 { 0 } else { 1 + count(n - 1) }
+}
+fn sum(l: List(Int)) -> Int {
+  if list.is_empty(l) { 0 } else { list.first(l) + sum(list.rest(l)) }
+}
+fn all_small(s: Set(0..2)) -> Bool {
+  s == {} || any v in s { v <= 2 && all_small(s - {v}) }
+}
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant unreached_measure { if x >= 0 { True } else { negative(0) == 0 } }
+invariant unreached_shrink { if x >= 0 { True } else { below_zero(0) == 0 } }
+invariant unreached_rest { if x >= 0 { True } else { rest_of_empty([1, 2]) == 0 } }
+invariant valid_requires { down(5) == 0 }
+invariant valid_shrink { count(3) == 3 }
+invariant valid_list { sum([1, 2, 3]) == 6 }
+invariant valid_set { all_small({0, 1, 2}) }
+spec main {}

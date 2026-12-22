@@ -1,0 +1,12 @@
+# A refined template with `param item: Type`, fixed to String: the root writes the order and
+# the refined module takes it.
+# Prediction: Model.tla and the refined module both write `TaliaNameOrder`; native and TLC
+# both hold `root_order` and the refinement ("a b" by first appearance in the root).
+use typed_words
+const words = {"a b", "b c"}
+state s: String
+init { s = pick words }
+inst m = typed_words(item = String, first = "a b", second = "b c") maps { w = s }
+step { next { s' = s } }
+invariant root_order { s == "a b" }
+spec main { refines m }

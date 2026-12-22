@@ -1,0 +1,71 @@
+# Project-authored syntax exercise. Not an upstream reference model.
+
+type Reviewer {
+  Ari
+  Bo
+  Cy
+}
+
+type Role {
+  Reader
+  Editor
+  Owner
+}
+
+const reviewers = set.of(Ari, Bo, Cy)
+
+fn role_of(reviewer) {
+  case reviewer {
+    Ari -> Reader
+    Bo  -> Editor
+    Cy  -> Owner
+  }
+}
+
+fn can_approve(role) {
+  case role {
+    Reader -> False
+    Editor -> True
+    Owner  -> True
+  }
+}
+
+fn remaining_reviewers(reviewers, approvals) {
+  set.difference(
+    {reviewer in reviewers | can_approve(role_of(reviewer))},
+    approvals,
+  )
+}
+
+state approvals: Set(Reviewer)
+
+init {
+  approvals = set.empty()
+}
+
+action approve(reviewer) {
+  require set.contains(remaining_reviewers(reviewers, approvals), reviewer)
+  next { approvals' = set.insert(approvals, reviewer) }
+}
+
+action finished {
+  require set.is_empty(remaining_reviewers(reviewers, approvals))
+  next {}
+}
+
+step {
+  choose {
+    choose reviewer in reviewers {
+      approve(reviewer)
+    }
+    finished
+  }
+}
+
+invariant only_eligible_reviewers_approve {
+  all reviewer in approvals { can_approve(role_of(reviewer)) }
+}
+
+reach everyone_eligible_has_approved {
+  set.is_empty(remaining_reviewers(reviewers, approvals))
+}

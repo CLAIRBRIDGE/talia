@@ -1,0 +1,11 @@
+# A negated eventually { False } under a quantifier stays folded (TLC 2.19 misjudges ~<>FALSE).
+state x: 0..2
+init { x = 0 }
+action up { require x < 2
+  next { x' = x + 1 } }
+step { up }
+temporal t { all i in {1, 2} { !eventually { False } } }
+spec main {
+  allow Deadlock
+  fair up
+}

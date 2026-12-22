@@ -1,0 +1,29 @@
+# A range failure at depth 1. The invariant holds in every state.
+state values: Set(0..1)
+
+init { values = {0} }
+
+action grow {
+  require values == {0}
+  next { values' = {0, 2} }
+}
+
+action stay {
+  require values != {0}
+  next {}
+}
+
+step {
+  choose {
+    grow
+    stay
+  }
+}
+
+invariant has_zero { 0 in values }
+reach never { 5 in values }
+temporal always_zero { always { 0 in values } }
+
+spec main {
+  expect Unreachable for never
+}

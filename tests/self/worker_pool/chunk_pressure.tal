@@ -1,0 +1,122 @@
+# DiskLevels::chunk_full, the admission check in Search::expand_level, and the
+# chunk join. One level, two workers. Each completion charges one unit. An
+# admitted worker can finish after another worker has crossed the threshold.
+param renumber: Bool
+
+const width  = 7
+const budget = 2
+
+state disk: Bool
+state taken: Int
+state active: Int
+state pending: Int
+state merged: Int
+state late_admission: Bool
+state deferred: Bool
+state cut: Bool
+
+init {
+  disk           = False
+  taken          = 0
+  active         = 0
+  pending        = 0
+  merged         = 0
+  late_admission = False
+  deferred       = False
+  cut            = False
+}
+
+# Renumbering suppresses the RAM merge check. On disk the pending byte check
+# applies even when the search still owns its renumbering tables.
+derived due = (disk || !renumber) && pending > budget
+
+action admit {
+  require taken < width && active < 2 && !due
+  next {
+    late_admission' = late_admission || (disk && pending > budget)
+    deferred'       = deferred || (!disk && pending > budget)
+    taken'          = taken + 1
+    active'         = active + 1
+  }
+}
+
+action complete {
+  require active > 0
+  next {
+    pending' = pending + 1
+    active'  = active - 1
+  }
+}
+
+action join_chunk {
+  require active == 0 && pending > 0 && (due || taken == width)
+  next {
+    cut'     = cut || (disk && pending > budget && taken < width)
+    merged'  = merged + pending
+    pending' = 0
+  }
+}
+
+# A move can also occur before the first source. It keeps the renumber flag.
+action spill {
+  require !disk && active == 0 && taken < width
+  next {
+    disk'    = True
+    merged'  = merged + pending
+    pending' = 0
+  }
+}
+
+action done {
+  require merged == width
+  next {}
+}
+
+action progress {
+  choose {
+    admit
+    complete
+    join_chunk
+    spill
+  }
+}
+
+step {
+  choose {
+    progress
+    done
+  }
+}
+
+invariant pressure_stops_admission { !late_admission }
+invariant no_lost_positions { taken == active + pending + merged && taken <= width }
+invariant only_renumbering_defers { deferred => renumber }
+temporal all_positions_merge { eventually { merged == width } }
+reach concurrent_overshoot { disk && pending == budget + 2 }
+reach resumed_after_pressure { cut && active > 0 && pending == 0 }
+reach ram_exception { deferred && !disk }
+
+spec pressure {
+  check pressure_stops_admission, no_lost_positions, only_renumbering_defers
+  check concurrent_overshoot, resumed_after_pressure
+}
+
+# An idle scheduler can stutter forever. Only this liveness check assumes
+# weak fairness of a continuously enabled progress step.
+spec completion {
+  check all_positions_merge
+  fair progress
+}
+
+spec ram {
+  check ram_exception
+  run renumbered
+}
+
+scenario renumbered {
+  renumber = True
+}
+
+scenario ordinary {
+  renumber = False
+}

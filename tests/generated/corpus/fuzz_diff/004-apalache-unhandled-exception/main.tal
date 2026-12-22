@@ -1,0 +1,56 @@
+use cell
+
+state y: Int
+state cs_n: Map(0..1, Int)
+state cs_f: Map(0..1, Bool)
+
+inst cs[i in 0..1] = cell() maps {
+  n = cs_n[i] // 2
+  f = cs_f[i]
+}
+
+init {
+  y = 0
+  cs_n = {0: 0, 1: 0}
+  cs_f = {0: False, 1: False}
+}
+
+pub action go(k: Int) {
+  choose i in 0..1 {
+    require cs_n[i] < 2 && k in 1..3
+    next { cs_n'[i] = cs_n[i] + 1 }
+  }
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+pub action bump0 {
+  choose i0 in 0..1 {
+  require cs_n[i0] < 2
+  next { cs_n'[i0] = cs_n[i0] + 1 }
+  }
+}
+
+pub action bump1 {
+  choose i0 in 0..1 {
+  next { cs_f'[i0] = !cs_f[i0] }
+  }
+}
+
+step {
+  choose {
+    choose k in 1..2 { go(k) }
+    bump0
+    bump1
+  }
+}
+
+invariant hand_cs { all i in 0..1 { all k in 1..2 { cs[i].go(k) => (cs[i].n + ((cs[i].n % 2 + k - cs[i].n % 2)) <= 2) } } }
+invariant e_inv { y < 2 }
+
+spec main {
+  allow Deadlock
+}

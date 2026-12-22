@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/016-apalache-fairness-reach-unreachable",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["apalache", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "apalache",
+    "length": 3,
+    "property": "reach37",
+    "scenario": "sc40"
+  },
+  "signature": "apalache vs native: reach reachN expects BoundedUnreachable, got ToolError: Operator spec_main of N arguments is defined as: ((Init() ∧ □([Next()]",
+  "failure_mode": "engine-rejects-emitted",
+  "root": "apalache-quantified-fairness",
+  "count": 4,
+  "seeds": [38, 103, 104],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 38",
+  "first_finding": "0060-seed38-base",
+  "note": "Apalache rejects spec_main (quantified SF plus WF) on an unreachable reach job."
+}

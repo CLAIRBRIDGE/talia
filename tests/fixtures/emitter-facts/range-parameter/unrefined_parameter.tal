@@ -1,0 +1,11 @@
+# rule: range-parameter
+# expect: k is outside its declared range
+param p: Int
+state y: Int
+init { y = 0 }
+action set(k: 0..3) {
+  next { y' = k }
+}
+step { set(p) }
+scenario s { p = 5 }
+spec main { run s }

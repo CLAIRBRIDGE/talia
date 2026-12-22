@@ -1,0 +1,23 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Github710d.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github710dTest.java.
+state x: Int
+init {
+  x = 0 }
+action step_value {
+  require x < 3
+  next {
+  x' = x + 1 } }
+step { step_value }
+temporal never_three { always { x == 1 => always { x != 3 } } }
+temporal tautology { always { x ==
+  x => eventually { x == x } } }
+temporal eventually_three { eventually { x == 3 } }
+scenario regression {}
+spec regression_spec {
+  run regression
+  allow Deadlock
+  check never_three, tautology
+  expect Counterexample for never_three
+  expect Holds for tautology
+}

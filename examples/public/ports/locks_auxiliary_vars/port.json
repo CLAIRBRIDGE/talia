@@ -1,0 +1,63 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/locks_auxiliary_vars/Lock.tla",
+  "upstream_config": "specifications/locks_auxiliary_vars/Lock.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 12,
+  "comparison_property": "lock_inv",
+  "not_covered": [
+    "TLAPS proofs, Stuttering.tla operators PreStutter, MayPostStutter, MayPreStutter, StutterConstantCondition and AltStutterConstantCondition (not used by any .cfg; only PostStutter and NoStutter are ported, inlined in lock_hs.tal)"
+  ],
+  "sources": ["lock.tal", "peterson_core.tal", "peterson.tal", "lock_hs.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/locks_auxiliary_vars/Lock.tla",
+      "upstream_config": "specifications/locks_auxiliary_vars/Lock.cfg",
+      "scenario": "lock_cfg",
+      "entry": "lock.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 12,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 12,
+        "seconds": 1.0,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/locks_auxiliary_vars/LockHS.tla",
+      "upstream_config": "specifications/locks_auxiliary_vars/LockHS.cfg",
+      "scenario": "lock_hs_cfg",
+      "entry": "lock_hs.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 28,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 28,
+        "seconds": 1.1,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/locks_auxiliary_vars/Peterson.tla",
+      "upstream_config": "specifications/locks_auxiliary_vars/Peterson.cfg",
+      "scenario": "peterson_cfg",
+      "entry": "peterson.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 42,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 42,
+        "seconds": 1.1,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

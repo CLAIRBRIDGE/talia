@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "general/tests/etest16.tla",
+  "upstream_config": "general/tests/etest16.cfg",
+  "manifest_result": "error",
+  "manifest_distinct_states": null,
+  "comparison_property": "",
+  "sources": [
+    "model.tal"
+  ],
+  "notes": "Duplicate record field a; expected static duplicate-field diagnostic. Upstream has no transition system; inert Talia model/scenario context only prevents a missing-context diagnostic from masking the duplicate fields.",
+  "models": [
+    {
+      "upstream_module": "general/tests/etest16.tla",
+      "upstream_config": "general/tests/etest16.cfg",
+      "scenario": "regression",
+      "manifest_result": "error",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "error",
+        "distinct_states": null,
+        "source": "general/tests/README and paired .cfg; Duplicate record field a; expected static duplicate-field diagnostic. Upstream has no transition system; inert Talia model/scenario context only prevents a missing-context diagnostic from masking the duplicate fields.",
+        "error_pattern": "duplicate|field",
+        "phase": "static"
+      }
+    }
+  ]
+}

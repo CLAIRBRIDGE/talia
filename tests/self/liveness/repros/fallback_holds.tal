@@ -1,0 +1,26 @@
+# The leads-to fallback gives Holds. The negated property has two
+# clauses, x == 0 ~> x == 3 and x == 1 ~> x == 3. The fair component is the
+# stutter at x = 2. Each clause alone has a clear prefix (1 -> 2 and 0 -> 2), so
+# rule (2) does not reject it, but no prefix clears both, so the join fails. The
+# tableau fallback finds no lasso: Holds.
+state x: Int
+
+init {
+  choose s in {0, 1} { x = s }
+}
+
+action a {
+  require x != 2
+  next { x' = 2 }
+}
+
+step { a }
+
+temporal reaches_start {
+  eventually { x == 0 && always { x != 3 } } || eventually { x == 1 && always { x != 3 } }
+}
+
+spec main {
+  fair a
+  allow Deadlock
+}

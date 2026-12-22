@@ -1,0 +1,10 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/TLC/ABCorrectness.cfg at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The model values d1, d2 of CONSTANT Data = {d1, d2} (ABCorrectness.cfg and
+# MCAlternatingBit.cfg). Loaded by model.tal and mc_alternating_bit.tal.
+
+type Data {
+  D1
+  D2
+}

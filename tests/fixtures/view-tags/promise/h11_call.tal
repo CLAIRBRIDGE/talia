@@ -1,0 +1,19 @@
+state holder: Option(Int)
+init { holder = None }
+action take(c: Int) {
+  require holder == None
+  next { holder' = Some(c) }
+}
+action give {
+  require holder != None
+  next { holder' = None }
+}
+action either(c: Int) {
+  choose {
+    take(c)
+    give
+  }
+}
+step { choose c in {1, 2} { either(c) } }
+invariant fine { holder == holder }
+spec main {}

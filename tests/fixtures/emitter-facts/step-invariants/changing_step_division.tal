@@ -1,0 +1,16 @@
+# rule: step-invariants
+# expect: division requires a positive divisor
+state x: 0..2
+init { x = 0 }
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+step {
+  choose {
+    up
+    next {}
+  }
+}
+invariant grows { 1 // (x' - x - 1) == 1 }
+spec main {}

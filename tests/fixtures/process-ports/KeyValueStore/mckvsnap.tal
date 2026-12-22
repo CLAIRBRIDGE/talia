@@ -1,0 +1,130 @@
+# Port of tlaplus/Examples specifications/KeyValueStore/MCKVsnap.tla (which
+# EXTENDS KVsnap.tla) at commit a997ee6813b7c20951311e3658a8579270d9f306
+# (MIT; see ../../upstream/LICENSE.md).
+#
+# KVsnap.tla is PlusCal; this is the translated TLA+ (BEGIN TRANSLATION).
+
+use client_centric *
+
+# The program counter labels of the process t.
+param key: Set(Key)
+param tx_id: Set(Id)
+
+state store[key]: Id
+state tx: Set(Id)
+state missed[tx_id]: Set(Key)
+
+process t(tx_id) tracks pc: Label {
+  Start
+  Read
+  Update
+  Commit
+  Done
+}
+
+state snapshot_store[tx_id]: Map(Key, Id)
+state read_keys[tx_id]: Set(Key)
+state write_keys[tx_id]: Set(Key)
+state ops[tx_id]: List(Operation)
+
+# InitialState == [k \in Key |-> NoVal]
+derived initial_state = {k in key |-> NoVal}
+
+init {
+  store          |-> NoVal
+  tx             = {}
+  missed         |-> set.empty()
+  snapshot_store |-> {k in key |-> NoVal}
+  read_keys      |-> set.empty()
+  write_keys     |-> set.empty()
+  ops            |-> list.empty()
+  pc             |-> Start
+}
+
+# SUBSET Key \ { {} }
+derived nonempty_key_subsets = {s in set.subsets(key) | s != {}}
+
+action start(self: t[Start -> Read]) {
+  choose rk in nonempty_key_subsets {
+    choose wk in nonempty_key_subsets {
+      next {
+        tx'                   = tx union {self}
+        snapshot_store'[self] = store
+        read_keys'[self]      = rk
+        write_keys'[self]     = wk
+      }
+    }
+  }
+}
+
+action read(self: t[Read -> Update]) {
+  next {
+    ops'[self] = ops[self] + [
+      r(k, snapshot_store[self][k]) for k in set.to_list(read_keys[self])
+    ]
+  }
+}
+
+action update_snapshot(self: t[Update -> Commit]) {
+  next {
+    snapshot_store'[self] = {
+      k in key |-> if k in write_keys[self] { self } else { snapshot_store[self][k] }
+    }
+  }
+}
+
+action commit(self: t[Commit -> Done]) {
+  when (missed[self] intersect write_keys[self]) == {} {
+    let new_tx = tx - {self}
+    next {
+      tx'     = new_tx
+      missed' = {
+        o in tx_id |-> if o in new_tx { missed[o] union write_keys[self] } else { missed[o] }
+      }
+      store' = {
+        k in key |-> if k in write_keys[self] { snapshot_store[self][k] } else { store[k] }
+      }
+      ops'[self] = ops[self] + [w(k, self) for k in set.to_list(write_keys[self])]
+    }
+  } else {}
+}
+
+# Allow infinite stuttering to prevent deadlock on termination.
+action terminating {
+  require all self in tx_id { pc[self] == Done }
+  next {}
+}
+
+step {
+  choose {
+    t
+    terminating
+  }
+}
+
+temporal termination {
+  eventually { all self in tx_id { pc[self] == Done } }
+}
+
+# Snapshot isolation invariant: SnapshotIsolation(InitialState, Range(ops))
+invariant snapshot_isolation {
+  satisfies_snapshot_isolation(initial_state, {ops[self] for self in tx_id})
+}
+
+invariant type_ok {
+  all k in key { store[k] in (tx_id union {NoVal}) } &&
+    tx subseteq tx_id &&
+    all self in tx_id { missed[self] subseteq key }
+}
+
+scenario snap {
+  key   = {K1, K2}
+  tx_id = {T1, T2, T3}
+}
+
+spec main {
+  symmetric tx_id
+  fair t
+  run snap
+  expect Holds for type_ok, snapshot_isolation, termination
+}

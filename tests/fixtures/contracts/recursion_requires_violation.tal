@@ -1,0 +1,11 @@
+fn countdown(n: Int) -> Int
+  requires n >= 0
+  decreases n
+{
+  if n == 0 { 0 } else { countdown(n - 2) }
+}
+
+state result: Int
+init { result = countdown(1) }
+step { next {} }
+spec main {}

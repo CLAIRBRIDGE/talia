@@ -1,0 +1,98 @@
+# Two HUBS in a WIDE graph. `width` initial states (v, 0), each counting k up to `height`. Every state but the first
+# has an edge to (0, 0) (`reset`) and every state but the last has an edge to (width - 1, height) (`jump`): the edges of a level to
+# one target are all its states, so the rows of that target fill one fingerprint bucket of the pass over the targets of the edge
+# spool by fingerprint (`seen_edges_sweep.rs`), `width` rows for each level. (0, 0) is stored before the move; (width - 1, height) is
+# new in level 1 and has its ID from phase B. `small` has 420 states, `medium` 900,000, `big` 3.6 million.
+param width: Int
+param height: Int
+
+state v: Int
+state k: Int
+
+init {
+  choose n in 0..(width - 1) {
+    v = n
+    k = 0
+  }
+}
+
+action up {
+  require k < height
+  next { k' = k + 1 }
+}
+
+action reset {
+  require v != 0 || k != 0
+  next {
+    v' = 0
+    k' = 0
+  }
+}
+
+action jump {
+  require v != width - 1 || k != height
+  next {
+    v' = width - 1
+    k' = height
+  }
+}
+
+step {
+  choose {
+    up
+    reset
+    jump
+  }
+}
+
+temporal gets_top { eventually { k == height } }
+
+temporal returns_home { always { eventually { v == 0 && k == 0 } } }
+
+scenario small {
+  width  = 60
+  height = 6
+}
+
+scenario medium {
+  width  = 100000
+  height = 8
+}
+
+scenario big {
+  width  = 400000
+  height = 8
+}
+
+spec small_unfair {
+  allow Deadlock
+  check gets_top, returns_home
+  run small
+}
+
+spec small_fair {
+  fair up
+  fair reset
+  fair jump
+  allow Deadlock
+  check gets_top, returns_home
+  run small
+}
+
+spec medium_fair {
+  fair up
+  fair reset
+  fair jump
+  allow Deadlock
+  check gets_top, returns_home
+  run medium
+}
+
+spec big_fair {
+  fair up
+  fair reset
+  fair jump
+  allow Deadlock
+  check gets_top, returns_home
+  run big
+}

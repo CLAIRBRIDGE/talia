@@ -1,0 +1,226 @@
+# Port of tlaplus/Examples specifications/echo/MCEcho.tla (with Echo.tla and Relation.tla) at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+type Node {
+  A
+  B
+  C
+}
+
+type Pc {
+  N0
+  N1
+  N2
+  Done
+}
+
+type Kind {
+  M
+  Ck
+}
+
+type Message {
+  Message(kind: Kind, sndr: Node)
+}
+
+param node: Set(Node)
+param initiator: Node
+param r: Map((Node, Node), Bool)
+
+# Relation.tla
+fn is_reflexive(rel: Map((Node, Node), Bool), s: Set(Node)) -> Bool {
+  all x in s { rel[(x, x)] }
+}
+
+fn is_irreflexive(rel: Map((Node, Node), Bool), s: Set(Node)) -> Bool {
+  all x in s { !rel[(x, x)] }
+}
+
+fn is_symmetric(rel: Map((Node, Node), Bool), s: Set(Node)) -> Bool {
+  all x, y in s { rel[(x, y)] == rel[(y, x)] }
+}
+
+fn trcl(rel: Map((Node, Node), Bool), s: Set(Node), n: Int, x: Node, y: Node) -> Bool {
+  if n == 0 {
+    rel[(x, y)]
+  } else {
+    trcl(rel, s, n - 1, x, y) ||
+      any z in s { trcl(rel, s, n - 1, x, z) && trcl(rel, s, n - 1, z, y) }
+  }
+}
+
+fn transitive_closure(rel: Map((Node, Node), Bool), s: Set(Node)) -> Map((Node, Node), Bool) {
+  {x, y in s |-> trcl(rel, s, s.size, x, y)}
+}
+
+fn reflexive_transitive_closure(rel: Map((
+                                           Node,
+                                           Node
+                                         ), Bool), s: Set(Node)) -> Map((Node, Node), Bool) {
+                                           let closure = transitive_closure(rel, s)
+                                           {x, y in s |-> x == y || closure[(x, y)]}
+                                         }
+
+fn is_connected(rel: Map((Node, Node), Bool), s: Set(Node)) -> Bool {
+  let closure = reflexive_transitive_closure(rel, s)
+  all x, y in s { closure[(x, y)] }
+}
+
+assume graph_assumptions {
+  initiator in node &&
+    is_irreflexive(r, node) &&
+    is_symmetric(r, node) &&
+    is_connected(r, node)
+}
+
+fn neighbors(n: Node) -> Set(Node) {
+  {m in node | r[(m, n)]}
+}
+
+fn receive(net: Map(Node, Set(Message)), p: Node, msg: Message) -> Map(Node, Set(Message)) {
+  {..net, p: net[p] - {msg}}
+}
+
+fn send(net: Map(Node, Set(Message)), p: Node, q: Node, knd: Kind) -> Map(Node, Set(Message)) {
+  {..net, q: net[q] union {Message(kind: knd, sndr: p)}}
+}
+
+fn multicast(net: Map(Node, Set(Message)), p: Node, dest: Set(Node), knd: Kind) -> Map(Node, Set(Message)) {
+  {m in node |-> (if m in dest { net[m] union {Message(kind: knd, sndr: p)} } else { net[m] })}
+}
+
+state inbox[node]: Set(Message)
+state pc[node]: Pc
+state parent[node]: Option(Node)
+state children[node]: Set(Node)
+state rcvd[node]: Int
+state nbrs[node]: Set(Node)
+
+init {
+  inbox    = {n in node |-> set.empty()}
+  parent   = {n in node |-> None}
+  children = {n in node |-> set.empty()}
+  rcvd     = {n in node |-> 0}
+  nbrs     = {n in node |-> neighbors(n)}
+  pc       = {n in node |-> N0}
+}
+
+action n0(self: Node) {
+  require pc[self] == N0
+  when self == initiator {
+    next {
+      inbox'    = multicast(inbox, self, nbrs[self], M)
+      pc'[self] = N1
+    }
+  } else {
+    next { pc'[self] = N1 }
+  }
+}
+
+action n1(self: Node) {
+  require pc[self] == N1
+  when rcvd[self] < nbrs[self].size {
+    choose msg in inbox[self] {
+      let net   = receive(inbox, self, msg)
+      let count = rcvd[self] + 1
+      when self != initiator && count == 1 {
+        assert first_message_is_m { msg.kind == M }
+        next {
+          rcvd'[self]   = count
+          parent'[self] = Some(msg.sndr)
+          inbox'        = multicast(net, self, nbrs[self] - {msg.sndr}, M)
+          if msg.kind == Ck {
+            children'[self] = children[self] union {msg.sndr}
+          }
+        }
+      } else {
+        next {
+          rcvd'[self] = count
+          inbox'      = net
+          if msg.kind == Ck {
+            children'[self] = children[self] union {msg.sndr}
+          }
+        }
+      }
+    }
+  } else {
+    next { pc'[self] = N2 }
+  }
+}
+
+action n2(self: Node) {
+  require pc[self] == N2
+  when self != initiator {
+    # The assertion fails before `?? self` could matter: a missing parent is never in nbrs.
+    let par = parent[self] ?? self
+    assert parent_is_neighbor_on_ack { parent[self] != None && parent[self].value in nbrs[self] }
+    next {
+      inbox'    = send(inbox, self, par, Ck)
+      pc'[self] = Done
+    }
+  } else {
+    next { pc'[self] = Done }
+  }
+}
+
+# Allow infinite stuttering to prevent deadlock on termination.
+action terminating {
+  require all self in node { pc[self] == Done }
+  next {}
+}
+
+step {
+  choose {
+    choose self in node {
+      choose {
+        n0(self)
+        n1(self)
+        n2(self)
+      }
+    }
+    terminating
+  }
+}
+
+invariant type_ok {
+  all n in node {
+    rcvd[n] >= 0 &&
+      nbrs[n] == neighbors(n) &&
+      rcvd[n] <= nbrs[n].size &&
+      (parent[n] == None || parent[n].value in node) &&
+      children[n] subseteq node &&
+      nbrs[n] subseteq node &&
+      all msg in inbox[n] { msg.sndr in nbrs[n] }
+  }
+}
+
+fn ancestor_holds() -> Bool {
+  let anc = transitive_closure({m, n in node |-> parent[m] == Some(n)}, node)
+  (all n in node - {initiator} { anc[(n, initiator)] }) && is_irreflexive(anc, node)
+}
+
+invariant ancestor_properties {
+  (all n in node { pc[n] == Done }) => ancestor_holds()
+}
+
+scenario mc_echo {
+  node      = {A, B, C}
+  initiator = A
+  r         = {
+    (A, A): False,
+    (A, B): True,
+    (A, C): True,
+    (B, A): True,
+    (B, B): False,
+    (B, C): True,
+    (C, A): True,
+    (C, B): True,
+    (C, C): False,
+  }
+}
+
+spec main {
+  run mc_echo
+  expect Holds for type_ok
+  expect Holds for ancestor_properties
+}

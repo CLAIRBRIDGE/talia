@@ -1,0 +1,27 @@
+# Strings, records and messages, but no operation whose result depends on the order of
+# names (the pick is over integers): the TLA+ text is the same as before the order of names.
+type R {
+  R(zq: Int, aq: Int)
+}
+type Msg {
+  Pong(n: Int)
+  Ping(n: Int)
+}
+const words   = {"aq", "spec_main", "IF"}
+const numbers = {3, 1, 2}
+param p: String
+state r: R
+state m: Msg
+state w: String
+init {
+  r = R(zq: 1, aq: 2)
+  m = Ping(n: 1)
+  w = p
+}
+step { next { w' = w } }
+invariant smallest { pick numbers == 1 }
+invariant words_held { w in words || w == p }
+scenario sc {
+  p = "zz"
+}
+spec main {}

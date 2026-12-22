@@ -1,0 +1,97 @@
+type Kind0 {
+  A0
+  B0
+}
+
+fn f6(x2: Kind0, x3: Int) -> Kind0 {
+  if (!True) { {b4 in Kind0 |-> A0}[x2] } else { {b5 in Kind0 |-> B0}[x2] }
+}
+
+pub fn f8(x7: Kind0) -> 0..2 {
+  (if False { 3 } else { 3 }) % 3
+}
+
+fn head_or_13(x9: List(a), x10: a) -> a {
+  if (x9.size > 0) { x9[0] } else { x10 }
+}
+
+fn drop_eq_18(x14: List(Kind0), x15: Kind0) -> List(Kind0) {
+  [b17 in x14 | (b17 != x15)]
+}
+
+param k1: Int
+
+state v19: Kind0
+pub state v20: List(Bool)
+state v21: Kind0
+pub state v22: (Kind0, Bool)
+
+init {
+  v19 = head_or_13([A0], A0)
+  v20 = [False, True]
+  v21 = A0
+  v22 = (A0, False)
+}
+
+action act25 {
+  require case v19 {
+  A0 -> (False || True)
+  B0 -> (v19 in {A0, B0})
+}
+  next {
+    if True {
+      v22' = (head_or_13([B0, A0], B0), (all b23 in ({1, 1}) { True }))
+    }
+    v20' = [(any b24 in ({False}) { b24 }), False]
+    v21' = f6(if True { v21 } else { v19 }, -k1)
+  }
+}
+
+action act29 {
+  let t27 = list.to_set([v19 for b26 in [2]])
+  choose b28 in (0..2) {
+    require True
+    require (b28 % 3) == {A0: 2, B0: 1}[A0]
+    next {
+      v19' = v21
+      v21' = f6(v19, f8(B0))
+      v22' = (f6(A0, b28), (3 < k1))
+    }
+  }
+}
+
+pub action act32 {
+  require !True
+  require if (k1 <= 1) { {b30 in Kind0 |-> True}[v21] } else { k1 < k1 }
+  next {
+    v19' = f6(v19, 2 + 3)
+    v20' = if True { [False for b31 in [A0, B0]] } else { [False, True] }
+    v22' = v22
+  }
+}
+
+step {
+  choose {
+    act25
+    act32
+    next {}
+    act29
+  }
+}
+
+invariant inv33 { v21 in Kind0 }
+
+reach reach36 { insert({False for b34 in ({2})}, 0 in {2}) subseteq (case v19 {
+  A0 -> { {b35 for b35 in ({True, True})} }
+  B0 -> { {False, True} }
+}) }
+
+invariant inv37 { ((0 > 3) || True) == (True => ({B0} != {B0})) }
+
+scenario sc38 {
+  k1 = 2
+}
+
+spec main {
+  run sc38
+}

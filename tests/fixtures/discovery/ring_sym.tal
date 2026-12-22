@@ -1,0 +1,24 @@
+# A deep narrow ring (one state in each level) whose key differs from the state: symmetry.
+type P {
+  P1
+  P2
+  P3
+}
+param procs: Set(P)
+state i: Int
+state mark[procs]: Int
+init {
+  i    = 0
+  mark |-> 0
+}
+step {
+  next { i' = (i + 1) % 300 }
+}
+temporal back_to_zero { always { eventually { i == 0 } } }
+spec main {
+  symmetric procs
+  expect Holds for back_to_zero
+}
+scenario s3 {
+  procs = set.of(P1, P2, P3)
+}

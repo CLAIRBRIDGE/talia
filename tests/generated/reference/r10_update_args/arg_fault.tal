@@ -1,0 +1,21 @@
+# THE RULE: an `update` follows the rule of a `fn`
+# for its arguments. Each argument is evaluated at the call, before the body, also when the
+# body does not read it. A bad argument is an evaluation fault at the place of the call.
+# Here `10 // n` divides by zero at the first step, and the body does not read `v`: the
+# checker stops with "division requires a positive divisor" at `10 // n` (native, Z3,
+# Apalache; TLC with --strict-tla). The reference does not read `update` (Read.lean): it
+# refuses each job, and does not read the call as unread.
+state n: Int
+
+init { n = 0 }
+
+update tick(v: Int) { n' = n + 1 }
+
+step {
+  require n < 2
+  next { tick(10 // n) }
+}
+
+invariant p { n >= 0 }
+
+spec main { allow Deadlock }

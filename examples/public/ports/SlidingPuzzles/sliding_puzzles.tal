@@ -1,0 +1,81 @@
+# Port of tlaplus/Examples specifications/SlidingPuzzles/SlidingPuzzles.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The Klotski sliding-block puzzle. A piece is a set of grid positions and the
+# board is the set of pieces. Each step moves one piece by one position into
+# free space. TypeOK is stated piece by piece (see PORT-NOTES.md).
+
+state board: Set(Set((Int, Int)))
+
+const w   = 4
+const h   = 5
+const pos = {(x, y) for x in 0..w - 1, y in 0..h - 1}
+
+const klotski = {
+  {(0, 0), (0, 1)},
+  {(1, 0), (2, 0), (1, 1), (2, 1)},
+  {(3, 0), (3, 1)},
+  {(0, 2), (0, 3)},
+  {(1, 2), (2, 2)},
+  {(3, 2), (3, 3)},
+  {(1, 3)},
+  {(2, 3)},
+  {(0, 4)},
+  {(3, 4)},
+}
+
+const goal_cells = {(1, 3), (1, 4), (2, 3), (2, 4)}
+
+# The piece containing s, the unique piece that does (ChooseOne).
+fn piece_at(s: (Int, Int)) -> Set((Int, Int)) {
+  pick {pc in board | s in pc && all y in board { s in y => y == pc }}
+}
+
+# Filtered von Neumann neighbourhood: unit vectors d with p + d on the grid and not empty-listed.
+fn dir(p: (Int, Int), es: Set((Int, Int))) -> Set((Int, Int)) {
+  let dirs = {(1, 0), (0, 1), (-1, 0), (0, -1)}
+  {d in dirs | (p.0 + d.0, p.1 + d.1) in pos && (p.0 + d.0, p.1 + d.1) notin es}
+}
+
+# The piece covering p + d, and that piece translated by -d.
+fn move(p: (Int, Int), d: (Int, Int)) -> (Set((Int, Int)), Set((Int, Int))) {
+  let s  = (p.0 + d.0, p.1 + d.1)
+  let pc = piece_at(s)
+  (pc, {(q.0 - d.0, q.1 - d.1) for q in pc})
+}
+
+# Boards obtained by moving a piece into the free position e.
+fn update_boards(e: (Int, Int), es: Set((Int, Int))) -> Set(Set(Set((Int, Int)))) {
+  let dirs  = dir(e, es)
+  let moved = {move(e, d) for d in dirs}
+  let free  = {(pc, m) in moved | {
+    let others = {q for o in board - {pc}, q in o}
+    (m intersect others) == {} && all p in m { p in pos }
+  }}
+  {(board - {pc}) union {m} for (pc, m) in free}
+}
+
+init {
+  board = klotski
+}
+
+action slide {
+  let empty = pos - {q for pc in board, q in pc}
+  choose e in empty {
+    choose next_board in update_boards(e, empty) {
+      next { board' = next_board }
+    }
+  }
+}
+
+step {
+  slide
+}
+
+invariant type_ok {
+  all pc in board { pc subseteq pos }
+}
+
+invariant klotski_goal {
+  goal_cells notin board
+}

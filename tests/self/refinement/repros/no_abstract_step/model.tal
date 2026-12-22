@@ -1,0 +1,25 @@
+# `jump` moves the mapped count from 0 to 2: no abstract step does that.
+# Expected: `a` fails (Counterexample). The abstract fair clause holds on every
+# mapped run: `inc` is enabled at 0 only, and the run leaves 0.
+use abs
+
+state x: Int
+
+inst a = abs() maps {
+  count = x
+}
+
+init { x = 0 }
+
+action jump {
+  require x == 0
+  next { x' = 2 }
+}
+
+step { jump }
+
+spec main {
+  allow Deadlock
+  fair jump
+  refines a
+}

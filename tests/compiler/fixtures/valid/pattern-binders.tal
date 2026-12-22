@@ -1,0 +1,58 @@
+type Value {
+  V1
+  V2
+}
+
+type Message {
+  Accept(ballot: 0..2, value: Value)
+  Promise(acceptor: Int, ballot: 0..2, note: Int)
+}
+
+type Control {
+  Stop
+  Running(id: Int)
+}
+
+const messages = {
+  Accept(ballot: 1, value: V1),
+  Promise(acceptor: 7, ballot: 2, note: 9),
+}
+const accepted   = {Accept(ballot, value) in messages | value == V1}
+const ballots    = {ballot for Accept(ballot, ..) in messages}
+const by_message = {Accept(ballot, ..) in messages |-> ballot}
+const promised   = any Promise(acceptor, ballot: b, ..) in messages {
+  acceptor == 7 && b == 2
+}
+const all_accepted = all Accept(ballot, value) in messages {
+  ballot == 1 && value == V1
+}
+const stopped = any Stop in {Stop, Running(id: 1)} { True }
+
+state selected: Int
+init { selected = 0 }
+
+action select {
+  choose Accept(ballot, value) in messages {
+    require value == V1
+    next { selected' = ballot }
+  }
+}
+
+step {
+  choose {
+    select
+    next {}
+  }
+}
+
+invariant collections {
+  accepted == {Accept(ballot: 1, value: V1)} &&
+    ballots == {1} &&
+    map.size(by_message) == 1 &&
+    promised &&
+    all_accepted &&
+    stopped &&
+    all message in messages { message.ballot >= 0 }
+}
+
+spec main {}

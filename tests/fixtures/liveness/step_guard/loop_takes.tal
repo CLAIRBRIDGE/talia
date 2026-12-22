@@ -1,0 +1,32 @@
+# The only cycle is 0 -> 1 -> 2 -> 0, and its last step takes t (behind the guard c == 2).
+# At c = 1 the own relation of t changes c and the step cannot take t, but the loop
+# takes t, so the diagnosis has no line for t.
+state c: Int
+
+init { c = 0 }
+
+action inc {
+  require c < 2
+  next { c' = c + 1 }
+}
+
+action t { next { c' = 0 } }
+
+action gated {
+  require c == 2
+  t
+}
+
+step {
+  choose {
+    inc
+    gated
+  }
+}
+
+temporal reaches { eventually { c == 3 } }
+
+spec main {
+  fair inc
+  fair t
+}

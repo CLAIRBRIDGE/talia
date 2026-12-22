@@ -1,0 +1,42 @@
+# Two levels of 520 states each: more than 256 states for each of 1 or 2 workers, so
+# the ordered expansion splits each level into batches (expansion.rs:368-375): three
+# batches at 1 worker (256, 256, 8), two at 2 workers (512, 8). Run with
+# --deterministic, so that the ordered path runs.
+const width = 520
+
+state phase: 0..2
+state x: 0..width - 1
+
+init {
+  phase = 0
+  x     = 0
+}
+
+action spread {
+  require phase == 0
+  choose v in 0..width - 1 {
+    next {
+      phase' = 1
+      x'     = v
+    }
+  }
+}
+
+action settle {
+  require phase == 1
+  next { phase' = 2 }
+}
+
+step {
+  choose {
+    spread
+    settle
+  }
+}
+
+invariant in_range { phase <= 2 }
+
+spec main {
+  allow Deadlock
+  check in_range
+}

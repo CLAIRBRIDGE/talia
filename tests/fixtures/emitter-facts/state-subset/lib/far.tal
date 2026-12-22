@@ -1,0 +1,5 @@
+state st: Set(Int)
+
+action add_far {
+  next { st' = st union {3} }
+}

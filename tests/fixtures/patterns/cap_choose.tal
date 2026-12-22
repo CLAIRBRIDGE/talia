@@ -1,0 +1,59 @@
+# `choose Idle in {Idle, Busy}` takes only Idle, in a step, in an action and in
+# `init`. The twins choose Busy from the same set.
+type Mode {
+  Idle
+  Busy
+}
+
+state x: Int
+state y: Int
+state z: Mode
+state w: Int
+state v: Mode
+
+init {
+  x = 0
+  y = 0
+  w = 0
+  choose Idle in {Idle, Busy} { z = Idle }
+  choose Busy in {Idle, Busy} { v = Busy }
+}
+
+action set_x(m: Mode) {
+  require x == 0
+  next { x' = if m == Busy { 2 } else { 1 } }
+}
+
+action pick {
+  require y == 0
+  choose Idle in {Idle, Busy} { next { y' = if Idle == Busy { 2 } else { 1 } } }
+}
+
+action twin {
+  require w == 0
+  choose Busy in {Idle, Busy} { next { w' = if Busy == Busy { 2 } else { 1 } } }
+}
+
+step {
+  choose {
+    choose Idle in {Idle, Busy} { set_x(Idle) }
+    pick
+    twin
+    next {}
+  }
+}
+
+invariant step_idle { x != 2 }
+
+invariant action_idle { y != 2 }
+
+invariant init_idle { z == Idle }
+
+invariant twin_action_busy { w != 2 }
+
+invariant twin_init_busy { v == Idle }
+
+spec main {
+  expect Holds for step_idle, action_idle, init_idle
+  expect Counterexample for twin_action_busy, twin_init_busy
+}

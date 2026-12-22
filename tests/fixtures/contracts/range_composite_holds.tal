@@ -1,0 +1,34 @@
+# The twins of the range_{set,list,record,map,constant_record}_*_violation fixtures: each
+# value is in its range.
+type Slot { Slot(id: 0..1) }
+param ids: Set(0..1)
+param list: List(0..1)
+param slot: Slot
+const fixed: Set(0..1) = {0, 1}
+state chosen: Set(0..1)
+state m: Map(Int, 0..1)
+state x: Int
+init {
+  chosen = {0, 1}
+  m      = {0: 0}
+  x      = 0
+}
+action grow {
+  require x < 1
+  next {
+    x'      = x + 1
+    chosen' = {0, x + 1}
+    m'      = {0: x + 1}
+  }
+}
+step { grow }
+invariant p { x >= 0 && set.size(fixed) == 2 && Slot(id: 1).id == 1 }
+scenario legal {
+  ids  = {0, 1}
+  list = [0, 1]
+  slot = Slot(id: 1)
+}
+spec main {
+  run legal
+  allow Deadlock
+}

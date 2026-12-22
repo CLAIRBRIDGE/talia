@@ -1,0 +1,18 @@
+{
+  "engines": [
+    "apalache"
+  ],
+  "failure_mode": "solver-unknown",
+  "form": "model",
+  "id": "fuzz_diff/011-apalache-memory-limit",
+  "note": "Apalache exceeds its memory limit on a small nested model.",
+  "replay": {
+    "length": 5,
+    "run": "new apalache",
+    "timeout": 60
+  },
+  "root": "apalache-memory-limit",
+  "signature": "no answer: apalache Timeout: Apalache exceeded its memory limit of N MB",
+  "status": "open",
+  "test": "fuzz_diff"
+}

@@ -1,0 +1,35 @@
+# A safe view that the rule does not prove safe: the write of
+# x reads hidden y, so the two initial states (y = 0 and y = 1) have successors with
+# different view values (x = 1 and x = 2). No check reads x or y in a way that tells
+# them apart, so the two states are bisimilar for every observation, and the verdicts
+# are those of the model. The witness search must find nothing: a difference in the
+# successors' view values is not a witness.
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+action go {
+  require x == 0
+  next { x' = 1 + y }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant y_known { y >= 0 }
+
+reach moved { x > 0 }
+
+spec main { view v }

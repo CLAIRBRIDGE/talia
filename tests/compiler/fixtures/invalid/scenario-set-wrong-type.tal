@@ -1,0 +1,7 @@
+param ids: Set(Int)
+type Mode { PerQuery }
+state ready: Bool
+init { ready = True }
+step { next {} }
+spec main {}
+scenario invalid { ids = set.of(PerQuery) }

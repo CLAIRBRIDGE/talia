@@ -1,0 +1,37 @@
+# A map key Set(Mode): a bare set of an enum keeps the equality quantifier and has no refinement
+# quantifier (tests/it/symbolic/symbolic/tool_z3/map_refine_members.rs).
+type Mode {
+  A
+  B
+}
+
+state m: Map(Set(Mode), Bool)
+state t: 0..1
+
+init {
+  m = {:}
+  t = 0
+}
+
+action go {
+  require t == 0
+  next {
+    m' = {{A}: True, {A, B}: False}
+    t' = 1
+  }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant same { t == 0 || m == {{A}: True, {A, B}: False} }
+
+invariant changed { t == 0 || m == {{A}: True, {A, B}: True} }
+
+spec main {
+  allow Deadlock
+}

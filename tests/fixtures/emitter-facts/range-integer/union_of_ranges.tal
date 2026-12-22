@@ -1,0 +1,9 @@
+# rule: range-integer
+# expect: k is outside its declared range
+state y: Int
+init { y = 0 }
+action set(k: 0..3) {
+  next { y' = k }
+}
+step { choose k in (0..1) union (4..5) { set(k) } }
+spec main {}

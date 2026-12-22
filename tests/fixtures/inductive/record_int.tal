@@ -1,0 +1,34 @@
+# --inductive with an Int field with no range in a record and in a message: the start
+# gives each field any Int (tests/it/apalache/apalache/tool_apalache_inductive_specs.rs).
+type Account {
+  Account(balance: Int, open: Bool)
+}
+
+type Event {
+  Deposit(amount: Int)
+  Close
+}
+
+state account: Account
+state last: Event
+state hits: 0..1
+
+init {
+  account = Account(balance: 0, open: True)
+  last    = Close
+  hits    = 0
+}
+
+# Only a start with balance == -40 and last == Deposit(amount: 1234) takes this step.
+action from_special {
+  require account.balance == -40 && last == Deposit(amount: 1234) && hits == 0
+  next { hits' = 1 }
+}
+
+step { from_special }
+
+invariant no_hits { hits == 0 }
+
+spec main {
+  allow Deadlock
+}

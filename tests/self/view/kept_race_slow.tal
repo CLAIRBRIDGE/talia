@@ -1,0 +1,68 @@
+# Q5 of NOTES.md: the number of workers changes the verdict.
+#
+# This is `kept_race.tal` with one change: the guard of `gather` is slow at the state
+# (1, 1, 1) only (it counts the subsets of 1..16). The worker that expands (1, 1, 1)
+# is then late, and another worker claims the view value (2, 0) first, with y > 1.
+#
+# The view shows (x, z) and hides y. `spread(k)` makes 200 states (1, k, k), each with
+# its own view value. `gather` sends each to (2, 0, k): 200 states with one view value
+# (2, 0). The search keeps one of them. `fire` is enabled only when the kept y is more
+# than 1. With one worker the frontier is expanded in state order, so (2, 0, 1) is
+# kept. The guard of `fire` reads y, so the view warning fires. Without the view the
+# verdict is Counterexample.
+#
+# The expectation is the native result of today with the default worker count and
+# with 4 workers (Counterexample in 5 of 5 and 30 of 30 runs). With `--workers 1`,
+# with `--deterministic`, with `--engine parity` and on TLC the result is Holds
+# (NOTES.md, Q5).
+state x: 0..3
+state z: 0..200
+state y: 0..200
+
+init {
+  x = 0
+  z = 0
+  y = 0
+}
+
+action spread(k: Int) {
+  require x == 0
+  next {
+    x' = 1
+    z' = k
+    y' = k
+  }
+}
+
+action gather {
+  require x == 1 && (y != 1 || set.size(set.subsets(1..(15 + x))) > 0)
+  next {
+    x' = 2
+    z' = 0
+  }
+}
+
+action fire {
+  require x == 2 && y > 1
+  next { x' = 3 }
+}
+
+step {
+  choose {
+    choose k in 1..200 {
+      spread(k)
+    }
+    gather
+    fire
+  }
+}
+
+derived shown = (x, z)
+
+invariant never_three { x != 3 }
+
+spec main {
+  view shown
+  allow Deadlock
+  expect Counterexample for never_three
+}

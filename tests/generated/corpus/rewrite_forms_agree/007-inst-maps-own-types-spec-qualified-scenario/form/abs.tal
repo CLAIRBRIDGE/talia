@@ -1,0 +1,27 @@
+pub type Kind0 {
+  A0
+  B0
+  C0
+}
+
+pub type Kind1 {
+  A1
+  B1
+  C1
+}
+
+param k3: Int
+
+pub state v7: List(Kind0)
+
+init {
+  v7 = [B0][:1]
+}
+
+pub action act19 {
+  next {}
+}
+
+step { act19 }
+
+spec main {}

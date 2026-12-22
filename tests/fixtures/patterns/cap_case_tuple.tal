@@ -1,0 +1,16 @@
+# The one tuple arm `(Idle, j)` matches only Idle, so it does not cover Busy:
+# the front end rejects the case.
+type Mode {
+  Idle
+  Busy
+}
+
+state p: (Mode, Int)
+
+init { p = (Busy, 1) }
+
+step { next {} }
+
+invariant positive { case p { (Idle, j) -> j > 0 } }
+
+spec main {}

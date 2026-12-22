@@ -1,0 +1,5 @@
+use base
+
+pub action run { base.go }
+
+invariant low { base.n <= 1 }

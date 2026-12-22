@@ -1,0 +1,57 @@
+type Key {
+  A
+  B
+}
+
+type Payload { Payload(number: Int) }
+
+param number: Int
+param selected: Key
+param keys: Set(Key)
+param groups: Set(Set(Key))
+param lookup: Map(Key, Int)
+param payload: Payload
+param numbers: List(Int)
+
+state slots[keys]: Int
+state observed: Int
+
+init {
+  slots    |-> number
+  observed = 0
+}
+
+action copy(value: Int) {
+  next { observed' = value }
+}
+
+step { copy(number) }
+
+invariant parameters_agree {
+  number == lookup[selected] && number == payload.number && number == numbers[0] &&
+    selected in keys && keys in groups && slots[selected] == number
+}
+
+invariant still_zero { observed == 0 }
+
+spec main {}
+
+scenario first {
+  number   = 3
+  selected = A
+  keys     = {A}
+  groups   = {{A}, {A, B}}
+  lookup   = {A: 3}
+  payload  = Payload(number: 3)
+  numbers  = [3]
+}
+
+scenario second {
+  number   = 7
+  selected = B
+  keys     = {B}
+  groups   = {{B}, {A, B}}
+  lookup   = {B: 7}
+  payload  = Payload(number: 7)
+  numbers  = [7]
+}

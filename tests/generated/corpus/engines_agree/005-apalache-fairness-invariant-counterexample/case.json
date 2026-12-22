@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/005-apalache-fairness-invariant-counterexample",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["apalache", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "apalache",
+    "length": 3,
+    "property": "inv29",
+    "scenario": "main"
+  },
+  "signature": "apalache vs native: invariant invN expects Counterexample, got ToolError: Operator spec_main of N arguments is defined as: ((Init() ∧ □([Next()]",
+  "failure_mode": "engine-rejects-emitted",
+  "root": "apalache-quantified-fairness",
+  "count": 8,
+  "seeds": [12, 103, 104, 223, 242, 254, 277, 286],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 12",
+  "first_finding": "0017-seed12-base",
+  "note": "Apalache rejects spec_main (quantified SF plus WF) on an invariant that fails."
+}

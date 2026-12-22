@@ -1,0 +1,7 @@
+# "TLC" is a module that Talia's TLA+ text extends.
+const words = {"aa", "TLC"}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks { pick words == "aa" }
+spec main {}

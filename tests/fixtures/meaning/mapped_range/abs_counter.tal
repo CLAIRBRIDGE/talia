@@ -1,0 +1,18 @@
+param limit: Int
+state count: 0..3
+init { count = 0 }
+action inc {
+  require count < limit
+  next { count' = count + 1 }
+}
+action unlisted {
+  next { count' = 0 }
+}
+step {
+  choose {
+    inc
+    next {}
+  }
+}
+invariant nonneg { count >= 0 }
+spec main {}

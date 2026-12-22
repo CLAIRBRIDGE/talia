@@ -1,0 +1,28 @@
+pub state am: Map(Bool, 0..1)
+pub state at: 0..1
+
+init {
+  am = {:}
+  at = 0
+}
+
+action set {
+  require at == 0
+  next {
+    am' = map.insert({:}, False, 1)
+    at' = 1
+  }
+}
+
+step {
+  choose {
+    set
+    next {}
+  }
+}
+
+invariant abs_eq { at == 0 || am == map.insert({:}, False, 1) }
+
+temporal abs_live { always { at == 0 || am == map.insert({:}, False, 1) } }
+
+spec behavior { fair set }

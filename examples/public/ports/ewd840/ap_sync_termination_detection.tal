@@ -1,0 +1,37 @@
+# Port of tlaplus/Examples specifications/ewd840/APSyncTerminationDetection.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# APSyncTerminationDetection.cfg: CONSTANT N = 7; SPECIFICATION Spec;
+# INVARIANTS TypeOK, TDCorrect. APSyncTerminationDetection only adds Apalache type
+# annotations to INSTANCE SyncTerminationDetection, so it is the module
+# sync_termination_detection.tal instantiated as sync.
+
+use sync_termination_detection
+
+param n: Int
+
+inst sync = sync_termination_detection(n = n)
+
+step {
+  choose {
+    choose i in sync.node { sync.terminate(i) }
+    choose i, j in sync.node { sync.wakeup(i, j) }
+    sync.detect_termination
+  }
+}
+
+# TypeOK (also enforced by the state types).
+invariant type_ok {
+  (all i in sync.node { sync.active[i] in {False, True} })
+  && sync.termination_detected in {False, True}
+}
+
+# TDCorrect == terminationDetected => terminated
+invariant td_correct { sync.termination_detected => sync.terminated }
+
+scenario ap_sync_termination_detection { n = 7 }
+
+spec ap_sync_spec {
+  fair sync.detect_termination
+  run ap_sync_termination_detection
+}

@@ -1,0 +1,43 @@
+# The nine hop destinations before 5 have cut fingerprints 0bce, 0b94, 0b0d,
+# 0b57, 0b22, 0b78, 0be1, 0bbb, 0b50. No prelude key is in partition 0x0b.
+# With R capped at one, the first eight destinations make eight tier-0 inputs.
+# A candidate for 2048 triggers their merge; its next level revisits two inputs.
+state n: Int
+
+init { n = 0 }
+
+action advance {
+  require n < 4
+  next { n' = n + 1 }
+}
+
+action hop(source: Int, target: Int) {
+  require n == source
+  next { n' = target }
+}
+
+step {
+  choose {
+    advance
+    hop(4, 110)
+    hop(110, 197)
+    hop(197, 869)
+    hop(869, 974)
+    hop(974, 1044)
+    hop(1044, 1215)
+    hop(1215, 1823)
+    hop(1823, 1972)
+    hop(1972, 2048)
+    hop(2048, 110)
+    hop(2048, 197)
+    hop(2048, 5)
+  }
+}
+
+invariant inside { n >= 0 && n <= 2048 }
+invariant avoids_end { n != 5 }
+
+spec main {
+  allow Deadlock
+  check inside, avoids_end
+}

@@ -1,0 +1,106 @@
+# Port of tlaplus/Examples specifications/spanning/APspanning.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also ports specifications/spanning/spanning.tla and MC_spanning.tla (same commit).
+
+type Node {
+  P1
+  P2
+  P3
+  NoPrnt
+}
+
+param proc: Set(Node)
+param root: Node
+param nbrs: Set((Node, Node))
+
+assume no_prnt_fact {
+  NoPrnt notin proc && nbrs subseteq {(i, j) for i in proc, j in proc}
+}
+
+state prnt[proc]: Node
+state rpt[proc]: Bool
+state msg: Set((Node, Node))
+
+init {
+  prnt |-> NoPrnt
+  rpt  |-> False
+  msg  = {}
+}
+
+fn can_send(i: Node, j: Node) -> Bool {
+  (i, j) in nbrs && (i == root || prnt[i] != NoPrnt)
+}
+
+action update_prnt(i: Node, j: Node) {
+  next { prnt'[i] = j }
+}
+
+action send(i: Node) {
+  choose k in proc {
+    require can_send(i, k) && (i, k) notin msg
+    next { msg' = msg union {(i, k)} }
+  }
+}
+
+action parent(i: Node) {
+  require prnt[i] != NoPrnt && !rpt[i]
+  next { rpt'[i] = True }
+}
+
+action next_for(i: Node, j: Node) {
+  when i != root && prnt[i] == NoPrnt && (j, i) in msg {
+    update_prnt(i, j)
+  } else {
+    choose {
+      send(i)
+      parent(i)
+      action { next {} }
+    }
+  }
+}
+
+action next_action {
+  choose i, j in proc {
+    next_for(i, j)
+  }
+}
+
+step { next_action }
+
+invariant type_ok {
+  all i in proc { prnt[i] == NoPrnt || (i, prnt[i]) in nbrs } &&
+    msg subseteq {(i, j) for i in proc, j in proc}
+}
+
+invariant snt_msg {
+  all i in proc {
+    (i != root && prnt[i] == NoPrnt) => all j in proc { (i, j) notin msg }
+  }
+}
+
+# APspanning.cfg: INIT Init / NEXT Next, INVARIANT TypeOK (no fairness).
+scenario ap_spanning {
+  proc = {P1, P2, P3}
+  root = P1
+  nbrs = {(P1, P2), (P2, P1), (P2, P3), (P3, P2)}
+}
+
+# MC_spanning.cfg: Proc = {1, 2, 3}, root = 1, nbrs <- Neighbors.
+scenario mc_spanning {
+  proc = {P1, P2, P3}
+  root = P1
+  nbrs = {(P1, P2), (P1, P3)}
+}
+
+spec ap_spec {
+  run ap_spanning
+  expect Holds for type_ok
+}
+
+# SPECIFICATION Spec: Init /\ [][Next]_vars /\ WF_vars(Next).
+spec mc_spec {
+  fair next_action
+  run mc_spanning
+  expect Counterexample for type_ok
+  expect Holds for snt_msg
+}

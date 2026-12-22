@@ -1,0 +1,18 @@
+{
+  "engines": [
+    "native"
+  ],
+  "failure_mode": "report-naming",
+  "form": "model",
+  "id": "fuzz_diff/018-range-error-names-a-state-that-no-file-has",
+  "note": "The module cell has a state v and a mapped instance of a copy of itself with the same state. The mapped value of v in the entry leaves the range of v. The range error then names cell_v, a name that no file of the model has; without the copy the same error at the same place names v. The verdict and the place are right.",
+  "replay": {
+    "length": 5,
+    "run": "new native",
+    "timeout": 60
+  },
+  "root": "range-error-names-a-state-that-no-file-has",
+  "signature": "report naming: a range error names a state that no file of the model has",
+  "status": "open",
+  "test": "fuzz_diff"
+}

@@ -1,0 +1,12 @@
+=== TLC n3
+Semantic errors:
+*** Errors: 1
+line 2, col 1 to line 2, col 10 of module Mid
+Substitution missing for symbol a declared at line 2, col 10 to line 2, col 10 of module L 
+and instantiated in module Mid.
+Semantic errors:
+*** Errors: 1
+line 2, col 1 to line 2, col 10 of module Mid
+Substitution missing for symbol a declared at line 2, col 10 to line 2, col 10 of module L 
+and instantiated in module Mid.
+Error: Parsing or semantic analysis failed.

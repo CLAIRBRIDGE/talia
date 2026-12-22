@@ -1,0 +1,21 @@
+state value: 0..2
+
+init { value = 0 }
+
+update assign(candidate: Int) {
+  let selected = candidate
+  require selected >= 0
+  when selected <= 2 {
+    next { value' = selected }
+  } else {
+    next { value' = 2 }
+  }
+}
+
+action advance {
+  require value < 2
+  next { assign(value + 1) }
+}
+
+step { advance }
+spec behavior {}

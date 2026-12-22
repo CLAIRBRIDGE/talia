@@ -1,0 +1,40 @@
+# Port of tlaplus/Examples specifications/SpanningTree/APSpanTree.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+# SpanTree.tla is in span_tree.tal. APSpanTree.tla only adds Apalache type annotations
+# and INSTANCEs SpanTree with the identity substitution, so both of its models reuse
+# span_tree.tal. The cfg's string node values "n1_OF_NODE".. become the enum constructors
+# N1..N3 of the type Node, which span_tree.tal declares.
+use span_tree *
+
+# SpanTree.cfg
+scenario span_tree {
+  nodes           = {N1, N2, N3, N4, N5}
+  edges           = {{N1, N2}, {N1, N3}, {N2, N3}, {N2, N4}, {N3, N4}, {N3, N5}, {N4, N5}}
+  root            = N1
+  max_cardinality = 6
+}
+
+# WF_vars(Next) of Spec; CHECK_DEADLOCK FALSE.
+spec span_tree_check {
+  fair next_step
+  allow Deadlock
+  expect Holds for type_ok, safety, liveness
+  run span_tree
+}
+
+# APSpanTree.cfg (NodesVal, EdgesVal, RootVal; MaxCardinality = 3)
+scenario ap_span_tree {
+  nodes           = {N1, N2, N3}
+  edges           = {{N1, N2}, {N2, N3}}
+  root            = N1
+  max_cardinality = 3
+}
+
+# The cfg checks only the invariant TypeOK on Spec.
+spec ap_span_tree_check {
+  fair next_step
+  allow Deadlock
+  expect Holds for type_ok
+  run ap_span_tree
+}

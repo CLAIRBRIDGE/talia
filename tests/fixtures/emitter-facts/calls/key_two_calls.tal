@@ -1,0 +1,11 @@
+# rule: calls
+# expect: map lookup key is absent
+const nodes = 0..2
+state m[nodes]: Int
+fn get(k: Int) -> Int {
+  m[k]
+}
+init { m = {i in nodes |-> 0} }
+step { next {} }
+invariant ok { get(1) >= 0 && get(3) >= 0 }
+spec main {}

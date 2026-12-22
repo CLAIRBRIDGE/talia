@@ -1,0 +1,14 @@
+# The measure int.abs(n) is largest for the smallest k (-7), not for the largest (2).
+param k: Int
+fn f(n: Int) -> Int
+  decreases int.abs(n)
+{
+  if n == 0 { 0 } else { if n > 0 { 1 + f(n - 1) } else { 1 + f(n + 1) } }
+}
+state result: Int
+init { result = f(k) }
+step { next {} }
+invariant p { result == int.abs(k) }
+scenario low { k = -7 }
+scenario high { k = 2 }
+spec main { run low, high }

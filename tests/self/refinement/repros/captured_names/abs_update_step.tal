@@ -1,0 +1,22 @@
+# Refined by `model_update_step`. `advance` passes `value + step_size` to the
+# update `put`, which binds a local `step_size` of its own.
+param step_size: Int
+
+state value: Int
+
+init { value = 0 }
+
+update put(c: Int) {
+  let step_size = 0
+  require step_size == 0
+  next { value' = c }
+}
+
+pub action advance {
+  require value < 2
+  next { put(value + step_size) }
+}
+
+step { advance }
+
+spec main { allow Deadlock }

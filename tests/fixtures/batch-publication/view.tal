@@ -1,0 +1,15 @@
+# Independent lanes keep a wide frontier under the view.
+state lane: Int
+state phase: Int
+state noise: Int
+init { choose value in 0..5 { lane = value
+  phase = 0
+  noise = 0 } }
+action move { next { phase' = 1 - phase
+  noise' = noise + 1 } }
+step { move }
+derived visible = (lane, phase)
+temporal visits { eventually { phase == 1 } }
+spec main { view visible
+  check visits
+  fair move }

@@ -1,0 +1,23 @@
+use abs
+
+state a_v: Int
+state a_z: Int
+
+inst a = abs() maps {
+  v = a_v
+  z = a_z
+}
+
+init {
+  a_v = 0
+  a_z = 0
+}
+
+action move { next { a_v' = 1 - a_v } }
+
+step { move }
+
+spec main {
+  fair move
+  refines a
+}

@@ -1,0 +1,4 @@
+fn sum_to(n:Int)->Int{if n==0{0}else{n+sum_to(n--1)}}
+state total:Int
+init{total=(4)}
+step{next{}}

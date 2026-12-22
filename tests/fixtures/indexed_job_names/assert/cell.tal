@@ -1,0 +1,7 @@
+pub state n: Int
+init { n = 0 }
+pub action tick {
+  require n < 2
+  assert ok { n < 1 }
+  next { n' = n + 1 }
+}

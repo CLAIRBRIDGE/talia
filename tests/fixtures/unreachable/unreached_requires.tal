@@ -1,0 +1,19 @@
+# unreachable("...") in the unread side of || in the requires of a fn: no state reaches it.
+fn g(x: Int) -> Int
+  requires x < 5 || unreachable("requires")
+{ x }
+
+state n: Int
+
+init { n = 0 }
+
+action inc {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+invariant requiresok { g(n) >= 0 }
+
+step { inc }
+
+spec main { allow Deadlock }

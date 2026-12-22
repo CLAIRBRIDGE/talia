@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/PaxosHowToWinATuringAward/MCPaxos.tla",
+  "upstream_config": "specifications/PaxosHowToWinATuringAward/MCPaxosTiny.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "inv",
+  "not_covered": [
+    "refinement V!C!Spec (Voting's Consensus refinement; MCPaxosTiny.cfg does not check it)",
+    "symmetry (MCPaxosTiny.cfg has none; MCPaxosSmall.cfg's SYMMETRY is not ported)"
+  ],
+  "sources": [
+    "model.tal",
+    "types.tal",
+    "voting.tal"
+  ]
+}

@@ -1,0 +1,3 @@
+---- MODULE X ----
+VARIABLE a
+====

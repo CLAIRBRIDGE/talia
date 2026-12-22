@@ -1,0 +1,81 @@
+# Port of tlaplus/Examples specifications/SpanningTree/SpanTreeRandom.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+type Node {
+  N1
+  N2
+  N3
+  N4
+  N5
+  N6
+}
+
+param nodes: Set(Node)
+param root: Node
+param max_cardinality: Int
+
+# RandomElement(S) has no source form: pick is one fixed element of S.
+fn random_neighbours(n: Node) -> Set(Node) {
+  pick set.subsets(nodes - {n})
+}
+
+const edges = {set.of(n, m) for n in nodes, m in random_neighbours(n)}
+
+assume root_in_nodes { root in nodes }
+assume max_cardinality_is_nat { max_cardinality >= 0 }
+assume max_cardinality_bounds_nodes { max_cardinality >= nodes.size }
+
+state mom[nodes]: Node
+state dist[nodes]: Int
+
+fn nbrs(n: Node) -> Set(Node) {
+  {m in nodes | set.contains(edges, set.of(m, n))}
+}
+
+init {
+  mom  = {n in nodes |-> n}
+  dist = {n in nodes |-> if n == root { 0 } else { max_cardinality }}
+}
+
+action next_step {
+  choose n in nodes {
+    choose m in nbrs(n) {
+      require dist[m] < 1 + dist[n]
+      choose d in (dist[m] + 1)..(dist[n] - 1) {
+        next {
+          dist'[n] = d
+          mom'[n]  = m
+        }
+      }
+    }
+  }
+}
+
+step { next_step }
+
+derived post_condition = all n in nodes {
+  (n == root && dist[n] == 0 && mom[n] == n)
+  || (dist[n] == max_cardinality && mom[n] == n && all m in nbrs(n) { dist[m] == max_cardinality })
+  || (dist[n] in 1..(max_cardinality - 1) && mom[n] in nbrs(n) && dist[n] == dist[mom[n]] + 1)
+}
+
+invariant type_ok {
+  all n in nodes { dist[n] >= 0 } && all e in edges { e subseteq nodes && e.size == 2 }
+}
+
+temporal safety { always { !(enabled next_step) => post_condition } }
+temporal liveness { eventually { post_condition } }
+
+# SpanTreeRandom.cfg
+scenario span_tree_random {
+  nodes           = {N1, N2, N3, N4, N5, N6}
+  root            = N1
+  max_cardinality = 6
+}
+
+spec span_tree_random_check {
+  fair next_step
+  allow Deadlock
+  expect Holds for type_ok, safety, liveness
+  run span_tree_random
+}

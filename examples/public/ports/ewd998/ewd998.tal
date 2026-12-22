@@ -1,0 +1,245 @@
+# Port of tlaplus/Examples specifications/ewd998/EWD998.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module EWD998 (CONSTANT N): Shmuel Safra's termination detection on a ring, EWD 998.
+# mc_ewd998.tal instantiates it for EWD998.cfg; mc_ewd998_small.tal for EWD998Small.cfg;
+# ewd998_chan.tal's mc_ewd998_chan.tal and ewd998_pcal.tal's mc_ewd998_pcal.tal refine it
+# (EWD998 == INSTANCE EWD998 ...). A mapped instance cannot target a module that declares a
+# type, so colors are the strings "white" and "black" as in the TLA+, and the record `token`
+# is the three states token_pos, token_q and token_color (PORT-NOTES.md).
+# StateConstraint is the derived value state_constraint; entries name it in `constraint`.
+
+# N, ASSUME NAssumption == N \in Nat \ {0}
+param n: Int
+
+# "default": Init; "smoke": SmokeInit of SmokeEWD998.tla (see mc_smoke_ewd998.tal)
+param init_kind: String
+
+# Node == 0 .. N-1
+pub const nodes = 0..(n - 1)
+
+# activation status of nodes
+pub state active[nodes]: Bool
+# color of nodes, Color == {"white", "black"}
+pub state color[nodes]: String
+# nb of sent messages - nb of rcvd messages per node
+pub state counter[nodes]: Int
+# nb of messages in transit to node
+pub state pending[nodes]: Int
+# token structure, token \in Token == [pos : Node, q : Int, color : Color]:
+# token.pos, token.q and token.color
+pub state token_pos: Int
+pub state token_q: Int
+pub state token_color: String
+
+# TypeOK. Booleans and Ints are typed statically; this checks the rest of the typing:
+# color \in [Node -> Color], pending \in [Node -> Nat], token.pos \in Node, token.color \in Color
+pub derived type_ok = (
+  (all i in nodes { color[i] in {"white", "black"} })
+  && (all i in nodes { pending[i] >= 0 })
+  && token_pos in nodes
+  && token_color in {"white", "black"}
+)
+
+# [keys -> values] for integer keys and values (RandomSubset of SmokeEWD998.tla samples these
+# function sets; see PORT-NOTES.md). Empty unless the smoke initial states are asked for.
+fn function_set(keys: Set(Int), values: Set(Int)) -> Set(Map(Int, Int))
+  decreases keys.size
+{
+  if keys == {} {
+    { {:} }
+  } else {
+    let first = pick keys
+    {map.insert(rest, first, value) for rest in function_set(keys - {first}, values),
+                                        value in values }
+  }
+}
+
+# The (pending, counter) pairs of the second disjunct of SmokeInit: pending \in [Node -> 0..(N-1)],
+# counter \in [Node -> -(N-1)..(N-1)], restricted by Inv!P0, B = Sum(counter, Node).
+const smoke_pairs = if init_kind == "smoke" {
+  {(p, c) for p in function_set(nodes, 0..(n - 1)),
+              c in function_set(nodes, (0 - (n - 1))..(n - 1)) | map.sum_on(p, nodes) == map.sum_on(c, nodes)}
+} else {
+  {}
+}
+
+const zeros = {i in nodes |-> 0}
+
+# Init, or SmokeInit. Init: active and color are arbitrary, counter and pending are 0, and the
+# token is at any node, with q = 0 and black. SmokeInit has two disjuncts: "first" has every
+# node active and black, counter and pending 0, and the token at node 0 with q = 0 and black;
+# "second" is Init with arbitrary pending, counter and token.q \in Node, restricted by Inv!P0.
+const variants = if init_kind == "smoke" { {"first", "second"} } else { {"default"} }
+
+init {
+  choose variant in variants {
+    # EWD840 but nodes
+    choose awake in (if variant == "first" { {nodes} } else { set.subsets(nodes) }) {
+      choose black in (if variant == "first" { {nodes} } else { set.subsets(nodes) }) {
+        # Rule 0, and the in-flight messages
+        choose pair in (if variant == "second" { smoke_pairs } else { {(zeros, zeros)} }) {
+          # token \in [ pos: Node, q: {0}, color: {"black"} ]; "second": q \in Node
+          choose pos in (if variant == "first" { {0} } else { nodes }) {
+            choose q in (if variant == "second" { nodes } else { {0} }) {
+              active      = {i in nodes |-> i in awake}
+              color       = {i in nodes |-> if i in black { "black" } else { "white" }}
+              counter     = pair.1
+              pending     = pair.0
+              token_pos   = pos
+              token_q     = q
+              token_color = "black"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# Rules 1 + 5 + 6
+pub action initiate_probe {
+  require token_pos == 0
+  # previous round not conclusive if:
+  require token_color == "black" || color[0] == "black" || counter[0] + token_q > 0
+  # The state of the nodes remains unchanged by token-related actions.
+  next {
+    token_pos'   = n - 1
+    token_q'     = 0
+    token_color' = "white"
+    color'[0]    = "white"
+  }
+}
+
+# Rules 2 + 4 + 7
+pub action pass_token(i: Int) {
+  # If machine i is active, keep the token.
+  require !active[i]
+  require token_pos == i
+  let passed_q = token_q + counter[i]
+  next {
+    token_pos'   = token_pos - 1
+    token_q'     = passed_q
+    token_color' = if color[i] == "black" { "black" } else { token_color }
+    color'[i]    = "white"
+  }
+}
+
+# StateConstraint == /\ \A i \in Node : counter[i] <= 3 /\ pending[i] <= 3
+#                    /\ token.q <= 9
+pub derived state_constraint = all i in nodes { counter[i] <= 3 && pending[i] <= 3 } && token_q <= 9
+
+pub action system {
+  choose {
+    initiate_probe
+    choose i in nodes - {0} { pass_token(i) }
+  }
+}
+
+# Only allowed to send msgs if node i is active.
+pub action send_msg(i: Int) {
+  require active[i]
+  # Non-deterministically choose a receiver node.
+  choose j in nodes - {i} {
+    next {
+      counter'[i] = counter[i] + 1
+      pending'[j] = pending[j] + 1
+    }
+  }
+}
+
+pub action recv_msg(i: Int) {
+  require pending[i] > 0
+  next {
+    pending'[i] = pending[i] - 1
+    # Rule 0
+    counter'[i] = counter[i] - 1
+    # Rule 3
+    color'[i] = "black"
+    # Receipt of a message activates i.
+    active'[i] = True
+  }
+}
+
+pub action deactivate(i: Int) {
+  require active[i]
+  next { active'[i] = False }
+}
+
+env action environment {
+  choose i in nodes {
+    choose {
+      send_msg(i)
+      recv_msg(i)
+      deactivate(i)
+    }
+  }
+}
+
+step {
+  choose {
+    system
+    environment
+  }
+}
+
+# Main safety property: if there is a white token at node 0 and there are no in-flight
+# messages then every node is inactive.
+pub derived termination_detected = (
+  token_pos == 0
+  && token_color == "white"
+  && token_q + counter[0] == 0
+  && color[0] == "white"
+  && !active[0]
+)
+
+# The number of messages on their way. "in-flight": B == Sum(pending, Node)
+pub derived b = map.sum_on(pending, nodes)
+
+# The system has terminated if no node is active and there are no in-flight messages.
+pub derived termination = (all i in nodes { !active[i] }) && b == 0
+
+pub derived termination_detection = termination_detected => termination
+
+# Interval of nodes between a and b: Rng(a, b)
+fn rng(low: Int, high: Int) -> Set(Int) { {i in nodes | low <= i && i <= high} }
+
+# Safra's inductive invariant
+pub derived inv = (
+  # The number of counted messages at each node and the number of messages in transit is
+  # consistent.
+  # P0
+  b == map.sum_on(counter, nodes)
+  && (
+    # P1: (Ai: t < i < N: machine nr.i is passive) /\ (Si: t < i < N: ci.i) = q
+    (
+      (all i in rng(token_pos + 1, n - 1) { active[i] == False })
+      && (
+        if token_pos == n - 1 {
+          token_q == 0
+        } else {
+          token_q == map.sum_on(counter, rng(token_pos + 1, n - 1))
+        }
+      )
+    )
+    # P2: (Si: 0 <= i <= t: c.i) + q > 0.
+    || map.sum_on(counter, rng(0, token_pos)) + token_q > 0
+    # P3: Ei: 0 <= i <= t : machine nr.i is black.
+    || any i in rng(0, token_pos) { color[i] == "black" }
+    # P4: The token is black.
+    || token_color == "black"
+  )
+)
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(System)
+spec main {
+  fair system
+}
+
+# Init /\ [][Next]_vars without fairness, for refinements that check only safety.
+spec safety {}
+
+# The assumptions are at the end of the file.
+assume n_assumption { n >= 1 }
+
+assume init_kind_assumption { init_kind in {"default", "smoke"} }

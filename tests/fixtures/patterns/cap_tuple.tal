@@ -1,0 +1,67 @@
+# A capitalized name inside a tuple pattern is a constructor match too, at any
+# depth, and True or False matches that Boolean. The twins use Busy, so they
+# take the other element and fail.
+type Mode {
+  Idle
+  Busy
+}
+
+type Only {
+  One
+}
+
+state pairs: Set((Mode, Int))
+state deep: Set(((Mode, Int), Int))
+state q: (Only, Int)
+state x: Int
+state y: Int
+state w: Int
+
+init {
+  pairs = {(Busy, 1), (Idle, 2)}
+  deep  = {((Busy, 1), 5), ((Idle, 2), 6)}
+  q     = (One, 3)
+  x     = 0
+  w     = 0
+  choose (Idle, j) in {(Busy, 1), (Idle, 2)} { y = j }
+}
+
+action off {
+  choose (Idle, j) in {(Busy, 1)} { next { x' = j } }
+}
+
+step {
+  choose {
+    choose (Idle, j) in pairs { next { x' = j } }
+    choose (Busy, j) in pairs { next { w' = j } }
+    off
+    next {}
+  }
+}
+
+invariant step_tuple { x != 1 }
+
+invariant init_tuple { y == 2 }
+
+invariant any_tuple { !(any (Idle, j) in pairs { j == 1 }) }
+
+invariant all_tuple { all (Idle, j) in pairs { j == 2 } }
+
+invariant deep_tuple { all ((Idle, a), b) in deep { a == 2 && b == 6 } }
+
+invariant filter_tuple { (Busy, 1) notin {(Idle, j) in pairs | True} }
+
+invariant bool_tuple { all (True, j) in {(True, 1), (False, 2)} { j == 1 } }
+
+invariant off_disabled { !enabled off }
+
+invariant case_one { case q { (One, j) -> j == 3 } }
+
+invariant twin_step { w != 1 }
+
+invariant twin_all { all (Busy, j) in pairs { j == 2 } }
+
+spec main {
+  expect Holds for step_tuple, init_tuple, any_tuple, all_tuple, deep_tuple, filter_tuple, bool_tuple, off_disabled, case_one
+  expect Counterexample for twin_step, twin_all
+}

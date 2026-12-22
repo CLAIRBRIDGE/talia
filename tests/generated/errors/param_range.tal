@@ -1,0 +1,7 @@
+# A scenario binds a param outside its declared range.
+param k: 0..1
+state x: Int
+init { x = k }
+step { next {} }
+spec main {}
+scenario s { k = 5 }

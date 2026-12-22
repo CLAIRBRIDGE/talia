@@ -1,0 +1,12 @@
+use ids *
+
+param item: Type
+param initial: item
+
+fn token_is_one(token: Token) -> Bool { token == One }
+
+pub state current: item
+pub derived imported_type_works = token_is_one(One)
+init { current = initial }
+pub action install(value: item) { next { current' = value } }
+step { next {} }

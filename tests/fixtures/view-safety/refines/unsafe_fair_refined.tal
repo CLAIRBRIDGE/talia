@@ -1,0 +1,38 @@
+# An unsafe view with `refines`: the fairness of the refined
+# (concrete) module. The guard of the fair action up reads hidden y. From the kept y = 0
+# up runs and the abstract up is taken; from y = 1 the model only stutters.
+use abs_fair
+
+state x: 0..2
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+inst a = abs_fair() maps {
+  n = x
+}
+
+action up {
+  require x < 2 && y == 0
+  next { x' = x + 1 }
+}
+
+step {
+  choose {
+    up
+    next {}
+  }
+}
+
+derived v = x
+
+spec main {
+  view v
+  fair up
+  refines a
+}

@@ -1,0 +1,55 @@
+type Phase {
+  N1
+  N2
+  Done
+}
+
+type Kind {
+  M
+  Other
+}
+
+type Message {
+  Message(kind: Kind)
+}
+
+const messages = {
+  Message(kind: M),
+  Message(kind: Other),
+}
+
+state phase: Phase
+state parent: Int
+state nbrs: Set(Int)
+
+init {
+  phase  = N1
+  parent = 2
+  nbrs   = {1}
+}
+
+action n1 {
+  choose msg in messages {
+    require phase == N1
+    assert first_message_is_m { msg.kind == M }
+    next { phase' = N2 }
+  }
+}
+
+action n2 {
+  require phase == N2
+  let selected_parent = parent
+  assert parent_is_neighbor { selected_parent in nbrs }
+  next { phase' = Done }
+}
+
+step {
+  choose {
+    n1
+    n2
+  }
+}
+
+spec main {
+  expect Counterexample for first_message_is_m, parent_is_neighbor
+}

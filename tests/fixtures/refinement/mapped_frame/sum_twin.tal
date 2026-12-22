@@ -1,0 +1,46 @@
+# The twin of sum.tal: leap adds two to x, so the sum grows by two and a.by_one
+# fails. The shortest trace is one leap.
+use counter
+
+state x: Int
+state y: Int
+
+inst a = counter() maps {
+  count = x + y
+}
+
+init {
+  x = 0
+  y = 0
+}
+
+action inc {
+  require x + y < 3
+  next { y' = y + 1 }
+}
+
+action shift {
+  require x < 2
+  next {
+    x' = x + 1
+    y' = y - 1
+  }
+}
+
+action leap {
+  require x + y < 2
+  next { x' = x + 2 }
+}
+
+step {
+  choose {
+    inc
+    shift
+    leap
+  }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for a.by_one
+}

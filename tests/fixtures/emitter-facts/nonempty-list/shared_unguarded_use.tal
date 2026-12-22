@@ -1,0 +1,9 @@
+# rule: nonempty-list
+# expect: list.first requires a non-empty list
+# at: 8:19
+state xs: List(Int)
+init { xs = [] }
+step { next {} }
+invariant guarded { if xs != [] { list.first(xs) > 0 } else { True } }
+invariant plain { list.first(xs) > 0 }
+spec main {}

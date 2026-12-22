@@ -1,0 +1,14 @@
+# The key of a lookup is a tuple of the binders, in their order.
+state n: Int
+
+init { n = 0 }
+
+action go { next { n' = 1 - n } }
+
+step { go }
+
+invariant dependent { {a in {5}, b in {a + 1} |-> a + b}[(5, 6)] == 11 }
+
+invariant independent { {a in {5}, b in {6} |-> a + b}[(5, 6)] == 11 }
+
+spec main {}

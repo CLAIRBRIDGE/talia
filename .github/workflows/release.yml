@@ -1,0 +1,328 @@
+name: Release
+run-name: Release / ${{ github.ref_name }} / ${{ inputs.provider || 'auto' }}
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: Runner provider
+        type: choice
+        options: [auto, github, vm, blacksmith]
+        default: auto
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  provenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.route.outputs.mode }}
+    steps:
+      - id: route
+        name: Select build runner
+        shell: bash
+        env:
+          REQUEST: ${{ inputs.provider }}
+          DEFAULT_MODE: ${{ vars.TALIA_RELEASE_RUNNER }}
+          PRIVATE: ${{ github.event.repository.private }}
+          PROTECTED: ${{ github.ref_protected }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          VM_REPO: ${{ vars.TALIA_VM_REPO }}
+          VM_TAG: ${{ vars.TALIA_VM_RELEASE_REF }}
+        run: |
+          set -euo pipefail
+          mode="${REQUEST:-auto}"
+          if [[ "$mode" == auto ]]; then mode="${DEFAULT_MODE:-github}"; fi
+          if [[ "$GITHUB_EVENT_NAME" == pull_request* || ( "$mode" == vm && "$PRIVATE" != true ) ]]; then
+            mode=github
+          fi
+          case "$mode" in
+            github|blacksmith) ;;
+            vm)
+              if [[ -z "$VM_REPO" || "$GITHUB_REPOSITORY" != "$VM_REPO" || "$PROTECTED" != true ]] ||
+                 [[ "$GITHUB_REF" != refs/heads/main && "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" &&
+                    ( "$GITHUB_REF" != refs/tags/v* || "$GITHUB_REF" != "$VM_TAG" ||
+                      "$GITHUB_WORKFLOW_REF" != "$GITHUB_REPOSITORY/.github/workflows/release.yml@$GITHUB_REF" ) ]]; then
+                echo "::notice::Using GitHub outside the approved private VM refs"
+                mode=github
+              fi ;;
+            *) echo "::error::Invalid runner mode"; exit 1 ;;
+          esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "Build provider **$mode**" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bun 1.4.3
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/bun"
+          asset=bun-linux-x64.zip
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 --max-time 300 -o "$dir/$asset" \
+            "https://github.com/oven-sh/bun/releases/download/bun-v1.4.3/$asset"
+          echo "3e730528d89775f03f87f05c06787c4df4099d0a37f3f252e7b829cb23816e18  $dir/$asset" | shasum -a 256 -c -
+          unzip -q "$dir/$asset" -d "$dir"
+          echo "$dir/bun-linux-x64" >> "$GITHUB_PATH"
+      - id: verify
+        name: Verify signed test evidence
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          case "$GITHUB_REF" in
+            refs/tags/v*) ;;
+            *) echo "release.yml runs on a v* tag only, not on $GITHUB_REF"; exit 1 ;;
+          esac
+          tag_version="${GITHUB_REF#refs/tags/v}"
+          cargo_version=$(sed -n '/^\[package\]/,/^\[/{s/^version = "\(.*\)"/\1/p}' Cargo.toml | head -n 1)
+          install_version=$(sed -n 's/^version=[$]{TALIA_VERSION:-\([^}]*\)}/\1/p' scripts/install.sh | head -n 1)
+          test "$cargo_version" = "$tag_version" || {
+            echo "Cargo.toml version ($cargo_version) does not match tag ($tag_version)"; exit 1;
+          }
+          test "$install_version" = "$tag_version" || {
+            echo "scripts/install.sh default version ($install_version) does not match tag ($tag_version)"; exit 1;
+          }
+          if ! grep -Eq "^## ${tag_version//./\\.}( |$)" CHANGELOG.md || grep -Eq "^## ${tag_version//./\\.} \(unreleased\)$" CHANGELOG.md; then
+            echo "CHANGELOG.md must contain a finalized heading for $tag_version"; exit 1
+          fi
+          test "$DEFAULT_BRANCH" = main
+          base_ref=refs/remotes/origin/main
+          trusted="$RUNNER_TEMP/trusted"
+          mkdir -p "$trusted"
+          git show "$base_ref:scripts/release/provenance.ts" > "$trusted/provenance.ts"
+          git show "$base_ref:.github/allowed_signers" > "$trusted/allowed_signers"
+          echo "verifier and signers from $base_ref at $(git rev-parse "$base_ref")"
+          (cd "$trusted" && bun --no-env-file ./provenance.ts --repo "$GITHUB_WORKSPACE" verify --min-tier release --require-platforms \
+            --commit "$GITHUB_SHA" --allowed-signers "$trusted/allowed_signers")
+
+  wasm:
+    needs: provenance
+    runs-on: >-
+      ${{ needs.provenance.outputs.mode == 'vm' && format('{0}-kvm-x64', github.event.repository.name)
+          || needs.provenance.outputs.mode == 'blacksmith' && 'blacksmith-16vcpu-ubuntu-2404'
+          || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-bun
+      - uses: ./.github/actions/setup-talia
+        with:
+          nextest-asset: cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz
+          nextest-sha256: b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f
+      - name: Just 1.43.0
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/just"
+          asset=just-1.43.0-x86_64-unknown-linux-musl.tar.gz
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 --max-time 300 -o "$dir/$asset" \
+            "https://github.com/casey/just/releases/download/1.43.0/$asset"
+          echo "a1bc93654f31669fd964ea3011a5e5e9676b9b6f8adcd762606e5140632ea72d  $dir/$asset" | shasum -a 256 -c -
+          tar -xzf "$dir/$asset" -C "$dir" just
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: The wasm build, smoke and parity
+        shell: bun scripts/ci/measure.ts wasm "{0}"
+        run: |
+          set -euo pipefail
+          rustup target add wasm32-unknown-unknown
+          just wasm-check
+      - name: The site's records, with the release talia that the wasm check built
+        shell: bun scripts/ci/measure.ts site-records "{0}"
+        env:
+          TALIA_REQUIRE_TOOLS: "1"
+          TALIA_BIN: target/release/talia
+        run: |
+          set -euo pipefail
+          node --version
+          TALIA_WASM="$PWD/target/wasm32-unknown-unknown/wasm-release/talia.wasm" just site-check
+      # Keep the checked export with the release. Actions artifacts only carry it to the draft job.
+      - name: Package the checked site
+        shell: bun scripts/ci/measure.ts package-site "{0}"
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf '%s\n%s\n' "$GITHUB_REF_NAME" "$GITHUB_SHA" > "$RUNNER_TEMP/site-source"
+          tar -czf "talia-site-${GITHUB_REF_NAME#v}.tar.gz" -C site out -C "$RUNNER_TEMP" site-source
+      - name: Pass the checked site to the draft
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-out-${{ github.run_attempt }}
+          path: talia-site-*.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 90
+      - name: Report step times and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+        run: bun scripts/ci/measure.ts report
+
+  qualify:
+    needs: provenance
+    name: Package and verify ${{ matrix.target }}
+    runs-on: >-
+      ${{ needs.provenance.outputs.mode == 'vm' && matrix.platform == 'linux-x64' && format('{0}-kvm-x64', github.event.repository.name)
+          || needs.provenance.outputs.mode == 'blacksmith' && matrix.burst
+          || matrix.hosted }}
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            platform: linux-x64
+            hosted: ubuntu-24.04
+            burst: blacksmith-16vcpu-ubuntu-2404
+            zigbuild-sha256: 32581c8e13f27a807bb244aaaac870522f5b51263c766cf77b1a99771ce9fa5c
+            nextest-asset: cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz
+            nextest-sha256: b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f
+          - target: aarch64-unknown-linux-gnu
+            platform: linux-arm64
+            hosted: ubuntu-24.04-arm
+            burst: blacksmith-16vcpu-ubuntu-2404-arm
+            zigbuild-sha256: 70bb4c9cc71a6d16211b9079996e3cd588671053312adeff4d043499ed887601
+            nextest-asset: cargo-nextest-0.9.150-aarch64-unknown-linux-gnu.tar.gz
+            nextest-sha256: 9164568e9840c6509177086828ac7d3178c2d8feb0658b4d2bff62fa620e98c8
+          - target: aarch64-apple-darwin
+            platform: macos-arm64
+            hosted: macos-15
+            burst: blacksmith-6vcpu-macos-15
+            nextest-asset: cargo-nextest-0.9.150-universal-apple-darwin.tar.gz
+            nextest-sha256: 82a759b4d218d38359424196ab244c470e8f7c7d149c814fbbeef4d67c3c301a
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-bun
+      - name: Install locked release tools
+        working-directory: scripts
+        run: bun install --frozen-lockfile --ignore-scripts
+      - uses: ./.github/actions/setup-talia
+        with:
+          nextest-asset: ${{ matrix.nextest-asset }}
+          nextest-sha256: ${{ matrix.nextest-sha256 }}
+          tools: 'true'
+      - name: Install the glibc 2.31 build tools
+        if: runner.os == 'Linux'
+        env:
+          TARGET: ${{ matrix.target }}
+          ZIGBUILD_SHA256: ${{ matrix.zigbuild-sha256 }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zig"
+          "$RUNNER_TEMP/zig/bin/python" -m pip install --require-hashes -r scripts/release/zig-requirements.txt
+          echo "$RUNNER_TEMP/zig/bin" >> "$GITHUB_PATH"
+          asset="cargo-zigbuild-$TARGET"
+          curl -fsSL --retry 3 --max-time 300 -o "$RUNNER_TEMP/zigbuild.tar.xz" \
+            "https://github.com/rust-cross/cargo-zigbuild/releases/download/v0.24.1/$asset.tar.xz"
+          echo "$ZIGBUILD_SHA256  $RUNNER_TEMP/zigbuild.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/zigbuild.tar.xz" --strip-components=1 \
+            -C "$HOME/.cargo/bin" "$asset/cargo-zigbuild"
+          rustup target add "$TARGET"
+      - name: Fetch dependencies for the offline package build
+        run: cargo fetch --locked
+      - name: Build the debug reference for packaged CLI comparisons
+        shell: bun scripts/ci/measure.ts debug-cli "{0}"
+        run: cargo build --locked --offline
+      - name: Run the release dry run
+        shell: bun scripts/ci/measure.ts qualify "{0}"
+        env:
+          TARGET: ${{ matrix.target }}
+          TALIA_REQUIRE_TOOLS: '1'
+        run: |
+          host=$(rustc -vV | sed -n 's/^host: //p')
+          test "$host" = "$TARGET"
+          bun scripts/release/release_dry_run.ts --out artifacts/release-dry-run --java "$TALIA_JAVA" --skip-conformance
+      - name: Preserve package and smoke evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ github.run_attempt }}-${{ matrix.target }}
+          path: |
+            artifacts/release-dry-run/
+            !artifacts/release-dry-run/packaged-binary/relocated compiler/**
+          if-no-files-found: error
+      - name: Report step times and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+        run: bun scripts/ci/measure.ts report
+
+  draft:
+    name: Draft the GitHub release
+    needs: [provenance, qualify, wasm]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Verify the archives and make one SHA256SUMS
+        shell: bash
+        run: |
+          mkdir assets
+          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu aarch64-apple-darwin; do
+            dir="qualified/$target"
+            gh run download "$GITHUB_RUN_ID" --repo "$REPO" --dir "$dir" \
+              --name "release-$GITHUB_RUN_ATTEMPT-$target"
+            jq -e '.passed == true and .release_profile == "skipped" and .qualification_complete == false' "$dir/dry-run.json" >/dev/null
+            stem="talia-${TAG#v}-$target"
+            jq -e \
+              --arg ver "${TAG#v}" \
+              --arg tgt "$target" \
+              --arg sha "$GITHUB_SHA" \
+              --arg file "$stem.tar.gz" \
+              '.package.version == $ver and .target == $tgt and .archive.file == $file and .source.revision == $sha and .source.tracked_changes == false' \
+              "$dir/release/$stem.manifest.json" >/dev/null
+            binary_sha=$(jq -er '[.members[] | select(.role=="talia") | .sha256] | select(length==1) | .[0]' "$dir/release/$stem.manifest.json")
+            jq -e --arg hash "$binary_sha" '.passed == true and .binary_sha256 == $hash' "$dir/packaged-binary/binary.json" >/dev/null
+            (
+              cd "$dir/release"
+              sha256sum --strict --check SHA256SUMS
+              sha256sum -- "$stem.tar.gz" "$stem.manifest.json" | diff - SHA256SUMS
+            )
+            cp -- "$dir/release/$stem.tar.gz" "$dir/release/$stem.manifest.json" assets/
+            cat "$dir/release/SHA256SUMS" >> assets/SHA256SUMS
+          done
+          gh run download "$GITHUB_RUN_ID" --repo "$REPO" --dir qualified/site \
+            --name "site-out-$GITHUB_RUN_ATTEMPT"
+          archive="talia-site-${TAG#v}.tar.gz"
+          tar -xOzf "qualified/site/$archive" site-source | diff - <(printf '%s\n%s\n' "$TAG" "$GITHUB_SHA")
+          cp -- "qualified/site/$archive" assets/
+          (cd assets && sha256sum -- "$archive" >> SHA256SUMS)
+          (cd assets && sha256sum --strict --check SHA256SUMS)
+      - name: Create an unpublished draft for the existing tag
+        shell: bash
+        run: |
+          title="${TAG#v}"
+          if [[ "$title" =~ ^([0-9]+\.[0-9]+)\.0$ ]]; then
+            title="${BASH_REMATCH[1]}"
+          fi
+          args=(--draft --verify-tag --title "Talia $title" --generate-notes)
+          if [[ "$TAG" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$TAG" --repo "$REPO" "${args[@]}" assets/*

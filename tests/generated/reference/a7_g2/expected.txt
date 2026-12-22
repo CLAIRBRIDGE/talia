@@ -1,0 +1,14 @@
+alone.tal	<structural>	Holds
+alone.tal	z1	Holds
+alone.tal	z1c	Holds
+alone.tal	z2	Holds
+alone.tal	z2c	Holds
+main.tal	<structural>	Holds
+main.tal	a.z1	Counterexample
+main.tal	a.z1c	Counterexample
+main.tal	a.z2	Holds
+main.tal	a.z2c	Holds
+main.tal	b.z1	Holds
+main.tal	b.z1c	Holds
+main.tal	b.z2	Holds
+main.tal	b.z2c	Holds

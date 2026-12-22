@@ -1,0 +1,65 @@
+use m2
+
+state y: 0..2
+state c_y: 0..2
+state c_cs_n: Map(0..0, 0..2)
+state c_cs_f: Map(0..0, Bool)
+
+inst c = m2() maps {
+  y    = c_y
+  cs.n = c_cs_n
+  cs.f = c_cs_f
+}
+
+init {
+  y      = 0
+  c_y    = 0
+  c_cs_n = {0: 0}
+  c_cs_f = {0: False}
+}
+
+pub action go(k: Int) {
+  require c_y < 2 && k in 1..2
+  assert w1_ok { k < 3 }
+  next {
+    c_y' = c_y + 1
+  }
+}
+
+pub action tick {
+  require y < 2
+  next { y' = y + 1 }
+}
+
+pub action bump0 {
+  require c_y < 2
+  next { c_y' = c_y + 1 }
+}
+
+pub action bump1 {
+  choose i0 in 0..0 {
+  require c_cs_n[i0] < 2
+  next { c_cs_n'[i0] = c_cs_n[i0] + 1 }
+  }
+}
+
+pub action bump2 {
+  choose i0 in 0..0 {
+  next { c_cs_f'[i0] = !c_cs_f[i0] }
+  }
+}
+
+step {
+  choose {
+    choose k in {1, 1 + y % 2} { go(k) }
+    bump0
+    bump1
+    bump2
+  }
+}
+
+invariant w1_bounded { y <= 2 }
+
+spec behavior {
+  allow Deadlock
+}

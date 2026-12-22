@@ -1,0 +1,17 @@
+# An update argument that the body does not read (an update follows the rule of a
+# fn): m is empty, so m[n] fails at the call.
+state n: Int
+state m: Map(Int, Int)
+init {
+  n = 0
+  m = {:}
+}
+update tick(v: Int) { n' = n + 1 }
+step {
+  require n < 2
+  next { tick(m[n]) }
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

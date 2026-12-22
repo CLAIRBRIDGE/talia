@@ -1,0 +1,7 @@
+# The order comes before VARIABLES: the TLA+ text names the state `x` as `v_x`, and the
+# string "v_x" must not rank there.
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks_aa { pick {"aa", "v_x"} == "aa" }
+spec main {}

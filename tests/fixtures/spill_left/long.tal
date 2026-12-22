@@ -1,0 +1,24 @@
+state x: Int
+state y: Int
+init {
+  x = 0
+  y = 0
+}
+action a {
+  require x < 1500
+  next { x' = x + 1 }
+}
+action b {
+  require y < 1500
+  next { y' = y + 1 }
+}
+step {
+  choose {
+    a
+    b
+    next {}
+  }
+}
+invariant ok { x + y >= 0 }
+invariant bad { x + y < 2990 }
+spec main {}

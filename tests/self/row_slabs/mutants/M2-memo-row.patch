@@ -1,0 +1,13 @@
+--- slabs.tal
++++ slabs.tal
+@@ -513,9 +513,9 @@
+     old_s != new_s && header_count[old_s] == 1
+   }
+   next {
+     header_count' = {s in slabs |->
+-      header_count[s] + (if s == new_s { 1 } else { 0 }) -
++      header_count[s] + (if s == new_s { 0 } else { 0 }) -
+         (if s == old_s { 1 } else { 0 })
+     }
+     slab_state' = {s in slabs |->
+       if s == old_s && old_s != new_s && header_count[s] == 1 {

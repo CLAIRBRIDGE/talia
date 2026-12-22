@@ -1,0 +1,39 @@
+# Form 3: the abstract step calls an action of a nested instance. Expected
+# (definition): `a.fairness` holds.
+use abs_nested
+
+state w[1..2]: Int
+state iv: Int
+
+inst a = abs_nested() maps {
+  v           = w
+  inner.value = iv
+}
+
+init {
+  w  = {k in 1..2 |-> 0}
+  iv = 0
+}
+
+action move(i: Int) {
+  require w[i] < 1
+  next { w'[i] = 1 }
+}
+
+action bump {
+  require iv < 1
+  next { iv' = 1 }
+}
+
+step {
+  choose {
+    choose i in 1..2 { move(i) }
+    bump
+  }
+}
+
+spec main {
+  allow Deadlock
+  fair move
+  refines a
+}

@@ -1,0 +1,22 @@
+{
+  "id": "engines_agree/019-cli-comparison-disagrees",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["tlc", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "tlc",
+    "length": 3
+  },
+  "signature": "tlc vs native: the CLI comparison reports a disagreement the jobs do not show",
+  "failure_mode": "cli-inconsistent",
+  "root": "cli-comparison-liveness",
+  "count": 4,
+  "seeds": [103, 110, 194, 300],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": false,
+  "origin": "generated seed 103",
+  "first_finding": "0166-seed103-base",
+  "note": "`--engine parity` lists a temporal job in engines_disagree while the jobs agree by the harness's rules. Not minimized."
+}

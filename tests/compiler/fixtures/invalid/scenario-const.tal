@@ -1,0 +1,7 @@
+const count = 2
+state x
+init { x = count }
+step { next {} }
+scenario invalid { count = 3 }
+
+spec main {}

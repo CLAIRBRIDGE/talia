@@ -1,0 +1,11 @@
+# view parity merges good and bad states (x even/odd): not safe for the properties
+state x: 0..6
+init { x = 0 }
+action up { require x < 6
+  next { x' = x + 1 } }
+step { up }
+derived parity = x % 2
+invariant inv_ne2 { x != 2 }
+temporal alw_ne2 { always { x != 2 } }
+spec main { view parity
+  allow Deadlock }

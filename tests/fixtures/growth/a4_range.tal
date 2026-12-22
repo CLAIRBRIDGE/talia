@@ -1,0 +1,108 @@
+# Growth suite, item A4 (FIXED): `x in lo..hi` and
+# `x in m.keys` built the whole range or key set at each test. Cost that must
+# not grow: one membership test is O(1) in r (a bounds test) and O(log r) for
+# the keys of a map of r entries. 64 states, 256 tests per transition; r grows
+# 100 .. 100,000 (scenarios rE_mM, E = 2..5). Modes: 0 `in 0..r`, 1 `in 0..r + c`
+# (a bound that is not a constant), 2 `in m.keys` on an r-entry map, 3 the
+# direct test on the same map, 4 the direct test on a small map. No engine
+# count measures the cost of one test: instruction count only.
+#
+param r: Int
+param mode: Int
+state tick: Int
+state m: Map(Int, Int)
+init {
+  tick = 0
+  m    = {p in 0..(if mode == 2 || mode == 3 { r } else { 3 }) |-> 0}
+}
+step {
+  require tick < 63
+  require all i in 0..255 {
+    if mode == 0 { (tick + i) % 2 in 0..r } else { if mode == 1 { (tick + i) % 2 in 0..r + tick % 2 } else { if mode == 2 { (tick + i) % 2 in m.keys } else { (tick + i) % 2 >= 0 } } }
+  }
+  next {
+    tick' = tick + 1
+    m'    = {..m, 0: tick + 1}
+  }
+}
+spec bench { allow Deadlock }
+scenario r2_m0 {
+  r    = 100
+  mode = 0
+}
+scenario r2_m1 {
+  r    = 100
+  mode = 1
+}
+scenario r2_m2 {
+  r    = 100
+  mode = 2
+}
+scenario r2_m3 {
+  r    = 100
+  mode = 3
+}
+scenario r2_m4 {
+  r    = 100
+  mode = 4
+}
+scenario r3_m0 {
+  r    = 1000
+  mode = 0
+}
+scenario r3_m1 {
+  r    = 1000
+  mode = 1
+}
+scenario r3_m2 {
+  r    = 1000
+  mode = 2
+}
+scenario r3_m3 {
+  r    = 1000
+  mode = 3
+}
+scenario r3_m4 {
+  r    = 1000
+  mode = 4
+}
+scenario r4_m0 {
+  r    = 10000
+  mode = 0
+}
+scenario r4_m1 {
+  r    = 10000
+  mode = 1
+}
+scenario r4_m2 {
+  r    = 10000
+  mode = 2
+}
+scenario r4_m3 {
+  r    = 10000
+  mode = 3
+}
+scenario r4_m4 {
+  r    = 10000
+  mode = 4
+}
+scenario r5_m0 {
+  r    = 100000
+  mode = 0
+}
+scenario r5_m1 {
+  r    = 100000
+  mode = 1
+}
+scenario r5_m2 {
+  r    = 100000
+  mode = 2
+}
+scenario r5_m3 {
+  r    = 100000
+  mode = 3
+}
+scenario r5_m4 {
+  r    = 100000
+  mode = 4
+}

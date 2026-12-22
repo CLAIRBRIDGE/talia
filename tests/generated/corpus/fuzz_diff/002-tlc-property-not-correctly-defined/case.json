@@ -1,0 +1,19 @@
+{
+  "engines": [
+    "tlc"
+  ],
+  "failure_mode": "engine-rejects-emitted",
+  "fixed_in": "1.0.0-beta.1",
+  "form": "model",
+  "id": "fuzz_diff/002-tlc-property-not-correctly-defined",
+  "note": "TLC refuses the text that Talia writes for a step invariant of an indexed plain instance inside a mapped instance; native gives Holds. Repaired by the nested-instance repairs of an earlier build.",
+  "replay": {
+    "length": 5,
+    "run": "new tlc",
+    "timeout": 60
+  },
+  "root": "tlc-property-not-correctly-defined",
+  "signature": "tool error: tlc ToolError: The property def_X__X__X__talia_indexed is not correctly defined.",
+  "status": "fixed",
+  "test": "fuzz_diff"
+}

@@ -1,0 +1,18 @@
+{
+  "engines": [
+    "symbolic"
+  ],
+  "failure_mode": "cli-inconsistent",
+  "form": "model",
+  "id": "fuzz_diff/014-symbolic-past-time-limit",
+  "note": "The symbolic run does not end at --timeout 60; it is stopped from outside at 150 s. The symbolic engine applied --timeout to each Z3 question, not to the whole job.",
+  "replay": {
+    "length": 5,
+    "run": "new symbolic",
+    "timeout": 60
+  },
+  "root": "symbolic-past-time-limit",
+  "signature": "ignores the time limit: symbolic: the run is stopped from outside, long after --timeout",
+  "status": "open",
+  "test": "fuzz_diff"
+}

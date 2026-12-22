@@ -1,0 +1,29 @@
+# Gap test: a prime of a hidden variable in a step invariant.
+# The step from the kept y = 0 has y' = 0; the step from y = 1 has y' = 1.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+action go {
+  require x == 0
+  next { x' = 1 }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant next_y_zero { y' == 0 }
+
+spec main { view v }

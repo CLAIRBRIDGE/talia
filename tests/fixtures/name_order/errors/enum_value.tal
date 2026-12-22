@@ -1,0 +1,11 @@
+# "Color_Red" is the TLC name of the value Red of enum Color.
+type Color {
+  Red
+  Blue
+}
+const words = {"aa", "Color_Red"}
+state c: Color
+init { c = Red }
+step { next {} }
+invariant picks { pick words == "aa" }
+spec main {}

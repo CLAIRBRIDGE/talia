@@ -1,0 +1,62 @@
+# Liveness and fairness on a graph with back edges: two counters,
+# 0 to 12 each. `a` wraps from 12 to 0 and `b` steps down when `a` is even, so a state arrives
+# again from later levels. After the move of the seen set such a target is an edge to a seen
+# state: its ID comes from the edge spool at the join. `reaches_corner` needs a lasso without
+# fairness. Under `fair_steps`, `a_returns` holds and the other two have a lasso; `unfair` has a lasso for all three.
+const side = 12
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action a_wrap {
+  require a == side
+  next { a' = 0 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action b_down {
+  require b > 0 && a % 2 == 0
+  next { b' = b - 1 }
+}
+
+step {
+  choose {
+    a_up
+    a_wrap
+    b_up
+    b_down
+  }
+}
+
+temporal reaches_corner { eventually { a == side && b == side } }
+
+temporal b_returns { always { eventually { b == 0 } } }
+
+temporal a_returns { always { eventually { a == 0 } } }
+
+spec unfair {
+  allow Deadlock
+  check reaches_corner, b_returns, a_returns
+}
+
+spec fair_steps {
+  fair a_up
+  fair a_wrap
+  fair b_up
+  allow Deadlock
+  check reaches_corner, b_returns, a_returns
+}

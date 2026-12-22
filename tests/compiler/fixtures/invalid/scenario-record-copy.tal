@@ -1,0 +1,15 @@
+type Reply {
+  Reply(process: Int)
+}
+
+param configured: Reply
+const base = Reply(process: 1)
+state reply: Reply
+init { reply = configured }
+step { next {} }
+
+spec main {}
+
+scenario copied {
+  configured = Reply(..base, process: 2)
+}

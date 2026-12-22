@@ -1,0 +1,29 @@
+state n: Int
+init { n = 0 }
+
+action parent(p: Int) {
+  require n == 0
+  next { n' = p }
+}
+action first_child(c: Int) {
+  require n == 1
+  next { n' = c }
+}
+action last_child {
+  require n == 3
+  next { n' = 6 }
+}
+step {
+  choose {
+    choose p in 1..3 { parent(p) }
+    choose c in 4..5 { first_child(c) }
+    last_child
+  }
+}
+
+invariant avoids_last { n != 6 }
+spec main {
+  allow Deadlock
+  check avoids_last
+  expect Counterexample for avoids_last
+}

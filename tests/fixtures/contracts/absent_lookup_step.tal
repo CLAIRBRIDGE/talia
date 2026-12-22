@@ -1,0 +1,12 @@
+# A missing key reached after a step is an error, not a disabled transition.
+state flags: Map(Int, Bool)
+state cursor: Int
+init {
+  flags  = { key in 0..1 |-> False }
+  cursor = 0
+}
+step {
+  require !flags[cursor]
+  next { cursor' = cursor + 1 }
+}
+spec main {}

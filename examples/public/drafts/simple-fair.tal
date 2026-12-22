@@ -1,0 +1,20 @@
+# Fair entry spec and scenarios for simple.tal.
+
+use simple *
+
+spec fair_main {
+  fair worker_progress
+  expect Holds for everyone_eventually_finishes
+}
+
+scenario two_workers {
+  worker_count = 2
+}
+
+scenario three_workers {
+  worker_count = 3
+}
+
+scenario five_workers {
+  worker_count = 5
+}

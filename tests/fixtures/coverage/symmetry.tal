@@ -1,0 +1,55 @@
+# Three interchangeable nodes. `synced` fails once `skew` writes only one of the two states.
+type Node {
+  N1
+  N2
+  N3
+}
+
+const nodes = set.of(N1, N2, N3)
+
+state owner: Node
+state last: Node
+
+init {
+  choose node in Node {
+    owner = node
+    last  = node
+  }
+}
+
+action sync {
+  choose node in Node {
+    next {
+      owner' = node
+      last'  = node
+    }
+  }
+}
+
+action skew {
+  choose node in Node {
+    next { last' = node }
+  }
+}
+
+step {
+  choose {
+    sync
+    skew
+  }
+}
+
+invariant typed { owner in Node && last in Node }
+
+invariant synced { owner == last }
+
+spec reduced {
+  symmetric nodes
+  expect Holds for typed
+  expect Counterexample for synced
+}
+
+spec plain {
+  expect Holds for typed
+  expect Counterexample for synced
+}

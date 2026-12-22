@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SpecifyingSystems/AdvancedExamples/MCInnerSequential.tla",
+  "upstream_config": "specifications/SpecifyingSystems/AdvancedExamples/MCInnerSequential.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 3528,
+  "comparison_property": "data_invariant",
+  "not_covered": [
+    "RegisterInterface.tla as a shared module (inlined in each entry because of a compiler bug)"
+  ],
+  "sources": ["model.tal", "mc_inner_serial.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/SpecifyingSystems/AdvancedExamples/MCInnerSequential.tla",
+      "upstream_config": "specifications/SpecifyingSystems/AdvancedExamples/MCInnerSequential.cfg",
+      "scenario": "mc_inner_sequential",
+      "manifest_result": "success",
+      "manifest_distinct_states": 3528,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 3528,
+        "seconds": 5.7,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/AdvancedExamples/MCInnerSerial.tla",
+      "upstream_config": "specifications/SpecifyingSystems/AdvancedExamples/MCInnerSerial.cfg",
+      "scenario": "mc_inner_serial",
+      "entry": "mc_inner_serial.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 195,
+        "seconds": 335.6,
+        "workers": 3
+      },
+      "compare": true
+    }
+  ]
+}

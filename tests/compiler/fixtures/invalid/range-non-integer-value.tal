@@ -1,0 +1,5 @@
+# A declared range narrows an Int.
+state count: 0..3
+init { count = False }
+step { next {} }
+spec main {}

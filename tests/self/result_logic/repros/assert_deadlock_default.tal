@@ -1,0 +1,18 @@
+# Every invariant and temporal property has expect Deadlock; the assert does not.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x == 0
+  assert fine { x == 0 }
+  next { x' = 1 }
+}
+
+step { go }
+
+invariant bounded { x < 5 }
+
+spec main {
+  expect Deadlock for bounded
+}

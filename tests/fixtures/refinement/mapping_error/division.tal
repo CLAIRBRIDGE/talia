@@ -1,0 +1,7 @@
+# A zero divisor in a refinement mapping is an error of every job.
+use counter
+state x: Int
+init { x = 0 }
+inst a = counter() maps { v = (6 // x) * 0 }
+step { next { x' = x } }
+spec main { refines a }

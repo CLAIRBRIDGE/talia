@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SpecifyingSystems/AsynchronousInterface/APAsynchInterface.tla",
+  "upstream_config": "specifications/SpecifyingSystems/AsynchronousInterface/APAsynchInterface.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_invariant",
+  "not_covered": [
+    "PrintValues: TLC Print output of the ASSUME (no state, no spec in upstream)"
+  ],
+  "sources": ["model.tal", "channel.tal", "print_values.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/SpecifyingSystems/AsynchronousInterface/APAsynchInterface.tla",
+      "upstream_config": "specifications/SpecifyingSystems/AsynchronousInterface/APAsynchInterface.cfg",
+      "scenario": "ap_asynch_interface",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 8,
+        "seconds": 1.8,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/AsynchronousInterface/APChannel.tla",
+      "upstream_config": "specifications/SpecifyingSystems/AsynchronousInterface/APChannel.cfg",
+      "scenario": "ap_channel",
+      "entry": "channel.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 8,
+        "seconds": 1.8,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/AsynchronousInterface/AsynchInterface.tla",
+      "upstream_config": "specifications/SpecifyingSystems/AsynchronousInterface/AsynchInterface.cfg",
+      "scenario": "asynch_interface",
+      "manifest_result": "success",
+      "manifest_distinct_states": 12,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 12,
+        "seconds": 2.0,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/AsynchronousInterface/Channel.tla",
+      "upstream_config": "specifications/SpecifyingSystems/AsynchronousInterface/Channel.cfg",
+      "scenario": "channel",
+      "entry": "channel.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 12,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 12,
+        "seconds": 2.1,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/AsynchronousInterface/PrintValues.tla",
+      "upstream_config": "specifications/SpecifyingSystems/AsynchronousInterface/PrintValues.cfg",
+      "scenario": "print_values",
+      "entry": "print_values.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 0,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 0,
+        "seconds": 1.8,
+        "workers": 1
+      },
+      "compare": true,
+      "expected_difference": {
+        "native": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "tlc": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "reason": "The original checks ASSUMEs without state (0 states); the port requires one placeholder state (1 state)."
+      }
+    }
+  ]
+}

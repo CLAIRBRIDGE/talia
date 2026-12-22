@@ -1,0 +1,14 @@
+# A library sum over a map with String keys (merge gate re-read, R1). Native runs a built-in
+# `functions.sum` and `dyadic.sum`, never their library bodies, and a sum is the same in any
+# order, so the folds in those bodies do not count: "IF" is no error here.
+# Prediction: no error; no `TaliaNameOrder`; native and TLC both hold `total` and `half_sum`.
+use talia:functions
+use talia:dyadic { Rational }
+const w      = {"IF": 1, "aq": 2}
+const halves = {"IF": dyadic.one(), "aq": dyadic.half(dyadic.one())}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant total { functions.sum(w) == 3 }
+invariant half_sum { dyadic.sum(halves) == Rational(num: 3, den: 2) }
+spec main {}

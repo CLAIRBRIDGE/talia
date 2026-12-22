@@ -1,0 +1,47 @@
+# A map with an enum key and a value range. Scenario `bad` writes 4 for one key only.
+type Color {
+  Red
+  Green
+  Blue
+}
+
+param top: Int
+
+state m: Map(Color, 0..3)
+state t: 0..2
+
+init {
+  m = {Red: 1}
+  t = 0
+}
+
+action grow {
+  require t == 0
+  next {
+    m' = {..m, Green: 2}
+    t' = 1
+  }
+}
+
+action last {
+  require t == 1
+  next {
+    m' = {..m, Blue: top}
+    t' = 2
+  }
+}
+
+step {
+  choose {
+    grow
+    last
+  }
+}
+
+invariant red_kept { m[Red] == 1 }
+invariant green_small { t == 0 || m[Green] <= 1 }
+
+scenario good { top = 3 }
+scenario bad { top = 4 }
+
+spec main { allow Deadlock }

@@ -1,0 +1,74 @@
+# Port of tlaplus/Examples specifications/locks_auxiliary_vars/Lock.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Model: Lock.cfg (scenario lock_cfg; SPECIFICATION Spec, INVARIANTS TypeOK LockInv).
+# The PlusCal translation: ProcSet, the variables, the actions l0, l1, cs, l2.
+
+const proc_set = 1..2
+
+state pc[proc_set]: String
+state lock: Int
+
+init {
+  lock = 1
+  pc   = {self in proc_set |-> "l0"}
+}
+
+action l0(self: Int) {
+  require pc[self] == "l0"
+  next { pc'[self] = "l1" }
+}
+
+action l1(self: Int) {
+  require pc[self] == "l1"
+  require lock == 1
+  next {
+    lock'     = 0
+    pc'[self] = "cs"
+  }
+}
+
+action cs(self: Int) {
+  require pc[self] == "cs"
+  next { pc'[self] = "l2" }
+}
+
+action l2(self: Int) {
+  require pc[self] == "l2"
+  next {
+    lock'     = 1
+    pc'[self] = "l0"
+  }
+}
+
+action proc(self: Int) {
+  choose {
+    l0(self)
+    l1(self)
+    cs(self)
+    l2(self)
+  }
+}
+
+step { choose self in proc_set { proc(self) } }
+
+invariant type_ok {
+  lock in {0, 1}
+  && all p in proc_set { pc[p] in {"l0", "l1", "cs", "l2"} }
+}
+
+fn lockcs(i: Int) -> Bool {
+  pc[i] in {"cs", "l2"}
+}
+
+invariant lock_inv {
+  (all i, j in proc_set { i != j => !(lockcs(i) && lockcs(j)) })
+  && ((any p in proc_set { lockcs(p) }) => lock == 0)
+}
+
+scenario lock_cfg {}
+
+spec main {
+  run lock_cfg
+  expect Holds for type_ok, lock_inv
+}

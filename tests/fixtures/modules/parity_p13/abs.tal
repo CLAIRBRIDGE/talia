@@ -1,0 +1,16 @@
+use lib
+
+state v: Int
+
+init {
+  v = 0
+}
+
+action inc {
+  require lib.small(v)
+  next { v' = v + 1 }
+}
+
+step { inc }
+
+spec abs_spec {}

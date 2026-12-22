@@ -1,0 +1,24 @@
+# The trace of a refines fairness counterexample. The mapped take is
+# enabled in every state and never taken, so fair take fails: Counterexample is
+# right. A real counterexample flips x forever, because fair flip is enabled in
+# every state. A trace that stays in one state forever breaks fair flip.
+use abs
+
+state x: Int
+
+inst m = abs() maps {
+  a = 0
+}
+
+init { x = 0 }
+
+action flip {
+  next { x' = 1 - x }
+}
+
+step { flip }
+
+spec main {
+  fair flip
+  refines m
+}

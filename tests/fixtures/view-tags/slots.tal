@@ -1,0 +1,34 @@
+type Slot {
+  Free
+  Held(by: Int)
+}
+
+const clients = {1, 2}
+const rooms   = {1, 2, 3}
+
+state slot[rooms]: Slot
+
+init { slot = {r in rooms |-> Free} }
+
+action take(r: Int, c: Int) {
+  require slot[r] == Free
+  next { slot'[r] = Held(by: c) }
+}
+
+action leave(r: Int) {
+  require slot[r] != Free
+  next { slot'[r] = Free }
+}
+
+step {
+  choose r in rooms {
+    choose {
+      choose c in clients { take(r, c) }
+      leave(r)
+    }
+  }
+}
+
+invariant fine { all r in rooms { slot[r] == Free || slot[r] != Free } }
+
+spec main { check fine }

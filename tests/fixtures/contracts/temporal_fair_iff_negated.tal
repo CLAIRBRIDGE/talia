@@ -1,0 +1,11 @@
+# <=> expands to a positive and a negated copy; the negated copy must stay folded.
+state x: 0..2
+init { x = 0 }
+action up { require x < 2
+  next { x' = x + 1 } }
+step { up }
+temporal t { eventually { False } <=> False }
+spec main {
+  allow Deadlock
+  fair up
+}

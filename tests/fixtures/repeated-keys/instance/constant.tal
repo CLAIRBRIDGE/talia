@@ -1,0 +1,8 @@
+# The instance gives k the constant 1: the literal of keyed.tal repeats the key 1.
+use keyed
+
+inst one = keyed(k = 1)
+
+step { one.stay }
+
+spec main { allow Deadlock }

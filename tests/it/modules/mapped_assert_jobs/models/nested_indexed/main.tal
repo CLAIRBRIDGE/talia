@@ -1,0 +1,12 @@
+use outer
+
+inst os[j in 0..1] = outer(id = j)
+
+step {
+  choose {
+    choose j in 0..1 { os[j].up }
+    next {}
+  }
+}
+
+spec main {}

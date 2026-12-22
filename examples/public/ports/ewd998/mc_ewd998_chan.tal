@@ -1,0 +1,61 @@
+# Port of tlaplus/Examples specifications/ewd998/EWD998Chan.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Model: EWD998Chan.cfg (scenario ewd998_chan): CONSTANTS N = 3; CONSTRAINTS StateConstraint;
+# SPECIFICATION Spec; INVARIANT TypeOK; PROPERTIES EWD998Spec; CHECK_DEADLOCK FALSE.
+# The module itself is ewd998_chan.tal; its state is the instance chan.
+
+use ewd998
+use ewd998_chan
+
+param n: Int
+
+inst chan = ewd998_chan(n = n)
+
+derived token_owner = pick {holder in chan.nodes | any slot in 0..(chan.inbox[holder].size - 1) {
+  chan.inbox[holder][slot].0 == "tok"
+}}
+
+derived token_slot = pick {slot in 0..(chan.inbox[token_owner].size - 1) |
+  chan.inbox[token_owner][slot].0 == "tok"
+}
+
+# EWD998 == INSTANCE EWD998 WITH token <- [pos |-> tpos, q |-> token.q, color |-> token.color],
+#   pending <- [n \in Node |-> Len(SelectSeq(inbox[n], LAMBDA msg: msg.type = "pl"))]
+# with
+#   tpos == CHOOSE i \in Node : \E j \in 1..Len(inbox[i]) : inbox[i][j].type = "tok"
+#   token == inbox[tpos][CHOOSE i \in 1 .. Len(inbox[tpos]): inbox[tpos][i].type = "tok"]
+# TypeOK says there is exactly one token message. Select its owner and slot,
+# as the original tpos and token operators do.
+inst abstract = ewd998(n = n, init_kind = "default") maps {
+  active      = chan.active
+  color       = chan.color
+  counter     = chan.counter
+  pending     = {owner in chan.nodes |-> [message in chan.inbox[owner] | message.0 == "pl"].size}
+  token_pos   = token_owner
+  token_q     = chan.inbox[token_owner][token_slot].1
+  token_color = chan.inbox[token_owner][token_slot].2
+}
+
+step {
+  choose {
+    chan.system
+    chan.environment
+  }
+}
+
+invariant type_ok { chan.type_ok }
+
+scenario ewd998_chan { n = 3 }
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(System); PROPERTY EWD998Spec == EWD998!Spec is
+# refines abstract.main.
+spec main {
+  constraint chan.state_constraint
+  check type_ok
+  fair chan.system
+  refines abstract.main
+  allow Deadlock
+  expect Holds for type_ok
+  run ewd998_chan
+}

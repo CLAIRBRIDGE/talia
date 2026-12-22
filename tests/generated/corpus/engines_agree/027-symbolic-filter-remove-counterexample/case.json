@@ -1,0 +1,29 @@
+{
+  "id": "engines_agree/027-symbolic-filter-remove-counterexample",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": [
+    "symbolic",
+    "native"
+  ],
+  "replay": {
+    "timeout": 60,
+    "engine": "symbolic",
+    "length": 3,
+    "property": "inv41",
+    "scenario": "main"
+  },
+  "signature": "symbolic vs native: invariant invN expects BoundedHolds, got Counterexample",
+  "failure_mode": "wrong-verdict",
+  "root": "symbolic-set-filter-remove",
+  "count": 1,
+  "seeds": [
+    233
+  ],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 233",
+  "first_finding": "0346-seed233-base",
+  "note": "Z3 reports a counterexample at depth 0 to an invariant on constant sets (filter, remove) that holds; native says Holds."
+}

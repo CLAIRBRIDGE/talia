@@ -1,0 +1,45 @@
+# Port of tlaplus/Examples specifications/FiniteMonotonic/CRDT.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Shared by model.tal (APCRDT) and mc_crdt.tal (MCCRDT). The entry files declare
+# the actions and the step relation: MCCRDT replaces Next with ReductionNext and
+# guards every action with its CONSTRAINT.
+#
+# The helpers take one row (a Map(Node, Int)) at a time.
+
+type Node {
+  N1
+  N2
+  N3
+}
+
+param nodes: Set(Node)
+
+state counter[nodes]: Map(Node, Int)
+
+init {
+  counter = {n in nodes |-> {o in nodes |-> 0}}
+}
+
+fn max_of(a: Int, b: Int) -> Int {
+  if a > b { a } else { b }
+}
+
+# The row of node n after Increment(n): [counter EXCEPT ![n][n] = @ + 1].
+fn bumped(row: Map(Node, Int), n: Node) -> Map(Node, Int) {
+  {..row, n: row[n] + 1}
+}
+
+# The row of node o after Gossip(n, o): the pointwise maximum of both views.
+fn merged(from: Map(Node, Int), into: Map(Node, Int)) -> Map(Node, Int) {
+  {node_view in map.keys(into) |-> max_of(from[node_view], into[node_view])}
+}
+
+invariant type_ok {
+  counter.keys == nodes
+    && all n in nodes { counter[n].keys == nodes && all o in nodes { counter[n][o] >= 0 } }
+}
+
+invariant safety {
+  all n, o in nodes { counter[n][n] >= counter[o][n] }
+}

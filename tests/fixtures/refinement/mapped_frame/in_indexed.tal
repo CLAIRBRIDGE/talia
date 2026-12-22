@@ -1,0 +1,47 @@
+# A mapped instance inside an indexed mapped instance: outer[i] maps middle, whose
+# inner maps counter. outer.inner.by_one is all i { [][by_one(i)]_y(i) }, with y
+# of outer[i] mapped to xs[i] (TLA+ \A i : [][Outer(i)!Inner!P]_xs[i]). pass(i)
+# changes ts[i] only, and a step of one index leaves the other index as it is:
+# by_one is not checked there. Before, the model did not compile.
+use middle
+
+state xs[0..1]: Int
+state ts[0..1]: Bool
+
+inst outer[i in 0..1] = middle() maps {
+  y    = xs[i]
+  turn = ts[i]
+}
+
+init {
+  xs |-> 0
+  ts |-> False
+}
+
+action inc(i: Int) {
+  require xs[i] < 3 && !ts[i]
+  next {
+    xs'[i] = xs[i] + 1
+    ts'[i] = True
+  }
+}
+
+action pass(i: Int) {
+  require ts[i]
+  next { ts'[i] = False }
+}
+
+step {
+  choose i in 0..1 {
+    choose {
+      inc(i)
+      pass(i)
+    }
+  }
+}
+
+spec main {
+  allow Deadlock
+  refines outer
+  expect Holds for outer.inner.by_one
+}

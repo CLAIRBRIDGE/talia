@@ -1,0 +1,5 @@
+action act(s: Set(Int)) { next {} }
+state ready: Bool
+init { ready = True }
+step { choose s in {{1, 2}} { act(s) } }
+spec main { fair act({1} union {2}) }

@@ -1,0 +1,314 @@
+# Port of tlaplus/Examples specifications/Bakery-Boulangerie/MCBoulanger.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Boulanger.tla (EXTENDed by MCBoulanger.tla) checked with MCBoulanger.cfg:
+# SPECIFICATION Spec with CONSTRAINT StateConstraint.
+
+type Pc {
+  Ncs
+  E1
+  E2
+  E3
+  E4
+  W1
+  W2
+  Cs
+  Exit
+}
+
+param n: Int
+param max_nat: Int
+
+assume n_in_nat { n >= 0 }
+assume max_nat_in_nat { max_nat >= 0 }
+
+const procs = 1..n
+
+# One process's slice of the PlusCal variables, used to state IInv.
+type Local {
+  Local(
+    num: 0..max_nat,
+    flag: Bool,
+    unchecked: Set(1..n),
+    max_seen: 0..max_nat,
+    nxt: 1..n,
+    previous: -1..max_nat,
+    pc: Pc,
+  )
+}
+
+state num[procs]: 0..max_nat
+state flag[procs]: Bool
+state unchecked[procs]: Set(1..n)
+state max_seen[procs]: 0..max_nat
+state nxt[procs]: 1..n
+state previous[procs]: -1..max_nat
+state pc[procs]: Pc
+
+init {
+  num       = {p in procs |-> 0}
+  flag      = {p in procs |-> False}
+  unchecked = {p in procs |-> { {} }}
+  max_seen  = {p in procs |-> 0}
+  nxt       = {p in procs |-> 1}
+  previous  = {p in procs |-> -1}
+  pc        = {p in procs |-> Ncs}
+}
+
+# a \prec b
+fn prec(a: (Int, Int), b: (Int, Int)) -> Bool {
+  a.0 < b.0 || (a.0 == b.0 && a.1 < b.1)
+}
+
+# Before(i, j), over a global state s (one Local per process).
+fn before(s: Map(Int, Local), i: Int, j: Int) -> Bool {
+  s[i].num > 0 && (
+    s[j].pc in {Ncs, E1, Exit}
+    || (
+      s[j].pc == E2
+      && (
+        i in s[j].unchecked
+        || s[j].max_seen >= s[i].num
+        || (j > i && s[j].max_seen + 1 == s[i].num)
+      )
+    )
+    || (
+      s[j].pc == E3
+      && (s[j].max_seen >= s[i].num || (j > i && s[j].max_seen + 1 == s[i].num))
+    )
+    || (
+      s[j].pc in {E4, W1, W2}
+      && prec((s[i].num, i), (s[j].num, j))
+      && (s[j].pc in {W1, W2} => i in s[j].unchecked)
+    )
+    || (s[i].num == 1 && i < j)
+  )
+}
+
+# IInv, over a global state s.
+fn iinv(s: Map(Int, Local)) -> Bool {
+  all i in procs {
+    (s[i].pc in {Ncs, E1, E2} => s[i].num == 0)
+    && (s[i].pc in {E4, W1, W2, Cs} => s[i].num != 0)
+    && (s[i].pc in {E2, E3} => s[i].flag)
+    && (s[i].pc == W2 => s[i].nxt != i)
+    && (s[i].pc in {E2, W1, W2} => i notin s[i].unchecked)
+    && (s[i].pc in {W1, W2} => all j in (procs - s[i].unchecked) - {i} { before(s, i, j) })
+    && ((
+      s[i].pc == W2
+      && (
+        (s[s[i].nxt].pc == E2 && i notin s[s[i].nxt].unchecked)
+        || s[s[i].nxt].pc == E3
+      )
+    ) => s[s[i].nxt].max_seen >= s[i].num)
+    && ((
+      s[i].pc == W2
+      && s[i].previous != -1
+      && s[i].previous != s[s[i].nxt].num
+      && s[s[i].nxt].pc in {E4, W1, W2, Cs}
+    ) => before(s, i, s[i].nxt))
+    && (s[i].pc == Cs => all j in procs - {i} { before(s, i, j) })
+  }
+}
+
+# StateConstraint == \A process \in Procs : num[process] < MaxNat (MCBoulanger.tla line 6)
+derived state_constraint = all p in procs { num[p] < max_nat }
+
+action ncs(self: 1..n) {
+  require pc[self] == Ncs
+  next { pc'[self] = E1 }
+}
+
+action e1(self: 1..n) {
+  require pc[self] == E1
+  choose {
+    action {
+      next {
+        flag'[self] = !flag[self]
+        pc'[self]   = E1
+      }
+    }
+    action {
+      next {
+        flag'[self]      = True
+        unchecked'[self] = procs - {self}
+        max_seen'[self]  = 0
+        pc'[self]        = E2
+      }
+    }
+  }
+}
+
+action e2(self: 1..n) {
+  require pc[self] == E2
+  when unchecked[self] != {} {
+    choose i in unchecked[self] {
+      next {
+        unchecked'[self] = unchecked[self] - {i}
+        max_seen'[self]  = if num[i] > max_seen[self] { num[i] } else { max_seen[self] }
+        pc'[self]        = E2
+      }
+    }
+  } else {
+    next { pc'[self] = E3 }
+  }
+}
+
+action e3(self: 1..n) {
+  require pc[self] == E3
+  choose {
+    action {
+      choose k in 0..max_nat {
+        next {
+          num'[self] = k
+          pc'[self]  = E3
+        }
+      }
+    }
+    action {
+      next {
+        num'[self] = max_seen[self] + 1
+        pc'[self]  = E4
+      }
+    }
+  }
+}
+
+action e4(self: 1..n) {
+  require pc[self] == E4
+  choose {
+    action {
+      next {
+        flag'[self] = !flag[self]
+        pc'[self]   = E4
+      }
+    }
+    action {
+      next {
+        flag'[self]      = False
+        unchecked'[self] = if num[self] == 1 { 1..(self - 1) } else { procs - {self} }
+        pc'[self]        = W1
+      }
+    }
+  }
+}
+
+action w1(self: 1..n) {
+  require pc[self] == W1
+  when unchecked[self] != {} {
+    choose i in unchecked[self] {
+      require !flag[i]
+      next {
+        nxt'[self]      = i
+        previous'[self] = -1
+        pc'[self]       = W2
+      }
+    }
+  } else {
+    next { pc'[self] = Cs }
+  }
+}
+
+action w2(self: 1..n) {
+  require pc[self] == W2
+  when num[nxt[self]] == 0
+    || prec((num[self], self), (num[nxt[self]], nxt[self]))
+    || (previous[self] != -1 && num[nxt[self]] != previous[self]) {
+    let remaining = unchecked[self] - {nxt[self]}
+    next {
+      unchecked'[self] = remaining
+      pc'[self]        = if remaining == {} { Cs } else { W1 }
+    }
+  } else {
+    next {
+      previous'[self] = num[nxt[self]]
+      pc'[self]       = W2
+    }
+  }
+}
+
+action cs(self: 1..n) {
+  require pc[self] == Cs
+  next { pc'[self] = Exit }
+}
+
+action exit(self: 1..n) {
+  require pc[self] == Exit
+  choose {
+    action {
+      choose k in 0..max_nat {
+        next {
+          num'[self] = k
+          pc'[self]  = Exit
+        }
+      }
+    }
+    action {
+      next {
+        num'[self] = 0
+        pc'[self]  = Ncs
+      }
+    }
+  }
+}
+
+# WF_vars((pc[self] # "ncs") /\ p(self)): every step of a process except ncs.
+action active(self: 1..n) {
+  choose {
+    e1(self)
+    e2(self)
+    e3(self)
+    e4(self)
+    w1(self)
+    w2(self)
+    cs(self)
+    exit(self)
+  }
+}
+
+step {
+  choose self in procs {
+    choose {
+      ncs(self)
+      active(self)
+    }
+  }
+}
+
+invariant mutual_exclusion {
+  all i, j in procs { i != j => !(pc[i] == Cs && pc[j] == Cs) }
+}
+
+invariant type_ok {
+  all i in procs {
+    num[i] >= 0 && num[i] <= max_nat
+    && unchecked[i] subseteq procs
+    && max_seen[i] >= 0 && max_seen[i] <= max_nat
+    && nxt[i] in procs
+  }
+}
+
+invariant inv {
+  iinv({p in procs |-> Local(
+    num: num[p],
+    flag: flag[p],
+    unchecked: unchecked[p],
+    max_seen: max_seen[p],
+    nxt: nxt[p],
+    previous: previous[p],
+    pc: pc[p],
+  )})
+}
+
+# MCBoulanger.cfg: N = 3, MaxNat = 3, Nat <- 0 .. MaxNat.
+scenario mc_boulanger {
+  n       = 3
+  max_nat = 3
+}
+
+spec main {
+  constraint state_constraint
+  check mutual_exclusion, type_ok, inv
+  fair active
+  run mc_boulanger
+}

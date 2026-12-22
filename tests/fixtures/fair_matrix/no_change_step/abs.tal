@@ -1,0 +1,16 @@
+state v: Int
+
+init { v = 0 }
+
+pub action t {
+  choose {
+    next { v' = v }
+    next { v' = 1 - v }
+  }
+}
+
+step { t }
+
+spec main {
+  fair t
+}

@@ -1,0 +1,26 @@
+# A token passed around three nodes. Under `fair pass` the shortest lasso
+# that breaks `token_settles` is the whole ring: three steps.
+state token: 0..2
+
+init { token = 0 }
+
+action pass {
+  next { token' = (token + 1) % 3 }
+}
+
+step { pass }
+
+temporal token_returns { always { eventually { token == 0 } } }
+
+temporal token_settles { eventually { always { token == 0 } } }
+
+spec unfair {
+  expect Counterexample for token_returns
+  expect Counterexample for token_settles
+}
+
+spec fair_ring {
+  fair pass
+  expect Holds for token_returns
+  expect Counterexample for token_settles
+}

@@ -1,0 +1,16 @@
+state count
+init { count = 0 }
+action alternatives {
+  require count < 2
+  choose {
+    next { count' = count + 1 }
+    action {
+      require count > 0
+      let previous = count - 1
+      next { count' = previous }
+    }
+  }
+}
+step { alternatives }
+
+spec main {}

@@ -1,0 +1,7 @@
+param unused
+state x
+init { x = 0 }
+step { next {} }
+scenario invalid { unused = 3 }
+
+spec main {}

@@ -1,0 +1,7 @@
+param count: Int
+state x
+init { x = count }
+step { next {} }
+scenario invalid { count = "2" }
+
+spec main {}

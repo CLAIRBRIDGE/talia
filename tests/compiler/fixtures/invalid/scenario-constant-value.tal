@@ -1,0 +1,9 @@
+param workers: Int
+const max_workers = 5
+state ready: Bool
+init { ready = False }
+step { next {} }
+spec main {}
+scenario bad {
+  workers = max_workers
+}

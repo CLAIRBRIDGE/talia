@@ -1,0 +1,20 @@
+{
+  "id": "rewrite_forms_agree/023-fmt-when-in-own-types-structural-states",
+  "test": "rewrite_forms_agree",
+  "form": "inst_maps_own_types",
+  "engines": ["native", "native"],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "inst_maps_own_types: <structural> state count differs",
+  "failure_mode": "fmt-changes-meaning",
+  "root": "fmt-when-in",
+  "count": 2,
+  "seeds": [344],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 344",
+  "first_finding": "0941-seed344-inst_maps_own_types",
+  "note": "As inst_maps: fmt flips `when (B0 in v10)` to `notin`; state count changes."
+}

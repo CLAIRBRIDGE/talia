@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/examples/CoffeeCan/CoffeeCan100Beans.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/examples/CoffeeCan/CoffeeCan100Beans.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "TypeInvariant,MonotonicDecrease,LoopInvariant,EventuallyTerminates,TerminationHypothesis",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesCoffeeCan100BeansTest.java",
+    "model": "CoffeeCan100Beans",
+    "subdirectory": "examples/CoffeeCan",
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"CoffeeCan100Beans\", \"examples/CoffeeCan\", new String[] { \"-lncheck\", \"final\" }, ExitStatus.SUCCESS",
+    "inherited_driver": null,
+    "asserted_verdict": "holds",
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": ", \"examples/CoffeeCan\", new String[] { \"-lncheck\", \"final\" }, ExitStatus.SUCCESS",
+    "check_deadlock": false
+  },
+  "notes": "Full MaxBeanCount=100 and all original record-valued initial states retained. Original boxed action properties become equivalent step invariants (stutters are allowed by the TLA frame and skipped by Talia step invariants). Both liveness properties and whole-Next weak fairness are retained.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/examples/CoffeeCan/CoffeeCan100Beans.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/examples/CoffeeCan/CoffeeCan100Beans.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesCoffeeCan100BeansTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesCoffeeCan100BeansTest.java",
+      "upstream_args": [
+        "-deadlock",
+        "-lncheck",
+        "final"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "MaxBeanCount": "max_bean_count",
+    "BeanCount": "bean_count",
+    "PickSameColorBlack": "pick_same_color_black",
+    "PickSameColorWhite": "pick_same_color_white",
+    "PickDifferentColor": "pick_different_color",
+    "Termination": "termination",
+    "Next": "next_value",
+    "TypeInvariant": "type_invariant",
+    "MonotonicDecrease": "monotonic_decrease",
+    "LoopInvariant": "loop_invariant",
+    "EventuallyTerminates": "eventually_terminates",
+    "TerminationHypothesis": "termination_hypothesis"
+  }
+}

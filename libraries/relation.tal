@@ -1,0 +1,10 @@
+pub fn is_strict_total_order(relation: Set((a, a)), values: Set(a)) -> Bool {
+  all value in values { (value, value) notin relation } &&
+    all left, middle, right in values {
+      ((left, middle) in relation && (middle, right) in relation) =>
+        (left, right) in relation
+    } &&
+    all left, right in values {
+      left != right => ((left, right) in relation || (right, left) in relation)
+    }
+}

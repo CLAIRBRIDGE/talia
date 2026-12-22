@@ -1,0 +1,11 @@
+# The decreases measure of f(-1) is negative. Before, Apalache unrolled f to the start
+# measure 0 and dropped the call past it: "no violation".
+fn f(n: Int) -> Int
+  decreases n
+{
+  if n <= -3 { 0 } else { f(n - 1) }
+}
+state result: Int
+init { result = f(0) }
+step { next {} }
+spec main {}

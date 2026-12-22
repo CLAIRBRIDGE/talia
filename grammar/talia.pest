@@ -1,0 +1,293 @@
+// Newlines are syntax; only horizontal whitespace and comments are implicit.
+WHITESPACE = _{ " " | "\t" | "\r" }
+COMMENT = _{ "#" ~ (!"\n" ~ ANY)* }
+lines = _{ "\n"* }
+line_break = _{ "\n"+ }
+
+expression_input = { SOI ~ expression ~ lines ~ EOI }
+next_input = { SOI ~ lines ~ next_statement ~ lines ~ EOI }
+next_statement = { kw_next ~ block_updates }
+block_updates = { "{" ~ lines ~ (next_item ~ (line_break ~ next_item)*)? ~ lines ~ "}" }
+next_item = _{ derived_statement | next_if | update | next_statement | fragment_application }
+fragment_application = { postfix }
+update = { target ~ "=" ~ expression }
+target = { target_name ~ prime? ~ ("[" ~ expression ~ "]" ~ prime?)* }
+target_name = @{ !keyword ~ word ~ ("." ~ !keyword ~ word)* }
+prime = { "'" }
+comma = _{ lines ~ "," ~ lines }
+
+// A level folds left over repeated operands. Pest does not accept left recursion.
+expression = { lines ~ equivalence }
+equivalence = { implication ~ (lines ~ equivalence_operator ~ implication)* }
+implication = { disjunction ~ (lines ~ implies_operator ~ disjunction)* }
+disjunction = { conjunction ~ (lines ~ or_operator ~ conjunction)* }
+conjunction = { comparison ~ (lines ~ and_operator ~ comparison)* }
+comparison = { coalesce ~ (lines ~ comparison_operator ~ coalesce)* }
+// Coalescing is right-associative: a ?? b ?? c is a ?? (b ?? c).
+coalesce = { range ~ (lines ~ coalesce_operator ~ coalesce)? }
+range = { sum ~ (lines ~ range_operator ~ sum)* }
+sum = { product ~ (lines ~ additive_operator ~ product)* }
+product = { prefix ~ (lines ~ multiplicative_operator ~ prefix)* }
+prefix = { lines ~ (unary | pick_expression | enabled_expression | finite_quantifier | value_quantifier | power) }
+unary = { unary_operator ~ prefix }
+// Power is right-associative and tighter than prefix negation: -2 ^ 2 is -(2 ^ 2).
+power = { postfix ~ (lines ~ power_operator ~ prefix)? }
+// `pick` is a keyword only before an operand on the same line, so action and
+// function names such as `pick(1)` or a bare `pick` still parse.
+pick_expression = { kw_pick ~ prefix }
+// `enabled` is contextual for the same reason. Its operand is an action
+// reference, an action-group reference, or `step`, with optional arguments.
+enabled_expression = { kw_enabled ~ postfix }
+// Parentheses after `all` or `any` retain the callback spelling. Without them,
+// the keyword consumes one value expression such as a set or list.
+value_quantifier = { quantifier_keyword ~ !"(" ~ prefix }
+// The checker restricts primes to properties and next targets. Syntactically a
+// prime may follow any postfix value so non-canonical property spellings can be
+// diagnosed and formatted.
+postfix = { primary ~ suffix* }
+suffix = _{ record_arguments | arguments | slice_both | slice_from | slice_to | slice_all | index_suffix | position_suffix | member_suffix | prime }
+arguments = { "(" ~ (expression ~ (comma ~ expression)* ~ comma?)? ~ lines ~ ")" }
+record_arguments = { "(" ~ lines ~ record_item ~ (comma ~ record_item)* ~ comma? ~ lines ~ ")" }
+record_item = _{ copy_argument | record_field | record_pun }
+copy_argument = { ".." ~ expression }
+record_field = { name ~ ":" ~ expression }
+record_pun = { name }
+slice_both = { "[" ~ expression ~ ":" ~ expression ~ "]" }
+slice_from = { "[" ~ expression ~ ":" ~ "]" }
+slice_to = { "[" ~ ":" ~ expression ~ "]" }
+slice_all = { "[" ~ ":" ~ "]" }
+index_suffix = { "[" ~ expression ~ "]" }
+member_suffix = { "." ~ name }
+position_suffix = { "." ~ number }
+primary = _{ tuple_literal | parenthesized | boolean | number | string | lambda | if_expression | case_expression | temporal_expression | braced_collection | bracketed_collection | choose_expression | unreachable_expression | indexed_primed_reference | qualified_reference | reference }
+// `unreachable("text")`: a place that no state may reach. The arguments are optional here so that
+// the parser gives a located error that shows the right form.
+unreachable_expression = { kw_unreachable ~ arguments? }
+indexed_primed_reference = { word ~ index_suffix ~ member_suffix ~ prime }
+qualified_reference = @{ word ~ "." ~ !keyword ~ word ~ prime? }
+// The comma distinguishes a tuple from grouping. Keeping the second element
+// optional lets the checker give `(a,)` the intended one-element diagnostic.
+tuple_literal = { "(" ~ lines ~ expression ~ comma ~ (expression ~ (comma ~ expression)* ~ comma?)? ~ lines ~ ")" }
+parenthesized = { "(" ~ expression ~ lines ~ ")" }
+
+equivalence_operator = { "<=>" }
+implies_operator = { "=>" }
+or_operator = { "||" }
+and_operator = { "&&" }
+comparison_operator = @{ "==" | "!=" | ("<=" ~ !">") | ">=" | ("subseteq" ~ !word_rest) | ("notin" ~ !word_rest) | ("in" ~ !word_rest) | ("<" ~ !"=>") | ">" }
+coalesce_operator = @{ "??" }
+range_operator = { ".." }
+additive_operator = @{ "+" | ("-" ~ !("->" | ">")) | ("union" ~ !word_rest) }
+multiplicative_operator = @{ "//" | "*" | "%" | ("intersect" ~ !word_rest) }
+power_operator = @{ "^" }
+unary_operator = @{ ("!" ~ !"=") | ("-" ~ !("->" | ">")) }
+kw_next = @{ "next" ~ !word_rest }
+boolean = @{ ("True" | "False") ~ !word_rest }
+name = @{ !keyword ~ word }
+reference = @{ !unsupported_primary ~ word ~ prime? }
+unsupported_primary = @{ ("True" | "False" | "fn" | "case" | "always" | "eventually" | "requires" | "decreases") ~ !word_rest }
+// Long keyword alternatives precede their prefixes (invariant/in, assume/as).
+keyword = @{ ("type" | "param" | "const" | "derived" | "state" | "init" | "inst" | "refines" | "fn" | "env"
+  | "action" | "update" | "step" | "choose" | "requires" | "require" | "assert" | "next" | "let" | "if" | "when" | "else"
+  | "invariant" | "in" | "notin" | "assume" | "case" | "temporal" | "reach"
+  | "spec" | "scenario" | "symmetric" | "eventually" | "always" | "for"
+  | "fair" | "decreases" | "use" | "as" | "pub" | "True" | "False" | "unreachable") ~ !word_rest }
+word = @{ (ASCII_ALPHA | "_") ~ word_rest* }
+word_rest = _{ ASCII_ALPHANUMERIC | "_" }
+number = @{ ASCII_DIGIT+ }
+string = @{ "\"" ~ (escape | (!("\"" | "\\" | "\n") ~ ANY))* ~ "\"" }
+escape = _{ "\\" ~ ANY }
+
+
+// Declarations and blocks. A final entry may touch its closing delimiter.
+program = { SOI ~ lines ~ (module_item ~ (line_break | &EOI))* ~ EOI }
+module_item = _{ use_declaration | instance_declaration | annotated_declaration }
+use_declaration = { kw_use ~ use_path ~ (kw_as ~ name)? ~ use_selection? }
+use_path = @{ ("talia:" ~ path_segment) | (path_segment ~ ("/" ~ path_segment)*) }
+path_segment = @{ (ASCII_ALPHANUMERIC | "_" | "-")+ }
+use_selection = { star | "{" ~ lines ~ (star | (name ~ (comma ~ name)* ~ comma?)) ~ lines ~ "}" }
+star = { "*" }
+instance_declaration = { kw_inst ~ name ~ instance_index? ~ "=" ~ name ~ "(" ~ lines ~ (instance_argument ~ (comma ~ instance_argument)* ~ comma?)? ~ lines ~ ")" ~ instance_mapping? }
+instance_index = { "[" ~ name ~ kw_in ~ expression ~ "]" }
+instance_argument = { name ~ "=" ~ expression }
+instance_mapping = { kw_maps ~ "{" ~ lines ~ (instance_mapping_entry ~ (line_break ~ instance_mapping_entry)*)? ~ lines ~ "}" }
+instance_mapping_entry = { qualified_name ~ "=" ~ expression }
+annotated_declaration = { kw_pub? ~ declaration }
+declaration = _{ process_declaration | enum_declaration | parameter_declaration | constant_declaration
+  | derived_declaration | state_declaration | init_declaration | function_declaration | action_declaration
+  | update_declaration | step_declaration | assume_declaration | property_declaration
+  | spec_declaration | scenario_declaration }
+outcome = @{ word }
+enum_declaration = { kw_type ~ name ~ type_parameters? ~ "{" ~ lines ~ (type_constructor ~ (line_break ~ type_constructor)*)? ~ lines ~ "}" }
+type_parameters = { "(" ~ lines ~ name ~ (comma ~ name)* ~ comma? ~ lines ~ ")" }
+type_constructor = { name ~ parameters? }
+parameter_declaration = { kw_param ~ name ~ value_annotation? }
+constant_declaration = { kw_const ~ name ~ value_annotation? ~ "=" ~ expression }
+derived_declaration = { kw_derived ~ name ~ parameters? ~ "=" ~ expression }
+state_declaration = { kw_state ~ name ~ state_domain? ~ value_annotation? }
+state_domain = { "[" ~ expression ~ "]" }
+init_declaration = { kw_init ~ (init_block | init_call) }
+init_block = { "{" ~ lines ~ (init_statement ~ (line_break ~ init_statement)*)? ~ lines ~ "}" }
+init_statement = _{ derived_statement | init_update | init_choose }
+init_choose = { kw_choose ~ binder_list ~ init_block }
+init_call = { "(" ~ lines ~ (init_argument ~ (comma ~ init_argument)* ~ comma?)? ~ lines ~ ")" }
+init_update = { target ~ init_assign ~ expression }
+init_argument = { target ~ init_argument_assign ~ expression }
+init_assign = { "|->" | "=" }
+init_argument_assign = { "|->" | ":" }
+function_declaration = { kw_fn ~ name ~ parameters? ~ return_type?
+  ~ (line_break ~ function_requires)? ~ (line_break ~ function_decreases)? ~ lines ~ expression_block }
+function_requires = { kw_requires ~ expression }
+function_decreases = { kw_decreases ~ expression }
+// `process` is a keyword only here, at the start of a declaration.
+process_declaration = { kw_process ~ name ~ "(" ~ expression ~ lines ~ ")" ~ kw_tracks ~ name ~ ":" ~ type_name ~ process_start? ~ "{" ~ lines ~ (process_stage ~ (line_break ~ process_stage)*)? ~ lines ~ "}" }
+process_start = { kw_start ~ name }
+process_stage = { name }
+action_declaration = { kw_env? ~ kw_action ~ name ~ parameters? ~ action_block }
+update_declaration = { kw_update ~ name ~ parameters ~ action_block }
+step_declaration = { kw_step ~ action_block }
+assume_declaration = { kw_assume ~ name ~ expression_block }
+property_declaration = { property_keyword ~ name ~ expression_block }
+spec_declaration = { kw_spec ~ name ~ spec_clause_block }
+spec_clause_block = { "{" ~ lines ~ (spec_clause ~ (line_break ~ spec_clause)*)? ~ lines ~ "}" }
+spec_clause = _{ refinement_clause | fairness_clause | action_constraint_clause | constraint_clause | view_clause | check_clause | symmetric_clause | spec_allowance | spec_expectation | run_clause }
+refinement_clause = { kw_refines ~ target_name }
+fairness_clause = { kw_strong? ~ kw_fair ~ fairness_target ~ fairness_frame? }
+fairness_target = { postfix }
+fairness_frame = { kw_on ~ "(" ~ lines ~ name ~ (comma ~ name)* ~ comma? ~ lines ~ ")" }
+constraint_clause = { kw_constraint ~ target_name }
+view_clause = { kw_view ~ target_name }
+action_constraint_clause = { kw_action ~ kw_constraint ~ expression }
+check_clause = { kw_check ~ target_name ~ (comma ~ target_name)* ~ comma? }
+symmetric_clause = { kw_symmetric ~ name ~ (comma ~ name)* ~ comma? }
+spec_allowance = { kw_allow ~ name }
+spec_expectation = { kw_expect ~ outcome ~ kw_for ~ target_name ~ (comma ~ target_name)* ~ comma? }
+run_clause = { kw_run ~ (name ~ (comma ~ name)* ~ comma?)? }
+scenario_declaration = { kw_scenario ~ name ~ "{" ~ lines ~ (input ~ (line_break ~ input)*)? ~ lines ~ "}" }
+input = { qualified_name ~ "=" ~ expression }
+qualified_name = @{ (word ~ "." ~ !keyword ~ word) | name }
+annotation = { ":" ~ type_syntax }
+// A declared integer range narrows an Int in any type position.
+value_annotation = { ":" ~ type_syntax }
+range_type = { sum ~ range_operator ~ sum }
+return_type = { "->" ~ type_syntax }
+type_syntax = { (function_type | tuple_type | range_type | type_name ~ type_arguments?) ~ question_mark* }
+type_name = @{ !keyword ~ word ~ ("." ~ !keyword ~ word)* }
+question_mark = { "?" }
+function_type = { kw_fn ~ type_arguments ~ return_type }
+tuple_type = { "(" ~ lines ~ type_syntax ~ comma ~ (type_syntax ~ (comma ~ type_syntax)* ~ comma?)? ~ lines ~ ")" }
+type_arguments = { "(" ~ lines ~ (type_syntax ~ (comma ~ type_syntax)* ~ comma?)? ~ lines ~ ")" }
+parameters = { "(" ~ lines ~ (parameter ~ (comma ~ parameter)* ~ comma?)? ~ lines ~ ")" }
+parameter = { name ~ (stage_header | annotation)? }
+// A member parameter: `self: proc[Source -> Target]`. Only an action takes one.
+stage_header = { ":" ~ name ~ "[" ~ lines ~ stage_source ~ (lines ~ "->" ~ lines ~ stage_targets)? ~ lines ~ "]" }
+stage_source = { stage_except | stage_any | stage_set | name }
+stage_except = { stage_any ~ "-" ~ stage_set }
+stage_any = @{ "_" ~ !word_rest }
+stage_set = { "{" ~ lines ~ name ~ (comma ~ name)* ~ comma? ~ lines ~ "}" }
+stage_targets = { stage_set | name }
+
+action_block = { "{" ~ lines ~ (statement ~ (line_break ~ statement)*)? ~ lines ~ "}" }
+statement = _{ derived_statement | require_statement | assert_statement | let_statement | next_statement | when_statement | direct_write | inline_action | choose_statement | invocation }
+derived_statement = { kw_derived ~ name ~ "=" ~ expression }
+require_statement = { kw_require ~ expression }
+assert_statement = { kw_assert ~ name ~ expression_block }
+let_statement = { kw_let ~ name ~ "=" ~ expression }
+direct_write = { &direct_write_start ~ update }
+direct_write_start = _{ (ASCII_ALPHA | "_") ~ (!("\n" | "=") ~ ANY)* ~ ("=" ~ !"=") }
+inline_action = { kw_action ~ action_block }
+choose_statement = { kw_choose ~ binder_list? ~ action_block }
+when_statement = { kw_when ~ expression ~ action_block ~ kw_else ~ (when_statement | action_block) }
+next_if = { kw_if ~ expression ~ next_write_block ~ (kw_else ~ (next_if | next_write_block))? }
+next_write_block = { "{" ~ lines ~ (update ~ (line_break ~ update)*)? ~ lines ~ "}" }
+binder_list = { binder_group ~ (comma ~ binder_group)* }
+binder_group = { binder_pattern ~ (comma ~ binder_pattern)* ~ kw_in ~ expression }
+binder_pattern = { tuple_pattern | constructor_pattern | name }
+invocation = { !statement_keyword ~ expression }
+statement_keyword = @{ ("derived" | "require" | "assert" | "let" | "next" | "action" | "choose" | "when" | "if" | "else") ~ !word_rest }
+expression_block = { "{" ~ lines ~ ((let_statement | derived_statement) ~ line_break)* ~ expression ~ lines ~ "}" }
+
+lambda = { kw_fn ~ parameters? ~ return_type? ~ expression_block }
+if_expression = { kw_if ~ expression ~ expression_block ~ kw_else ~ (if_expression | expression_block) }
+case_expression = { kw_case ~ expression ~ "{" ~ lines ~ (case_arm ~ (line_break ~ case_arm)*)? ~ lines ~ "}" }
+case_arm = { pattern ~ "->" ~ arm_body }
+pattern = { tuple_pattern | constructor_pattern | word }
+tuple_pattern = { "(" ~ lines ~ pattern ~ comma ~ (pattern ~ (comma ~ pattern)* ~ comma?)? ~ lines ~ ")" }
+constructor_pattern = { name ~ "(" ~ lines ~ (pattern_item ~ (comma ~ pattern_item)* ~ comma?)? ~ lines ~ ")" }
+pattern_item = _{ pattern_rest | pattern_field }
+pattern_field = { name ~ (":" ~ pattern_binding)? }
+pattern_binding = @{ word }
+pattern_rest = { ".." }
+arm_body = _{ expression_block | expression }
+temporal_expression = { temporal_keyword ~ expression_block }
+braced_collection = { "{" ~ lines ~ (map_comprehension | set_filter | set_image | map_literal | set_literal) ~ lines ~ "}" }
+map_comprehension = { binder_list ~ "|->" ~ pipe_body }
+set_filter = { binder_list ~ "|" ~ pipe_body }
+set_image = { expression ~ kw_for ~ binder_list ~ ("|" ~ pipe_body)? }
+pipe_body = _{ expression_block | expression }
+map_literal = { ":" | map_spread ~ (comma ~ map_entry)* ~ comma? | map_entry ~ (comma ~ map_entry)* ~ comma? }
+map_spread = { ".." ~ expression }
+map_entry = { expression ~ ":" ~ expression }
+set_literal = { (expression ~ (comma ~ expression)* ~ comma?)? }
+// Only reached where an expression is required; it exists to give `choose` a
+// targeted diagnostic.
+choose_expression = { kw_choose ~ (!"\n" ~ ANY)* }
+bracketed_collection = { "[" ~ lines ~ (list_filter | list_image | list_literal) ~ lines ~ "]" }
+list_filter = { binder_list ~ "|" ~ pipe_body }
+list_image = { expression ~ kw_for ~ binder_list ~ ("|" ~ pipe_body)? }
+list_literal = { (expression ~ (comma ~ expression)* ~ comma?)? }
+finite_quantifier = { quantifier_keyword ~ binder_list ~ expression_block }
+
+kw_expect = @{ "expect" ~ !word_rest }
+kw_allow = @{ "allow" ~ !word_rest }
+kw_fair = @{ "fair" ~ !word_rest }
+kw_strong = @{ "strong" ~ !word_rest }
+kw_on = @{ "on" ~ !word_rest }
+kw_run = @{ "run" ~ !word_rest }
+kw_symmetric = @{ "symmetric" ~ !word_rest }
+kw_constraint = @{ "constraint" ~ !word_rest }
+kw_view = @{ "view" ~ !word_rest }
+kw_check = @{ "check" ~ !word_rest }
+kw_in = @{ "in" ~ !word_rest }
+kw_process = @{ "process" ~ !word_rest }
+kw_tracks = @{ "tracks" ~ !word_rest }
+kw_start = @{ "start" ~ !word_rest }
+kw_for = @{ "for" ~ !word_rest }
+kw_type = @{ "type" ~ !word_rest }
+kw_param = @{ "param" ~ !word_rest }
+kw_const = @{ "const" ~ !word_rest }
+kw_derived = @{ "derived" ~ !word_rest }
+kw_state = @{ "state" ~ !word_rest }
+kw_init = @{ "init" ~ !word_rest }
+kw_inst = @{ "inst" ~ !word_rest }
+kw_maps = @{ "maps" ~ !word_rest }
+kw_refines = @{ "refines" ~ !word_rest }
+kw_fn = @{ "fn" ~ !word_rest }
+kw_unreachable = @{ "unreachable" ~ !word_rest }
+kw_requires = @{ "requires" ~ !word_rest }
+kw_decreases = @{ "decreases" ~ !word_rest }
+kw_env = @{ "env" ~ !word_rest }
+kw_action = @{ "action" ~ !word_rest }
+kw_update = @{ "update" ~ !word_rest }
+kw_step = @{ "step" ~ !word_rest }
+kw_assume = @{ "assume" ~ !word_rest }
+kw_spec = @{ "spec" ~ !word_rest }
+kw_scenario = @{ "scenario" ~ !word_rest }
+kw_use = @{ "use" ~ !word_rest }
+kw_as = @{ "as" ~ !word_rest }
+kw_pub = @{ "pub" ~ !word_rest }
+kw_require = @{ "require" ~ !word_rest }
+kw_assert = @{ "assert" ~ !word_rest }
+kw_let = @{ "let" ~ !word_rest }
+kw_choose = @{ "choose" ~ !word_rest }
+kw_pick = @{ "pick" ~ !word_rest ~ &(" "+ ~ pick_operand) }
+pick_operand = _{ !(("in" | "union" | "minus" | "intersect" | "div" | "subseteq" | "for" | "else") ~ !word_rest) ~ (ASCII_ALPHA | "_" | ASCII_DIGIT | "{" | "(") }
+kw_enabled = @{ "enabled" ~ !word_rest ~ &(" "+ ~ enabled_operand) }
+enabled_operand = _{ (ASCII_ALPHA | "_") }
+kw_if = @{ "if" ~ !word_rest }
+kw_when = @{ "when" ~ !word_rest }
+kw_else = @{ "else" ~ !word_rest }
+kw_case = @{ "case" ~ !word_rest }
+property_keyword = @{ ("invariant" | "temporal" | "reach") ~ !word_rest }
+temporal_keyword = @{ ("always" | "eventually") ~ !word_rest }
+quantifier_keyword = @{ ("all" | "any") ~ !word_rest }

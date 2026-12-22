@@ -1,0 +1,180 @@
+[
+  {
+    "name": "R3a record",
+    "definitions": "A == 1..2\nB == {\"x\", \"y\"}",
+    "left": "v.f \\in A /\\ v.g \\in B",
+    "right": "v \\in [f: A, g: B]",
+    "values": [
+      "[f |-> 1, g |-> \"x\"]",
+      "[f |-> 3, g |-> \"x\"]",
+      "[f |-> 1, g |-> \"z\"]",
+      "[f |-> 3, g |-> \"z\"]"
+    ]
+  },
+  {
+    "name": "R3a a test by equality",
+    "definitions": "",
+    "left": "v.f = 1 /\\ v.g \\in {\"x\"}",
+    "right": "v \\in [f: {1}, g: {\"x\"}]",
+    "values": [
+      "[f |-> 1, g |-> \"x\"]",
+      "[f |-> 2, g |-> \"x\"]",
+      "[f |-> 1, g |-> \"y\"]"
+    ]
+  },
+  {
+    "name": "R3a a field with no test uses its type",
+    "definitions": "",
+    "left": "v.a \\in 1..2",
+    "right": "v \\in [a: 1..2, b: Int, c: BOOLEAN, d: STRING]",
+    "values": [
+      "[a |-> 1, b |-> 5, c |-> TRUE, d |-> \"x\"]",
+      "[a |-> 3, b |-> 5, c |-> FALSE, d |-> \"\"]"
+    ]
+  },
+  {
+    "name": "R3b case",
+    "definitions": "R == [tag: {\"P\"}, src: 1..2] \\cup [tag: {\"Q\"}, src: 1..2, w: {\"a\"}] \\cup [tag: {\"N\"}]",
+    "left": "CASE v.tag = \"P\" -> v.src \\in 1..2 [] v.tag = \"Q\" -> v.src \\in 1..2 /\\ v.w \\in {\"a\"} [] v.tag = \"N\" -> TRUE",
+    "right": "v \\in R",
+    "values": [
+      "[tag |-> \"P\", src |-> 1]",
+      "[tag |-> \"P\", src |-> 9]",
+      "[tag |-> \"Q\", src |-> 2, w |-> \"a\"]",
+      "[tag |-> \"Q\", src |-> 2, w |-> \"b\"]",
+      "[tag |-> \"Q\", src |-> 9, w |-> \"a\"]",
+      "[tag |-> \"N\"]"
+    ]
+  },
+  {
+    "name": "R3b a field after tag can have 2 types",
+    "definitions": "R == [tag: {\"A\"}, w: 1..2] \\cup [tag: {\"B\"}, w: {\"x\"}]",
+    "left": "CASE v.tag = \"A\" -> v.w \\in 1..2 [] v.tag = \"B\" -> v.w \\in {\"x\"}",
+    "right": "v \\in R",
+    "values": [
+      "[tag |-> \"A\", w |-> 1]",
+      "[tag |-> \"B\", w |-> \"x\"]",
+      "[tag |-> \"B\", w |-> \"y\"]",
+      "[tag |-> \"A\", w |-> 3]"
+    ]
+  },
+  {
+    "name": "R3b a field before tag with 2 types needs the dispatch",
+    "definitions": "R == [a: 1..2, tag: {\"A\"}] \\cup [a: {\"x\"}, tag: {\"B\"}]",
+    "left": "CASE v.tag = \"A\" -> v.a \\in 1..2 [] v.tag = \"B\" -> v.a \\in {\"x\"}",
+    "right": "v \\in R",
+    "refused": [
+      {
+        "value": "[a |-> \"x\", tag |-> \"B\"]"
+      }
+    ]
+  },
+  {
+    "name": "R3c function",
+    "definitions": "",
+    "left": "DOMAIN v = 1..2 /\\ \\A k \\in 1..2: v[k] \\in {0, 1}",
+    "right": "v \\in [1..2 -> {0, 1}]",
+    "values": [
+      "[k \\in 1..2 |-> 0]",
+      "[k \\in 1..3 |-> 0]",
+      "[k \\in 1..2 |-> 5]",
+      "<<0, 1>>",
+      "<<>>",
+      "<<0, 5>>",
+      "(1 :> 0 @@ 3 :> 0)"
+    ]
+  },
+  {
+    "name": "R3c a failing range needs a total set",
+    "definitions": "",
+    "left": "\\A k \\in DOMAIN v: v[k] \\in (1 \\div 0)..2",
+    "right": "v \\in [DOMAIN v -> (1 \\div 0)..2]",
+    "refused": [
+      {
+        "value": "<<>>"
+      }
+    ]
+  },
+  {
+    "name": "R3d subset",
+    "definitions": "",
+    "left": "\\A x \\in v: x \\in 1..3",
+    "right": "v \\subseteq 1..3",
+    "values": [
+      "{1}",
+      "{1, 4}",
+      "{}",
+      "{4}",
+      "1..3"
+    ]
+  },
+  {
+    "name": "R3d a failing set needs a total set",
+    "definitions": "",
+    "left": "\\A x \\in v: x \\in (1 \\div 0)..3",
+    "right": "v \\subseteq (1 \\div 0)..3",
+    "refused": [
+      {
+        "value": "{}"
+      }
+    ]
+  },
+  {
+    "name": "R3f call",
+    "definitions": "Ok(x) == x \\in 1..2",
+    "left": "Ok(v)",
+    "right": "v \\in 1..2",
+    "values": [
+      "1",
+      "3"
+    ]
+  },
+  {
+    "name": "R3g absent or field",
+    "definitions": "R == [tag: {\"None\"}] \\cup [tag: {\"Some\"}, value: 1..2]",
+    "left": "v = [tag |-> \"None\"] \\/ v.value \\in 1..2",
+    "right": "v \\in R",
+    "values": [
+      "[tag |-> \"None\"]",
+      "[tag |-> \"Some\", value |-> 1]",
+      "[tag |-> \"Some\", value |-> 9]"
+    ]
+  },
+  {
+    "name": "R3g a third constructor reads an absent field",
+    "definitions": "R == [tag: {\"None\"}] \\cup [tag: {\"Some\"}, value: 1..2]",
+    "left": "v = [tag |-> \"None\"] \\/ v.value \\in 1..2",
+    "right": "v \\in R",
+    "refused": [
+      {
+        "value": "[tag |-> \"X\", q |-> 1]"
+      }
+    ]
+  },
+  {
+    "name": "R3g a test by not-equal uses the type without the value",
+    "definitions": "V == {\"a\", \"b\", \"c\"}",
+    "left": "v.f # \"c\" /\\ v.g \\in 1..2",
+    "right": "v \\in [f: V \\ {\"c\"}, g: 1..2]",
+    "values": [
+      "[f |-> \"a\", g |-> 1]",
+      "[f |-> \"c\", g |-> 1]",
+      "[f |-> \"a\", g |-> 3]"
+    ]
+  },
+  {
+    "name": "R3g a value outside the type is refused: a field of the static type cannot be there",
+    "definitions": "V == {\"a\", \"b\", \"c\"}",
+    "left": "v.f # \"c\"",
+    "right": "v \\in [f: V \\ {\"c\"}]",
+    "values": [
+      "[f |-> \"a\"]",
+      "[f |-> \"c\"]"
+    ],
+    "refused": [
+      {
+        "value": "[f |-> \"z\"]"
+      }
+    ]
+  }
+]

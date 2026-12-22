@@ -1,0 +1,17 @@
+state x: 0..1
+
+init { x = 0 }
+
+action a {
+  require x == 0
+  next { x' = 1 }
+}
+
+step {
+  choose {
+    a
+    next {}
+  }
+}
+
+spec main {}

@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SpecifyingSystems/TLC/ABCorrectness.tla",
+  "upstream_config": "specifications/SpecifyingSystems/TLC/ABCorrectness.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 20,
+  "comparison_property": "type_inv",
+  "sources": [
+    "model.tal",
+    "data.tal",
+    "mc_alternating_bit.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/SpecifyingSystems/TLC/ABCorrectness.tla",
+      "upstream_config": "specifications/SpecifyingSystems/TLC/ABCorrectness.cfg",
+      "scenario": "abcorrectness",
+      "manifest_result": "success",
+      "manifest_distinct_states": 20,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 20,
+        "seconds": 1.0,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/TLC/MCAlternatingBit.tla",
+      "upstream_config": "specifications/SpecifyingSystems/TLC/MCAlternatingBit.cfg",
+      "scenario": "mc_alternating_bit",
+      "entry": "mc_alternating_bit.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 240,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 240,
+        "seconds": 1.4,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ],
+  "not_covered": []
+}

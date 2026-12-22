@@ -1,0 +1,2 @@
+;; Compatibility pointer for the recorded experiment design.
+;; The single compiled implementation is ../../src/certification/scalar.isle.

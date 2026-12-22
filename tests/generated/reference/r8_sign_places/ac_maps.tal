@@ -1,0 +1,18 @@
+use cellm
+
+state x: Int
+
+init { x = 0 }
+
+action flip { next { x' = 1 - x } }
+
+inst a = cellm() maps { n = x }
+
+step { flip }
+
+reach one { x == 1 }
+
+spec main {
+  check a.up
+  action constraint a.up
+}

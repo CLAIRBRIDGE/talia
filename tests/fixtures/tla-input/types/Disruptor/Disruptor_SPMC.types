@@ -1,0 +1,4 @@
+# Disruptor_SPMC.types: each slot of the ring buffer holds a value
+# or NULL (RingBuffer TypeOk: Values \union {NULL}, Values <- Int).
+ringbuffer: [slots: Map(Int, Option(Int)), readers: Map(Int, Set(Readers)), writers: Map(Int, Set(Writers))]
+none NULL

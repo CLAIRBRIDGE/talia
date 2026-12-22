@@ -1,0 +1,39 @@
+# A module with a mapped instance of counter: inner maps count = y. turn is a state
+# that inner does not read. nested.tal maps this module in turn.
+use counter
+
+state y: Int
+state turn: Bool
+
+inst inner = counter() maps {
+  count = y
+}
+
+init {
+  y    = 0
+  turn = False
+}
+
+action inc {
+  require y < 3 && !turn
+  next {
+    y'    = y + 1
+    turn' = True
+  }
+}
+
+action pass {
+  require turn
+  next { turn' = False }
+}
+
+step {
+  choose {
+    inc
+    pass
+  }
+}
+
+spec main {
+  allow Deadlock
+}

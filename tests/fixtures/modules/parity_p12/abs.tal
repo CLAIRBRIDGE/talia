@@ -1,0 +1,18 @@
+param ids: Set(Int)
+
+state c[ids]: Int
+
+init {
+  c |-> 0
+}
+
+action inc(i: Int) {
+  require c[i] < 2
+  next { c'[i] = c[i] + 1 }
+}
+
+step {
+  choose i in ids { inc(i) }
+}
+
+spec abs_spec {}

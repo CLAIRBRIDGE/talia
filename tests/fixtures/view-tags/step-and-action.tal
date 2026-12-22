@@ -1,0 +1,23 @@
+state armed: Bool
+state ticks: Bool
+
+init {
+  armed = False
+  ticks = False
+}
+
+action arm {
+  require !armed
+  next { armed' = True }
+}
+
+step {
+  choose {
+    arm
+    next { ticks' = !ticks }
+  }
+}
+
+invariant fine { armed || !armed }
+
+spec main {}

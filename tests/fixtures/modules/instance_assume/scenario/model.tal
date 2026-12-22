@@ -1,0 +1,18 @@
+use cell
+
+param size: Int
+
+inst c = cell(limit = size)
+
+step {
+  choose {
+    c.inc
+    next {}
+  }
+}
+
+spec main { run good, bad }
+
+scenario good { size = 2 }
+
+scenario bad { size = 0 }

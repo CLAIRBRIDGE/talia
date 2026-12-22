@@ -1,0 +1,12 @@
+# 5,001 initial states, checked in parallel chunks; the check of lane 900 divides by zero; `early` fails at the lanes below 450 and `late` at lane 5000.
+state lane: Int
+state phase: Int
+init { choose value in 0..5000 { lane = value
+  phase = 0 } }
+action move { require phase < 1
+  next { phase' = 1 } }
+step { move }
+invariant ok { lane != 900 || 1 // (900 - lane) > 0 }
+invariant early { lane >= 450 }
+invariant late { lane != 5000 }
+spec main { check ok, early, late }

@@ -1,0 +1,9 @@
+type R { R(value: Int) }
+fn source(n: Int) -> R { R(value: 1 // n) }
+state n: 0..1
+state r: R
+init { n = 0
+r = R(value: 0) }
+step { next { r' = R(..source(n), value: 2) } }
+invariant safe { r.value <= 2 }
+spec main {}

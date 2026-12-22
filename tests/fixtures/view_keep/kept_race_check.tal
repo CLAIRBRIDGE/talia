@@ -1,0 +1,55 @@
+# The model kept_race_slow with an invariant that reads the hidden y of the kept state. The view shows (x, z) and hides y; the
+# sorted route keeps y = 1 (the smallest key) at (2, 0), so `kept_small` holds there; a worker that claims (2, 0) first with y > 1
+# must not leave its state or its check as the kept ones. Run with --unverified-view (the view is not proved safe).
+state x: 0..3
+state z: 0..200
+state y: 0..200
+
+init {
+  x = 0
+  z = 0
+  y = 0
+}
+
+action spread(k: Int) {
+  require x == 0
+  next {
+    x' = 1
+    z' = k
+    y' = k
+  }
+}
+
+action gather {
+  require x == 1 && (y != 1 || set.size(set.subsets(1..(15 + x))) > 0)
+  next {
+    x' = 2
+    z' = 0
+  }
+}
+
+action fire {
+  require x == 2 && y > 1
+  next { x' = 3 }
+}
+
+step {
+  choose {
+    choose k in 1..200 {
+      spread(k)
+    }
+    gather
+    fire
+  }
+}
+
+derived shown = (x, z)
+
+invariant never_three { x != 3 }
+invariant kept_small { x != 2 || y == 1 }
+
+spec main {
+  view shown
+  allow Deadlock
+  check never_three, kept_small
+}

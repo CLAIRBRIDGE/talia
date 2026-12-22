@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/DoInitFunctor/DoInitFunctorInvariantContinue.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/DoInitFunctor/DoInitFunctorInvariantContinue.cfg",
+  "manifest_result": "invariant",
+  "manifest_distinct_states": null,
+  "comparison_property": "Inv",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/doinitfunctor/DoInitFunctorInvariantNoContinueTest.java",
+    "model": "DoInitFunctorInvariantContinue",
+    "subdirectory": "DoInitFunctor",
+    "exit_status": "VIOLATION_SAFETY",
+    "constructor_exit_status": "VIOLATION_SAFETY",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"DoInitFunctorInvariantContinue\", \"DoInitFunctor\", ExitStatus.VIOLATION_SAFETY",
+    "inherited_driver": null,
+    "asserted_verdict": "invariant",
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": ", \"DoInitFunctor\", ExitStatus.VIOLATION_SAFETY",
+    "check_deadlock": false
+  },
+  "notes": "All ten initial states, zero successor and the cfg-selected invariant retained. For Int-valued x, x notin Nat is exactly x<0. Java's default deadlock policy is retained.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/DoInitFunctor/DoInitFunctorInvariantContinue.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/DoInitFunctor/DoInitFunctorInvariantContinue.cfg",
+      "scenario": "regression",
+      "manifest_result": "invariant",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "invariant",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/doinitfunctor/DoInitFunctorInvariantNoContinueTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_SAFETY"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/doinitfunctor/DoInitFunctorInvariantNoContinueTest.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "Inv": "inv"
+  }
+}

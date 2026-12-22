@@ -1,0 +1,10 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub fn twice(k: Int) -> Int { 2 * k }
+
+pub action go {
+  require n < 1
+  next { n' = n + 1 }
+}

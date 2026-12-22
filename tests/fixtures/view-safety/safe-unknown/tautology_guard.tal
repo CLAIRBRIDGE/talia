@@ -1,0 +1,35 @@
+# A safe view that the rule does not prove safe: the guard of
+# go reads hidden y, but `y >= 0 || y < 0` is true in every state. The witness search
+# must find nothing.
+state x: 0..1
+state y: Int
+
+init {
+  x = 0
+  choose k in 0..1 {
+    y = k
+  }
+}
+
+derived v = x
+
+action go {
+  require x == 0 && (y >= 0 || y < 0)
+  next { x' = 1 }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant small { x <= 1 }
+
+temporal reaches_one { eventually { x == 1 } }
+
+spec main {
+  view v
+  fair go
+}

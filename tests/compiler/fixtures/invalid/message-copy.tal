@@ -1,0 +1,6 @@
+type Message {
+  Prepare(ballot: Int)
+  Promise(ballot: Int, accepted: Int)
+}
+
+fn bump(message: Message) -> Message { Prepare(..message, ballot: 2) }

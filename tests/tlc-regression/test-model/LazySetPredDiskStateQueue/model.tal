@@ -1,0 +1,31 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/LazySetPredDiskStateQueue.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/queue/LazySetPredDiskStateQueueTest.java.
+state w: Set(Set(Int))
+state v: Set(Set(Int))
+state i: Int
+state k: Int
+init {
+  w = set.subsets({0, 1, 2})
+  v = {x in set.subsets({0, 1, 2}) | 0 notin x}
+  i = 0
+  choose value in 1..64 {
+  k = value }
+}
+step {
+  require i < 3
+  next {
+  i' = i + 1 } }
+derived view = (w, i, k)
+invariant holds { all x in v { 0 notin x } }
+invariant violated { i == 3 => {0} in v }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  view view
+  check holds
+  expect Holds for holds
+  allow Deadlock
+}

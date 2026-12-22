@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/EmptyExistentialQuantifier.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/EmptyExistentialQuantifier.tla",
+  "manifest_result": "deadlock",
+  "manifest_distinct_states": 1,
+  "comparison_property": "",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/EmptyExistentialQuantifierTest.java",
+    "model": "EmptyExistentialQuantifier",
+    "subdirectory": "",
+    "exit_status": "VIOLATION_DEADLOCK",
+    "constructor_exit_status": "VIOLATION_DEADLOCK",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"EmptyExistentialQuantifier\", \"\", new String[] { \"-config\", \"EmptyExistentialQuantifier.tla\" }, EC.ExitStatus.VIOLATION_DEADLOCK",
+    "inherited_driver": null,
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [
+      1
+    ],
+    "stats": [
+      {
+        "generated": 1,
+        "distinct": 1,
+        "queue": 0,
+        "line": 54
+      }
+    ],
+    "config": "EmptyExistentialQuantifier.tla",
+    "arguments": ", \"\", new String[] { \"-config\", \"EmptyExistentialQuantifier.tla\" }, EC.ExitStatus.VIOLATION_DEADLOCK",
+    "check_deadlock": true
+  },
+  "notes": "An empty existential is False; it is a require(any...), not a Talia choose over a constant empty set (which would error). Java explicitly enables deadlock checking and expects one state.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/EmptyExistentialQuantifier.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/EmptyExistentialQuantifier.tla",
+      "scenario": "regression",
+      "manifest_result": "deadlock",
+      "manifest_distinct_states": 1,
+      "expected": {
+        "verdict": "deadlock",
+        "distinct_states": 1,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/EmptyExistentialQuantifierTest.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_DEADLOCK"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/EmptyExistentialQuantifierTest.java",
+      "upstream_args": []
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "N": "n"
+  }
+}

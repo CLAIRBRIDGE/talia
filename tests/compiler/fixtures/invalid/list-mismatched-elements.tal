@@ -1,0 +1,3 @@
+state values: List(Int)
+init { values = list.of(1, True) }
+step { next {} }

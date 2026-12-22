@@ -1,0 +1,15 @@
+# A state reaches unreachable("...") in a List place: the run stops with the located error.
+state n: Int
+
+init { n = 0 }
+
+action inc {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+invariant p { list.length(if n < 2 { [n] } else { unreachable("list") }) == 1 }
+
+step { inc }
+
+spec main { allow Deadlock }

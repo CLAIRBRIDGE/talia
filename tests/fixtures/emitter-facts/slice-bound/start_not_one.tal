@@ -1,0 +1,7 @@
+# rule: slice-bound
+# expect: verdict
+state xs: List(Int)
+init { xs = [1] }
+step { next {} }
+invariant ok { list.length(xs[1:3]) > 0 }
+spec main {}

@@ -1,0 +1,7 @@
+state ready
+init { ready = False }
+action advance(value) { next { ready' = value } }
+step { advance(True) }
+spec main {
+  fair advance(True, False)
+}

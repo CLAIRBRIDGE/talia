@@ -1,0 +1,82 @@
+# Part A2 of the view-safety definition: TLC keeps one liveness edge per target.
+#
+# The view shows x and hides y. From (2, 0), `back_a` reaches (1, 0) and `back_b`
+# reaches (1, 1): one view value, whose kept state is (1, 0). The two states of that
+# view value have the same steps (`up` to (2, 0)), and no guard reads y, so the view is
+# safe for `takes_back_a` by the definition of view safety. The model has the fair run
+# go, up, back_b, up, back_b, ..., in which `back_a` never happens: Counterexample.
+#
+# TLC 1.7.4 adds an edge to a node that is already in its behaviour graph only if the
+# source has no edge to that fingerprint yet (LiveCheck.java:493-494). When (2, 0) is
+# expanded, the node of (1, 0) is in the graph, so TLC keeps the edge of the successor
+# that it meets first and drops the other. Here `back_a` comes first, so TLC drops the
+# `back_b` edge. `tlc_edge_drop_swapped.tal` lists `back_b` first. Native keeps every
+# edge.
+#
+# The expectations are the native results of today, which are true of the model.
+state x: 0..2
+state y: 0..1
+
+init {
+  x = 0
+  y = 0
+}
+
+action go {
+  require x == 0
+  next { x' = 1 }
+}
+
+action up {
+  require x == 1
+  next {
+    x' = 2
+    y' = 0
+  }
+}
+
+action back_a {
+  require x == 2
+  next {
+    x' = 1
+    y' = 0
+  }
+}
+
+action back_b {
+  require x == 2
+  next {
+    x' = 1
+    y' = 1
+  }
+}
+
+step {
+  choose {
+    go
+    up
+    back_a
+    back_b
+  }
+}
+
+derived shown = x
+
+temporal takes_back_a { always { eventually { back_a } } }
+
+spec with_view {
+  view shown
+  fair go
+  fair up
+  fair back_a
+  fair back_b
+  expect Counterexample for takes_back_a
+}
+
+spec without_view {
+  fair go
+  fair up
+  fair back_a
+  fair back_b
+  expect Counterexample for takes_back_a
+}

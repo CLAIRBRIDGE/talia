@@ -1,0 +1,11 @@
+# A function builds a map from its two parameters; the call passes equal keys when x is 1.
+fn pair(a: Int, b: Int) -> Map(Int, Int) { {a: 0, b: 1} }
+state x: 0..3
+init { x = 0 }
+action bump {
+  require x < 3
+  next { x' = x + 1 }
+}
+step { bump }
+invariant sized { map.size(pair(x, 1)) == 2 }
+spec main { allow Deadlock }

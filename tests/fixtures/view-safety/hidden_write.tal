@@ -1,0 +1,45 @@
+# A view that the rule proves safe: it shows x and y, and hides
+# `last`, which only a write from shown state changes. No check reads `last`.
+# Dropping x or y from the view changes a verdict (the mutants of
+# tests/it/native/view_safety.rs); the rule does not prove those views safe.
+state x: 0..3
+state y: 0..1
+state last: Int
+
+init {
+  x    = 0
+  y    = 0
+  last = 0
+}
+
+action inc {
+  require x < 3
+  next {
+    x'    = x + 1
+    last' = x
+  }
+}
+
+action flip {
+  require x == 3 && y == 0
+  next { y' = 1 }
+}
+
+step {
+  choose {
+    inc
+    flip
+  }
+}
+
+derived shown = (x, y)
+
+invariant flipped_at_three { y == 1 => x == 3 }
+
+reach flipped { y == 1 }
+
+spec with_view {
+  view shown
+  allow Deadlock
+  expect Witness for flipped
+}

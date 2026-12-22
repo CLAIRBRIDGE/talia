@@ -1,0 +1,27 @@
+use cell
+
+state c_v: 0..9
+
+inst c = cell() maps {
+  v = c_v
+}
+
+init {
+  c_v = 2
+}
+
+action up {
+  require c_v < 5
+  next {
+    c_v' = c_v + 1
+  }
+}
+
+step { up }
+
+invariant holder_ok { True }
+
+spec main {
+  allow Deadlock
+  refines c
+}

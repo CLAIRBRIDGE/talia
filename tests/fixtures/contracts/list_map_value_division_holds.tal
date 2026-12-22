@@ -1,0 +1,6 @@
+# The same model with a positive divisor holds.
+state x: Int
+init { x = 1 }
+step { next {} }
+invariant ok { length(list.map([1, 2], fn(i) { 6 // x + i })) >= 0 }
+spec main {}

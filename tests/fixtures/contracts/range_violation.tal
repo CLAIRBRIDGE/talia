@@ -1,0 +1,7 @@
+# Leaving a declared range is an error at the range, not a removed transition.
+param limit: Int
+state count: 0..limit
+init { count = 0 }
+step { next { count' = count + 1 } }
+spec main {}
+scenario small { limit = 2 }

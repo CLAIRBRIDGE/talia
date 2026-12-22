@@ -1,0 +1,30 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/CachingMemory/MCInternalMemory.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# MCInternalMemory.cfg: SPECIFICATION ISpec, INVARIANT TypeInvariant. ISpec has no
+# fairness. InternalMemory.tla is loaded as internal_memory.tal; the write-through
+# cache (MCWriteThroughCache.cfg) is the second entry file, mc_write_through_cache.tal.
+
+use memory_interface *
+use internal_memory
+
+param procs: Set(Proc)
+param adrs: Set(Adr)
+param vals: Set(Val)
+
+inst memory = internal_memory(procs = procs, adrs = adrs, vals = vals)
+
+invariant type_invariant { memory.type_invariant }
+
+step { memory.i_next }
+
+scenario mc_internal_memory {
+  procs = {P1, P2}
+  adrs  = {A1, A2, A3}
+  vals  = {V1, V2}
+}
+
+spec main {
+  run mc_internal_memory
+  expect Holds for type_invariant
+}

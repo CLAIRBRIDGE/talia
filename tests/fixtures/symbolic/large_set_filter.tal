@@ -1,0 +1,9 @@
+state s: Set(0..40)
+init { s = 0..40 }
+step { next {} }
+invariant few { {x in s | x > 1 && x < 5} subseteq s }
+invariant disjunction { {x in s | x < 5 || x > 30} subseteq s }
+invariant nested {
+  {x in s | any y in s { x == y && y >= 0 }} == s
+}
+spec main {}

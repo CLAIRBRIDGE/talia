@@ -1,0 +1,45 @@
+# Repair 2b, worker side. One parent (x == 0) with `fan_out` successors, each of which has one
+# successor, and all of those meet in one state (x == 40). A permit reserve smaller than
+# `fan_out` makes a worker stop inside the successors of the parent and resume (the failure
+# case of a permit refused inside a parent). 1 + 12 + 12 + 1 = 26 states, 12 + 12 + 12 + 1 = 37 transitions with the
+# stutter. `holds` holds; `never_forty` fails at depth 3 (the trace has four states).
+const fan_out = 12
+
+state x: Int
+
+init { x = 0 }
+
+action fan(k) {
+  require x == 0
+  next { x' = k }
+}
+
+action up {
+  require x >= 1 && x <= fan_out
+  next { x' = x + 20 }
+}
+
+action meet {
+  require x > 20 && x <= 20 + fan_out
+  next { x' = 40 }
+}
+
+action stay {
+  require x == 40
+  next {}
+}
+
+step {
+  choose {
+    choose k in 1..fan_out { fan(k) }
+    up
+    meet
+    stay
+  }
+}
+
+invariant below_limit { x <= 40 }
+invariant never_forty { x != 40 }
+
+spec holds { check below_limit }
+spec fails { check never_forty }

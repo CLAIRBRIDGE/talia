@@ -1,0 +1,534 @@
+# Scale up a model
+
+When a larger model takes too long to check or runs out of memory, compare the number of states
+reached at each size. By default, `talia check` uses the native engine to explore the states
+reachable from `init`. A small change to one parameter can multiply the work it has to do.
+
+We'll use a set of independent counters to identify which parameter drives that growth. Once
+you know where the extra states come from, you can decide whether to change the model or the
+way you check it.
+
+## Why the state count grows fast
+
+Each worker has a counter that advances from 0 to `limit` one step at a time. Adding a worker
+gives every existing combination of counts a new set of possibilities. Save the model as
+`counters.tal` to compare two, three and four workers.
+
+```talia
+param worker_count: Int
+param limit: Int
+
+const workers = 0..worker_count - 1
+
+state count[workers]: 0..9 # wider than limit on purpose; see "Read the static bound"
+
+init {
+  count |-> 0 # every worker starts at 0
+}
+
+action tick(id) {
+  require count[id] < limit
+  next {
+    count'[id] = count[id] + 1
+  }
+}
+
+step {
+  choose id in workers {
+    tick(id)
+  }
+}
+
+invariant below_limit {
+  all id in workers { count[id] <= limit }
+}
+
+spec main {
+  allow Deadlock # at limit no worker can step; expected
+}
+
+scenario two_workers {
+  worker_count = 2
+  limit        = 3
+}
+
+scenario three_workers {
+  worker_count = 3
+  limit        = 3
+}
+
+scenario four_workers {
+  worker_count = 4
+  limit        = 3
+}
+```
+
+Check it with `talia check counters.tal`. The report has one header for each
+scenario:
+
+```report
+at most 11100 states
+counters.tal, spec main, scenario two_workers: 16 states, 24 transitions (native)
+✓ types and ranges hold     counters.tal:33
+✓ below_limit holds         counters.tal:25
+
+counters.tal, spec main, scenario three_workers: 64 states, 144 transitions (native)
+✓ types and ranges hold     counters.tal:38
+✓ below_limit holds         counters.tal:25
+
+counters.tal, spec main, scenario four_workers: 256 states, 768 transitions (native)
+✓ types and ranges hold     counters.tal:43
+✓ below_limit holds         counters.tal:25
+```
+
+With `limit = 3`, each counter has 4 values (`0`, `1`, `2`, `3`). Because the
+workers are independent, $w$ workers produce $4^w$ reachable states: 16, 64, and
+256.
+
+With `limit = 4`, each worker has five possible counter values. That makes $5^w$ states,
+or 25, 125 and 625 for two, three and four workers.
+
+In a less regular model, the expensive parameter may be harder to spot. Start with the smallest
+scenario that can exhibit the behavior you're checking. Increase one parameter at a time and
+compare the state counts after each check. A jump tells you which change to investigate.
+
+## Set the sizes with scenarios
+
+Keep those comparisons reproducible by writing one `scenario` for each size. Declare each
+parameter with `param` and give it a literal value in every scenario, as in `counters.tal`. See
+[Scenarios](../reference/language.md#scenarios).
+
+Each combination of spec and scenario gets its own graph and state count. The original spec
+checks every scenario because it has no `run` clause. To leave out the largest size, name only
+the first two scenarios in the spec.
+
+```talia fragment
+spec main {
+  allow Deadlock
+  run two_workers, three_workers
+}
+```
+
+With this spec in `counters.tal`, Talia checks two scenarios and warns that it skipped
+the third.
+
+```report
+warning: no spec runs scenario four_workers (counters.tal:44)
+help: add `run four_workers` to a spec, or remove its run clause to run every scenario
+```
+
+Or select sizes on the command line, and repeat `--scenario` to select more
+than one:
+
+```sh
+talia check counters.tal --scenario two_workers --scenario three_workers
+```
+
+To see a value in one scenario without a check, use
+[`talia eval`](../reference/cli.md#eval).
+
+## Read the static bound
+
+The first report started with `at most 11100 states`, even though the largest scenario reached
+only 256. Talia computes the bound before it follows any actions. It multiplies the sizes of
+the declared state types within each scenario and adds the products across scenarios.
+
+In `counters.tal`, `count[workers]: 0..9` allows 10 values per worker. Only four are reachable
+with `limit = 3`.
+
+| Scenario | Static bound | Reachable states |
+| --- | --- | --- |
+| `two_workers` | `at most 100 states` | 16 |
+| `three_workers` | `at most 1000 states` | 64 |
+| `four_workers` | `at most 10000 states` | 256 |
+
+Adding 100, 1,000 and 10,000 gives the `at most N states` line for the three scenarios. If the
+bound jumps, compare the declared type sizes to find which variable contributed most. Keep
+ranges as tight as the model allows.
+
+If the first line reads `unbounded (state: type)`, look after `unbounded` for the variable
+whose type has no finite bound. The search may still finish, but the types alone give no guarantee. The [report
+format](../reference/report-format.md#static-bound-talia-bound-v1) gives the rules for each
+type.
+
+## Cost warnings
+
+Even a model with few states can spend most of its time evaluating one expression. Talia flags
+expensive expressions without changing the result. For example, `list.permutations(1..10)` on
+line 11 of `perm.tal` generates every permutation of ten values.
+
+```talia fragment
+derived all_orders = list.permutations(1..10)
+```
+
+The warning gives the number of elements each engine must enumerate.
+
+```report excerpt
+warning: list.permutations(1..10) has up to 10! = 3,628,800 elements; every engine enumerates them (perm.tal:11)
+```
+
+Use a smaller set in the scenario or choose one element at a time so the model can avoid
+generating every permutation. [Cost warnings](../reference/semantics.md#cost-warnings) lists each warning and
+when it appears.
+
+## Reduce the states in the model
+
+<StateReductionFigure />
+
+You can also reduce how much of the state graph the checker explores. A constraint stops the
+search at a boundary. Symmetry and views group states together. Since these clauses change the
+model, check what each reduction means for your property. See [Properties and
+specs](../reference/language.md#properties-and-specs).
+
+### Constraints
+
+A constraint stops the search from going past states you do not care about.
+Define a Boolean expression with `derived` and refer to it by name in `constraint name`.
+Talia evaluates it in each state. When the constraint is false in a state,
+Talia still checks that state against the properties, but it does not explore
+the steps from it. `action constraint` does the same for a step.
+
+```talia fragment
+derived small_counts = all id in workers { count[id] < 3 } # true while every counter is below 3
+
+spec main {
+  constraint small_counts
+}
+```
+
+Because a constraint cuts off behavior, a property that holds with a constraint
+can fail without it. Add the fragment above to `counters.tal`, in place of its
+`spec main`, and check it:
+
+```report
+at most 11100 states
+constraint small_counts: 141 states not expanded
+counters.tal, spec main, scenario two_workers: 9 states, 18 transitions (native)
+✓ types and ranges hold     counters.tal:35
+✓ below_limit holds         counters.tal:25
+
+counters.tal, spec main, scenario three_workers: 27 states, 81 transitions (native)
+✓ types and ranges hold     counters.tal:40
+✓ below_limit holds         counters.tal:25
+
+counters.tal, spec main, scenario four_workers: 81 states, 324 transitions (native)
+✓ types and ranges hold     counters.tal:45
+✓ below_limit holds         counters.tal:25
+```
+
+The scenario headers count 9, 27 and 81 states with all counters below 3. One more
+`tick` can raise a single counter to 3. Talia checks the resulting 141 states but counts
+them separately on the constraint line across all three scenarios.
+
+| Scenario | Which counter is 3 | Values of the other counters | Stopped states |
+| --- | --- | --- | --- |
+| `two_workers` | 2 choices | 3 | 2 × 3 = 6 |
+| `three_workers` | 3 choices | 3 × 3 = 9 | 3 × 9 = 27 |
+| `four_workers` | 4 choices | 3 × 3 × 3 = 27 | 4 × 27 = 108 |
+
+The total is 6 + 27 + 108 = 141.
+
+The spec has no `allow Deadlock`, and Talia reports no deadlock, because a
+stopped state is not a deadlock. The static bound does not change, because the
+declared types are the same.
+
+### Symmetry
+
+If workers are interchangeable, you can keep all their behaviors while exploring fewer states.
+Declare `symmetric workers` to group states that differ only by a renaming of workers. Each
+group is an orbit, and Talia checks one representative per orbit.
+
+The set `workers` must be a `const` or `param` set of enum constructors without fields. Save this
+version with named workers as `queue.tal`.
+
+```talia
+type Worker {
+  A
+  B
+  C
+}
+
+param workers: Set(Worker)
+
+state done[workers]: 0..9
+
+init {
+  done |-> 0
+}
+
+action work(w) {
+  require done[w] < 2
+  next {
+    done'[w] = done[w] + 1
+  }
+}
+
+step {
+  choose w in workers {
+    work(w)
+  }
+}
+
+invariant counts_in_range {
+  all w in workers { done[w] <= 2 }
+}
+
+spec main {
+  symmetric workers # A, B, C are interchangeable
+  allow Deadlock
+}
+
+scenario three {
+  workers = {A, B, C}
+}
+```
+
+Without `symmetric workers`, this model has 27 states. With it, the check
+explores 10 orbits, and the report gives the orbit count and the size of the
+symmetry group:
+
+```report
+at most 1000 states
+queue.tal, spec main, scenario three: 10 states, 12 transitions (native)
+✓ types and ranges hold     queue.tal:37
+  symmetry: orbits (group size 6, 10 orbits)
+✓ counts_in_range holds     queue.tal:28
+  symmetry: orbits (group size 6, 10 orbits)
+```
+
+The static bound does not change with symmetry. Talia rejects a model that
+breaks the symmetry, for example one that names `A` in an action:
+
+```talia fragment
+action reset_a {
+  require done[A] == 2 # names A: workers are no longer interchangeable
+  next { done'[A] = 0 }
+}
+```
+
+With this action in the `step` of `queue.tal`, Talia rejects the model:
+
+```text
+queue.tal:23:16: symmetric workers: A is named here, and a permutation of workers changes this expression
+  help: remove A from this expression, or remove workers from symmetric in spec main
+```
+
+Talia checks some temporal properties and fairness clauses over the full state space
+even when you declare symmetry. See [Symmetry](../reference/language.md#symmetry).
+
+### Views
+
+A view tells Talia which variables to ignore when deciding whether two states
+are the same. `view name` names one `derived` value, and states with the same
+view value count as one state. Because a view is an abstraction, it can hide a
+difference that a property needs.
+
+In this model, `log` keeps the last value of `x`, and because nothing reads it,
+the view `visible` leaves `log` out:
+
+```talia
+state x: 0..3
+state y: 0..3
+state log: Int # the last value of x; nothing reads it
+
+init {
+  x   = 0
+  y   = 0
+  log = 0
+}
+
+action inc_x {
+  require x < 3
+  next {
+    x'   = x + 1
+    log' = x
+  }
+}
+
+action inc_y {
+  require y < 3
+  next { y' = y + 1 }
+}
+
+step {
+  choose {
+    inc_x
+    inc_y
+  }
+}
+
+invariant small { x + y <= 6 }
+
+derived visible = (x, y) # leaves out log
+
+derived parity = (x % 2, y) # forgets all of x but its parity
+
+spec main {
+  allow Deadlock
+  view visible
+}
+
+spec risky {
+  allow Deadlock
+  view parity
+}
+```
+
+Two states with the same view must agree on what a check can observe now and after any further
+steps. Talia can prove this for a tuple or record of state variables if no guard, written value
+or property reads the omitted variables. The `visible` view passes that test, so `spec main`
+reports 16 states without qualification.
+
+An expression such as `x % 2` or `min(x, 2)` can merge inputs that behave differently. For the
+same `y`, `parity` merges `x = 1` with `x = 3`, even though only the first state allows
+`inc_x`. Such a reduction is safe only when the lost distinction never affects the checks.
+
+When Talia can't prove a view safe, as in `spec risky`, it marks each result
+`conditional on an unverified view`. The check fails unless you pass `--unverified-view`. See
+[View safety](../reference/semantics.md#view-safety) for the cases Talia can prove.
+
+## Incomplete results
+
+An incomplete result means that the check stopped before it explored every
+reachable state, for example because it reached the state budget that
+`--max-states N` sets.
+
+- Undecided jobs report `NotChecked` and never count as `Holds` or
+  `Unreachable`.
+- If Talia already found a `Counterexample` or `Witness` before the budget
+  stopped the search, that job keeps its verdict and trace, with a note that
+  the search stopped.
+- The run still exits 1 on the default native path, because the search did not
+  finish.
+
+Return to the original `counters.tal` with all three scenarios and no constraint. Run
+`talia check --deterministic counters.tal --max-states 100` to see how the scenarios share one
+state budget.
+
+```report
+at most 11100 states
+counters.tal, spec main, scenario two_workers: 16 states, 24 transitions (native)
+✓ types and ranges hold                counters.tal:33
+✓ below_limit holds                    counters.tal:25
+
+counters.tal, spec main, scenario three_workers: 64 states, 144 transitions (native)
+✓ types and ranges hold                counters.tal:38
+✓ below_limit holds                    counters.tal:25
+
+counters.tal, spec main, scenario four_workers: 20 states, 26 transitions (native)
+stopped at 100 states (incomplete)     counters.tal:43
+stopped at 100 states (incomplete)     counters.tal:25
+```
+
+The first two scenarios finish after 16 and 64 states and keep their results. That leaves just
+20 states for `four_workers`. The line `stopped at 100 states` gives the total for the whole
+command, 16 + 64 + 20. Without `--deterministic`, the last scenario's transition count can vary
+by a few between runs.
+
+If the budget runs out before a scenario starts, Talia marks its properties `not run`. The exit
+status of 1 prevents an incomplete check from passing in automation.
+
+In the JSON report (`--json`), each stopped property has `actual: "NotChecked"`
+and an `incomplete` object. This excerpt is the `below_limit` job of
+`four_workers`:
+
+```json
+{
+  "property": "below_limit",
+  "scenario": "four_workers",
+  "actual": "NotChecked",
+  "matched": null,
+  "trace": null,
+  "states": 20,
+  "reason": "budget exhausted",
+  "incomplete": {
+    "budget": "max_states",
+    "states": 100
+  }
+}
+```
+
+The excerpt leaves out the `transitions` fields and `elapsed_ms`, because these
+values vary between runs. A `--timeout` stop or Ctrl-C is not a verdict
+either. See
+[JSON formats](../reference/report-format.md#budget-stops-and-incomplete-jobs).
+
+## Check options
+
+These options change how the check runs, not what the model means. The
+[command-line reference](../reference/cli.md#check) describes each one.
+
+| If | Use |
+| --- | --- |
+| A run takes too long | [`--timeout`](../reference/cli.md#check) (default 60 seconds) or [`--max-millis`](../reference/cli.md#check) |
+| You want a quick partial look | [`--max-states`](../reference/cli.md#check). See [Incomplete results](#incomplete-results) |
+| You want only the first bug | [`--stop-at-first`](../reference/cli.md#check) |
+| You want to set the number of threads | [`--workers`](../reference/cli.md#check) |
+| Memory is short | [`--memory-limit`](../reference/cli.md#check). Leave out [`--exact`](../reference/cli.md#check) |
+| A temporal property does not fit in memory | A smaller scenario, simulation, or `--engine tlc`. See [Engines](native-exploration.mdx) |
+| You need the same trace every run | [`--deterministic`](../reference/cli.md#check) |
+| You suspect an optimization | [`--disable-opt`](../reference/cli.md#check) |
+| Many workers wait on locks | [`--visited-shards`](../reference/cli.md#check) |
+| You want to find the action that generates the most transitions | The transition sites under the native stats line, or `transitions_by_site` in [`--json`](../reference/report-format.md#job-fields) |
+
+Only fingerprint mode, the default, can change a result: if two different
+states have the same fingerprint, the check treats an unexplored state as
+explored and can miss states. The report includes a collision reference
+calculation as a warning (a reference value, not a probability guarantee).
+`--exact` stores
+the full state instead. See
+[Fingerprints and `--exact`](native-exploration.mdx#fingerprints-and---exact)
+for when Talia keeps full states by itself and how to read the collision
+calculation.
+
+## Sample with simulation
+
+If a scenario is too large to explore exhaustively, sample random runs to look for bugs.
+
+```sh
+talia check counters.tal --scenario four_workers --simulate 100 --depth 20 --seed 42
+```
+
+```report
+at most 10000 states
+counters.tal, spec main, scenario four_workers: bounded to length 20 (native)
+✗ types and ranges: expected Holds, got NotViolatedInSimulation     counters.tal:43
+✗ below_limit: expected Holds, got NotViolatedInSimulation          counters.tal:25
+```
+
+A violation gives a `Counterexample` with its trace. If the samples show no violation,
+Talia reports `NotViolatedInSimulation`. Sampling can't establish `Holds`, so this
+result leaves the expectation unmet and the check fails. See
+[Engines](native-exploration.mdx#random-simulation).
+
+## When to use symbolic checks
+
+If you need to cover more than a random sample but can't explore the whole graph, use a solver.
+Choose the command according to the guarantee you need.
+
+A bounded symbolic check covers all behaviors up to a chosen length. Finding no violation
+through that length leaves longer runs open, so the result falls short of `Holds`.
+
+Induction can prove one invariant per scenario for runs of any length. The invariant must hold
+initially and survive any step from a well-typed state where it holds, even if that state is
+unreachable.
+
+```sh
+talia check counters.tal --engine symbolic --length 10
+talia check counters.tal --engine symbolic --inductive below_limit
+```
+
+The bounded check marks each clean result with `•`, not `✓`. This is the first
+scenario of its report, and the other two have the same form:
+
+```report
+at most 11100 states
+counters.tal, spec main, scenario two_workers: bounded to length 10 (symbolic)
+• types and ranges: bounded to length 10: no violation     counters.tal:33
+• below_limit: bounded to length 10: no violation          counters.tal:25
+```
+
+The inductive check reports `✓ below_limit holds (inductive: proved)` in each
+scenario. To compare a result with Apalache, use
+`--engine apalache` or `--engine parity-symbolic`. See
+[Symbolic and inductive checks](symbolic-checking.mdx) for both options.

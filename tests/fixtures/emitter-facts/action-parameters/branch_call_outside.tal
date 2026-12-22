@@ -1,0 +1,20 @@
+# rule: action-parameters
+# expect: map lookup key is absent
+const nodes = 0..2
+state m[nodes]: Int
+state y: Int
+init {
+  m = {i in nodes |-> 0}
+  y = 0
+}
+action touch(k: Int) {
+  require m[k] >= 0
+  next { y' = 1 - y }
+}
+step {
+  choose {
+    choose k in nodes { touch(k) }
+    touch(3)
+  }
+}
+spec main {}

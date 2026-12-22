@@ -1,0 +1,40 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Github798I.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/Github798ITest.java.
+fn functions(keys: Set(k), values: Set(v)) -> Set(Map(k, v)) {
+  if keys == {} {
+    {{:}}
+  } else {
+    let key = pick keys
+    {map.insert(rest, key, value) for rest in functions(keys - {key}, values), value in values}
+  }
+}
+
+const s = {"n1", "n2"}
+fn direct(xx: Map(String, String), yy: Map(String, String)) -> Bool {
+  all s in s { xx[s] ==
+  "a" => yy[s] == s }
+}
+state x: Map(String, String)
+state y: Map(String, String)
+init {
+  choose xx in functions(s, {"a"}), yy in {candidate in functions(s, s) | direct(xx, candidate)} {
+    x = xx
+    y = yy
+  }
+}
+step {
+  choose xx in functions(s, {"a"}), yy in functions(s, s) {
+    require direct(xx, yy)
+    next {
+  x' = xx
+  y' = yy }
+  }
+}
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  allow Deadlock
+}

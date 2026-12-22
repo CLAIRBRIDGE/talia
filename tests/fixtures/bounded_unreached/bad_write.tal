@@ -1,0 +1,5 @@
+state n: -3..5
+init { n = 0 }
+step { next { n' = 101 } }
+invariant ok { if n > 100 { list.permutations(1..1).size > 0 } else { True } }
+spec main { allow Deadlock }

@@ -1,0 +1,8 @@
+use generic_store
+
+inst integers = generic_store(item = Int, initial = 0)
+inst booleans = generic_store(item = Bool, initial = False)
+
+step { next { integers.current' = booleans.current } }
+
+spec main {}

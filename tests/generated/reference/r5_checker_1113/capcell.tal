@@ -1,0 +1,7 @@
+param cap: 0..2
+
+pub state n: Int
+
+init { n = 0 }
+
+pub action go { next { n' = 1 - n } }

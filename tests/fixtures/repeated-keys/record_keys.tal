@@ -1,0 +1,19 @@
+# Record keys are equal when x is 1.
+type Pt {
+  Pt(a: Int, b: Int)
+}
+state x: 0..3
+state m: Map(Pt, Int)
+init {
+  x = 0
+  m = {Pt(a: 0, b: 0): 0}
+}
+action bump {
+  require x < 3
+  next {
+    x' = x + 1
+    m' = {Pt(a: x, b: 7): 5, Pt(b: 7, a: 1): 6}
+  }
+}
+step { bump }
+spec main { allow Deadlock }

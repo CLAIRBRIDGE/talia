@@ -1,0 +1,150 @@
+# Phase B of the SORTED protocol at `--stop-at-first` on a level that moved to disk (`seen_late.rs::publish_late`, `renumber_cut.rs`
+# `publish_stop_key`, `finish_sorted_cut`). A model of the repair that `u3_wide.tal` exercises in the engine (6,000 states at 2 workers against 4,783 at
+# one before it).
+#
+# A level of 5 sources with 2 transitions each; every transition reaches a NEW state, so the candidates are the keys 0..9 (source = key // 2,
+# t = key % 2), every transition counts, and every source has 2 sites. Phase B stores the candidates in KEY order. A stored state defers its check
+# record; a failing record lowers the stop key (`SeenDisk::stop_key`: the smallest one). Before each candidate the loop compares its key with the stop
+# key and publishes nothing beyond it. The WORKERS have expanded the whole level: their counts are those of all 5 sources. `finish` sets the counts to
+# the one-thread order: the transitions through the stop key, the sites of the sources through the stop source.
+# ORACLE (the sorted protocol at one worker): the first failing key f: states = 1 (the initial state) + f + 1, transitions f + 1, sites 2 * (f // 2 + 1).
+#
+# 0: the design.
+# 1: no guard (the whole level is published; the report of 2 workers on u3_wide).
+# 2: the guard at the wrong key: it compares the SOURCES, so the rest of the stop source is published (a stop at t = 0 keeps the state of t = 1).
+# 3: the guard one key late: the candidate after the stop key is published.
+# 4: the counts are those of the workers (not cut at the key).
+# 5: the transitions are counted BEFORE the stop key, not through it.
+param mutant: Int
+# The first failing key and a later one (which the stop must drop).
+param fail_a: Int
+param fail_b: Int
+
+const keys = 10
+
+# 0 phase B publishes; 1 finished.
+state phase: Int
+state next_key: Int
+# The smallest stop key so far, -1 none.
+state stop_key: Int
+state stored: Set(Int)
+state recs: Set(Int)
+state trans: Int
+state sites: Int
+const wtrans = 10
+const wsites = 10
+
+init {
+  phase    = 0
+  next_key = 0
+  stop_key = -1
+  stored   = {}
+  recs     = {}
+  trans    = 0
+  sites    = 0
+}
+
+fn fails(k: Int) -> Bool { k == fail_a || k == fail_b }
+fn guard_stops(k: Int) -> Bool {
+  if mutant == 1 || stop_key < 0 { False } else { if mutant == 2 { k // 2 > stop_key // 2 } else { if mutant == 3 { k > stop_key + 1 } else { k > stop_key } } }
+}
+
+action publish {
+  require phase == 0 && next_key < keys && !guard_stops(next_key)
+  next { stored' = stored union {next_key}
+    recs'     = if fails(next_key) { recs union {next_key} } else { recs }
+    stop_key' = if fails(next_key) && (stop_key < 0 || next_key < stop_key) { next_key } else { stop_key }
+    next_key' = next_key + 1 }
+}
+
+action finish {
+  require phase == 0 && (next_key == keys || guard_stops(next_key))
+  let through = stop_key >= 0
+  next { phase' = 1
+    trans' = if mutant == 4 || !through { wtrans } else { if mutant == 5 { stop_key } else { stop_key + 1 } }
+    sites' = if mutant == 4 || !through { wsites } else { 2 * (stop_key // 2 + 1) } }
+}
+
+step {
+  choose {
+    publish
+    finish
+  }
+}
+
+invariant states_are_the_oracles { phase == 1 => set.size(stored) == fail_a + 1 }
+invariant transitions_are_the_oracles { phase == 1 => trans == fail_a + 1 }
+invariant sites_are_the_oracles { phase == 1 => sites == 2 * (fail_a // 2 + 1) }
+# Nothing is published beyond the first failing key.
+invariant no_state_beyond_the_stop { all k in stored { k <= fail_a } }
+
+reach the_workers_ran_ahead { phase == 1 && wtrans != trans }
+reach a_stop_is_finished { phase == 1 && stop_key >= 0 }
+
+spec safety {
+  allow Deadlock
+  check states_are_the_oracles, transitions_are_the_oracles, sites_are_the_oracles, no_state_beyond_the_stop
+  run mid_level, first_key, odd_key, later_second
+}
+spec witnesses {
+  allow Deadlock
+  check the_workers_ran_ahead, a_stop_is_finished
+  run mid_level
+}
+spec no_guard {
+  allow Deadlock
+  check no_state_beyond_the_stop
+  expect Counterexample for no_state_beyond_the_stop
+  run m1
+}
+spec guard_at_the_stop_key {
+  allow Deadlock
+  check states_are_the_oracles
+  expect Counterexample for states_are_the_oracles
+  run m2
+}
+spec guard_one_key_late {
+  allow Deadlock
+  check no_state_beyond_the_stop
+  expect Counterexample for no_state_beyond_the_stop
+  run m3
+}
+spec counts_of_the_workers {
+  allow Deadlock
+  check transitions_are_the_oracles
+  expect Counterexample for transitions_are_the_oracles
+  run m4
+}
+spec transitions_before_the_key {
+  allow Deadlock
+  check transitions_are_the_oracles
+  expect Counterexample for transitions_are_the_oracles
+  run m5
+}
+scenario mid_level { mutant = 0
+  fail_a = 5
+  fail_b = 8 }
+scenario first_key { mutant = 0
+  fail_a = 0
+  fail_b = 9 }
+scenario odd_key { mutant = 0
+  fail_a = 3
+  fail_b = 4 }
+scenario later_second { mutant = 0
+  fail_a = 6
+  fail_b = 7 }
+scenario m1 { mutant = 1
+  fail_a = 5
+  fail_b = 8 }
+scenario m2 { mutant = 2
+  fail_a = 4
+  fail_b = 8 }
+scenario m3 { mutant = 3
+  fail_a = 5
+  fail_b = 8 }
+scenario m4 { mutant = 4
+  fail_a = 5
+  fail_b = 8 }
+scenario m5 { mutant = 5
+  fail_a = 5
+  fail_b = 8 }

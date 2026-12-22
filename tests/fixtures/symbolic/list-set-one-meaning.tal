@@ -1,0 +1,43 @@
+state items: List(Int)
+state nums: Set(0..9)
+
+init {
+  items = [1, 2]
+  nums  = {4, 7}
+}
+
+fn shifted(xs: List(Int), by: Int) -> List(Int) { [x + by for x in xs] }
+
+action grow {
+  require list.length(items) < 3
+  next { items' = list.append(items, 3) }
+}
+
+action idle {
+  require list.length(items) >= 3
+  next { items' = items }
+}
+
+step {
+  choose {
+    grow
+    idle
+  }
+}
+
+invariant helper_members {
+  all x in list.to_set(shifted(items, 2)) { x in list.to_set(shifted(items, 2)) }
+}
+invariant nested_members {
+  all x in list.to_set([y * 2 for y in [z + set.pick(nums) for z in items]]) {
+    x in list.to_set([y * 2 for y in [z + set.pick(nums) for z in items]])
+  }
+}
+invariant helper_sizes {
+  set.size(list.to_set(shifted(items, 2))) == set.size({x for x in list.to_set(shifted(items, 2))})
+}
+invariant nested_any {
+  any x in list.to_set([y * 2 for y in [z + set.pick(nums) for z in items]]) { x == 10 }
+}
+
+spec main {}

@@ -1,0 +1,71 @@
+# A view with liveness. Two counters 0..9 and a hidden flag
+# `h` that only `flip` changes. The view keeps a and b, so the 200 states fall to 100 stored
+# ones and `flip` is a stutter of the view. `a_wrap` and `b_down` give back edges.
+state a: Int
+state b: Int
+state h: Int
+
+init {
+  a = 0
+  b = 0
+  h = 0
+}
+
+derived v = a * 100 + b
+
+action a_up {
+  require a < 9
+  next { a' = a + 1 }
+}
+
+action a_wrap {
+  require a == 9
+  next { a' = 0 }
+}
+
+action b_up {
+  require b < 9
+  next { b' = b + 1 }
+}
+
+action b_down {
+  require b > 0 && a % 2 == 0
+  next { b' = b - 1 }
+}
+
+action flip { next { h' = 1 - h } }
+
+step {
+  choose {
+    a_up
+    a_wrap
+    b_up
+    b_down
+    flip
+  }
+}
+
+temporal reaches_corner { eventually { a == 9 && b == 9 } }
+temporal a_returns { always { eventually { a == 0 } } }
+temporal b_returns { always { eventually { b == 0 } } }
+
+spec view_fair {
+  view v
+  fair a_up
+  fair a_wrap
+  fair b_up
+  allow Deadlock
+}
+
+spec view_strong {
+  view v
+  strong fair a_up
+  strong fair a_wrap
+  strong fair b_up
+  allow Deadlock
+}
+
+spec view_unfair {
+  view v
+  allow Deadlock
+}

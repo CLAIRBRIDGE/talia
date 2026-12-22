@@ -1,0 +1,21 @@
+# Port of tlaplus/Examples specifications/SlidingPuzzles/SlidingPuzzles.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Also ports SlidingPuzzles_anim.tla (same commit), loaded below. The two .cfg
+# models are the two scenarios; both use INIT Init, NEXT Next and
+# INVARIANTS TypeOK, KlotskiGoal. KlotskiGoal is violated when the puzzle is solved.
+
+use sliding_puzzles *
+use sliding_puzzles_anim
+
+# SlidingPuzzles.cfg
+scenario sliding_puzzles {}
+
+# SlidingPuzzles_anim.cfg (adds ALIAS AnimAlias, a display-only trace alias)
+scenario sliding_puzzles_anim {}
+
+spec main {
+  run sliding_puzzles, sliding_puzzles_anim
+  expect Holds for type_ok
+  expect Counterexample for klotski_goal
+}

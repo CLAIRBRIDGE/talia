@@ -1,0 +1,20 @@
+use outer
+
+inst root = outer()
+
+step {
+  choose {
+    root.mid.inner.inc
+    next {}
+  }
+}
+
+invariant two_levels { root.mid.inner.value >= 0 }
+
+invariant three_levels {
+  root.mid.inner.safe &&
+    root.mid.inner.doubled == root.mid.inner.value * 2 &&
+    plus(root.mid.inner, 1) > 0
+}
+
+spec main {}

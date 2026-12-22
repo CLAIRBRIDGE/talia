@@ -1,0 +1,7 @@
+# "IF" is a TLA+ keyword: TLC places it where the TLA+ text uses the keyword.
+const words = {"aa", "IF"}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks { pick words == "aa" }
+spec main {}

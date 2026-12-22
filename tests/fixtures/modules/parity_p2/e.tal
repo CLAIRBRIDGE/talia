@@ -1,0 +1,5 @@
+use gm
+inst id = gm()
+step { id.tick }
+
+spec main {}

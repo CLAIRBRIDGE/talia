@@ -1,0 +1,71 @@
+type Message {
+  Pair(left: Int, right: Int)
+  Other
+}
+
+const numbers  = {1, 2}
+const messages = {
+  Pair(left: 1, right: 2),
+  Pair(left: 2, right: 3),
+  Other,
+}
+
+const grouped_all   = all left, right in numbers { left <= 2 && right <= 2 }
+const dependent_any = any limit in numbers, value in 1..limit { value == limit }
+const mixed_all     = all offset in {0}, Pair(left, right) in messages {
+left < right && offset == 0
+}
+const mixed_any = any offset in {0}, Pair(left, right) in messages {
+left + right + offset == 3
+}
+const grouped_image   = {left * 10 + right for left, right in numbers}
+const dependent_image = {limit * 10 + value for limit in numbers, value in 1..limit}
+const mixed_image     = {left + right + offset for offset in {0}, Pair(left, right) in messages | {
+  let total = left + right + offset
+  total >= 3
+}}
+
+state selected: Int
+state impossible: Bool
+
+init {
+  selected   = 0
+  impossible = False
+}
+
+action pick_pair {
+  choose offset in {0}, Pair(left, right) in messages {
+    next { selected' = left + right + offset }
+  }
+}
+
+action no_combination {
+  choose first in {2}, second in (first + 1)..2 {
+    next { impossible' = True }
+  }
+}
+
+step {
+  choose {
+    pick_pair
+    no_combination
+    next {}
+  }
+}
+
+invariant binder_list_semantics {
+  grouped_all &&
+    dependent_any &&
+    mixed_all &&
+    mixed_any &&
+    grouped_image == {11, 12, 21, 22} &&
+    dependent_image == {11, 21, 22} &&
+    mixed_image == {3, 5} &&
+    selected in {0, 3, 5} &&
+    !impossible
+}
+
+reach picked_pair { selected == 3 }
+reach no_combination_ran { impossible }
+
+spec main {}

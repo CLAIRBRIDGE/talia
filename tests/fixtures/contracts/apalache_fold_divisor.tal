@@ -1,0 +1,7 @@
+# A divisor that reads state and folds to zero. Before, Apalache gave its own text
+# ("Division by zero") with no place.
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { 1 // (x - x + 0) >= 0 }
+spec main {}

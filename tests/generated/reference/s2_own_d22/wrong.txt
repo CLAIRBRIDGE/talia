@@ -1,0 +1,2 @@
+main.tal	a.idle	Holds	a build before its fix [new, native], with the property declared in the module (a4_star gets it through use)
+main.tal	a.often	Holds	decision 22: the framed read under eventually (TemporalRead.lean, D22_other_instance)

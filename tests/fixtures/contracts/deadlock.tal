@@ -1,0 +1,20 @@
+type Phase {
+  Waiting
+  Done
+}
+
+state phase: Phase
+init { phase = Waiting }
+
+action finish {
+  require phase == Waiting
+  next { phase' = Done }
+}
+
+step { finish }
+
+invariant valid_phase { phase == Waiting || phase == Done }
+
+spec main {
+  expect Deadlock for valid_phase
+}

@@ -1,0 +1,96 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/glowingRaccoon/APclean.tla",
+  "upstream_config": "specifications/glowingRaccoon/APclean.cfg",
+      "properties": ["type_ok", "primer_positive", "preservation_invariant"],
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_ok",
+  "not_covered": [
+    "clean.tla primerDepleted is not stated in model.tal (no .cfg checks it on clean); it is stated in stages.tal and product.tal",
+    "fairness check of the product to stages refinement is checked against stages_core.tal, a copy of stages.tal, because stages.tal cannot be instantiated by a refining module"
+  ],
+  "sources": ["model.tal", "stages.tal", "stages_core.tal", "product.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/glowingRaccoon/APclean.tla",
+      "upstream_config": "specifications/glowingRaccoon/APclean.cfg",
+      "scenario": "ap_clean",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 63,
+        "seconds": 0.9,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/glowingRaccoon/APstages.tla",
+      "upstream_config": "specifications/glowingRaccoon/APstages.cfg",
+      "properties": ["stages.type_ok"],
+      "scenario": "ap_stages",
+      "entry": "stages.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 83,
+        "seconds": 0.9,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/glowingRaccoon/clean.tla",
+      "upstream_config": "specifications/glowingRaccoon/clean.cfg",
+      "scenario": "clean",
+      "manifest_result": "success",
+      "manifest_distinct_states": 63,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 63,
+        "seconds": 0.9,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/glowingRaccoon/product.tla",
+      "upstream_config": "specifications/glowingRaccoon/product.cfg",
+      "scenario": "product_cfg",
+      "entry": "product.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 305,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 305,
+        "seconds": 1.1,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/glowingRaccoon/stages.tla",
+      "upstream_config": "specifications/glowingRaccoon/stages.cfg",
+      "scenario": "stages",
+      "entry": "stages.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 83,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 83,
+        "seconds": 0.9,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

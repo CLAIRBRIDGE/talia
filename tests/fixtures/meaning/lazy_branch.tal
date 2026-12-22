@@ -1,0 +1,15 @@
+# A domain error in an argument that the function reads on one branch only.
+state x: 0..3
+init { x = 0 }
+fn choice(v: Int) -> Int {
+  if x > 0 { v } else { 1 }
+}
+action a {
+  next { x' = x }
+}
+step {
+  choose {
+    a
+  }
+}
+invariant p { choice(1 // x) == 1 }

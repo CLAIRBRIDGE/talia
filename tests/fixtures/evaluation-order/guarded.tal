@@ -1,0 +1,6 @@
+# The failing operation does not read the bound name, but it is reached only for some elements:
+# TLC visits {3} first and holds; native visits {1, 2} first and stops with the error. It warns.
+state z: Int
+init { z = 0 }
+step { next {} }
+invariant guarded { any t in {{3}, {1, 2}} { 3 in t || 7 // z > 0 } }

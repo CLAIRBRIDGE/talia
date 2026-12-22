@@ -1,0 +1,6 @@
+const mapped = {left in {1}, right in {2} |-> left + right}
+state ok: Bool
+init { ok = True }
+step { next {} }
+invariant accepted { mapped[(1, 2)] == 3 && ok }
+spec main {}

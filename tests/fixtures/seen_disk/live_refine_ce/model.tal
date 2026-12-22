@@ -1,0 +1,53 @@
+# Refinement with abstract fairness that fails. `flag` is the abstract
+# flag, mapped as it is, and `raise` raises it. `b` moves up and down on its own: a step of
+# `b` is a stutter of the abstract model. Without fairness on `raise`, `b` can go on for ever
+# while the abstract `set(True)` is enabled and never taken: the refinement fairness job has a
+# Counterexample with a lasso on the cycle of `b`. Under `fair_raise` it holds. The graph has 26
+# states and back edges.
+use abs
+
+const side = 12
+
+state flag: Bool
+state b: Int
+
+init {
+  flag = False
+  b    = 0
+}
+
+inst target = abs() maps { abstract_flag = flag }
+
+action raise {
+  require !flag
+  next { flag' = True }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action b_down {
+  require b > 0
+  next { b' = b - 1 }
+}
+
+step {
+  choose {
+    raise
+    b_up
+    b_down
+  }
+}
+
+spec unfair {
+  refines target
+  allow Deadlock
+}
+
+spec fair_raise {
+  fair raise
+  refines target
+  allow Deadlock
+}

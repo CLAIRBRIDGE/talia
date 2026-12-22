@@ -1,0 +1,470 @@
+# Symbolic and inductive checks
+
+A symbolic check lets you look for a failure even when you can't enumerate every reachable
+state. Choose a step limit to search for a short counterexample. If you need a guarantee for
+runs of any length, try proving an invariant by induction.
+
+We'll use the same counter for both checks so you can see why an invariant can survive every
+step you try and still fail induction. Talia includes Z3 5.1.0 (`--engine symbolic`). You can
+also run Apalache 0.62.3 with `--engine apalache` or compare it with Z3 using
+`--engine parity-symbolic`.
+
+[How checking works](how-checking-works.mdx) compares the methods. For `native` exploration,
+simulation and `tlc`, see [Engines](native-exploration.mdx). [Scale up a
+model](scale-up-a-model.mdx#when-to-use-symbolic-checks) explains when to switch.
+
+## Bounded safety checks (Z3)
+
+Save this model as `counter.tal`. Each `advance` adds `y` to `x` and increases `y` by one, so
+the counter can grow without bound. An explicit search could never finish listing the states.
+
+```talia
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 1 # y starts at 1
+}
+
+action advance {
+  next {
+    x' = x + y
+    y' = y + 1
+  }
+}
+
+step { advance }
+
+invariant non_negative { x >= 0 } # true in every reachable state, but not inductive
+invariant strengthened { x >= 0 && y >= 0 } # y >= 0 makes it inductive
+```
+
+Run bounded symbolic checking with `--engine symbolic` and a step bound
+`--length` (default 10):
+
+```sh
+talia check counter.tal --engine symbolic --length 10
+```
+
+```report
+unbounded (x: Int, y: Int)
+counter.tal, spec main: bounded to length 10 (symbolic)
+• types and ranges: bounded to length 10: no violation     counter.tal:4
+• non_negative: bounded to length 10: no violation         counter.tal:18
+• strengthened: bounded to length 10: no violation         counter.tal:19
+```
+
+The `•` beside each invariant means Z3 found no violation through step 10. The result leaves
+open what happens on a longer run.
+
+Both release and Cargo builds link Z3 into `talia`. Each job opens one Z3 context and runs
+incremental `push`/`pop` queries at depths $0 \dots N$. Checking the lower depths first means
+any `Counterexample` or `Witness` is shortest in step count. To inspect the queries, pass
+`--save-smt <directory>` and replay the SMT-LIB 2 transcripts with `z3 -in`.
+
+### Bounded outcomes and exit codes
+
+Z3 and Apalache follow the same outcome rules for bounded runs:
+
+| Result within $N$ steps | JSON outcome | Against `expect` / exit code |
+| --- | --- | --- |
+| No violation or witness found | `BoundedHolds` / `BoundedUnreachable` | With `expect Holds` or `expect Unreachable`, Talia exits `0` and reports `matched: null`. The result covers only the first $N$ steps. |
+| Violation or witness found | `Counterexample` / `Witness` | Talia returns a trace and compares the outcome with `expect` as usual. |
+| None found when one is expected | `BoundedHolds` / `BoundedUnreachable` | Mismatch against `expect Counterexample` or `expect Witness` (including the default of `reach`): `matched: false`, exit `1`. |
+| No deadlock found on Apalache when one is expected | `BoundedHolds` / `BoundedUnreachable` | Mismatch against `expect Deadlock`: `matched: false`, exit `1`. |
+
+**Deadlocks on Z3.** Z3 does not check for deadlocks. A model with a reachable
+deadlock can report `BoundedHolds` and exit `0` on `--engine symbolic`, while
+`expect Deadlock` fails and exits `1`. Use `--engine native` or `--engine tlc`
+to check for deadlocks. See
+[Engines](native-exploration.mdx#cross-checking-with-tlc-and-parity-modes).
+
+## Inductive invariants
+
+<BoundedVsInductiveFigure />
+
+To go beyond the ten steps you just checked, pass one invariant name to `--inductive`. Compare
+the two counter invariants on Z3, then try the stronger one on Apalache.
+
+```sh
+talia check counter.tal --engine symbolic --inductive non_negative
+talia check counter.tal --engine symbolic --inductive strengthened
+talia check counter.tal --engine apalache --inductive strengthened
+```
+
+For each selected scenario and spec, Talia asks the solver to establish two facts. The
+invariant must hold in every initial state, and one allowed step must preserve it from any
+well-typed state where it holds.
+
+$$
+\text{Init} \implies \text{Inv} \qquad\text{and}\qquad \text{TypeOK} \land \text{Inv} \land \text{Next} \implies \text{Inv}'
+$$
+
+The step obligation uses `TypeOK` to restrict the starting state to the declared types, ranges
+and fixed domains such as `state x[D]`. It uses the scenario's constants but assumes no other
+invariant. $\text{Next}$ describes one step under the job's spec, including any `constraint` or
+`action constraint` that stops the search from expanding particular states or steps.
+
+The induction step can start in any state satisfying `TypeOK` and `Inv`,
+including states the model can never reach. For `non_negative`, the only
+condition on the counter is `x >= 0`.
+
+Z3 starts with `x = 0, y = -1`. One `advance` then gives `x' = -1`.
+This breaks the induction step even though the counter stays non-negative
+in every reachable state.
+
+```report
+checking 1 of 3 properties (--property non_negative)
+unbounded (x: Int, y: Int)
+counter.tal, spec main (symbolic)
+✗ non_negative: expected Holds, got not inductive (counterexample to induction; this is not a reachable bug)  counter.tal:18
+  0 induction pre-state
+     x: 0
+     y: -1
+  1 advance (counter.tal:9)
+     x: 0 → -1
+     y: -1 → 0
+  trace replayed: state 0 holds non_negative, 1 step is a step of the model, and the last state breaks non_negative
+```
+
+Strengthening the invariant to `x >= 0 && y >= 0` rules out `y = -1`, so both
+obligations hold and Talia reports an unbounded safety proof (`InductiveHolds`,
+`bound: null`). `--length` does not limit an inductive check:
+
+```report
+checking 1 of 3 properties (--property strengthened)
+unbounded (x: Int, y: Int)
+counter.tal, spec main (symbolic)
+✓ strengthened holds (inductive: proved)     counter.tal:19
+```
+
+### When induction fails
+
+First identify which obligation failed. A failure in `init` gives an ordinary `Counterexample`.
+If there are no initial states, both engines report `ToolError` and cannot report
+`inductive: proved`.
+
+A failed step gives `NotInductive` and a **counterexample to induction (CTI)**. The trace
+starts in a typed state that satisfies the invariant and shows the action that breaks it. As
+with `x = 0, y = -1`, the pre-state may be unreachable. Strengthen the invariant to exclude it
+or run a bounded check separately to look for a reachable bug.
+
+The native engine replays every inductive counterexample before printing it. If replay fails,
+Talia reports `ToolError`. Talia accepts `InductiveHolds` without a second proof check.
+
+The engines differ on runtime errors in an initial state. For example,
+`invariant i { 1 // x > 0 }` divides by zero when `x = 0`. Z3 reports the error there, while
+Apalache reports it only if it also occurs after the step.
+
+### What `TypeOK` enforces and refuses
+
+`TypeOK` limits the pre-state by the declared types. For example, with
+`state m: Map(Int, 0..3)`, every value of the pre-state map is in `0..3`, but
+its keys can be any integers. On Z3, `TypeOK` enforces:
+
+- integer ranges;
+- enum/datatype sorts;
+- recursively refined records and tuples;
+- finite set elements;
+- model-derived list lengths;
+- map key/value refinements;
+- exact map sizes for finite or fixed key domains;
+- exact keys on fixed maps.
+
+Talia checks potential runtime errors in the invariant and transition together and
+reports their source locations. Inductive checks use the same memory caps, per-job
+deadlines (`--timeout`) and collection limits. Errors for unsupported constructs also
+point to the source.
+
+State types that `--inductive` refuses:
+
+- Z3 induction (`--engine symbolic`) accepts unbounded `Int` and `Map` types but rejects
+  `String` and any state containing `List(T)`. The list type alone gives no safe maximum
+  length in an arbitrary starting state. The step bound `--length` can't supply one.
+- **Apalache (`--engine apalache`):**
+  - `String` and `List(T)`;
+  - unbounded `Int` inside a `Set` (or inside a tuple/record/message in a set)
+    or as a `Map` key;
+  - `Map` inside a `Set` (or inside a tuple/record/message in a set) or as a
+    map key/value;
+  - self-containing types.
+
+  For these types, the check fails immediately with `ToolError`, and Talia does
+  not start Apalache. The message reads "the inductive check is not available
+  on Apalache for this type".
+
+## Bounded temporal checks
+
+<BoundedLassoFigure />
+
+To check a `temporal` property, Z3 looks for a path of up to $N$ steps (`--length`) that
+returns to an earlier state. The path and its repeating loop form a lasso. It's a
+counterexample if repeating the loop violates the property while satisfying every `fair`
+and `strong fair` clause. Lengths $0 \dots N$ are tried in order, so
+any lasso found is shortest up to $N$ and uses the same native loop markers
+(`↺ loops to step`, `↺ stutters forever`) shown below.
+
+Try the gate model from [Fairness](fairness.mdx#reading-liveness-reports).
+
+```sh
+talia check gate.tal --engine symbolic --length 6
+```
+
+Under `intermittent`, weak fairness for `take` allows a two-step starvation
+loop. The `strong` spec rules out that loop with strong fairness for the
+same action. The six-step search still leaves longer runs open.
+
+```report
+gate.tal, spec intermittent: bounded to length 6 (symbolic)
+• types and ranges: bounded to length 6: no violation     gate.tal:48
+✓ eventually_taken has a counterexample                   gate.tal:39
+  0 init (gate.tal:14)
+     gate: Closed
+     item: Waiting
+  1 toggle [gate == Closed] (gate.tal:19)
+     gate: Closed → Open
+  2 toggle [else] (gate.tal:19)
+     gate: Open → Closed
+  ↺ loops to step 0
+  lasso replayed: state 0 is an initial state, the 2 steps are steps of the model, the loop closes at step 0, each fairness condition holds on the loop, and the run breaks eventually_taken
+  diagnosis: the repeating loop takes toggle
+  diagnosis: take is enabled infinitely often but not continuously and never happens; only strong fair take would rule this run out
+
+gate.tal, spec strong: bounded to length 6 (symbolic)
+• types and ranges: bounded to length 6: no violation     gate.tal:54
+• eventually_taken: no counterexample up to 6 steps       gate.tal:39
+```
+
+When no lasso exists up to $N$ steps, Z3 reports `BoundedHolds` ("no
+counterexample up to N steps", with `bound` set), following the same
+[bounded outcome rules](#bounded-outcomes-and-exit-codes) above. Use
+`--engine native` or `--engine tlc` for a complete liveness answer. See
+[Liveness and timeouts](native-exploration.mdx#liveness-and-timeouts).
+
+### Fairness on the loop
+
+Loop fairness follows the same rules as the native engine (see
+[Fairness](fairness.mdx) and
+[What "enabled" means](fairness.mdx#what-enabled-means)). An action $A$ is
+enabled at a state when it has a step that changes the fairness frame (all state
+variables, or the variables in `on (...)`):
+
+| Clause | Satisfied on the lasso loop when |
+| --- | --- |
+| `fair A` | Either $A$ changes a variable in the fairness frame during the loop or at least one loop state disables $A$. |
+| `strong fair A` | Either $A$ changes a variable in the fairness frame during the loop or every loop state disables $A$. |
+
+In `gate.tal`, the `intermittent` loop keeps opening and closing the gate
+while the item waits.
+
+```text
+             toggle
+       ┌───────────────┐
+       │               ▼
+     Closed          Open
+  take blocked    take enabled
+       ▲               │
+       └───────────────┘
+             toggle
+```
+
+Each visit to Closed interrupts the opportunity to run `take`, so the loop
+satisfies `fair take`. Each visit to Open gives it another chance. Since
+those chances recur forever and the item stays put, `strong fair take`
+excludes the loop.
+
+A *stopped state* is a state that the search reaches but does not continue
+from, because it breaks a `constraint` or was reached by a step that fails an
+`action constraint`.
+
+- Steps into states stopped by `constraint` or failing `action constraint` do
+  not count, and no lasso state may be a stopped state.
+- A top-level `always` with a state-level body is checked at every depth before
+  lasso search, including at stopped states.
+
+### Step formulas, tautologies, and encoding
+
+Z3 checks step predicates inside temporal properties with native/TLC semantics:
+
+```talia fragment
+# reset is an action of the model: some step is a reset, again and again
+temporal resets_often { always { eventually { reset } } }
+# from some point on, no step lowers x
+temporal eventually_monotone { eventually { always { x' >= x } } }
+```
+
+- **Step predicates.** At position $i$, Z3 compares states $i$ and $i + 1$. At the last
+  position it compares the final state with the loop start. Stuttering steps never
+  count. For an action under `choose`, Z3 tries each possible value. The action matches
+  if any choice produces the observed step.
+- **Tautologies:** When the negated property simplifies to false (such as a
+  quantifier over `set.empty()` or a disjunction containing one), Z3 reports
+  `Holds` immediately ("always true: holds whatever the model does, so it checks
+  nothing"). For example, `all id in set.empty() { always { id > 0 } }` is true
+  whatever the model does. State-level tautologies like `x >= 0 || x < 0` inside
+  `always` are searched normally.
+- **Encoding size.** Z3 issues one query per length $k$. The encoding grows linearly
+  with `--length` and property size. At each loop position, Z3 stores a Boolean for each
+  part of the negated property in negation normal form. It defines state predicates,
+  enabledness and fair steps once per depth.
+
+## What the symbolic engine supports
+
+| Construct | Symbolic encoding and limits |
+| --- | --- |
+| `Bool`, `Int`, enums | Native SMT sorts and mathematical integers with TLC-range warnings |
+| Records and tuples | Z3 datatypes, including fields, parameters, state, patterns, sets, maps, and lists |
+| Sets | Boolean arrays: insertion, removal, membership, union, intersection, difference, subset tests, filters, and images |
+| `set.size` | Exact for enumerable expressions and sets over a finite element type of at most 32 values |
+| `set.subsets` | Exact for enumerable operands, or when the element type has at most four finite values |
+| `pick` | Same element as native and TLC (Talia value order). See the note below the table |
+| Maps | Datatype with value array, Boolean key-domain array, and exact size: literals, comprehensions, insertion, fixed and growable updates, lookup, keys, membership, and size |
+| Lists | Datatype with integer-indexed array and length: literals, indexing, slicing, concat, `first`, `rest`, `append`, `length`, `contains`, `is_empty`, and `.size` |
+
+- For constant and enumerable finite sets, `pick` uses the same element order as native
+  and TLC. An empty set gives an error at the source location. Z3 doesn't support `pick`
+  on `String`.
+- **Runtime errors:** map lookup and partial list operations emit the same
+  located runtime errors as the native engine.
+- **Trace decoding.** Talia converts collections in a solver trace back to Talia values,
+  including collections nested in records and tuples.
+
+For sets over a small finite universe, Z3 expands binders directly. Otherwise
+`all` and `any` use SMT quantifiers and `choose` uses a fresh constrained value.
+
+**Still unsupported.** These constructs stop with a located `ToolError`
+("not supported on `--engine symbolic` yet"):
+
+- `set.size` on a non-enumerable set with an infinite element domain
+- `set.subsets` outside the small finite-domain limit
+- `pick` from a set without an enumerable finite domain
+- Recursive collection datatypes, `String`, and other constructs outside the
+  table above
+
+### List capacity
+
+Z3 needs a maximum length for every list. Talia works it out from the model and
+`--length`, with no default capacity and no `--unroll` override. Talia tracks list
+growth across steps, starting from literals, scenario values and constants. It accounts
+for concatenation, slices, comprehensions and finite sets converted with `set.to_list`.
+Range annotations supply finite integer domains when needed. For example,
+a list that starts at `[]` and grows by one element per step has maximum length
+$N$ for `--length N`:
+
+```talia fragment
+action send(msg: Int) {
+  next { queue' = queue + [msg] } # one more element per step
+}
+```
+
+If Talia cannot derive a sound bound, the check stops with a located error:
+
+```text
+not supported on the symbolic engine (Z3) yet: cannot compute the longest length of ...
+```
+
+A run that grows a list past the computed capacity reports `ToolError`, so
+lists are never silently truncated. Apalache uses the same analysis to decide how far to
+unroll structural recursion. It places no further limit on list length. See
+[Lists on the symbolic engines](../reference/semantics.md#lists-on-the-symbolic-engines)
+for what the analysis tracks.
+
+### Integers, ranges, and runtime errors
+
+Z3 uses unbounded integers. The first time a model or decoded trace leaves TLC's signed 32-bit
+range (−2,147,483,648 to 2,147,483,647), Talia issues an `outside_tlc_range` warning at the
+source location. The job keeps its result, but TLC can't cross-check it. Native replay supports
+values up to 64 bits and gives the same warning.
+
+Declared ranges on top-level state and parameters still apply. Talia checks record and tuple
+field refinements when constructing values and admitting composite state or scenario values.
+
+Z3 reports a located `ToolError` only if it can reach the error within the bound. This applies
+to range violations, constant empty choices and partial operations such as looking up a missing
+fixed-map key or computing `x % y` with a non-positive divisor. See
+[Contract](../reference/semantics.md#contract) for how each engine handles these errors.
+
+### Memory and timeouts
+
+By default the run can use 3/4 of available RAM. A symbolic-only run gets the full budget,
+while `parity-symbolic` divides it equally between engines. Override the budget with
+`--memory-limit MB`. See [Memory budget and disk
+spill](native-exploration.mdx#memory-budget-and-disk-spill).
+
+Each job shares one `--timeout SECS` budget across encoding and solving. Talia gives each Z3
+query the remaining time and monitors resident memory. Exceeding either limit yields an
+inconclusive `Timeout`. For a memory stop, the message gives Z3's limit in GB or MB.
+
+[Timeouts by engine](../reference/check-options.md#timeouts-by-engine) covers individual jobs.
+For cases where reading solver input can end the whole run, see [known
+limits](../reference/known-limits.md#symbolic-engine-z3).
+
+## Cross-checking with Apalache
+
+Use Apalache 0.62.3 when you want an independent bounded or inductive check on
+large or unbounded data domains:
+
+```sh
+export TALIA_APALACHE=/path/to/apalache-mc
+talia check counter.tal --engine apalache --length 10
+```
+
+Talia runs the executable named by `TALIA_APALACHE` or searches `PATH` for
+`apalache-mc`. The default bound is `--length 10`.
+
+Apalache checks structural, invariant and reachability jobs. Jobs for `temporal`
+properties report `NotChecked`. Use `native` or `tlc` to check them.
+
+An Apalache proof depends on Apalache 0.62.3, its SMT solver and the
+TLA+ that Talia emits.
+
+### Differential checking (`--engine parity-symbolic`)
+
+Use `--engine parity-symbolic` to compare Z3 and Apalache at the same `--length` or on
+both `--inductive` obligations. Different outcomes or shortest trace lengths fail the
+comparison. For
+[native and TLC](native-exploration.mdx#cross-checking-with-tlc-and-parity-modes), use
+`--engine parity`.
+
+- A timeout on either engine makes that pair of jobs inconclusive, which the
+  `comparison` field counts but does not treat as a disagreement. The run still
+  fails unless at least one pair of jobs gives a definite comparison.
+- Temporal jobs are compared only when Apalache reports a result other than
+  `NotChecked`. Warnings are not compared.
+- This is a parity check, not a proof mode. When the two engines differ on a
+  partial operation, confirm the result with `native` or `tlc`.
+
+### Apalache caveats
+
+- **Deadlocks:** Bounded Apalache reports `Deadlock` only when no execution of
+  exactly $k$ steps can continue. It can miss:
+  - a deadlock on one branch while another continues;
+  - a deadlock at the last state of the bound;
+  - any deadlock under `constraint` or `action constraint`.
+
+  For example, in this model `stop` leads to a dead end, but `spin` can always
+  continue. Native reports the deadlock after `stop`:
+
+  ```talia fragment
+  action stop {   # a dead end: after it, no action is enabled
+    require !stopped
+    next { stopped' = True }
+  }
+  action spin {   # another branch that can always continue
+    require !stopped
+    next { n' = n + 1 }
+  }
+  ```
+
+  Use `native` if you need deadlock checking. When Apalache reports `Deadlock`,
+  Talia confirms it on the native engine in the final trace state.
+  `allow Deadlock` disables the check, and `--inductive` skips deadlocks.
+- **Unsupported operators and cost:** TLC-specific or unsupported Apalache
+  operators report `ToolError`. Bounds limit steps, not data values, so solver
+  cost can still grow quickly with sets, maps, and branching. See
+  [Known limits](../reference/known-limits.md#apalache) for the measured
+  limits.
+- **`list.contains` limit:** `list.contains` compiles to an existential over
+  `1..Len(xs)`, whose non-constant upper bound Apalache rejects (`ToolError`
+  quoting Apalache). Check those models with `native` or `tlc`.

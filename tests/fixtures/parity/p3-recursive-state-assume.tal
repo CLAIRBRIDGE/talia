@@ -1,0 +1,24 @@
+param n: Int
+
+assume n_positive { n > 0 }
+
+state x: Int
+
+fn count(k: Int) -> Int
+  decreases k
+{
+  if k <= 0 { x } else { count(k - 1) }
+}
+
+init { x = 0 }
+
+step {
+  require x < 1
+  next { x' = count(n) + 1 }
+}
+
+scenario one { n = 1 }
+
+spec main {
+  run one
+}

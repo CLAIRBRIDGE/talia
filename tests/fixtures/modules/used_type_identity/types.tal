@@ -1,0 +1,28 @@
+type Color {
+  Red
+  Blue
+}
+
+type Message {
+  Paint(color: Color)
+  Clear
+}
+
+fn is_red(color: Color) -> Bool { color == Red }
+
+fn default_color() -> Color { Red }
+
+fn next_color(color: Color) -> Color {
+  case color {
+    Red  -> Blue
+    Blue -> Red
+  }
+}
+
+fn contains_red(messages: Set(Message)) -> Bool {
+  any Paint(color: color) in messages { color == Red }
+}
+
+fn all_nonnegative(values: Map(Color, Int)) -> Bool {
+  all color in {Red, Blue} { values[color] >= 0 }
+}

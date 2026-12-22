@@ -1,0 +1,14 @@
+const nodes = 0..2
+pub state m[nodes]: Int
+pub state st: Set(Int)
+pub state t[0..1]: Map(Int, Int)
+init {
+  m  = {i in nodes |-> 0}
+  st = {}
+  t  = {a in 0..1 |-> {k in 0..2 |-> 0}}
+}
+pub action add(k: Int) { next { st' = st union {k} } }
+pub action shrink { next { t'[1] = {k in 0..1 |-> 0} } }
+pub invariant proved { all k in nodes { m[k] >= 0 } }
+pub invariant subset_ok { all k in st { m[k] >= 0 } }
+pub invariant row_ok { t[1][2] >= 0 }

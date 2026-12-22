@@ -1,0 +1,16 @@
+# A long tail scan that collects the value arena, then meets a source error: a rollback.
+# The failed assertion of lane 3 is a set-valued step witness that the rollback discards.
+state lane: Int
+state phase: Int
+state marks: Set(Int)
+init { choose value in 0..79999 { lane = value
+  phase = 0
+  marks = {value, value + 80000, value + 160000} } }
+action move { require phase < 2 && (lane != 79999 || 1 // (79999 - lane) > 0)
+  assert first { lane != 3 || phase != 0 }
+  next { phase' = phase + 1
+    marks' = marks union {phase + 240000} } }
+step { move }
+temporal finishes { eventually { phase == 2 } }
+spec main { check first, finishes
+  fair move }

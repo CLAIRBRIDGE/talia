@@ -1,0 +1,49 @@
+[package]
+name = "talia-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "The fuzz harness of Talia: one typed generator, crash fuzzing in process, and differential runs of built binaries"
+license = "MIT OR Apache-2.0"
+
+[lints.clippy]
+type_complexity = "allow"
+too_many_arguments = "allow"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)', 'cfg(fuzzing_libfuzzer)', 'cfg(fuzzing_random)'] }
+
+[features]
+default = ["cli"]
+cli = []
+
+[[bin]]
+name = "talia-fuzz"
+path = "src/main.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "replay"
+path = "tests/replay.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "deadline"
+path = "tests/deadline.rs"
+required-features = ["cli"]
+
+[dependencies]
+arbitrary = { version = "=1.5.0", features = ["derive"] }
+bolero = { version = "=0.13.7", features = ["arbitrary"] }
+bolero-engine = "=0.13.6"
+libc = "=0.2.191"
+serde_json = { version = "=1.0.154", features = ["arbitrary_precision", "raw_value"] }
+talia = { path = "../.." }
+
+[profile.fuzz]
+inherits = "release"
+codegen-units = 1
+
+# This crate is its own workspace and has its own lockfile: bolero-generator-derive pins indexmap to =2.11.2,
+# and the lockfile of Talia has indexmap 2.14.2. In one workspace Talia would get the older indexmap.
+[workspace]

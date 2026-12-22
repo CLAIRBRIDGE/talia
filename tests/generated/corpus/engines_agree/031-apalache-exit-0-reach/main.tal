@@ -1,0 +1,41 @@
+type Kind0 {
+  A0
+  B0
+  C0
+}
+
+pub fn f8(x6: Bool) -> Bool {
+  True
+}
+
+param k3: Bool
+
+derived d16 = True
+
+pub state v15: Bool
+
+init {
+  v15 = k3
+}
+
+pub action act24 {
+  require case C0 {
+  A0 -> d16
+  B0 -> True
+  C0 -> v15
+}
+  next {}
+}
+
+step { act24 }
+
+reach reach26 { v15 }
+
+scenario sc27 {
+  k3 = False
+}
+
+spec main {
+  strong fair act24
+  allow Deadlock
+}

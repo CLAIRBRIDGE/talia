@@ -1,0 +1,113 @@
+name: Publish private Z3 archive
+run-name: Z3 archive / ${{ inputs.runner }} / ${{ inputs.profile }}
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Select the consumer runner. Blacksmith needs separate environment approval.
+        type: choice
+        required: true
+        default: ubuntu-24.04
+        options:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+          - macos-15
+          - blacksmith-16vcpu-ubuntu-2404
+          - blacksmith-16vcpu-ubuntu-2404-arm
+          - blacksmith-6vcpu-macos-15
+          - blacksmith-32vcpu-ubuntu-2404
+          - blacksmith-32vcpu-ubuntu-2404-arm
+          - blacksmith-12vcpu-macos-15
+      profile:
+        type: choice
+        required: true
+        options: [release, debug]
+      rebuild:
+        description: Rebuild from source even if an archive already exists
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish Z3 / ${{ inputs.runner }} / ${{ inputs.profile }}
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' &&
+      github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF &&
+      (contains(fromJSON('["ubuntu-24.04","ubuntu-24.04-arm","macos-15"]'), inputs.runner) ||
+       (vars.TALIA_Z3_BLACKSMITH_ENABLED == 'true' &&
+        contains(fromJSON('["blacksmith-16vcpu-ubuntu-2404","blacksmith-16vcpu-ubuntu-2404-arm","blacksmith-6vcpu-macos-15","blacksmith-32vcpu-ubuntu-2404","blacksmith-32vcpu-ubuntu-2404-arm","blacksmith-12vcpu-macos-15"]'), inputs.runner)))
+    concurrency:
+      group: z3-publish-${{ contains(inputs.runner, 'macos') && 'macos' || endsWith(inputs.runner, '-arm') && 'arm' || 'x64' }}-${{ inputs.profile }}
+      cancel-in-progress: false
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 120
+    environment:
+      name: ${{ startsWith(inputs.runner, 'blacksmith-') && 'z3-publish-blacksmith' || 'z3-publish' }}
+      deployment: false
+    steps:
+      - name: Check publisher configuration before compiling
+        shell: bash
+        env:
+          ACCOUNT: ${{ vars.Z3_R2_ACCOUNT_ID }}
+          ACCESS: ${{ secrets[startsWith(inputs.runner, 'blacksmith-') && 'Z3_BLACKSMITH_R2_ACCESS_KEY_ID' || 'Z3_R2_ACCESS_KEY_ID'] }}
+          SECRET: ${{ secrets[startsWith(inputs.runner, 'blacksmith-') && 'Z3_BLACKSMITH_R2_SECRET_ACCESS_KEY' || 'Z3_R2_SECRET_ACCESS_KEY'] }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$ACCOUNT" =~ ^[0-9a-f]{32}$ && "$ACCESS" =~ ^[0-9a-f]{32}$ && "$SECRET" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Check the Z3 account ID and z3-publish environment credentials."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-bun
+      - name: Prepare fresh Cargo target and separate Z3 directories
+        env:
+          PROFILE: ${{ inputs.profile }}
+        run: bun scripts/z3/cache.ts prepare
+      - name: Check for an existing archive
+        env:
+          PROFILE: ${{ inputs.profile }}
+          REBUILD: ${{ inputs.rebuild }}
+          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets[startsWith(inputs.runner, 'blacksmith-') && 'Z3_BLACKSMITH_R2_ACCESS_KEY_ID' || 'Z3_R2_ACCESS_KEY_ID'] }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets[startsWith(inputs.runner, 'blacksmith-') && 'Z3_BLACKSMITH_R2_SECRET_ACCESS_KEY' || 'Z3_R2_SECRET_ACCESS_KEY'] }}
+        run: python3 -B scripts/z3/z3_r2.py preflight "$PROFILE"
+      - name: Install Rust
+        run: rustup toolchain install 1.99.1 --profile minimal
+      - name: Compile bundled Z3 from source on a cache miss
+        shell: bun scripts/ci/measure.ts build-z3 "{0}"
+        run: cargo +1.99.1 build --locked --timings -p z3-sys --profile "$CARGO_PROFILE"
+      - name: Link a native consumer and stage only new source builds
+        id: stage
+        env:
+          PROFILE: ${{ inputs.profile }}
+        run: bun scripts/z3/cache.ts stage
+      - name: Upload, read back and print the pin for review
+        if: steps.stage.outputs.publish == 'true'
+        env:
+          PROFILE: ${{ inputs.profile }}
+          TALIA_PREBUILT_Z3_DIR: ${{ env.Z3_STAGING_DIR }}
+          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets[startsWith(inputs.runner, 'blacksmith-') && 'Z3_BLACKSMITH_R2_ACCESS_KEY_ID' || 'Z3_R2_ACCESS_KEY_ID'] }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets[startsWith(inputs.runner, 'blacksmith-') && 'Z3_BLACKSMITH_R2_SECRET_ACCESS_KEY' || 'Z3_R2_SECRET_ACCESS_KEY'] }}
+        run: python3 -B scripts/z3/z3_r2.py publish "$PROFILE"
+      - name: Save Cargo build timings
+        if: always() && env.CARGO_TARGET_DIR != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cargo-timings-${{ inputs.runner }}-${{ inputs.profile }}-${{ github.run_attempt }}
+          path: ${{ env.CARGO_TARGET_DIR }}/cargo-timings/cargo-timing.html
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Report build time and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+          TALIA_STEP_GROUP: ${{ inputs.profile }}
+        run: bun scripts/ci/measure.ts report

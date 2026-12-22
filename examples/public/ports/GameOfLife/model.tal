@@ -1,0 +1,56 @@
+# Port of tlaplus/Examples specifications/GameOfLife/GameOfLife.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+param n: Int
+
+state grid[pos]: Bool
+
+derived pos = {(x, y) for x in range(1, n), y in range(1, n)}
+
+fn score(p: (Int, Int)) -> Int {
+  let nbrs   = {d in {(x, y) for x in {-1, 0, 1}, y in {-1, 0, 1}} | d != (0, 0)}
+  let points = {(p.0 + d.0, p.1 + d.1) for d in nbrs}
+  {point in points |
+    point.0 >= 1 && point.1 >= 1 && point.0 <= n && point.1 <= n && grid[point]
+  }.size
+}
+
+# Enumerate Boolean functions directly, without a live-cell subset and conversion.
+fn boolean_grids(keys: Set((Int, Int))) -> Set(Map((Int, Int), Bool))
+  decreases set.size(keys)
+{
+  if keys == {} {
+    { {:} }
+  } else {
+    let key = pick keys
+    {map.insert(rest, key, value) for rest in boolean_grids(keys - {key}), value in {False, True}}
+  }
+}
+
+init {
+  choose initial_grid in boolean_grids(pos) {
+    grid = initial_grid
+  }
+}
+
+step {
+  next {
+    grid' = {p in pos |->
+      (grid[p] && score(p) in {2, 3}) || (!grid[p] && score(p) == 3)
+    }
+  }
+}
+
+invariant type_ok {
+  grid.keys == pos
+}
+
+scenario four { n = 4 }
+
+spec main {
+  run four
+  expect Holds for type_ok
+}
+
+# The assumptions are at the end of the file.
+assume n_is_nat { n >= 0 }

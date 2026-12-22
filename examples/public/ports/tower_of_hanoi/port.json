@@ -1,0 +1,75 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/tower_of_hanoi/Hanoi.toolbox/Model_1/MC.tla",
+  "upstream_config": "specifications/tower_of_hanoi/Hanoi.toolbox/Model_1/MC.cfg",
+  "manifest_result": "safety failure",
+  "manifest_distinct_states": null,
+  "comparison_property": "not_solved",
+  "not_covered": [
+    "ALIAS AnimAlias (SVG animation frames, Hanoi_anim.cfg)"
+  ],
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/tower_of_hanoi/Hanoi.toolbox/Model_1/MC.tla",
+      "upstream_config": "specifications/tower_of_hanoi/Hanoi.toolbox/Model_1/MC.cfg",
+      "scenario": "mc_model_1",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "invariant",
+        "distinct_states": 233,
+        "seconds": 1.0,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "not_solved"
+      ],
+      "expected_difference": {
+        "native": {
+          "verdict": "invariant",
+          "distinct_states": 243
+        },
+        "tlc": {
+          "verdict": "invariant",
+          "distinct_states": 243
+        },
+        "reason": "TLC on the original model stops at the first violation or deadlock; the port checks properties as separate jobs, so its structural exploration stops at a different count."
+      }
+    },
+    {
+      "upstream_module": "specifications/tower_of_hanoi/Hanoi_anim.tla",
+      "upstream_config": "specifications/tower_of_hanoi/Hanoi_anim.cfg",
+      "scenario": "hanoi_anim",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: TLC threw an unexpected exception. The exception was a tlc2.tool.ConfigFileException; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "invariant",
+        "distinct_states": 25,
+        "seconds": 0.765,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "not_solved"
+      ],
+      "expected_difference": {
+        "native": {
+          "verdict": "invariant",
+          "distinct_states": 27
+        },
+        "tlc": {
+          "verdict": "invariant",
+          "distinct_states": 27
+        },
+        "reason": "TLC on the original model stops at the first violation or deadlock; the port checks properties as separate jobs, so its structural exploration stops at a different count."
+      }
+    }
+  ]
+}

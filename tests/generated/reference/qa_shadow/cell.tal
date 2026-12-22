@@ -1,0 +1,21 @@
+pub state n: Int
+
+init { n = 0 }
+
+pub action add(up: Int) {
+  require n < 2
+  assert ok { n + up <= 1 }
+  next { n' = n + up }
+}
+
+pub action addw(w: Int) {
+  require n < 2
+  assert okw { n + w <= 1 }
+  next { n' = n + w }
+}
+
+invariant up { n' >= n }
+
+invariant lim { all add in 0..0 { n < 2 + add } }
+
+invariant limw { all w in 0..0 { n < 2 + w } }

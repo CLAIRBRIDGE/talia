@@ -1,0 +1,4 @@
+state count: 0..True
+init { count = 0 }
+step { next {} }
+spec main {}

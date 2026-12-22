@@ -1,0 +1,15 @@
+# rule: proved-override
+# expect: division requires a positive divisor
+const base = {s in set.subsets({1, 2}) |-> 10 // set.size(s)}
+
+state out: Int
+
+init { out = 0 }
+
+action go {
+  next { out' = base[{1}] + map.size(map.insert(base, {1}, 5)) }
+}
+
+step { go }
+
+spec main {}

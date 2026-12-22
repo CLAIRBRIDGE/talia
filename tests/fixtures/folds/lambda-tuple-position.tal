@@ -1,0 +1,11 @@
+fn fold_one(values: List(v), op: fn(a, v) -> a, base: a) -> a {
+  op(base, list.first(values))
+}
+
+state xs: List((Int, Int))
+
+init { xs = [(1, 2)] }
+
+step { next {} }
+
+invariant ok { fold_one(xs, fn(acc, e) { acc + e.1 }, 0) == 2 }

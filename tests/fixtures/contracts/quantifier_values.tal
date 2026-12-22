@@ -1,0 +1,33 @@
+state set_flags: Set(Bool)
+state list_flags: List(Bool)
+
+init {
+  set_flags  = {True}
+  list_flags = [True]
+}
+
+action include_false {
+  next {
+    set_flags'  = set_flags union {False}
+    list_flags' = [True, False]
+  }
+}
+
+step { include_false }
+
+invariant literal_values {
+  all {True} && !all {True, False} && any {True, False} && !any {} &&
+    all [True, True] && !all [True, False] && any [False, True] && !any []
+}
+
+invariant state_values { any set_flags && any list_flags }
+
+invariant computed_values {
+  all {flag || !flag for flag in set_flags} &&
+    any {flag for flag in set_flags} &&
+    all list.append([True], True)
+}
+
+reach not_all_values { !all set_flags && !all list_flags }
+
+spec main {}

@@ -1,0 +1,44 @@
+# a.up_one is the framed formula in every place: (n unchanged)
+# or n' == n + 1. pass changes only turn, which the mapping does not read, so the
+# job a.up_one and the invariant q that reads it both hold. mapped_pass_twin.tal
+# has a step that adds two.
+use absn
+
+state p: Int
+state turn: Bool
+
+inst a = absn() maps {
+  n = p
+}
+
+init {
+  p    = 0
+  turn = False
+}
+
+action inc {
+  require p < 3 && !turn
+  next {
+    p'    = p + 1
+    turn' = True
+  }
+}
+
+action pass {
+  require turn
+  next { turn' = False }
+}
+
+step {
+  choose {
+    inc
+    pass
+  }
+}
+
+invariant q { a.up_one }
+
+spec main {
+  allow Deadlock
+  expect Holds for a.up_one, q
+}

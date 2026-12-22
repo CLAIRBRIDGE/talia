@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/Disruptor/APDisruptor_MPMC.tla",
+  "upstream_config": "specifications/Disruptor/APDisruptor_MPMC.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "no_data_races",
+  "not_covered": [
+    "MC NULL model value is represented by -1, outside Nat; AP NULL already equals -1 (PORT-NOTES.md)"
+  ],
+  "sources": [
+    "model.tal",
+    "ring_buffer.tal",
+    "disruptor_common.tal",
+    "disruptor_spmc.tal",
+    "disruptor_mpmc.tal",
+    "spmc.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/Disruptor/APDisruptor_MPMC.tla",
+      "upstream_config": "specifications/Disruptor/APDisruptor_MPMC.cfg",
+      "scenario": "ap_disruptor_mpmc",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "error",
+        "distinct_states": null,
+        "seconds": 0.265,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 has no TLC verdict: The exception was a tlc2.tool.ConfigFileException : TLC found an error in the configuration file at line 12"
+    },
+    {
+      "upstream_module": "specifications/Disruptor/APDisruptor_SPMC.tla",
+      "upstream_config": "specifications/Disruptor/APDisruptor_SPMC.cfg",
+      "scenario": "ap_disruptor_spmc",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "entry": "spmc.tal",
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "error",
+        "distinct_states": null,
+        "seconds": 0.264,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 has no TLC verdict: The exception was a tlc2.tool.ConfigFileException : TLC found an error in the configuration file at line 12"
+    },
+    {
+      "upstream_module": "specifications/Disruptor/MCDisruptor_MPMC.tla",
+      "upstream_config": "specifications/Disruptor/MCDisruptor_MPMC.cfg",
+      "scenario": "mc_disruptor_mpmc",
+      "manifest_result": "success",
+      "manifest_distinct_states": 112929,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 112929,
+        "seconds": 4.3,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/Disruptor/MCDisruptor_MPMC.tla",
+      "upstream_config": "specifications/Disruptor/MCDisruptor_MPMC_liveliness.cfg",
+      "scenario": "mc_disruptor_mpmc_liveliness",
+      "manifest_result": "success",
+      "manifest_distinct_states": 14365,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 14365,
+        "seconds": 3.1,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/Disruptor/MCDisruptor_SPMC.tla",
+      "upstream_config": "specifications/Disruptor/MCDisruptor_SPMC.cfg",
+      "scenario": "mc_disruptor_spmc",
+      "manifest_result": "success",
+      "manifest_distinct_states": 8496,
+      "entry": "spmc.tal",
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 8496,
+        "seconds": 2.2,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+state x: 0..6
+init { x = 0 }
+action up { require x < 6
+  next { x' = x + 1 } }
+step { up }
+derived parity = x % 2
+temporal never_two { always { x != 2 } }
+spec main {
+  view parity
+  allow Deadlock
+}

@@ -1,0 +1,172 @@
+# Trace deltas for every kind of value change. One action is enabled in each
+# state, so every engine finds the same trace, and its last state breaks
+# `short`. Steps: change and add integer keys (a negative key too), remove a
+# key, change string keys that hold `]`, `[`, a quote, a backslash and a
+# newline (and a key that is a plain word, which TLC prints as a record
+# field), remove a string key, change keys of every other type, remove an
+# inner key of a nested map, change a set, a list, a record, an option and a
+# map value whose constructor changes (one write is a choice inside an update,
+# which TLC does not name as an argument), then remove a record key.
+
+type Phase {
+  Waiting
+  Done
+}
+
+type Msg {
+  Msg(to: Int, body: String)
+}
+
+type Kind {
+  Put(v: Int)
+  Drop
+}
+
+state pc: Int
+state ints: Map(Int, Int)
+state strs: Map(String, Int)
+state plain: Map(String, Int)
+state recs: Map(Msg, Bool)
+state sets: Map(Set(Int), Int)
+state tups: Map((Phase, Int), Int)
+state lists: Map(List(Int), Int)
+state maps: Map(Map(Int, Bool), Int)
+state bools: Map(Bool, Int)
+state opts: Map(Option(Int), Int)
+state enums: Map(Phase, Int)
+state variants: Map(Kind, Int)
+state nested: Map(Int, Map(Int, Int))
+state flags: Set(Int)
+state queue: List(Int)
+state rec: Msg
+state opt: Option(Int)
+state kinds: Map(Int, Kind)
+state picked: Int
+
+init {
+  pc       = 0
+  ints     = {-1: 0, 2: 0}
+  strs     = {"a]b": 0, "q\"x": 0, "line\nnext": 0, "back\\slash": 0, "[x": 0}
+  plain    = {"a": 0, "b": 0}
+  recs     = {Msg(to: 1, body: "x]"): False}
+  sets     = {{1, 2}: 0, {}: 0}
+  tups     = {(Waiting, -1): 0}
+  lists    = {[1, 2]: 0, []: 0}
+  maps     = {{1: True}: 0, {:}: 0}
+  bools    = {True: 0, False: 0}
+  opts     = {Some(1): 0, None: 0}
+  enums    = {Waiting: 0}
+  variants = {Put(v: 1): 0, Drop: 0}
+  nested   = {1: {1: 0, 2: 0}, 2: {1: 0}}
+  flags    = {1, 2}
+  queue    = [1, 2, 3]
+  rec      = Msg(to: 1, body: "hi")
+  opt      = Some(1)
+  kinds    = {0: Put(v: 1), 1: Drop}
+  picked   = 0
+}
+
+update choose_picked() {
+  choose value in set.of(7) {
+    next {
+      picked' = value
+    }
+  }
+}
+
+action edit_ints {
+  require pc == 0
+  next {
+    pc'   = 1
+    ints' = {..ints, -1: 5, 3: 1}
+  }
+}
+
+action drop_int {
+  require pc == 1
+  next {
+    pc'   = 2
+    ints' = {k in map.keys(ints) - {2} |-> ints[k]}
+  }
+}
+
+action edit_strs {
+  require pc == 2
+  next {
+    pc'    = 3
+    strs'  = {"a]b": 1, "q\"x": 2, "line\nnext": 3, "back\\slash": 4, "[x": 5}
+    plain' = {..plain, "a": 1}
+  }
+}
+
+action drop_str {
+  require pc == 3
+  next {
+    pc'   = 4
+    strs' = {k in map.keys(strs) - {"a]b"} |-> strs[k]}
+  }
+}
+
+action edit_keys {
+  require pc == 4
+  next {
+    pc'       = 5
+    recs'     = {..recs, Msg(to: 1, body: "x]"): True, Msg(to: 2, body: "q\"["): True}
+    sets'     = {..sets, {1, 2}: 1, {}: 2, {3}: 3}
+    tups'     = {..tups, (Waiting, -1): 1, (Done, 2): 2}
+    lists'    = {..lists, [1, 2]: 1, []: 2}
+    maps'     = {..maps, {1: True}: 1, {:}: 2}
+    bools'    = {..bools, True: 1, False: 2}
+    opts'     = {..opts, Some(1): 1, None: 2}
+    enums'    = {..enums, Waiting: 1, Done: 2}
+    variants' = {..variants, Put(v: 1): 1, Drop: 2}
+  }
+}
+
+action drop_inner {
+  require pc == 5
+  next {
+    pc'     = 6
+    nested' = {..nested, 1: {k in map.keys(nested[1]) - {2} |-> nested[1][k]}}
+  }
+}
+
+action edit_values {
+  require pc == 6
+  next {
+    pc'    = 7
+    flags' = (flags - {1}) union {3}
+    queue' = list.rest(queue)
+    rec'   = Msg(to: 2, body: rec.body)
+    opt'   = None
+    kinds' = {..kinds, 0: Drop, 1: Put(v: 2)}
+    choose_picked()
+  }
+}
+
+action drop_record_key {
+  require pc == 7
+  next {
+    pc'   = 8
+    recs' = {k in map.keys(recs) - {Msg(to: 1, body: "x]")} |-> recs[k]}
+  }
+}
+
+step {
+  choose {
+    edit_ints
+    drop_int
+    edit_strs
+    drop_str
+    edit_keys
+    drop_inner
+    edit_values
+    drop_record_key
+  }
+}
+
+invariant short { pc < 8 }
+
+spec main {
+  expect Counterexample for short
+}

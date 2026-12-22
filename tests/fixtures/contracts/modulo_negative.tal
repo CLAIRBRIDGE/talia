@@ -1,0 +1,4 @@
+state value
+init { value = int.mod(1, -2) }
+step { next {} }
+spec main {}

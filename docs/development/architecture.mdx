@@ -1,0 +1,90 @@
+# Architecture
+
+A single `talia check` command can produce several jobs. Each job checks a property under a
+particular spec and scenario. To trace a result through the code, start at `src/cli/`, follow
+the job through the planner and its engine, then look in `src/trace/` for the reported verdict.
+
+<ArchitectureIshikawaFigure />
+
+## From source text to checking jobs
+
+| Stage | Where to look |
+| --- | --- |
+| Parsing | `grammar/` holds the PEG grammar, and `src/parser/` turns source text into the AST types in `src/ast/`. |
+| Loading and type checking | `src/dependencies/` and `src/modules/` resolve imports and module graphs, while `src/check/` validates names, types, action rules, and spec clauses. |
+| Planning and selection | `src/plan/` expands scenarios, specs, and properties into concrete jobs, and `src/plan/selection.rs` applies CLI filters. When a property is missing from a report, check selection before looking at an engine. |
+| Reporting | `src/trace/` decodes each engine's results and writes a readable report or JSON that follows the [documented schema](../reference/report-format.md). |
+
+A syntax change affects more than the parser. Update
+[the grammar reference](../reference/grammar.md), `src/format/` and the TextMate grammar in
+`editor/textmate/` together. For a change to operator behavior, start with
+[the runtime semantics](../reference/semantics.md) and compare how each engine implements the
+rule.
+
+## Tracing a change across engines
+
+[tests/fixtures/contracts/swap.tal](../../tests/fixtures/contracts/swap.tal) swaps two variables in
+one step:
+
+```talia
+state x
+state y
+init {
+  x = 0
+  y = 1
+}
+step {
+  next {
+    x' = y
+    y' = x
+  }
+}
+invariant sum_preserved { x + y == 1 }
+reach swapped { x == 1 && y == 0 }
+
+spec main {}
+```
+
+Both assignments read the state before the step, so the next state must have `x = 1` and
+`y = 0`. If `y'` takes the new value `x'` instead of the old `x`, the engine has treated the assignments as
+sequential. Use the failing result to narrow down where to look.
+
+| Engine | Where to look |
+| --- | --- |
+| Native explorer | `src/explore/updates.rs` computes primed writes against the current state, `src/explore/successor.rs` builds outgoing states, and the search layer tracks visited states and the state graph. |
+| TLA+ and Apalache | `src/backend/resolve.rs` builds typed IR, `src/backend/rules.isle` lowers it to TLA+, and `src/backend/print.rs` writes the module ([backend overview](../../src/backend/README.md)). Runners live in `src/trace/tlc.rs` and `src/trace/apalache.rs`, and [experimental TLA+ import](../reference/tla-import.md) lives in `src/tla_input/`. |
+| Symbolic (Z3) | `src/symbolic/` translates bounded and inductive checks into Z3 constraints. |
+
+To compare two engines, run the same job with the same bounds.
+[Symbolic and inductive checks](../learn/symbolic-checking.mdx) describes the settings. Before
+treating a difference in generated TLA+ or SMT-LIB as a bug, check whether
+[a compiler optimization](../reference/optimizations.md) explains it.
+
+## Verification and self-models
+
+### Lean certification
+
+`src/certification/` produces translation certificates for a small scalar fragment, and `talia-ref`
+replays supported finite traces against [`proofs/Talia/Core.lean`](../../proofs/Talia/Core.lean).
+Trace replay confirms a concrete counterexample or witness, not a `Holds` verdict. See
+[Lean certification](../reference/certification.md) for the exact scope.
+
+### Self-models
+
+The models in `tests/self/` describe parts of Talia's own engine, including worker permits,
+batch publication, state renumbering, disk spill, row slabs, stop reporting and liveness.
+
+Each harness in `tests/it/native/*_model.rs` runs a model with deliberately faulty variants
+called mutants. A mutant should break an invariant when it violates the protocol. If you change
+concurrency, storage or stop handling in `src/explore/`, update the matching model and mutants
+together.
+
+## Editors, workbench, and documentation site
+
+| Surface | Where to look |
+| --- | --- |
+| Editor LSP | `src/lsp/` implements the Language Server Protocol. |
+| Agent MCP | `src/mcp/` exposes model-checking and workbench tools over the Model Context Protocol. |
+| Workbench | `serve-ui/` calls the [HTTP server API](../../src/serve/PROTOCOL.md) implemented in `src/serve/`. |
+| Documentation site | `site/` renders Markdown directly from `docs/`. |
+| Diagram layout | `src/view/diagram_layout.rs` drives [diagram layout](../reference/layout.md) for both the docs site (via the [WebAssembly API](../reference/wasm.md)) and the workbench (`POST /api/layout`). |

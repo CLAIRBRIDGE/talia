@@ -1,0 +1,9 @@
+state x: Int
+init { x = 0 }
+update bad() {
+  require x == 0
+  x' = 1
+}
+action use_bad { next { bad() } }
+step { use_bad }
+spec main {}

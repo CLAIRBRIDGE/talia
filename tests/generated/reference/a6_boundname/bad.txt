@@ -1,0 +1,2 @@
+main.tal	bound	a.s1	Counterexample
+main.tal	bound	a.s2	Holds

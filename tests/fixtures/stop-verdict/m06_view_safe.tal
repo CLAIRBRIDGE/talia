@@ -1,0 +1,12 @@
+# view parity, properties constant on classes: safe
+state x: 0..6
+init { x = 0 }
+action up { require x < 6
+  next { x' = x + 1 } }
+step { up }
+derived parity = x % 2
+invariant inv_par { x % 2 == 0 || x % 2 == 1 }
+temporal alw_par { always { x % 2 < 2 } }
+temporal alw_bad { always { x % 2 == 0 } }
+spec main { view parity
+  allow Deadlock }

@@ -1,0 +1,21 @@
+# --simulate: `small` fails early in most behaviors.
+state x: Int
+
+init { x = 0 }
+
+action up { next { x' = x + 1 } }
+
+action reset { next { x' = 0 } }
+
+step {
+  choose {
+    up
+    reset
+  }
+}
+
+invariant small { x < 3 }
+
+spec main {
+  expect Counterexample for small
+}

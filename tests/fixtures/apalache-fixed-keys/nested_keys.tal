@@ -1,0 +1,9 @@
+const rows = 0..1
+const cols = 0..2
+state t[rows]: Map(Int, Int)
+init { t = {a in rows |-> {k in cols |-> 0}} }
+action bump(a: Int, k: Int) { next { t'[a][k] = t[a][k] + 1 } }
+step { choose a in rows, k in cols { bump(a, k) } }
+invariant nonnegative { all a in rows { all k in cols { t[a][k] >= 0 } } }
+reach two { t[1][2] == 2 }
+spec main {}

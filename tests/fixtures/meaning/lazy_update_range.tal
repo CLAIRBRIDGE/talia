@@ -1,0 +1,13 @@
+# An update argument outside the range of a parameter that the body does not read: 9 is
+# checked at the call.
+state n: Int
+init { n = 0 }
+update tick(v: 0..3) { n' = n + 1 }
+step {
+  require n < 2
+  next { tick(9) }
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

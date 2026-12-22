@@ -1,0 +1,19 @@
+type Reply {
+  Reply(process: Int, readable: Bool)
+}
+
+param configured: Reply
+state reply: Reply
+
+init { reply = configured }
+step { next {} }
+
+invariant configured_value {
+  reply.process == 2 && reply.readable
+}
+
+spec main {}
+
+scenario literal {
+  configured = Reply(readable: True, process: 2)
+}

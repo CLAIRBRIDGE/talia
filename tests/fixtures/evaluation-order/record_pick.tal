@@ -1,0 +1,6 @@
+# A pick over records whose p can fail: the order of the two engines can differ. It warns.
+type Pair { Pair(left: Int, right: Int) }
+state z: Int
+init { z = 0 }
+step { next {} }
+invariant p_record { (pick {p in {Pair(left: 1, right: 0), Pair(left: 0, right: 1)} | p.right == 0 || 7 // z > 0}).left >= 0 }

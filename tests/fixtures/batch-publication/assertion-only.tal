@@ -1,0 +1,15 @@
+# States reached only by a failed assertion are sources of the next level, in several batches.
+state lane: Int
+state phase: Int
+init { choose value in 0..3 { lane = value
+  phase = 0 } }
+action advance { require phase < 3
+  assert below { phase == 0 || lane != 0 }
+  next { phase' = phase + 1 } }
+action pause { next {} }
+step { choose { advance
+  pause } }
+temporal finishes { eventually { phase == 3 } }
+spec main { check below, finishes
+  fair advance
+  expect Counterexample for below }

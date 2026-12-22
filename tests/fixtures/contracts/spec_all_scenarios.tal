@@ -1,0 +1,10 @@
+param workers: Int
+state ready: Bool
+init { ready = False }
+step { next {} }
+
+scenario one { workers = 1 }
+scenario two { workers = 2 }
+
+spec every {}
+spec limited { run one }

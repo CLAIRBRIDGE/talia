@@ -1,0 +1,21 @@
+state n: Int
+
+init { n = 0 }
+
+action go {
+  require n > 5
+  next { n' = 1 - n }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant si { any go in 0..0 { go != n } }
+
+invariant sic { any w in 0..0 { w != n } }
+
+spec main {}

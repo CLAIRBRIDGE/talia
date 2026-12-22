@@ -1,0 +1,136 @@
+# Why Talia
+
+TLA+ is exceptionally good at what it does. Engineers at Amazon Web Services have used it to check the designs of distributed systems [\[15\]](#references). Unfortunately, it takes a fair amount of study before you can comfortably read a specification and tell whether it describes the system you actually have in mind.
+
+Of course, you can now ask a coding agent to write one for you. You can also ask it to write a thousand tests, get them all to pass, and still end up with something resembling Swiss cheese.
+
+If you can’t tell what the agent has specified, what assumptions it’s made, or what it’s conveniently left out, you’ve managed to introduce a considerably more sophisticated way of being wrong.
+
+We built Talia because we wanted the whole exercise to be easier to follow. You should be able to read a model in a pass or two, see the system it describes, and watch what happens when you change the rules.
+
+Suppose, for instance, that you’ve asked an agent to check whether your ticketing system can sell the same seat twice. It comes back with a perfectly reasonable specification and a passing check.
+
+There’s just one rather important detail. It’s assumed that checking availability and buying a ticket happen in a single step.
+
+What happens if they don’t?
+
+<TicketCompare />
+
+The agent was quite right about the system it described. Unfortunately, that wasn’t the system you were building.
+
+In Talia, you can see where that assumption crept in. Talia is a small, statically typed language with the semantics of TLA+. Each action runs as a single step, so when the agent puts the check and the sale in one action, it rules out the possibility that another buyer could get in between.
+
+## Why model a system at all
+
+You could test the ticket shop all afternoon and never quite manage to get both buyers to check before either buys. Talia explores every reachable state of this two-buyer model. In each one it checks the same rule, or *invariant*, called `one_sale`. At most one buyer can own the ticket.
+
+With the actions split, Talia finds a four-step *counterexample*. Both buyers see the last ticket. By the time the second buyer clicks Buy, the first buyer has paid, but the shop still accepts the earlier check.
+
+Suppose we want to keep those two steps. We can have the first buyer take a lock when they check availability and release it when they buy. Now the other buyer has to wait. Look at the bottom right of the grid below. The square where both buyers have bought the ticket stays empty.
+
+<LiveModel file="tickets_fixed.tal" label="With a lock" bare>
+
+<TicketStates model="fixed" />
+
+</LiveModel>
+
+There’s still an assumption here. Checking availability and taking the lock happen in one action. [Hidden assumptions](hidden-assumptions.mdx) shows what happens if your database lets another buyer slip in between.
+
+### Three ways Talia checks a model
+
+The ticket example is small enough to explore every reachable state. For a larger model you can
+use the built-in Z3 solver to look for a violation within a step limit or to prove an invariant
+by induction.
+
+| Mode | Question it asks | What it covers |
+| --- | --- | --- |
+| Exhaustive check | Does any reachable state break the rule? | Every reachable state for the sizes you choose, such as two or three buyers. |
+| [Bounded symbolic check](symbolic-checking.mdx) | Can any run of up to N steps break the rule? | Behaviors up to a fixed number of steps, without building every state. |
+| [Inductive invariant](symbolic-checking.mdx#inductive-invariants) | Does the rule hold at the start, and does every step keep it true? | If both conditions hold, induction proves the rule for runs of any length at the chosen scenario sizes. |
+
+## Where Talia comes from
+
+Talia uses the semantics of TLA+, which builds on Lamport's Temporal Logic of Actions
+[\[1\]–\[4\]](#references). It draws on earlier model checkers
+[\[5\]–\[8\]](#references) and SAT and SMT solvers [\[9\]–\[13\]](#references).
+Engineers have used these methods to check chips [\[14\]](#references), cloud services
+[\[15\]](#references) and distributed databases [\[16\]](#references).
+
+We wanted engineers to be able to read and run a model on their first encounter with model
+checking. Whether an engineer or a coding agent wrote the model, a reader should be able to
+follow it in one or two passes.
+
+Working memory holds roughly four items at a time [\[17\]](#references). To give readers fewer
+conventions to remember, we kept the language small, made updates explicit and chose one
+formatting style. Several tools we use influenced those decisions.
+
+- [Gleam](https://gleam.run) influenced our choice of a small language with static types
+  and clear compiler errors.
+- Our experience with [ElysiaJS](https://elysiajs.com) shaped how we think about ease of
+  use as models grow more complex.
+- [Bun](https://bun.sh) puts a runtime, package manager, and test runner in one
+  binary, and Talia takes the same single-binary approach.
+
+You can try the native engine in the interactive diagrams on this site. The [wasm
+build](../reference/wasm.md) compiles Talia to WebAssembly so the engine can run on one thread
+in your browser.
+
+## What Talia adds
+
+The same binary you use to check a model also includes the tools to edit it, draw its state
+machine and share the results.
+
+| Capability | What Talia provides |
+| --- | --- |
+| Readable, explicit syntax | Actions use `require` guards and `next` blocks. Any state you omit stays unchanged, so you read only what changes. |
+| Static types and range checks | Misspelled states and type errors fail before checking starts, and range checks catch out-of-bounds writes with the source line. |
+| One binary, no JVM | The Rust model checker and the linked Z3 solver ship together with the tools around them (language server, MCP server, formatter, workbench, TLA+ exporter). Default checks need no Java or TLC. |
+| Diagrams straight from the model | `talia view` and `talia serve` draw state machines from the current actions using enum variables, sum-type tags or `Bool` variables. After a check, the workbench can also draw the states the checker reached and group them by their refinement mappings. |
+| Built for CI and coding agents | `talia check --json` and `talia view --json` output structured JSON for scripts and CI, and `talia mcp` lets coding agents inspect models and run checks over MCP. |
+| Plain TLA+ export | `talia compile` writes a TLA+ module and TLC configurations you can run independently. See [Export to TLA+](export-to-tla.md#export-speed) for how to measure them with TLC. |
+
+If you already use TLA+ tools, you can [export TLA+](export-to-tla.md) and TLC configurations
+or run Apalache with `talia check --engine apalache`. [Experimental TLA+
+import](../reference/tla-import.md) supports a subset of the language. Check [Known
+limits](../reference/known-limits.md) for the restrictions on each tool.
+
+## Where to go next
+
+- If you're new to modeling, [install Talia](../reference/install.md) and write [your first model](tutorial.md).
+- If you know TLA+, Quint or a general-purpose programming language, [Migrate to Talia](migrate.mdx) compares their conventions.
+
+## References
+
+\[1\] L. Lamport, "The temporal logic of actions," *ACM Trans. Program. Lang. Syst.*, vol. 16, no. 3, pp. 872–923, May 1994, doi: [10.1145/177492.177726](https://doi.org/10.1145/177492.177726).
+
+\[2\] L. Lamport, *Specifying Systems: The TLA+ Language and Tools for Hardware and Software Engineers*. Boston, MA, USA: Addison-Wesley, 2002.
+
+\[3\] Y. Yu, P. Manolios, and L. Lamport, "Model checking TLA+ specifications," in *Correct Hardware Design and Verification Methods (CHARME '99)*, L. Pierre and T. Kropf, Eds., Lecture Notes in Computer Science, vol. 1703. Berlin, Germany: Springer, 1999, pp. 54–66, doi: [10.1007/3-540-48153-2_6](https://doi.org/10.1007/3-540-48153-2_6).
+
+\[4\] I. Konnov, J. Kukovec, and T.-H. Tran, "TLA+ model checking made symbolic," *Proc. ACM Program. Lang.*, vol. 3, no. OOPSLA, Art. no. 123, Oct. 2019, doi: [10.1145/3360549](https://doi.org/10.1145/3360549).
+
+\[5\] E. M. Clarke and E. A. Emerson, "Design and synthesis of synchronization skeletons using branching time temporal logic," in *Logics of Programs*, D. Kozen, Ed., Lecture Notes in Computer Science, vol. 131. Berlin, Germany: Springer, 1982, pp. 52–71, doi: [10.1007/BFb0025774](https://doi.org/10.1007/BFb0025774).
+
+\[6\] J. P. Queille and J. Sifakis, "Specification and verification of concurrent systems in CESAR," in *International Symposium on Programming*, M. Dezani-Ciancaglini and U. Montanari, Eds., Lecture Notes in Computer Science, vol. 137. Berlin, Germany: Springer, 1982, pp. 337–351, doi: [10.1007/3-540-11494-7_22](https://doi.org/10.1007/3-540-11494-7_22).
+
+\[7\] G. J. Holzmann, "The model checker SPIN," *IEEE Trans. Softw. Eng.*, vol. 23, no. 5, pp. 279–295, May 1997, doi: [10.1109/32.588521](https://doi.org/10.1109/32.588521).
+
+\[8\] D. Jackson, "Alloy: A lightweight object modelling notation," *ACM Trans. Softw. Eng. Methodol.*, vol. 11, no. 2, pp. 256–290, Apr. 2002, doi: [10.1145/505145.505149](https://doi.org/10.1145/505145.505149).
+
+\[9\] A. Biere, A. Cimatti, E. Clarke, and Y. Zhu, "Symbolic model checking without BDDs," in *Tools and Algorithms for the Construction and Analysis of Systems (TACAS '99)*, Lecture Notes in Computer Science, vol. 1579. Berlin, Germany: Springer, 1999, pp. 193–207, doi: [10.1007/3-540-49059-0_14](https://doi.org/10.1007/3-540-49059-0_14).
+
+\[10\] M. Sheeran, S. Singh, and G. Stålmarck, "Checking safety properties using induction and a SAT-solver," in *Formal Methods in Computer-Aided Design (FMCAD 2000)*, Lecture Notes in Computer Science, vol. 1954. Berlin, Germany: Springer, 2000, pp. 127–144, doi: [10.1007/3-540-40922-X_8](https://doi.org/10.1007/3-540-40922-X_8).
+
+\[11\] C. Barrett, R. Sebastiani, S. A. Seshia, and C. Tinelli, "Satisfiability modulo theories," in *Handbook of Satisfiability*, A. Biere, M. Heule, H. van Maaren, and T. Walsh, Eds., Frontiers in Artificial Intelligence and Applications, vol. 185. Amsterdam, The Netherlands: IOS Press, 2009, ch. 26, pp. 825–885, doi: [10.3233/978-1-58603-929-5-825](https://doi.org/10.3233/978-1-58603-929-5-825).
+
+\[12\] L. de Moura and N. Bjørner, "Z3: An efficient SMT solver," in *Tools and Algorithms for the Construction and Analysis of Systems (TACAS 2008)*, C. R. Ramakrishnan and J. Rehof, Eds., Lecture Notes in Computer Science, vol. 4963. Berlin, Germany: Springer, 2008, pp. 337–340, doi: [10.1007/978-3-540-78800-3_24](https://doi.org/10.1007/978-3-540-78800-3_24).
+
+\[13\] L. de Moura and N. Bjørner, "Satisfiability modulo theories: Introduction and applications," *Commun. ACM*, vol. 54, no. 9, pp. 69–77, Sep. 2011, doi: [10.1145/1995376.1995394](https://doi.org/10.1145/1995376.1995394).
+
+\[14\] B. Bentley, "Validating the Intel Pentium 4 microprocessor," in *Proc. 38th Design Automation Conf. (DAC '01)*, 2001, pp. 244–248, doi: [10.1145/378239.378473](https://doi.org/10.1145/378239.378473).
+
+\[15\] C. Newcombe, T. Rath, F. Zhang, B. Munteanu, M. Brooker, and M. Deardeuff, "How Amazon Web Services uses formal methods," *Commun. ACM*, vol. 58, no. 4, pp. 66–73, Mar. 2015, doi: [10.1145/2699417](https://doi.org/10.1145/2699417).
+
+\[16\] F. Hackett, J. Rowe, and M. A. Kuppe, "Understanding inconsistency in Azure Cosmos DB with TLA+," in *Proc. IEEE/ACM 45th Int. Conf. Softw. Eng.: Softw. Eng. Pract. (ICSE-SEIP)*, May 2023, pp. 1–12, doi: [10.1109/ICSE-SEIP58684.2023.00006](https://doi.org/10.1109/ICSE-SEIP58684.2023.00006).
+
+\[17\] N. Cowan, "The magical number 4 in short-term memory: A reconsideration of mental storage capacity," *Behav. Brain Sci.*, vol. 24, no. 1, pp. 87–114, Feb. 2001, doi: [10.1017/S0140525X01003922](https://doi.org/10.1017/S0140525X01003922).

@@ -1,0 +1,30 @@
+# The step invariant of a mapped instance, as a job: each step that changes x
+# adds one to it, so `a.by_one` holds. The step `next {}` changes no state, and
+# a step that changes no state is not checked.
+use counter
+
+state x: Int
+
+inst a = counter() maps {
+  count = x
+}
+
+init { x = 0 }
+
+action inc {
+  require x < 3
+  next { x' = x + 1 }
+}
+
+step {
+  choose {
+    inc
+    next {}
+  }
+}
+
+spec main {
+  allow Deadlock
+  refines a
+  expect Holds for a.by_one
+}

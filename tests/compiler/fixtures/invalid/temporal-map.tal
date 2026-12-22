@@ -1,0 +1,8 @@
+state ready
+init { ready = False }
+step { next {} }
+spec main {}
+temporal bad {
+  let rules = { id in 0..0 |-> eventually { ready } }
+  all id in 0..0 { rules[id] }
+}

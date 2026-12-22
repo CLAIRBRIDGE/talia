@@ -1,0 +1,25 @@
+# Nested instances with one index: `n.b[j]` (the inner instance is indexed)
+# and `m[i].b` (the outer instance is indexed). Each invariant fails at
+# exactly one step from the start. Two indexed levels (`n[i].b[j]`) do not
+# compile today (a compiler fault of the lifted init).
+use pair
+use single
+
+inst n = pair()
+inst m[i in 1..2] = single()
+
+step {
+  choose {
+    choose j in 1..2 { n.b[j].bump(3) }
+    choose k in 1..2 { m[k].b.bump(3) }
+  }
+}
+
+invariant inner_index { n.b[1].count < 1 }
+invariant outer_index { m[2].b.count < 1 }
+
+spec main {
+  allow Deadlock
+  expect Counterexample for inner_index
+  expect Counterexample for outer_index
+}

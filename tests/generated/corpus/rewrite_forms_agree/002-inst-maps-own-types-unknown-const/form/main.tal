@@ -1,0 +1,22 @@
+use abs { Kind0, A0, B0, C0, c5 }
+
+state v22: 0..2
+
+init {
+  v22 = 1
+}
+
+action act24 {
+  require v22 == c5
+  next {}
+}
+
+step { act24 }
+
+inst target = abs() maps {
+  v22 = v22
+}
+
+spec main {
+  refines target
+}

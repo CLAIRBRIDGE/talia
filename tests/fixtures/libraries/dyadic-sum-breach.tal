@@ -1,0 +1,8 @@
+use talia:dyadic { Rational }
+
+state n: -3..5
+init { n = 3 }
+step { next { n' = n } }
+invariant ok { dyadic.sum({k in 0..1 |-> Rational(num: 1, den: n)}).num >= 0 }
+invariant fine { n >= -3 }
+spec main { allow Deadlock }

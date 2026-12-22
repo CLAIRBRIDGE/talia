@@ -1,0 +1,21 @@
+state unattached: 0..2
+
+init { unattached = 2 }
+
+action attach {
+  require unattached > 0
+  next { unattached' = unattached - 1 }
+}
+
+step { attach }
+
+fn post_condition() -> Bool { unattached == 0 }
+
+invariant post_at_end { !enabled step => post_condition() }
+temporal ends { eventually { !enabled step } }
+
+spec main {
+  fair attach
+  allow Deadlock
+  expect Holds for post_at_end, ends
+}

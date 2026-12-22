@@ -1,0 +1,25 @@
+# --inductive with a `constraint`: a start that fails it takes no step, on both engines
+# (tests/it/apalache/apalache/tool_apalache_inductive_specs.rs).
+state x: 0..5
+
+init { x = 0 }
+
+derived low = x <= 2
+
+action up {
+  require x < 5
+  next { x' = x + 1 }
+}
+
+step { up }
+
+# Inductive only under the constraint: x = 3 fails it, so no start reaches 4.
+invariant not_four { x != 4 }
+
+# Not inductive: x = 2 passes the constraint and steps to 3.
+invariant not_three { x != 3 }
+
+spec main {
+  constraint low
+  allow Deadlock
+}

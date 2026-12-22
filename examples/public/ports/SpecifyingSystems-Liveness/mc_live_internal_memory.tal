@@ -1,0 +1,49 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/Liveness/MCLiveInternalMemory.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# MCLiveInternalMemory.cfg: SPECIFICATION LISpec, PROPERTY LivenessProperty. The module
+# is MCLiveInternalMemory.tla EXTENDS LiveInternalMemory EXTENDS InternalMemory
+# (internal_memory.tal, loaded with `inst`).
+
+use memory_interface *
+use internal_memory
+
+param procs: Set(Proc)
+param adrs: Set(Adr)
+param vals: Set(Val)
+
+inst memory = internal_memory(procs = procs, adrs = adrs, vals = vals)
+
+# ISpec's next-state relation INext.
+step { memory.i_next }
+
+# LivenessProperty == \A p \in Proc : (ctl[p] = "busy") ~> (ctl[p] = "rdy")
+temporal liveness_property {
+  all p in procs { always { memory.ctl[p] == "busy" => eventually { memory.ctl[p] == "rdy" } } }
+}
+
+# Liveness == \A p \in Proc : WF_vars(Do(p)) /\ WF_vars(Rsp(p)), the PROPERTY of the cfg, with
+# WF_vars(A) == []<>~ENABLED <<A>>_vars \/ []<><<A>>_vars. Do(p) and Rsp(p) always change ctl,
+# so ENABLED <<A>>_vars is `enabled A`.
+temporal liveness {
+  all p in procs {
+    (always { eventually { !enabled memory.do(p) } } || always { eventually { memory.do(p) } })
+    && (always { eventually { !enabled memory.rsp(p) } } || always { eventually { memory.rsp(p) } })
+  }
+}
+
+# MCLiveInternalMemory.cfg
+scenario mc_live_internal_memory {
+  procs = {P1, P2}
+  adrs  = {A1, A2, A3}
+  vals  = {V1, V2}
+}
+
+# LISpec == ISpec /\ Liveness2, with
+#   Liveness2 == \A p \in Proc : WF_vars(Do(p) \/ Rsp(p))
+spec main {
+  check liveness_property, liveness
+  fair memory.do_or_rsp
+  run mc_live_internal_memory
+  expect Holds for liveness_property, liveness
+}

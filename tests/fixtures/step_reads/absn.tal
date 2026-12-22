@@ -1,0 +1,17 @@
+# An abstract counter with a step invariant: each step adds one.
+state n: Int
+
+init { n = 0 }
+
+action tick {
+  require n < 3
+  next { n' = n + 1 }
+}
+
+step { tick }
+
+invariant up_one { n' == n + 1 }
+
+spec main {
+  allow Deadlock
+}

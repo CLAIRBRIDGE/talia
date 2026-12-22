@@ -1,0 +1,58 @@
+# Refinement with abstract fairness on a graph with back edges.
+# `a` runs 0..12 and wraps; the abstract `n` is `a % 4`, so each `a_up` is an abstract
+# `advance` and a `b` step is a stutter. Under `fair_ab` the abstract fairness holds; under
+# `unfair` the `b` steps can go on for ever: a counterexample. The job keeps the edge rows.
+use abs
+
+const side = 12
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+inst target = abs() maps { n = a % 4 }
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action a_wrap {
+  require a == side
+  next { a' = 0 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action b_down {
+  require b > 0 && a % 2 == 0
+  next { b' = b - 1 }
+}
+
+step {
+  choose {
+    a_up
+    a_wrap
+    b_up
+    b_down
+  }
+}
+
+spec unfair {
+  refines target
+  allow Deadlock
+}
+
+spec fair_ab {
+  fair a_up
+  fair a_wrap
+  refines target
+  allow Deadlock
+}

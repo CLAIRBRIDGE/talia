@@ -1,0 +1,7 @@
+# A zero divisor in a value of a map whose second domain reads the first binder is no error when no divisor is zero.
+state x: Int
+init { x = 0 }
+step { next {} }
+derived table = {a in {1, 2}, b in {a, a + 1} |-> 6 // (b - a + 1 + x)}
+invariant ok { all key in map.keys(table) { table[key] >= 0 } }
+spec main {}

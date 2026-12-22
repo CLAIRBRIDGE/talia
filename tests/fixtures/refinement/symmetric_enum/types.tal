@@ -1,0 +1,5 @@
+type Node {
+  N1
+  N2
+  NoNode
+}

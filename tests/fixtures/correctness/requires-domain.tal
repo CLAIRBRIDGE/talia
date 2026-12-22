@@ -1,0 +1,7 @@
+fn values(n: Int) -> Set(Int)
+  requires n > 0
+{ {n} }
+state x: Int
+init { choose n in values(0) { x = n } }
+step { next {} }
+spec main {}

@@ -1,0 +1,23 @@
+use cell
+
+pub state xs[0..1]: Int
+
+init { xs |-> 0 }
+
+pub action up(i: Int) {
+  require i in 0..1 && xs[i] == 0
+  next { xs'[i] = 1 }
+}
+
+inst cs[i in 0..1] = cell(id = i) maps {
+  n   = xs[i]
+  d.m = 0
+}
+
+step {
+  choose {
+    choose i in 0..1 { up(i) }
+    next {}
+  }
+}
+

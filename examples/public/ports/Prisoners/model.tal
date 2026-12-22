@@ -1,0 +1,95 @@
+# Port of tlaplus/Examples specifications/Prisoners/Prisoners.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+use talia:functions
+
+type Person {
+  P1
+  P2
+  P3
+  P4
+}
+
+param prisoner: Set(Person)
+param counter: Person
+
+# ASSUME /\ Counter \in Prisoner /\ Cardinality(Prisoner) > 1 (Prisoners.tla)
+assume counter_assumption { counter in prisoner && prisoner.size > 1 }
+
+const other_prisoner = prisoner - {counter}
+
+state switch_a_up: Bool
+state switch_b_up: Bool
+state times_switched[other_prisoner]: Int
+state count: Int
+
+init {
+  choose a in {True, False} {
+    switch_a_up = a
+  }
+  choose b in {True, False} {
+    switch_b_up = b
+  }
+  times_switched = {i in other_prisoner |-> 0}
+  count          = 0
+}
+
+derived done = count == 2 * (prisoner.size - 1)
+
+action non_counter_step(i: Person) {
+  when !switch_a_up && times_switched[i] < 2 {
+    next {
+      switch_a_up'       = True
+      times_switched'[i] = times_switched[i] + 1
+    }
+  } else {
+    next { switch_b_up' = !switch_b_up }
+  }
+}
+
+action counter_step {
+  when switch_a_up {
+    next {
+      switch_a_up' = False
+      count'       = count + 1
+    }
+  } else {
+    next { switch_b_up' = !switch_b_up }
+  }
+}
+
+step {
+  choose {
+    counter_step
+    choose i in other_prisoner { non_counter_step(i) }
+  }
+}
+
+invariant type_ok {
+  all i in other_prisoner { times_switched[i] >= 0 && times_switched[i] <= 2 }
+  && count >= 0 && count <= 2 * prisoner.size - 1
+}
+
+invariant count_invariant {
+  let total_switched = functions.sum_on(times_switched, other_prisoner)
+  let one_if_up      = if switch_a_up { 1 } else { 0 }
+  count in {total_switched - one_if_up, total_switched - one_if_up + 1}
+}
+
+temporal safety {
+  always { done => all i in other_prisoner { times_switched[i] > 0 } }
+}
+
+temporal liveness { eventually { done } }
+
+scenario four_prisoners {
+  prisoner = {P1, P2, P3, P4}
+  counter  = P1
+}
+
+spec main {
+  fair counter_step
+  fair non_counter_step
+  run four_prisoners
+  expect Holds for type_ok, count_invariant, safety, liveness
+}

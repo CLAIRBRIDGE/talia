@@ -1,0 +1,10 @@
+# SpanningTree port notes
+
+- Layout: `model.tal` holds the scenarios and specs for APSpanTree.cfg and SpanTree.cfg, and loads `span_tree.tal` (SpanTree.tla) with `use span_tree *`. `span_tree.tal` declares `type Node`, and `model.tal` reads it through that `use`. (A `fn` over a type of an imported file checks in a small file. A loaded file does not see the names of the entry file.) `span_tree_random.tal` and `span_tree_test.tal` are separate entry files, since each has its own `init` and `step`.
+- APSpanTree.tla (lines 1-30) only adds Apalache annotations and `INSTANCE SpanTree` with identity substitution, so the port reuses SpanTree. Its string node values become the constructors `N1`..`N3`. The cfg checks only `TypeOK`.
+- `Spec == Init /\ [][Next]_vars /\ WF_vars(Next)` becomes `fair next_step`, and `CHECK_DEADLOCK FALSE` becomes `allow Deadlock`. `TypeOK` conjuncts `mom \in [Nodes -> Nodes]` hold by typing. `dist \in [Nodes -> Nat]` is `dist[n] >= 0`.
+- SpanTreeRandom.tla lines 14-15: `Edges == UNION { {{n, m} : m \in RandomElement(SUBSET (Nodes \ {n}))} : n \in Nodes }`. Talia has no random choice, so `RandomElement` has no counterpart and the port uses `pick set.subsets(nodes - {n})`, which gives one fixed graph. TLC picks a random graph on each run, so the port does not cover this model exactly.
+- SpanTreeTest.tla line 30: `Edges \in {E \in SUBSET (SUBSET Nodes) : \A e \in E : Cardinality(e) = 2}`. The port writes `set.subsets({s in set.subsets(nodes) | s.size == 2})`, the same set of values (all sets of two-element subsets) without building 2^(2^N) candidates. The initial states and reachable states are unchanged.
+- `Liveness == <>(~ ENABLED Next)` (SpanTree.tla) is `eventually { !(enabled next_step) }`. In SpanTreeTest and SpanTreeRandom it is `<>PostCondition`.
+- SpanTreeTest5Nodes.cfg has manifest result `unknown`. The port expects `Holds`, because the cfg's properties are the same as for 4 nodes.
+- Nothing was model-checked in this port. Only `talia validate` and `talia fmt` were run.

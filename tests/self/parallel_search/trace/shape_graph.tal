@@ -1,0 +1,21 @@
+# A real model with the shape of search.tal's narrow graph: two initial states,
+# shared successors and self loops. Each worker sees duplicate claims.
+const edges = {0: [2, 3], 1: [2], 2: [2, 3], 3: [3], 4: []}
+state s: Int
+init {
+  choose start in {0, 1} {
+    s = start
+  }
+}
+action go(t) {
+  require list.contains(edges[s], t)
+  next { s' = t }
+}
+step {
+  choose t in 0..4 { go(t) }
+}
+invariant known { s >= 0 && s <= 4 }
+spec main {
+  check known
+  allow Deadlock
+}

@@ -1,0 +1,119 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/examples/nbacg_guer01/nbacg_guer01.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307. The upstream file says "This file is a subject to
+# the license that is bundled together with this package and can be found in the file LICENSE."
+# tlaplus/tlaplus bundles no such file with it. The LICENSE of tlaplus/tlaplus at that commit is the
+# MIT License (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesNbacgGuer01Test.java.
+fn functions(keys: Set(k), values: Set(v)) -> Set(Map(k, v)) {
+  if keys == {} {
+    {{:}}
+  } else {
+    let key = pick keys
+    {map.insert(rest, key, value) for rest in functions(keys - {key}, values), value in values}
+  }
+}
+
+param n: Int
+const proc   = 1..n
+const status = {"YES", "NO", "SENT", "ABORT", "COMMIT", "BYZ"}
+state n_snt_no: Int
+state n_snt_yes: Int
+state n_snt_no_f: Int
+state n_snt_yes_f: Int
+state n_rcvd_yes: Map(Int, Int)
+state n_rcvd_no: Map(Int, Int)
+state some_fail: Map(Int, Bool)
+state pc: Map(Int, String)
+init {
+  n_snt_no    = 0
+  n_snt_yes   = 0
+  n_snt_no_f  = 0
+  n_snt_yes_f = 0
+  n_rcvd_yes  = {i in proc |-> 0}
+  n_rcvd_no   = {i in proc |-> 0}
+  choose votes in functions(proc, {"NO", "YES"}), failures in functions(proc, {False, True}) {
+    pc        = votes
+    some_fail = failures
+  }
+}
+action crash(i: Int) {
+  require pc[i] != "BYZ"
+  next {
+    pc'[i]       = "BYZ"
+    n_snt_yes_f' = if pc[i] == "YES" { n_snt_yes_f + 1 } else { n_snt_yes_f }
+    n_snt_no_f'  = if pc[i] == "NO" { n_snt_no_f + 1 } else { n_snt_no_f }
+  }
+}
+action receive(i: Int) {
+  require pc[i] == "SENT"
+  choose {
+    action {
+  require n_rcvd_yes[i] < n_snt_yes + n_snt_yes_f
+  next {
+  n_rcvd_yes'[i] = n_rcvd_yes[i] + 1 } }
+    action {
+  require n_rcvd_no[i] < n_snt_no + n_snt_no_f
+  next {
+  n_rcvd_no'[i] = n_rcvd_no[i] + 1 } }
+    action {
+  require n_rcvd_yes[i] == n_snt_yes + n_snt_yes_f && n_rcvd_no[i] == n_snt_no + n_snt_no_f
+  next {} }
+  }
+}
+action send_yes(i: Int) {
+  require pc[i] == "YES" && !some_fail[i]
+  next {
+  pc'[i]     = "SENT"
+  n_snt_yes' = n_snt_yes + 1 } }
+action send_no(i: Int) {
+  require pc[i] == "NO" && !some_fail[i]
+  next {
+  pc'[i]    = "SENT"
+  n_snt_no' = n_snt_no + 1 } }
+action abort_no_yes(i: Int) {
+  require some_fail[i] && (pc[i] == "YES" || pc[i] == "NO")
+  next {
+  pc'[i] = "ABORT" } }
+action abort_sent(i: Int) {
+  require pc[i] == "SENT" && n_rcvd_no[i] > 0
+  next {
+  pc'[i] = "ABORT" } }
+action commit(i: Int) {
+  require pc[i] == "SENT" && n_rcvd_no[i] == 0 && n_rcvd_yes[i] >= n
+  next {
+  pc'[i] = "COMMIT" } }
+action progress {
+  choose self in proc {
+  choose { receive(self)
+  send_yes(self)
+  send_no(self)
+  abort_no_yes(self)
+  abort_sent(self)
+  commit(self) } } }
+step {
+  choose { progress
+  action {
+  choose self in proc { crash(self) } }
+  next {} } }
+invariant type_ok {
+  n_snt_no in 0..n && n_snt_yes in 0..n && n_snt_no_f in 0..n && n_snt_yes_f in 0..n &&
+  all i in proc { n_rcvd_yes[i] in 0..(n_snt_yes + n_snt_yes_f) && n_rcvd_no[i] in 0..(n_snt_no + n_snt_no_f) && pc[i] in status && some_fail[i] in {True, False} } &&
+  pc.keys == proc && some_fail.keys == proc && n_rcvd_yes.keys == proc && n_rcvd_no.keys == proc
+}
+temporal agrr_ltl { always { !(any i, j in proc { pc[i] == "COMMIT" && pc[j] == "ABORT" }) } }
+temporal abort_validity_ltl { (any i in proc { pc[i] == "NO" }) => always { all i in proc { pc[i] != "COMMIT" } } }
+temporal commit_validity_ltl { (all i in proc { pc[i] == "YES" && !some_fail[i] }) => always { all i in proc { pc[i] == "BYZ" || pc[i] != "ABORT" } } }
+temporal termination_ltl {
+  (always { all i in proc { pc[i] != "BYZ" && !some_fail[i] } }) => eventually { all i in proc { pc[i] == "COMMIT" || pc[i] == "ABORT" } }
+}
+temporal all_commit { all self in proc { eventually { pc[self] == "COMMIT" } } }
+scenario regression {
+  n = 3 }
+spec regression_spec {
+  run regression
+  check type_ok, agrr_ltl, abort_validity_ltl, commit_validity_ltl, termination_ltl, all_commit
+  expect Holds for type_ok, agrr_ltl, abort_validity_ltl, commit_validity_ltl, termination_ltl
+  expect Counterexample for all_commit
+  fair progress
+  allow Deadlock
+}

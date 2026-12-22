@@ -1,0 +1,32 @@
+state v: Int
+state g: Bool
+
+init {
+  v = 0
+  g = False
+}
+
+action t {
+  require g
+  require v < 1
+  next { v' = 1 }
+}
+
+action flip { next { g' = !g } }
+
+step {
+  choose {
+    t
+    flip
+  }
+}
+
+temporal reaches { eventually { v == 1 } }
+
+scenario s { }
+
+spec main {
+  fair t
+  fair flip
+  run s
+}

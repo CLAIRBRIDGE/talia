@@ -1,0 +1,35 @@
+# A temporal property reads the step invariant enters_one in its step:
+# always { eventually { enters_one } } is TLA+ []<><<enters_one>>_vars. x goes
+# 0, 1, 0, ... under fairness, so it holds. temporal_twin.tal has a loop that
+# avoids 0.
+state x: Int
+
+init { x = 0 }
+
+action a {
+  require x == 0
+  next { x' = 1 }
+}
+
+action b {
+  require x == 1
+  next { x' = 0 }
+}
+
+step {
+  choose {
+    a
+    b
+  }
+}
+
+invariant enters_one { x' == 1 }
+
+temporal enters_one_forever { always { eventually { enters_one } } }
+
+spec main {
+  fair a
+  fair b
+  check enters_one_forever
+  expect Holds for enters_one_forever
+}

@@ -1,0 +1,30 @@
+use abstract
+
+state count: 0..2
+state inner_value: 0..2
+init {
+  count       = 0
+  inner_value = 0
+}
+action advance_count {
+  require count < 2
+  next { count' = count + 1 }
+}
+action advance_inner {
+  require inner_value < 2
+  next { inner_value' = inner_value + 1 }
+}
+
+inst target = abstract() maps {
+  count       = count
+  inner.value = inner_value
+}
+
+step {
+  choose {
+    advance_count
+    advance_inner
+    next {}
+  }
+}
+spec main { refines target }

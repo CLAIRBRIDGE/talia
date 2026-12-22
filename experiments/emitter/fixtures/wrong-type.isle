@@ -1,0 +1,5 @@
+(type Name (primitive usize))
+(type Value (primitive ValueId))
+(decl lower (Name) Value)
+;; This deliberately returns a name where a target expression is required.
+(rule (lower name) name)

@@ -1,0 +1,13 @@
+# The abstract module of `model.tal`: a flag that `set(True)` raises, weakly fair.
+state abstract_flag: Bool
+
+init { abstract_flag = False }
+
+pub action set(value: Bool) {
+  require abstract_flag != value
+  next { abstract_flag' = value }
+}
+
+step { set(True) }
+
+spec behavior { fair set(True) }

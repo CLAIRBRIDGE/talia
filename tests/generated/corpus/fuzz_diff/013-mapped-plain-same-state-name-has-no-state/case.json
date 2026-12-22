@@ -1,0 +1,18 @@
+{
+  "engines": [
+    "native"
+  ],
+  "failure_mode": "backend-rejects-valid",
+  "form": "model",
+  "id": "fuzz_diff/013-mapped-plain-same-state-name-has-no-state",
+  "note": "A valid model is refused: a module and the module that its mapped instance maps have a state of the same name, below a plain instance of a mapped level. The message offers mapping keys that cannot be written (two dots, a module name).",
+  "replay": {
+    "length": 5,
+    "run": "new native",
+    "timeout": 60
+  },
+  "root": "mapped-plain-same-state-name-has-no-state",
+  "signature": "refused: <loc> X has no state X; map one of: X",
+  "status": "open",
+  "test": "fuzz_diff"
+}

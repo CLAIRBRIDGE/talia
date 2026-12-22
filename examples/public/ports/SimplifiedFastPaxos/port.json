@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SimplifiedFastPaxos/FastPaxos.tla",
+  "upstream_config": "specifications/SimplifiedFastPaxos/FastPaxos.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 25617,
+  "comparison_property": "paxos_consistency",
+  "sources": ["model.tal", "paxos.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/SimplifiedFastPaxos/FastPaxos.tla",
+      "upstream_config": "specifications/SimplifiedFastPaxos/FastPaxos.cfg",
+      "scenario": "fast_paxos_cfg",
+      "manifest_result": "success",
+      "manifest_distinct_states": 25617,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 25617,
+        "seconds": 52.5,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SimplifiedFastPaxos/Paxos.tla",
+      "upstream_config": "specifications/SimplifiedFastPaxos/Paxos.cfg",
+      "scenario": "paxos_cfg",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1207,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 1207,
+        "seconds": 2.2,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

@@ -1,0 +1,1894 @@
+[
+  {
+    "sources": [
+      "tests/compiler/fixtures/grammar/binder-linebreak.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/grammar/comma-updates.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "expected"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/grammar/keyword-binding.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "expected"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/grammar/layout.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/grammar/pipeline.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "expected"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/grammar/precedence.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/grammar/quantifiers.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/grammar/semicolon.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "expected"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/builtin-arity-before-arguments.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "wrong argument count for min"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/builtin-map-key.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/builtin-redefinition.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "builtin name cannot be redeclared"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/duplicate-expectation-target.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "duplicate spec expectation property"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/duplicate-write.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "overlapping updates"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fragment-unknown.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown update missing"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fragment-wrong-arity.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "wrong argument count for update set_value"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fragment-in-step.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "cannot be used in step"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fragment-in-branch.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "cannot be used as an action reference"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fragment-action-reference.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "cannot be used as an action reference"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fragment-outside-next.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "may be called only inside next"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fragment-in-fair.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "cannot be used in a fair clause"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fragment-recursion.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "recursive updates are not allowed"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fragment-overlap.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "overlapping updates to value; first write at"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fragment-overlap-two.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "overlapping updates to value; first write at"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/function-value.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "function values cannot be compared"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/function-state.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "function values cannot be stored in state"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/function-set.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "function values cannot be stored in a set"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/function-map.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "function values cannot be stored in a map"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/inconsistent-update.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/missing-next.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "needs a transition"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/nonexhaustive-case.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "non-exhaustive case; missing Done"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/scenario-const.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "only declared parameters"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/scenario-missing.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "missing required parameter"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/scenario-state.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "only declared parameters"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/scenario-unresolved.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "cannot infer a complete type for unused"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/scenario-wrong-type.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/sequential-next.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "multiple transitions"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/shadowed-builtin.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/state-dependent-constant.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "cannot depend on current state"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/unguarded-choice.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "needs action { ... }"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/unknown-expectation-target.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown property absent"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/unknown-name.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown name nonexistent"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/whole-map-overlap.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "overlapping updates"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/wrong-outcome.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible with the property"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/builtin-freshness.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/expectation-precedence.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/guarded-choice.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/higher-order-functions.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/higher-order-apalache.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/named-action.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/partial-update.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/swap.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/trace-alias.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/trace-direct.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/branch_guard.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/choice_updates.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/disabled_guard.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/dynamic_domain.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/dynamic_overlap.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/equivalent_map_forms.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/fragment_updates.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/fragment_updates_inlined.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/functional_domain_violation.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "flags has a fixed key set; write one key with flags[k] = v"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/fixed_domain_replacement_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/fair_instance_choice.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/indexed_domain_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/indexed_old_key.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/missing_initial_key.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/operator_precedence.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/replacement_removes_key.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/swap.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "examples/public/drafts/simple-execution.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/integration/simple-read-first-execution.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "examples/public/drafts/jugs-execution.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/integration/jugs-call-form.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/integration/jugs-pour-fault.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "examples/public/drafts/approvals.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/discard_parameters.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/wildcard_case.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/recursion-list.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/recursion-set.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/recursion-natural.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/recursion-decreases.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/recursion-fixpoint.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/recursion_sum.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/recursion_decreases_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/recursion_requires_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/recursive-helper.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "must shrink a parameter"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/mutual-recursion.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "mutual recursion is unsupported; only direct self-recursion is supported"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/duplicate-parameter.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "duplicate parameter"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/duplicate-constructor.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "duplicate declaration Ready"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/duplicate-case.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "duplicate case pattern"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/wildcard-not-last.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "wildcard must be the last"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/state-dependent-init-helper.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "an init value cannot read state; use a const or let"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/state-dependent-assumption.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "cannot depend on current state"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/scenario-duplicate.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "duplicate scenario input"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/scenario-expression.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "scenario values must be"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/empty-case.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "non-exhaustive case"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/unsupported-string-escape.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unsupported string escape"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/modulo_zero.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/modulo_negative.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/absent_lookup.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/false_assumption.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/empty_collections.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/nested_maps.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/indexed_swap.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/negative_parameter.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "examples/public/drafts/handshake.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "examples/public/drafts/handshake-execution.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/integration/handshake-unguarded-execution.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/case-insensitive-output.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "Main is not snake_case"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/empty_choice.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/unicode-string.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "string character U+0E44 is unsupported"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/string_values.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/old-implication.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "expected"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/temporal-map.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "requires a current-state value"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/temporal-helper-map.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "requires a current-state value"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/temporal-case.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "requires a current-state value"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/temporal_equality.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/temporal-domain.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "requires a constant domain"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/forward-uniform-domain.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/local_empty_types.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/bool_reflexive.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/fairness_scope.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/strong_fairness.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/env_fairness.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/fairness_report.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/deadlock.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fairness-unknown.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown name absent"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fairness-outside-spec.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "`fair` is a reserved keyword and cannot be used as a name"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fairness-wrong-arity.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "wrong argument count for advance"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/fair_instance_not_step_choice.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "poke(99) is not a step choice; step chooses poke with d in 1..2"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fairness-state-argument.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "fairness instance arguments must be constant expressions; selected reads state"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fairness-state-domain.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "a relevant choose domain depends on current state"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fairness-inferred-state-domain.tal"
+    ],
+    "outcome": "reject",
+    "legacy_must_reject": true,
+    "diagnostic": "a relevant choose domain depends on current state"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/set_library.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/scenario_parameters.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/allow_deadlock.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/spec_expectations.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/int_range_tuple_map.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/scenario-set-wrong-type.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/scenario-unknown-constructor.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown enum constructor PerQueri"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/unknown-allow.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown allow value Explosion"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/spec-expectation-conflict.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "conflicting expectations"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/spec-expectation-unknown.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown property missing_property"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/spec-expectation-wrong-outcome.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible with the property kind"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/set-mismatched-elements.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/records.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/lists.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/list_empty_error.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/list_empty_rest_error.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/init_choice.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/init_empty_choice.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/scenario_record.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/record-mixed-constructors.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/record-missing-field.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "missing record fields"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/record-repeated-field.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "repeated record field"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/record-unknown-field.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown field code for record Reply"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/record-update-unknown-field.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown field code for record Reply"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/record-access-unknown-field.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown field code on record Reply"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/record-incomplete-state.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "cannot infer complete record field types"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/list-mismatched-elements.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/init-duplicate-path.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "assigned more than once on this init path"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/init-missing-path.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "missing initial value for missing on an init choice path"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/scenario-record-copy.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "scenario records must be trivial literals"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/range_holds.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/dependent_empty_choice.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/absent_lookup_step.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/empty_choice_alternative.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/init_dependent_empty_choice.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/init_nested_empty_choice.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/modulo_zero_step.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/range_init_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/range_map_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/range_parameter_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/range_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/range-state-bound.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "cannot depend on current state"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/range-parameter-state-bound.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "cannot depend on current state"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/range-boolean-bound.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Int and Bool"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/range-non-integer-value.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Int and Bool"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/duplicate-let.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "duplicate local binding count"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/nested-binder-shadow.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "duplicate local binding id"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/choose-binder-shadows-parameter.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "duplicate local binding id"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/case-arm-type.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Int and Bool"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/case-unknown-pattern.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown case constructor Missing"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/guard-not-boolean.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Bool and Int"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/choose-domain-not-set.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Set(unresolved type) and Int"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/update-constant.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "limit is not state"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/index-scalar-state.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Map(Int, unresolved type) and Int"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/branch-wrong-arity.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "wrong argument count for pick"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/action-argument-type.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Int and Bool"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/allow-on-property.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unexpected `@`"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/empty-set-untyped.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "cannot infer a complete type for items"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fixed-domain-value-type.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Bool and Int"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/record-field-type.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Bool and Int"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/list-append-type.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Int and Bool"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/init-choice-domain-not-set.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Set(unresolved type) and Int"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fair-property.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "eventually_ready is not an action"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/case_forms.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/dynamic_map_growth.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/parameterized_branches.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/shadowing.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/nested_invocation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/integer_big_literal.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/integer_big_scenario_parameter.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/integer_add_overflow.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/integer_multiply_overflow.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/integer_max_boundary.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/integer_i64_overflow.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/empty-inline-action.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "an action path needs a transition"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/empty-action.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "an action path needs a transition"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/empty-branch.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "an action path needs a transition"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/scenario-constant-value.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "scenario values must be literals; max_workers is a constant (value 5)"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/collections_syntax.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/list_index_out_of_range.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/fixed_map_spread_out_of_range.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/honest-actions.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/nested-next.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "next cannot contain another next; write the updates directly"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/primed-cycle.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "primed state values form a cycle"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/update-needs-next.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "next is required when an update has require or when"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/fairness-frame-unwritten.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "fairness on (progress) can never be satisfied: distract never writes progress"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/spec-expect-unknown-clause.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown property worker_reddy; did you mean worker_ready?"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/spec-run-empty.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "run must name at least one scenario"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/spec-run-unknown.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown scenario workre; did you mean worker?"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/allow_stuttering.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/implied_main.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/spec_all_scenarios.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/spec_clauses.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/spec_runs.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/message-copy.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "record copy is not available on multi-constructor type Message"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/message-field-access.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "field access is not available on multi-constructor type Message"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/message-nonexhaustive.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "non-exhaustive case; missing Ack"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/message-pattern-missing-fields.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "constructor pattern Promise is missing fields: accepted"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/message-tag-field.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "field name tag is reserved for multi-constructor types"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/message-patterns.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/paxos_messages.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/range-types.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/range-nested-boolean-bound.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Int and Bool"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/range-function-boolean-bound.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Int and Bool"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/range_message_field_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/range_record_field_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/range_set_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/range_list_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/range_map_key_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/range_map_value_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/range_function_argument_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/range_function_return_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/pattern-binders.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/block_bodies.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/pattern_binders_empty.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/pattern-binder-missing-fields.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "constructor pattern Accept is missing fields: value"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/pattern-binder-unknown-constructor.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown constructor Missing in binder pattern"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/pattern-binder-unknown-field.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown field value for constructor Accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/message-shared-field.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "constructors without the same field are Ack"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/message-shared-field-range.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "constructors without the same field are Promise"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/block-bodies.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/pipe-set-literal.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/pipe-block-scope.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown name inside"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/set-image-if-filter.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "expected"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/binder-lists.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/binder_lists.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/binder-list-set-filter.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/binder-list-map-from-keys.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/tuples.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/tuple_graph.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/tuple_range_violation.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/tuple-one-element.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "a tuple needs at least two elements"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/tuple-one-element-type.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "a tuple type needs at least two positions"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/tuple-position-out-of-range.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "tuple position 2 is out of range for 2 positions"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/tuple-pattern-wrong-arity.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "tuple pattern has 3 positions but the value has 2"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/tuple-type-mismatch.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Bool and Int"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/constructor-punning.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/constructor-pun-not-field.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "no field named a in Accepted\nhelp: fields in Accepted: acceptor, ballot, value"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/constructor-pun-unbound.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "unknown name acceptor"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/constructor-pun-duplicate.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "repeated record field acceptor"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/constructor_punning.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/apalache-collections.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/pick-prefix.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/pick-long-form.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/valid/pick-names.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/choose-as-expression.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "`choose` branches; for one fixed value use `pick {x in s | p}`"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/pick-not-a-set.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Set(unresolved type) and Int"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/pick-wrong-arity.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "wrong argument count for set.pick"
+  },
+  {
+    "sources": [
+      "tests/compiler/fixtures/invalid/pick-set-of-values.tal"
+    ],
+    "outcome": "reject",
+    "diagnostic": "incompatible types: Bool and Int"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/pick_values.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/pick_nested.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/pick_empty.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": [
+      "tests/fixtures/contracts/pick_empty_step.tal"
+    ],
+    "outcome": "accept"
+  },
+  {
+    "sources": ["tests/compiler/fixtures/invalid/generic-conflict.tal"],
+    "outcome": "reject",
+    "diagnostic": "type variable k is Int from argument 1 but String from argument 2"
+  },
+  {
+    "sources": ["tests/compiler/fixtures/invalid/generic-unbound-return.tal"],
+    "outcome": "reject",
+    "diagnostic": "type variable a in the return type must appear in a parameter"
+  },
+  {
+    "sources": ["tests/compiler/fixtures/valid/enabled-actions.tal"],
+    "outcome": "accept"
+  },
+  {
+    "sources": ["tests/compiler/fixtures/valid/generic-apalache.tal"],
+    "outcome": "accept"
+  },
+  {
+    "sources": ["tests/compiler/fixtures/valid/generic-functions.tal"],
+    "outcome": "accept"
+  },
+  {
+    "sources": ["tests/compiler/fixtures/valid/generic-recursion.tal"],
+    "outcome": "accept"
+  }
+]

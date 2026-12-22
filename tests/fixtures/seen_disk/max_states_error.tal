@@ -1,0 +1,16 @@
+# The guard of source lane 5 of level 1 divides by zero; a state limit of 11 falls before it, a limit of 15 after it.
+state lane: Int
+state phase: Int
+init { phase = 0
+  lane = 0 }
+action spread { require phase == 0
+  choose value in 0..7 { next { lane' = value
+    phase' = 1 } } }
+action grow { require phase >= 1 && phase < 3
+  require phase != 1 || lane != 5 || 1 // (5 - lane) > 0
+  choose k in 0..3 { next { phase' = phase + 1 } } }
+step { choose { spread
+  grow } }
+invariant ok { phase < 9 }
+temporal fin { eventually { phase == 3 } }
+spec main { check ok, fin }

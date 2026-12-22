@@ -1,0 +1,133 @@
+# Port of tlaplus/Examples specifications/ewd426/TokenRing.tla at commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers APTokenRing.tla (Apalache annotations only) and SimTokenRing.tla. See PORT-NOTES.md.
+
+# Dijkstra's classical stabilizing token ring algorithm: EWD426.
+param n: Int
+param m: Int
+
+# Node == 0 .. N-1
+const nodes = 0..n - 1
+
+# counter at each node, token is defined as function of c's in neighbouring nodes
+state c[nodes]: 0..m - 1
+
+# [S -> T]: every function from keys to values.
+fn maps(keys: Set(Int), values: Set(Int)) -> Set(Map(Int, Int))
+  decreases set.size(keys)
+{
+  if keys == {} {
+    {{:}}
+  } else {
+    let key  = pick keys
+    let rest = maps(keys - {key}, values)
+    {{..partial, key: value} for partial in rest, value in values}
+  }
+}
+
+# UniqueToken: unique token at i (or i = N means the token is at 0).
+derived unique_token = any i in 0..n {
+  (all j in 0..i - 1 { c[j] == c[0] })
+  && (all j in i..n - 1 { c[j] == (c[0] - 1) % m })
+}
+
+init {
+  choose f in maps(nodes, 0..m - 1) {
+    c = f
+  }
+}
+
+# Node 0 executes this action to inject a new value into the system.
+action create_token {
+  require c[0] == c[n - 1]
+  next {
+    c'[0] = (c[n - 1] + 1) % m
+  }
+}
+
+# Other nodes just copy the value of their predecessor.
+action pass_token(i: Int) {
+  require i != 0
+  require c[i] != c[i - 1]
+  next {
+    c'[i] = c[i - 1]
+  }
+}
+
+# Next
+action next_action {
+  choose {
+    create_token
+    choose i in nodes {
+      pass_token(i)
+    }
+  }
+}
+
+step {
+  next_action
+}
+
+invariant type_ok {
+  all i in nodes { c[i] >= 0 && c[i] <= m - 1 }
+}
+
+# Stabilization property: <>[]UniqueToken.
+temporal stab {
+  eventually { always { unique_token } }
+}
+
+# AtStabilization (SimTokenRing.tla), the CONSTRAINT of SimTokenRing.cfg, without its CSV and
+# IOExec side effects: UniqueToken => FALSE, so a stabilized state is not expanded.
+derived at_stabilization = !unique_token
+
+# Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
+# APTokenRing.cfg: INVARIANT TypeOK.
+spec ap {
+  check type_ok
+  fair next_action
+  allow Deadlock
+  run ap_token_ring
+}
+
+# TokenRing.cfg: INVARIANT TypeOK, PROPERTIES Stab.
+spec main {
+  check type_ok, stab
+  fair next_action
+  allow Deadlock
+  run token_ring
+  expect Holds for type_ok, stab
+}
+
+# SimTokenRing.cfg: CONSTRAINTS AtStabilization, INVARIANT TypeOK.
+spec sim {
+  constraint at_stabilization
+  check type_ok
+  fair next_action
+  allow Deadlock
+  run sim_token_ring
+}
+
+# APTokenRing.cfg: SPECIFICATION Spec, INVARIANT TypeOK (Apalache, symbolic).
+scenario ap_token_ring {
+  n = 6
+  m = 6
+}
+
+# SimTokenRing.cfg: N = 7, M = 7, CONSTRAINTS AtStabilization, INVARIANT TypeOK.
+scenario sim_token_ring {
+  n = 7
+  m = 7
+}
+
+# TokenRing.cfg: INVARIANT TypeOK, PROPERTIES Stab.
+scenario token_ring {
+  n = 6
+  m = 6
+}
+
+# The assumptions are at the end of the file.
+assume n_assumption { n >= 1 }
+
+assume m_assumption { m >= 1 }
+
+assume nm_assumption { n <= m + 1 }

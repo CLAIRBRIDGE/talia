@@ -1,0 +1,39 @@
+type Mode6 {
+  A6
+  B6
+  C6
+  D6
+  E6
+  F6
+}
+
+type Rec {
+  Rec(a: 0..2, b: Bool)
+}
+
+state m0: Map(Mode6, Rec)
+state t: 0..1
+
+init {
+  m0 = {A6: Rec(a: 2, b: False), B6: Rec(a: 0, b: True), C6: Rec(a: 2, b: True), D6: Rec(a: 1, b: True), E6: Rec(a: 1, b: False), F6: Rec(a: 2, b: False)}
+  t = 0
+}
+
+action s0 {
+  require t == 0
+  next {
+    t' = 1
+  }
+}
+
+step {
+  choose {
+    s0
+  }
+}
+
+invariant stage_ok { t <= 1 }
+
+spec main {
+  allow Deadlock
+}

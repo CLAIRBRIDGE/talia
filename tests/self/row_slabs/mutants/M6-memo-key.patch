@@ -1,0 +1,13 @@
+--- slabs.tal
++++ slabs.tal
+@@ -523,9 +523,9 @@
+       } else { slab_state[s] }
+     }
+     memo_key'[w] = heap_owner[w]
+     memo_key_generation'[w] = heap_generation[heap_owner[w]]
+-    memo_key_retained'[w] = True
++    memo_key_retained'[w] = False
+     memo_row'[w] = r
+     memo_pending'[w] = none
+     memo_replace_seen' = memo_replace_seen || old_r != none
+     if last_old {

@@ -1,0 +1,41 @@
+# The same model without symmetry (control). A worker k jumps from 0 to 2 and stays.
+# The run that stays at 2 keeps `t` enabled and never takes it: `strong fair t`
+# fails. Expected: `a.fairness` fails, with and without `symmetric workers`.
+# The nearest fair component is the stutter at x == 0, where `t` is disabled.
+use abs
+
+type Worker {
+  W1
+  W2
+}
+
+const workers = Worker
+
+state x: Int
+state who: Worker
+
+inst a = abs() maps {
+  a = x
+}
+
+init {
+  x = 0
+  choose v in workers { who = v }
+}
+
+action jump(k: Worker) {
+  require x == 0
+  next {
+    x'   = 2
+    who' = k
+  }
+}
+
+step {
+  choose k in workers { jump(k) }
+}
+
+spec main {
+  refines a
+  allow Deadlock
+}

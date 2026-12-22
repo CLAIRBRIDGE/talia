@@ -1,0 +1,5 @@
+const limit = 3
+state count: Int
+init { count = 0 }
+step { next { limit' = 4 } }
+spec main {}

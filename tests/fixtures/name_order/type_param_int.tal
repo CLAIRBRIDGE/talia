@@ -1,0 +1,13 @@
+# The same template fixed to Int: no reachable read of the root holds a String or a record,
+# so the root writes no order; the refined module decides with its own test.
+# Prediction: Model.tla has no `TaliaNameOrder`; native and TLC both hold `smallest` and the
+# refinement (1 in any order of names).
+use typed_words
+const label = "IF"
+state s: Int
+init { s = pick {2, 1} }
+inst m = typed_words(item = Int, first = 1, second = 2) maps { w = s }
+step { next { s' = s } }
+invariant smallest { s == 1 }
+invariant labelled { label == "IF" }
+spec main { refines m }

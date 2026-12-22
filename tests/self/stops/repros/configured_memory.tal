@@ -1,0 +1,36 @@
+# A 21 by 21 grid and a separate one-state search. Under a sweep refusal the
+# first search keeps its recorded violation. The second search still runs.
+param side: Int
+state a: Int
+state b: Int
+init {
+  a = 0
+  b = 0
+}
+action a_up { require a < side
+  next { a' = a + 1 } }
+action a_down { require a > 0
+  next { a' = a - 1 } }
+action b_up { require b < side
+  next { b' = b + 1 } }
+action b_down { require b > 0
+  next { b' = b - 1 } }
+action stay { require side == 0
+  next { a' = 0 } }
+step { choose { a_up
+  a_down
+  b_up
+  b_down
+  stay } }
+invariant not_origin { a > 0 || b > 0 }
+invariant inside { a <= side && b <= side }
+
+scenario wide { side = 20 }
+scenario tiny { side = 0 }
+
+spec main {
+  allow Deadlock
+  run wide, tiny
+  check not_origin, inside
+  expect Counterexample for not_origin
+}

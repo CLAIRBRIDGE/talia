@@ -1,0 +1,5 @@
+# The measured preferences of the routes over tests/fixtures/layout/inputs.txt, by direction: crossings drawn,
+# changes of lane, small steps beside a state. tests/it/view/layout_route.rs fails when one gets worse, and asks for
+# the new numbers when one gets better.
+across	242	816	103
+down	248	1482	77

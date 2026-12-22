@@ -1,0 +1,11 @@
+# A recursive function whose requires fails at the outside call (F2).
+fn down(n: Int) -> Int
+  requires n <= 3
+  decreases n
+{
+  if n <= 0 { 0 } else { down(n - 1) }
+}
+state result: Int
+init { result = down(5) }
+step { next {} }
+spec main {}

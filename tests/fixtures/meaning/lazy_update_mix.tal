@@ -1,0 +1,17 @@
+# A range error in the first argument and an evaluation error in the second, neither read:
+# the error is the one of the fn twin lazy_fn_mix.tal on each engine.
+state n: Int
+state m: Map(Int, Int)
+init {
+  n = 0
+  m = {:}
+}
+update mix(a: 0..3, b: Int) { n' = n + 1 }
+step {
+  require n < 2
+  next { mix(9, m[n]) }
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

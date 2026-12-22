@@ -1,0 +1,72 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/Prisoners_Single_Switch/Prisoner.tla",
+  "upstream_config": "specifications/Prisoners_Single_Switch/Prisoner.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 16,
+  "comparison_property": "type_ok",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/Prisoners_Single_Switch/Prisoner.tla",
+      "upstream_config": "specifications/Prisoners_Single_Switch/Prisoner.cfg",
+      "scenario": "prisoner_light_off",
+      "manifest_result": "success",
+      "manifest_distinct_states": 16,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 16,
+        "seconds": 1.2,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/Prisoners_Single_Switch/Prisoner.tla",
+      "upstream_config": "specifications/Prisoners_Single_Switch/PrisonerLightUnknown.cfg",
+      "scenario": "prisoner_light_unknown",
+      "manifest_result": "success",
+      "manifest_distinct_states": 62,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 62,
+        "seconds": 1.3,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/Prisoners_Single_Switch/Prisoner.tla",
+      "upstream_config": "specifications/Prisoners_Single_Switch/PrisonerSolo.cfg",
+      "scenario": "prisoner_solo",
+      "manifest_result": "success",
+      "manifest_distinct_states": 2,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 2,
+        "seconds": 1.1,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/Prisoners_Single_Switch/Prisoner.tla",
+      "upstream_config": "specifications/Prisoners_Single_Switch/PrisonerSoloLightUnknown.cfg",
+      "scenario": "prisoner_solo_light_unknown",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4,
+        "seconds": 1.3,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

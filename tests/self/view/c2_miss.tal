@@ -1,0 +1,56 @@
+# Part C of the view-safety definition: small models that the one-step test (option C2)
+# does not catch. C2 compares each dropped state with the kept state of its view value:
+# the atoms, the enabled actions and the view values of the successors.
+#
+# `with_parity` (view x % 2): the search keeps 0 and 1, generates 2 from 1 and drops it. 2
+# and the kept 0 agree on `never_three`, both enable `inc`, and their successors 3 and 1
+# have the same view value. So C2 passes. 3 is never generated, and it breaks
+# `never_three`.
+#
+# `with_cap` (view min(x, 2)): the search keeps 0, 1 and 2, generates 3 from 2 and drops
+# it. 3, 4 and 5 each agree with the kept 2 on `never_six`, each enables `inc`, and
+# each has a successor with the view value 2, as 2 has. 6, three steps below the
+# dropped 3, breaks `never_six`. A C2 that also compares the states one and two steps
+# below a dropped state still passes.
+#
+# The view of each spec is not safe by the definition of view safety. The expectations of `with_parity` and
+# `with_cap` are the native results of today; they are NOT true of the model
+# (`without_view`).
+state x: 0..6
+
+init { x = 0 }
+
+action inc {
+  require x < 6
+  next { x' = x + 1 }
+}
+
+step { inc }
+
+derived parity = x % 2
+
+derived capped = if x < 2 { x } else { 2 }
+
+invariant never_three { x != 3 }
+
+invariant never_six { x != 6 }
+
+spec with_parity {
+  view parity
+  allow Deadlock
+  check never_three
+  expect Holds for never_three
+}
+
+spec with_cap {
+  view capped
+  allow Deadlock
+  check never_six
+  expect Holds for never_six
+}
+
+spec without_view {
+  allow Deadlock
+  check never_three, never_six
+  expect Counterexample for never_three, never_six
+}

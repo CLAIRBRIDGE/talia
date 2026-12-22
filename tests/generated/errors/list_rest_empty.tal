@@ -1,0 +1,6 @@
+# list.rest of an empty list.
+state xs: List(Int)
+init { xs = [] }
+step { next {} }
+invariant p { list.length(list.rest(xs)) >= 0 }
+spec main {}

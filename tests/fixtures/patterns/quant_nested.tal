@@ -1,0 +1,35 @@
+# `all` and `any` skip the elements that do not match a tuple pattern with a
+# constructor inside. The twins `top_*` use the pattern at the top level.
+type Slot {
+  Used(k: Int)
+  Spare(k: Int)
+}
+
+state pairs: Set((Slot, Int))
+state slots: Set(Slot)
+
+init {
+  pairs = {(Used(k: 1), 7), (Spare(k: 2), 9)}
+  slots = {Used(k: 7), Spare(k: 9)}
+}
+
+step { next {} }
+
+invariant any_skips { !(any (Used(k), j) in pairs { j == 9 }) }
+
+invariant any_finds { any (Used(k), j) in pairs { j == 7 && k == 1 } }
+
+invariant all_skips { all (Used(k), j) in pairs { j == 7 && k == 1 } }
+
+invariant all_fails { all (Used(k), j) in pairs { j == 8 } }
+
+invariant top_any_skips { !(any Used(k) in slots { k == 9 }) }
+
+invariant top_all_skips { all Used(k) in slots { k == 7 } }
+
+invariant top_all_fails { all Used(k) in slots { k == 8 } }
+
+spec main {
+  expect Holds for any_skips, any_finds, all_skips, top_any_skips, top_all_skips
+  expect Counterexample for all_fails, top_all_fails
+}

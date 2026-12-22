@@ -1,0 +1,6 @@
+const selected = pick {x in {7, 2, 5, 1, 3} | x > 1}
+state value: Int
+init { value = selected }
+step { next {} }
+invariant first { value == 2 }
+spec main {}

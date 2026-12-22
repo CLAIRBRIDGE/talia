@@ -1,0 +1,16 @@
+state count: Int
+
+init { count = 0 }
+
+action tick {
+  next { count' = count + 1 }
+}
+
+step { tick }
+
+invariant sorted_list { set.to_list(set.insert({3, 1}, 2)) == [1, 2, 3] }
+invariant smallest { set.min(set.insert({3, 1}, 2)) == 1 }
+invariant largest_wrong { set.max(set.insert({3, 1}, 2)) == 2 }
+invariant under_binder { all c in {count} { all x in ((0..40) union {}) { x <= 40 + c } } }
+
+spec main {}

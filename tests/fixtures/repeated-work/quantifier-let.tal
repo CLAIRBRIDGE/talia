@@ -1,0 +1,25 @@
+state n: Int
+
+fn slow(k: Int) -> Int {
+  k + 1
+}
+
+init {
+  n = 0
+}
+
+action bump {
+  choose k in 0..2 {
+    let v = slow(n + k)
+    require v < 3
+    next {
+      n' = v
+    }
+  }
+}
+
+step {
+  bump
+}
+
+spec main {}

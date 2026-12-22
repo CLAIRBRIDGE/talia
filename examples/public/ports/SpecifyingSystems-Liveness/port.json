@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SpecifyingSystems/Liveness/APHourClock.tla",
+  "upstream_config": "specifications/SpecifyingSystems/Liveness/APHourClock.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "hc_ini",
+  "not_covered": [],
+  "sources": [
+    "model.tal",
+    "hour_clock.tal",
+    "live_hour_clock.tal",
+    "memory_interface.tal",
+    "internal_memory.tal",
+    "mc_live_internal_memory.tal",
+    "mc_live_write_through_cache.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/SpecifyingSystems/Liveness/APHourClock.tla",
+      "upstream_config": "specifications/SpecifyingSystems/Liveness/APHourClock.cfg",
+      "scenario": "ap_hour_clock",
+      "entry": "model.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 12,
+        "seconds": 1.2,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/Liveness/APLiveHourClock.tla",
+      "upstream_config": "specifications/SpecifyingSystems/Liveness/APLiveHourClock.cfg",
+      "scenario": "ap_live_hour_clock",
+      "entry": "model.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 12,
+        "seconds": 1.0,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/Liveness/LiveHourClock.tla",
+      "upstream_config": "specifications/SpecifyingSystems/Liveness/LiveHourClock.cfg",
+      "scenario": "live_hour_clock",
+      "entry": "live_hour_clock.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 12,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 12,
+        "seconds": 1.2,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/Liveness/MCLiveInternalMemory.tla",
+      "upstream_config": "specifications/SpecifyingSystems/Liveness/MCLiveInternalMemory.cfg",
+      "scenario": "mc_live_internal_memory",
+      "entry": "mc_live_internal_memory.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4408,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4408,
+        "seconds": 2.7,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/SpecifyingSystems/Liveness/MCLiveWriteThroughCache.tla",
+      "upstream_config": "specifications/SpecifyingSystems/Liveness/MCLiveWriteThroughCache.cfg",
+      "scenario": "mc_live_write_through_cache",
+      "entry": "mc_live_write_through_cache.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 5196,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 5196,
+        "seconds": 2.7,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

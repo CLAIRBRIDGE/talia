@@ -1,0 +1,2 @@
+use talia:bits
+pub fn encrypt(d: Int, k: Int) -> Int { bits.xor(d, k) }

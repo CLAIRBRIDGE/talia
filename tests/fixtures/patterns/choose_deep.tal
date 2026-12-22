@@ -1,0 +1,28 @@
+# A constructor two tuples deep: its field is bound and only the first element matches.
+type Slot {
+  Used(k: Int)
+  Spare(k: Int)
+}
+
+state x: Int
+
+init { x = 0 }
+
+action set(v: Int) {
+  require x == 0
+  next { x' = v }
+}
+
+step {
+  choose ((Used(k), a), b) in {((Used(k: 1), 7), 0), ((Spare(k: 2), 9), 0)} { set(a + k + b) }
+}
+
+invariant never11 { x != 11 }
+
+invariant never8 { x != 8 }
+
+spec main {
+  allow Deadlock
+  expect Holds for never11
+  expect Counterexample for never8
+}

@@ -1,0 +1,16 @@
+# rule: strict-args
+# expect: division requires a positive divisor
+# site: def_ok
+param z: Int
+type Rec {
+  Rec(x: Int)
+}
+state y: Int
+fn ignore(r: Rec) -> Bool {
+  True
+}
+init { y = 0 }
+step { next {} }
+invariant ok { ignore(Rec(x: 10 // z)) }
+scenario s { z = 0 }
+spec main { run s }

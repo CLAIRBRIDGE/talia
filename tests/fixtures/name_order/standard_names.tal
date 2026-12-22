@@ -1,0 +1,13 @@
+# Strings equal to names of the standard modules that the TLA+ text extends. The field `x`
+# appears first, then "a"; "PrintT" (TLC.tla) before "Init" (the text's init operator).
+type Rx {
+  Rx(x: Int)
+}
+const both      = {"a", "x"}
+const tlc_names = {"PrintT", "Init"}
+state r: Rx
+init { r = Rx(x: 1) }
+step { next {} }
+invariant picks_x { pick both == "x" }
+invariant picks_print { pick tlc_names == "PrintT" }
+spec main {}

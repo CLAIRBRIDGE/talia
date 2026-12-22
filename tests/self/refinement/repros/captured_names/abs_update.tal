@@ -1,0 +1,21 @@
+# Refined by `model_update`. `advance` passes its local `picked` to the
+# update `put`, which has its own local `picked`.
+state value: Int
+
+init { value = 0 }
+
+update put(c: Int) {
+  let picked = 0
+  require picked == 0
+  next { value' = c }
+}
+
+pub action advance {
+  let picked = value + 1
+  require picked <= 2
+  next { put(picked) }
+}
+
+step { advance }
+
+spec main { allow Deadlock }

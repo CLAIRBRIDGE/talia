@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/SlidingPuzzles/SlidingPuzzles.tla",
+  "upstream_config": "specifications/SlidingPuzzles/SlidingPuzzles.cfg",
+  "manifest_result": "safety failure",
+  "manifest_distinct_states": null,
+  "comparison_property": "klotski_goal",
+  "not_covered": [
+    "SlidingPuzzles_anim.tla SVG animation and ALIAS AnimAlias (display-only tooling; PORT-NOTES.md)",
+    "TypeOK as board \\in SUBSET Piece: stated as every piece being a subset of Pos (PORT-NOTES.md)"
+  ],
+  "sources": ["model.tal", "sliding_puzzles.tal", "sliding_puzzles_anim.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/SlidingPuzzles/SlidingPuzzles.tla",
+      "upstream_config": "specifications/SlidingPuzzles/SlidingPuzzles.cfg",
+      "scenario": "sliding_puzzles",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "invariant",
+        "distinct_states": 24005,
+        "seconds": 2.3,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "klotski_goal"
+      ],
+      "expected_difference": {
+        "native": {
+          "verdict": "invariant",
+          "distinct_states": 25955
+        },
+        "tlc": {
+          "verdict": "invariant",
+          "distinct_states": 25955
+        },
+        "reason": "TLC on the original model stops at the first violation or deadlock; the port checks properties as separate jobs, so its structural exploration stops at a different count."
+      }
+    },
+    {
+      "upstream_module": "specifications/SlidingPuzzles/SlidingPuzzles_anim.tla",
+      "upstream_config": "specifications/SlidingPuzzles/SlidingPuzzles_anim.cfg",
+      "scenario": "sliding_puzzles_anim",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: The invariant ALIAS specified in the configuration file; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "invariant",
+        "distinct_states": 24005,
+        "seconds": 2.671,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "klotski_goal"
+      ],
+      "expected_difference": {
+        "native": {
+          "verdict": "invariant",
+          "distinct_states": 25955
+        },
+        "tlc": {
+          "verdict": "invariant",
+          "distinct_states": 25955
+        },
+        "reason": "TLC on the original model stops at the first violation or deadlock; the port checks properties as separate jobs, so its structural exploration stops at a different count."
+      }
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+# The special literal "c" is only in the value of a scenario binding, nested in a set:
+# --inductive on Apalache must start the String state from it too
+# (tests/it/apalache/apalache/tool_apalache_inductive_strings.rs). string_param_by_hand.tal
+# is the twin for the cross-check.
+param specials: Set(String)
+
+state name: String
+state hits: 0..1
+
+init {
+  name = "a"
+  hits = 0
+}
+
+# Only a start with a name of specials takes this step.
+action from_special {
+  require set.contains(specials, name) && hits == 0
+  next { hits' = 1 }
+}
+
+# No literal of the model takes this step; a start outside the literals would.
+action outside {
+  require name != "a" && !set.contains(specials, name)
+  next { hits' = 1 }
+}
+
+step {
+  choose {
+    from_special
+    outside
+  }
+}
+
+# True on each reachable state (name stays "a"), and not inductive: the step from
+# name == "c" breaks it.
+invariant no_hits { hits == 0 }
+
+invariant no_hits_unless_special { hits == 0 && !set.contains(specials, name) }
+
+scenario special { specials = {"c"} }
+
+spec main {
+  run special
+  allow Deadlock
+}

@@ -1,0 +1,20 @@
+# A state reaches unreachable("...") in the view of the spec: the run stops with the located error.
+state n: Int
+
+init { n = 0 }
+
+action inc {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+derived v = if n < 2 { n } else { unreachable("view") }
+
+invariant p { n >= 0 }
+
+step { inc }
+
+spec main {
+  allow Deadlock
+  view v
+}

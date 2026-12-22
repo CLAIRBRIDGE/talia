@@ -1,0 +1,6 @@
+# TLC rejects integer literals outside its signed 32-bit representation.
+const too_big = 3000000000
+state value: Int
+init { value = too_big }
+step { next {} }
+spec main {}

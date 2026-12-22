@@ -1,0 +1,20 @@
+use outer
+use mode_cell
+
+inst a = outer(s = mode_cell.Idle)
+
+step {
+  choose {
+    a.go
+    a.go_busy
+    next {}
+  }
+}
+
+invariant idle_filters { a.b.y != 2 }
+
+invariant twin_idle_fires { a.b.y != 1 }
+
+invariant twin_busy_fires { a.b.z != 2 }
+
+spec main {}

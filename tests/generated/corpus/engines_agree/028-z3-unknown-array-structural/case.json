@@ -1,0 +1,29 @@
+{
+  "id": "engines_agree/028-z3-unknown-array-structural",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": [
+    "symbolic",
+    "native"
+  ],
+  "replay": {
+    "timeout": 60,
+    "engine": "symbolic",
+    "length": 3,
+    "property": "<structural>",
+    "scenario": "sc27"
+  },
+  "signature": "symbolic vs native: invariant <structural> expects BoundedHolds, got ToolError: ZN returned unknown: (:reason-unknown \"(incomplete (theory array))\")",
+  "failure_mode": "solver-unknown",
+  "root": "z3-array-unknown",
+  "count": 1,
+  "seeds": [
+    290
+  ],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 290",
+  "first_finding": "0428-seed290-base",
+  "note": "Z3 returns unknown (incomplete theory array) on the structural job."
+}

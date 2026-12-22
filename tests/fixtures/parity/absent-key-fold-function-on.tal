@@ -1,0 +1,7 @@
+# fold_function_on folds key 1, then reads key 3 that the map lacks: the error
+# is at the call, as on the native engine (tool_tlc.rs).
+use talia:functions
+state x: Int
+init { x = 3 }
+step { next {} }
+invariant total { functions.fold_function_on({1: 2, 5: 4}, {1, x, 5}, fn(a: Int, v: Int) -> Int { a + v }, 0) == 6 }

@@ -1,0 +1,26 @@
+# Strong fairness, no concrete fairness. g starts true, so `t` is enabled in the
+# initial state only, and the run that toggles g never takes `t`.
+# Expected: `a.fairness` fails. A stutter at a state is a counterexample only
+# where `t` is enabled: the trace must stop at a state with cg true.
+use abs_strong_on
+
+state cv: Int
+state cg: Bool
+
+inst a = abs_strong_on() maps {
+  v = cv
+  g = cg
+}
+
+init {
+  cv = 0
+  cg = True
+}
+
+action toggle { next { cg' = !cg } }
+
+step { toggle }
+
+spec main {
+  refines a
+}

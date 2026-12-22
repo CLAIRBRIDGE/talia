@@ -1,0 +1,19 @@
+{
+  "engines": [
+    "apalache"
+  ],
+  "failure_mode": "engine-rejects-emitted",
+  "fixed_in": "1.0.0-beta.1",
+  "form": "model",
+  "id": "fuzz_diff/004-apalache-unhandled-exception",
+  "note": "Apalache ends with an unhandled exception on the text of a nested mapped model; native gives Holds. On a later build the exception is gone; the Apalache run of this model then passes the time limit (case 010 has that fault).",
+  "replay": {
+    "length": 5,
+    "run": "new apalache",
+    "timeout": 60
+  },
+  "root": "apalache-unhandled-exception",
+  "signature": "tool error: apalache ToolError: Unhandled exception E@N:N:N.N",
+  "status": "fixed",
+  "test": "fuzz_diff"
+}

@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/ewd687a/EWD687a_anim.tla",
+  "upstream_config": "specifications/ewd687a/EWD687a_anim.cfg",
+  "manifest_result": "safety failure",
+  "manifest_distinct_states": null,
+  "comparison_property": "not_solved",
+  "not_covered": [
+    "INVARIANT InterestingBehavior (TLCGet(\"level\") > 20 => ~neutral(Leader))",
+    "ALIAS Alias (animation/SVG output)",
+    "simulate mode (traceCount 100) of EWD687a_anim.cfg",
+    "StableUpEdge (not checked by either cfg; theorem-free non-property)"
+  ],
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/ewd687a/EWD687a_anim.tla",
+      "upstream_config": "specifications/ewd687a/EWD687a_anim.cfg",
+      "scenario": "ewd687a_anim",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: The property ALIAS specified in the configuration file; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "invariant",
+        "distinct_states": null,
+        "seconds": 1.519,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Simulation checks sampled traces and supplies no exact distinct-state count."
+    },
+    {
+      "upstream_module": "specifications/ewd687a/MCEWD687a.tla",
+      "upstream_config": "specifications/ewd687a/MCEWD687a.cfg",
+      "scenario": "mc_ewd687a",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: Attempted to enumerate { x \\in S : p(x) } when S: Error: The error occurred when TLC was evaluating the nested; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "holds",
+        "distinct_states": 18028,
+        "seconds": 5.828,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

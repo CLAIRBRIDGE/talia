@@ -1,0 +1,5 @@
+---- MODULE Round10WithE ----
+VARIABLE x
+A == UNCHANGED x
+INSTANCE Round10WithL WITH p <- ENABLED A
+====

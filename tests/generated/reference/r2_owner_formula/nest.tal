@@ -1,0 +1,9 @@
+use outer
+
+inst a = outer()
+
+inst b = outer()
+
+step { b.xgo }
+
+spec main { fair b.xgo }

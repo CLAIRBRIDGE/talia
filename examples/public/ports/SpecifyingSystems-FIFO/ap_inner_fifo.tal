@@ -1,0 +1,22 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/FIFO/APInnerFIFO.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+use inner_fifo *
+use msg *
+
+step {
+  choose {
+    choose msg in messages { s_send(msg) }
+    buf_rcv
+    buf_send
+    r_rcv
+  }
+}
+
+invariant channel_type_invariants { in_type_invariant && out_type_invariant }
+
+scenario ap_inner_fifo { messages = {M1, M2} }
+
+spec main {
+  expect Holds for channel_type_invariants
+}

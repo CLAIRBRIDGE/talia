@@ -1,0 +1,9 @@
+# The refined module of type_param.tal and type_param_int.tal: a template with a type
+# parameter, which each `inst` fixes.
+param item: Type
+param first: item
+param second: item
+state w: item
+init { w = pick {second, first} }
+step { next { w' = w } }
+spec main {}

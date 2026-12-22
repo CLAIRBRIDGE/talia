@@ -1,0 +1,4 @@
+state pair: (Int, Bool)
+init { pair = (1, 2) }
+step { next {} }
+spec main {}

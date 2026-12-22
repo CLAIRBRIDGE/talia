@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/test64a.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/test64a.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 2,
+  "comparison_property": "",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test64a.java",
+    "model": "test64a",
+    "subdirectory": "suite",
+    "exit_status": "SUCCESS",
+    "constructor_exit_status": "SUCCESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"3\", \"2\", \"0\", \"1\"",
+    "inherited_driver": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/SuiteTestCase.java",
+    "asserted_verdict": null,
+    "ignored": false,
+    "distinct_states": [
+      2
+    ],
+    "stats": [
+      {
+        "generated": 3,
+        "distinct": 2,
+        "queue": 0,
+        "line": 30,
+        "inherited_from": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/SuiteTestCase.java"
+      }
+    ],
+    "config": null,
+    "arguments": "\"3\", \"2\", \"0\", \"1\"",
+    "check_deadlock": false
+  },
+  "notes": "State-dependent filtering of the original one-element function set is retained. Java asserts the two Boolean states.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/suite/test64a.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/suite/test64a.cfg",
+      "scenario": "regression",
+      "manifest_result": "success",
+      "manifest_distinct_states": 2,
+      "expected": {
+        "verdict": "holds",
+        "distinct_states": 2,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test64a.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "SUCCESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test64a.java",
+      "upstream_args": [
+        "-deadlock"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "ASet": "a_set"
+  }
+}

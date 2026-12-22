@@ -1,0 +1,9 @@
+fn nth(xs: List(a), i: Int) -> a { xs[i] }
+
+state x: Int
+
+init { x = 0 }
+
+step { next {} }
+
+invariant ok { nth([1], 0) == 1 }

@@ -1,0 +1,14 @@
+use cell
+
+const k: Int = 1
+
+inst cs[i in 1..2] = cell()
+
+step {
+  choose {
+    cs[1].go
+    cs[2].go
+  }
+}
+
+spec main { fair cs[j].go }

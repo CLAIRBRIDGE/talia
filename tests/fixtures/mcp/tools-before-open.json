@@ -1,0 +1,231 @@
+[
+ {
+  "annotations": {
+   "readOnlyHint": true
+  },
+  "description": "An index of the model: its source files, the scenarios and checks that check takes, the state variables, the actions, and the states of each diagram on the page, each with its file and line. Read the source files for the conditions, the updates and the bodies of the checks. A file that does not parse or check gives diagnostics in place of the index.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {},
+   "type": "object"
+  },
+  "name": "model",
+  "title": "Model"
+ },
+ {
+  "annotations": {
+   "readOnlyHint": true
+  },
+  "description": "Runs the checks and gives the talia-check-v1 report: one job for each check with its result, and a trace for a check that fails. Without scenario and property, every job runs. The search stops after timeout_seconds, 60 by default; a failure found before the stop is still a result. As talia check does, the native search keeps a 128-bit fingerprint of each state it has seen, and the warning fingerprint_collision gives a fixed-domain reference calculation, not a probability of error for this run. One check runs at a time; a second one while it runs gives busy.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "deterministic": {
+     "default": false,
+     "description": "Use repeatable state numbering and traces unless stopped by time. Native engine only.",
+     "type": "boolean"
+    },
+    "exact": {
+     "default": false,
+     "description": "Keep each seen state in full and compare full states, as talia check --exact. No collision is possible; it takes more memory. Default false: fingerprints. A check of liveness, or under a view that is not proved safe, keeps full states by itself, and clauses says why. Native engine only.",
+     "type": "boolean"
+    },
+    "max_states": {
+     "description": "Stop after this many stored states across the check. Native engine only.",
+     "minimum": 1,
+     "type": "integer"
+    },
+    "property": {
+     "description": "Run only the jobs of these checks.",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "scenario": {
+     "description": "Run only the jobs of these scenarios.",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "timeout_seconds": {
+     "description": "Stop the check after this many seconds. Default 60.",
+     "maximum": 600,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
+  "name": "check",
+  "title": "Check"
+ },
+ {
+  "annotations": {
+   "readOnlyHint": true
+  },
+  "description": "The address of the workbench page of this session. The page shows the same model to the person; give them the address.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {},
+   "type": "object"
+  },
+  "name": "page",
+  "title": "Page"
+ },
+ {
+  "annotations": {
+   "readOnlyHint": true
+  },
+  "description": "What the person's page shows, and what can be added to it. `shown` lists the views on the canvas, each with its id; id 0 is the main grid, which stays. `available` lists each kind of view with `reason` set when it cannot be added now. For a grid it gives the axes and the pairs that hide least: `hidden` counts the states that share a cell and the steps that stay inside one. `layout` gives the place and size of each drawing on the canvas. This is the page the person used last, `page` gives its id, and the view commands go to it. When the person has more than one page open, `pages` lists them, the one used last first. The page reports this, so the person must have it open.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {},
+   "type": "object"
+  },
+  "name": "views",
+  "title": "Views"
+ },
+ {
+  "description": "Adds a view to the person's page: a state grid with axes x and y; the sequence chart of the trace or walk on show, one lane for each key of a machine; the timeline of every variable along that trace or walk; or the matrix of which variables each action and check reads and writes. Pick the view that shows the person what you are explaining, and say why. Gives the views after the page applies it, or the page's reason when it cannot.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "kind": {
+     "enum": [
+      "grid",
+      "sequence",
+      "timeline",
+      "matrix"
+     ],
+     "type": "string"
+    },
+    "page": {
+     "description": "The id of an open page from views. Leave it out to use the page the person used last.",
+     "minimum": 1,
+     "type": "integer"
+    },
+    "x": {
+     "description": "A grid's column axis, from views.",
+     "type": "string"
+    },
+    "y": {
+     "description": "A grid's row axis, from views.",
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "type": "object"
+  },
+  "name": "show_view",
+  "title": "Show a view"
+ },
+ {
+  "description": "Lays out the drawings of the person's page in rows: each row left to right, the rows top to bottom, with the tops of a row in line. Name each drawing once, as in the layout of views: machines, states (the main grid and every added grid), sequence, timeline and matrix. A drawing on the page that the rows leave out goes in one more row at the end. The page keeps this layout until tidy_views. Gives the views after the page applies it.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "page": {
+     "description": "The id of an open page from views. Leave it out to use the page the person used last.",
+     "minimum": 1,
+     "type": "integer"
+    },
+    "rows": {
+     "items": {
+      "items": {
+       "enum": [
+        "machines",
+        "states",
+        "sequence",
+        "timeline",
+        "matrix"
+       ],
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+     },
+     "minItems": 1,
+     "type": "array"
+    }
+   },
+   "required": [
+    "rows"
+   ],
+   "type": "object"
+  },
+  "name": "arrange_views",
+  "title": "Arrange the views"
+ },
+ {
+  "description": "Zooms the person's page to one drawing, to show them where to look. The drawing is named as in the layout of views. Gives the views after the page applies it.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "drawing": {
+     "enum": [
+      "machines",
+      "states",
+      "sequence",
+      "timeline",
+      "matrix"
+     ],
+     "type": "string"
+    },
+    "page": {
+     "description": "The id of an open page from views. Leave it out to use the page the person used last.",
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "drawing"
+   ],
+   "type": "object"
+  },
+  "name": "focus_view",
+  "title": "Focus a view"
+ },
+ {
+  "description": "Lets the person's page arrange every drawing by itself again, in rows in the order they were added. Gives the views after the page applies it.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "page": {
+     "description": "The id of an open page from views. Leave it out to use the page the person used last.",
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
+  "name": "tidy_views",
+  "title": "Tidy the views"
+ },
+ {
+  "description": "Removes a view from the person's page by its id from views, as its remove button does. The main grid, id 0, stays. Gives the views after the page applies it.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "minimum": 1,
+     "type": "integer"
+    },
+    "page": {
+     "description": "The id of an open page from views. Leave it out to use the page the person used last.",
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "id"
+   ],
+   "type": "object"
+  },
+  "name": "hide_view",
+  "title": "Hide a view"
+ }
+]

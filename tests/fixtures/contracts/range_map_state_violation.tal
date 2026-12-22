@@ -1,0 +1,19 @@
+# A map state that a step writes with a value outside its range: the error names the write.
+state m: Map(Int, 0..1)
+state x: Int
+init {
+  m = {0: 0}
+  x = 0
+}
+action grow {
+  require x < 1
+  next {
+    x' = x + 1
+    m' = {0: x + 5}
+  }
+}
+step { grow }
+invariant p { x >= 0 }
+spec main {
+  allow Deadlock
+}

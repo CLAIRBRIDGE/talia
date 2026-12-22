@@ -1,0 +1,48 @@
+# middle with jump: jump takes y from 1 to 3, a step of inner that adds two.
+# plain_in_indexed_twin.tal makes an indexed plain instance of it.
+use counter
+
+state y: Int
+state turn: Bool
+
+inst inner = counter() maps {
+  count = y
+}
+
+init {
+  y    = 0
+  turn = False
+}
+
+action inc {
+  require y < 3 && !turn
+  next {
+    y'    = y + 1
+    turn' = True
+  }
+}
+
+action pass {
+  require turn
+  next { turn' = False }
+}
+
+action jump {
+  require turn && y == 1
+  next {
+    y'    = 3
+    turn' = False
+  }
+}
+
+step {
+  choose {
+    inc
+    pass
+    jump
+  }
+}
+
+spec main {
+  allow Deadlock
+}

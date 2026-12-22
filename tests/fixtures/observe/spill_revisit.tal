@@ -1,0 +1,49 @@
+# The spill switch test: two counters that go up and down. A step down arrives at a
+# state of an earlier level, so after the spill the search compares its key on disk.
+# The invariant `corner` fails at the last level: the trace is read from the spilled table.
+const side = 39
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action a_down {
+  require a > 0
+  next { a' = a - 1 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action b_down {
+  require b > 0
+  next { b' = b - 1 }
+}
+
+step {
+  choose {
+    a_up
+    a_down
+    b_up
+    b_down
+  }
+}
+
+invariant inside { a <= side && b <= side }
+invariant corner { !(a == side && b == side) }
+
+spec main {
+  check inside
+  check corner
+}

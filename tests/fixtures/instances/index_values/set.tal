@@ -1,0 +1,27 @@
+# An indexed instance whose index value is a set. The cell of {1, 2} writes 2.
+use slot_set
+
+param keys: Set(Set(Int))
+
+inst slots[k in keys] = slot_set(id = k)
+
+step {
+  choose k in keys {
+    choose {
+      slots[k].add
+      next {}
+    }
+  }
+}
+
+invariant within { all k in keys { slots[k].total <= 2 } }
+
+invariant below { all k in keys { slots[k].total <= 1 } }
+
+spec main {
+  run two
+  expect Holds for within
+  expect Counterexample for below
+}
+
+scenario two { keys = set.of(set.of(1), set.of(1, 2)) }

@@ -1,0 +1,5 @@
+state value: Int
+init { value = 2147483647 }
+step { next {} }
+invariant at_maximum { value == 2147483647 }
+spec main {}

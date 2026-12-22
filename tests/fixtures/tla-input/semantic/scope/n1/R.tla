@@ -1,0 +1,6 @@
+---- MODULE R ----
+EXTENDS Mid
+VARIABLE x
+Init == x = 0
+Next == UNCHANGED x
+====

@@ -1,0 +1,6 @@
+state x
+init { x = 0 }
+const max = 1
+step { next {} }
+
+spec main {}

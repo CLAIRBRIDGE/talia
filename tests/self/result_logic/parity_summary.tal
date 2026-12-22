@@ -1,0 +1,68 @@
+# Outcome disagreements in the real JSON `comparison` object. The compiled
+# job has one expect for both engines. Reports are inputs. Equal counts and
+# trace lengths are assumed, so only outcome differences can add a row.
+type Outcome {
+  Holds
+  Counterexample
+  ToolError
+}
+
+state expected: Outcome
+state tlc: Outcome
+state native: Outcome
+state tlc_refused: Bool
+state disagrees: Bool
+state matched: Bool
+state done: Bool
+
+const outcomes  = {Holds, Counterexample, ToolError}
+const responses = {(Holds, False), (Counterexample, False), (ToolError, False), (ToolError, True)}
+
+init {
+  choose wanted in {Holds, Counterexample}, response in responses, right in outcomes {
+    expected    = wanted
+    tlc         = response.0
+    native      = right
+    tlc_refused = response.1
+  }
+  disagrees = False
+  matched   = False
+  done      = False
+}
+
+action compare {
+  require !done
+  next {
+    done' = True
+    # comparison.rs:109–110,155–157: both sides must meet the same expect
+    # when TLC ran. A refusal leaves the native verdict.
+    matched' = native == expected && (tlc_refused || (tlc == expected && tlc == native))
+    # comparison.rs:137–154: a different outcome is visible even when
+    # one reported outcome already made the check fail.
+    disagrees' = !tlc_refused && tlc != native
+  }
+}
+step { compare }
+
+invariant reports_each_outcome_disagreement {
+  done => (disagrees <=> (!tlc_refused && tlc != native))
+}
+
+reach parity_reports_a_disagreement_on_an_already_failed_pair {
+  done && expected == Holds && tlc == Holds && native == ToolError
+  && !tlc_refused && disagrees && !matched
+}
+
+reach parity_does_not_list_a_tlc_refusal_as_a_disagreement {
+  done && tlc_refused && tlc == ToolError && native == Holds
+  && expected == Holds && matched && !disagrees
+}
+
+scenario outcome_comparison {}
+spec main {
+  allow Deadlock
+  run outcome_comparison
+  check reports_each_outcome_disagreement,
+    parity_reports_a_disagreement_on_an_already_failed_pair,
+    parity_does_not_list_a_tlc_refusal_as_a_disagreement
+}

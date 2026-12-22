@@ -1,0 +1,6 @@
+state x
+init { x = 0 }
+step { next {} }
+scenario invalid { x = 3 }
+
+spec main {}

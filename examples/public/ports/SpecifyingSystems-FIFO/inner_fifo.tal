@@ -1,0 +1,56 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/FIFO/InnerFIFO.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# `Message` is the enum `Msg` (msg.tal) with value set `messages`; the module cannot
+# take a type parameter because a nested `inst` cannot bind one (see PORT-NOTES.md).
+# The variables `in` and `out` are the `chan` state of the instances `in_chan`
+# and `out_chan` (InChan == INSTANCE Channel WITH Data <- Message, chan <- in).
+
+use channel { Chan }
+use msg *
+
+param messages: Set(Msg)
+
+inst in_chan = channel(data = Msg, values = messages)
+inst out_chan = channel(data = Msg, values = messages)
+
+pub state q: List(Msg)
+
+# Init == InChan!Init /\ OutChan!Init /\ q = << >>
+init { q = [] }
+
+# TypeInvariant == InChan!TypeInvariant /\ OutChan!TypeInvariant /\ q \in Seq(Message)
+pub derived in_type_invariant = in_chan.type_invariant
+pub derived out_type_invariant = out_chan.type_invariant
+pub derived type_invariant = in_chan.type_invariant && out_chan.type_invariant && list.to_set(q) subseteq messages
+
+# SSend(msg) == InChan!Send(msg) /\ UNCHANGED <<out, q>>
+pub action s_send(msg: Msg) {
+  in_chan.send(msg)
+}
+
+# BufRcv == InChan!Rcv /\ q' = Append(q, in.val) /\ UNCHANGED out
+# InChan!Rcv is written out because an instance action cannot be combined with
+# a write to q in one action.
+pub action buf_rcv {
+  require in_chan.can_rcv
+  next {
+    in_chan.chan' = Chan(..in_chan.chan, ack: 1 - in_chan.chan.ack)
+    q'            = q + [in_chan.chan.val]
+  }
+}
+
+# BufSend == q # << >> /\ OutChan!Send(Head(q)) /\ q' = Tail(q) /\ UNCHANGED in
+pub action buf_send {
+  require q.size > 0
+  require out_chan.can_send
+  next {
+    out_chan.chan' = Chan(..out_chan.chan, val: list.first(q), rdy: 1 - out_chan.chan.rdy)
+    q'             = q[1:]
+  }
+}
+
+# RRcv == OutChan!Rcv /\ UNCHANGED <<in, q>>
+pub action r_rcv {
+  out_chan.rcv
+}

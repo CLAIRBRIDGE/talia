@@ -1,0 +1,655 @@
+# Port of tlaplus/Examples specifications/NanoBlockchain/MCNano.tla at commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers Nano.tla (INSTANCEd by MCNano.tla as N). The three .cfg models
+# (MCNanoSmall, MCNanoMedium, MCNanoLarge) are the scenarios at the end.
+
+use talia:bags
+
+# Model values of the .cfg files are enum constructors. A scenario picks the
+# subset that the CONSTANTS line binds.
+type Hash {
+  H1
+  H2
+  H3
+  H4
+  H5
+}
+
+type PrivateKey {
+  Prv1
+  Prv2
+}
+
+type PublicKey {
+  Pub1
+  Pub2
+}
+
+type Node {
+  N1
+  N2
+}
+
+type Signature {
+  Signature(data: Hash, signed_with: PrivateKey)
+}
+
+# GenesisBlock, SendBlock, OpenBlock, ReceiveBlock and ChangeRepBlock; the
+# "type" field of the TLA+ records is the constructor.
+type Block {
+  GenesisBlock(account: PublicKey, balance: Int)
+  SendBlock(previous: Hash, balance: Int, destination: PublicKey)
+  OpenBlock(account: PublicKey, source: Hash, rep: PublicKey)
+  ReceiveBlock(previous: Hash, source: Hash)
+  ChangeRepBlock(previous: Hash, rep: PublicKey)
+}
+
+type SignedBlock {
+  SignedBlock(block: Block, signature: Signature)
+}
+
+# Hash, PrivateKey, PublicKey, Node, GenesisBalance of the .cfg files.
+# CalculateHash <- CalculateHashImpl is hash_of below; NoHash and NoBlock are
+# None (Option), NoHashVal and NoBlockVal are not needed.
+param hash: Set(Hash)
+param private_key: Set(PrivateKey)
+param public_key: Set(PublicKey)
+param node: Set(Node)
+param genesis_balance: Int
+
+assume key_sets {
+  private_key.size == public_key.size && private_key.size <= node.size
+}
+
+assume genesis_balance_is_nat {
+  genesis_balance >= 0
+}
+
+# MCNano: hashFunction is a map from hashes to unsigned blocks; Nano:
+# lastHash, distributedLedger, received.
+state hash_function[hash]: Block?
+state last_hash: Hash?
+state distributed_ledger[node]: Map(Hash, SignedBlock?)
+state received[node]: Set(SignedBlock)
+
+init {
+  hash_function      |-> None
+  last_hash          = None
+  distributed_ledger |-> {h in hash |-> None}
+  received           |-> set.empty()
+}
+
+# KeyPair and Ownership are CHOOSEn surjections in MCNano.tla. Here the i-th
+# private key (in value order) is paired with the i-th public key, and the
+# i-th node owns the (i mod |PrivateKey|)-th private key; see PORT-NOTES.md.
+fn key_pair(private: PrivateKey) -> PublicKey {
+  set.to_list(public_key)[list.index_of(set.to_list(private_key), private)]
+}
+
+fn ownership(n: Node) -> PrivateKey {
+  set.to_list(private_key)[list.index_of(set.to_list(node), n) % private_key.size]
+}
+
+# TLC fails when a field of NoBlock is read; selecting from an empty set is the
+# matching located runtime error.
+fn undefined_hash() -> Hash {
+  pick {h in hash | False}
+}
+
+fn undefined_public_key() -> PublicKey {
+  pick {pk in public_key | False}
+}
+
+fn undefined_amount() -> Int {
+  pick {i in 0..0 | False}
+}
+
+# Nano.tla: signatures.
+fn sign_hash(h: Hash, private: PrivateKey) -> Signature {
+  Signature(data: h, signed_with: private)
+}
+
+fn validate_signature(signature: Signature, expected_public_key: PublicKey, expected_hash: Hash) -> Bool {
+  key_pair(signature.signed_with) == expected_public_key && signature.data == expected_hash
+}
+
+# Nano.tla: block membership (the sets GenesisBlock ... Block, SignedBlock).
+fn is_block(block: Block) -> Bool {
+  case block {
+    GenesisBlock(account: account, balance: balance) ->
+      account in public_key && balance == genesis_balance
+    SendBlock(previous: previous, balance: balance, destination: destination) ->
+      previous in hash && balance in 0..genesis_balance && destination in public_key
+    OpenBlock(account: account, source: source, rep: rep) ->
+      account in public_key && source in hash && rep in public_key
+    ReceiveBlock(previous: previous, source: source) ->
+      previous in hash && source in hash
+    ChangeRepBlock(previous: previous, rep: rep) ->
+      previous in hash && rep in public_key
+  }
+}
+
+fn is_signed_block(signed: SignedBlock) -> Bool {
+  is_block(signed.block) &&
+    signed.signature.data in hash &&
+    signed.signature.signed_with in private_key
+}
+
+fn is_ledger(ledger: Map(Hash, SignedBlock?)) -> Bool {
+  map.keys(ledger) == hash &&
+    all h in hash {
+      case ledger[h] {
+        None         -> True
+        Some(signed) -> is_signed_block(signed)
+      }
+    }
+}
+
+# Nano.tla: block lattice helpers.
+derived genesis_block_exists = last_hash != None
+
+fn is_account_open(ledger: Map(Hash, SignedBlock?), pk: PublicKey) -> Bool {
+  any h in hash {
+    case ledger[h] {
+      None         -> False
+      Some(signed) -> case signed.block {
+        GenesisBlock(account: account, ..) -> account == pk
+        OpenBlock(account: account, ..)    -> account == pk
+        SendBlock(..)                      -> False
+        ReceiveBlock(..)                   -> False
+        ChangeRepBlock(..)                 -> False
+      }
+    }
+  }
+}
+
+fn is_send_received(ledger: Map(Hash, SignedBlock?), source_hash: Hash) -> Bool {
+  any h in hash {
+    case ledger[h] {
+      None         -> False
+      Some(signed) -> case signed.block {
+        OpenBlock(source: source, ..)    -> source == source_hash
+        ReceiveBlock(source: source, ..) -> source == source_hash
+        GenesisBlock(..)                 -> False
+        SendBlock(..)                    -> False
+        ChangeRepBlock(..)               -> False
+      }
+    }
+  }
+}
+
+# RECURSIVE PublicKeyOf. The chain of previous hashes visits distinct hashes
+# (each block only names hashes that were defined before it), so `fuel`, the
+# number of hashes, bounds the descent.
+fn public_key_at(ledger: Map(Hash, SignedBlock?), block_hash: Hash, fuel: Int) -> PublicKey
+  decreases fuel
+{
+  case ledger[block_hash] {
+    None         -> undefined_public_key()
+    Some(signed) -> case signed.block {
+      GenesisBlock(account: account, ..)     -> account
+      OpenBlock(account: account, ..)        -> account
+      SendBlock(previous: previous, ..)      -> public_key_at(ledger, previous, fuel - 1)
+      ReceiveBlock(previous: previous, ..)   -> public_key_at(ledger, previous, fuel - 1)
+      ChangeRepBlock(previous: previous, ..) -> public_key_at(ledger, previous, fuel - 1)
+    }
+  }
+}
+
+fn public_key_of(ledger: Map(Hash, SignedBlock?), block_hash: Hash) -> PublicKey {
+  public_key_at(ledger, block_hash, hash.size)
+}
+
+# previous and balance of a send block (the fields BalanceAt reads through
+# ValueOfSendBlock).
+fn send_previous(ledger: Map(Hash, SignedBlock?), send_hash: Hash) -> Hash {
+  case ledger[send_hash] {
+    None         -> undefined_hash()
+    Some(signed) -> case signed.block {
+      SendBlock(previous: previous, ..)      -> previous
+      GenesisBlock(..)                       -> undefined_hash()
+      OpenBlock(..)                          -> undefined_hash()
+      ReceiveBlock(previous: previous, ..)   -> previous
+      ChangeRepBlock(previous: previous, ..) -> previous
+    }
+  }
+}
+
+fn send_balance(ledger: Map(Hash, SignedBlock?), send_hash: Hash) -> Int {
+  case ledger[send_hash] {
+    None         -> undefined_amount()
+    Some(signed) -> case signed.block {
+      SendBlock(balance: balance, ..) -> balance
+      GenesisBlock(..)                -> undefined_amount()
+      OpenBlock(..)                   -> undefined_amount()
+      ReceiveBlock(..)                -> undefined_amount()
+      ChangeRepBlock(..)              -> undefined_amount()
+    }
+  }
+}
+
+# RECURSIVE BalanceAt and ValueOfSendBlock. They are mutually recursive in
+# the source, which Talia rejects, so ValueOfSendBlock(ledger, h) =
+# BalanceAt(ledger, previous of h) - balance of h is written inline.
+fn balance_at_depth(ledger: Map(Hash, SignedBlock?), block_hash: Hash, fuel: Int) -> Int
+  decreases fuel
+{
+  case ledger[block_hash] {
+    None         -> undefined_amount()
+    Some(signed) -> case signed.block {
+      OpenBlock(source: source, ..) ->
+        balance_at_depth(ledger, send_previous(ledger, source), fuel - 1) - send_balance(ledger, source)
+      SendBlock(balance: balance, ..) -> balance
+      ReceiveBlock(previous: previous, source: source) ->
+        balance_at_depth(ledger, previous, fuel - 1) +
+          (balance_at_depth(ledger, send_previous(ledger, source), fuel - 1) - send_balance(ledger, source))
+      ChangeRepBlock(previous: previous, ..) -> balance_at_depth(ledger, previous, fuel - 1)
+      GenesisBlock(balance: balance, ..)     -> balance
+    }
+  }
+}
+
+fn balance_at(ledger: Map(Hash, SignedBlock?), block_hash: Hash) -> Int {
+  balance_at_depth(ledger, block_hash, hash.size)
+}
+
+fn is_successor(ledger: Map(Hash, SignedBlock?), other_hash: Hash, block_hash: Hash) -> Bool {
+  case ledger[other_hash] {
+    None         -> False
+    Some(signed) -> case signed.block {
+      SendBlock(previous: previous, ..)      -> previous == block_hash
+      ReceiveBlock(previous: previous, ..)   -> previous == block_hash
+      ChangeRepBlock(previous: previous, ..) -> previous == block_hash
+      GenesisBlock(..)                       -> False
+      OpenBlock(..)                          -> False
+    }
+  }
+}
+
+fn top_block(ledger: Map(Hash, SignedBlock?), pk: PublicKey) -> Hash {
+  pick {
+    h in hash |
+    ledger[h] != None &&
+      public_key_of(ledger, h) == pk &&
+      !any other in hash { is_successor(ledger, other, h) }
+  }
+}
+
+# MCNano: CalculateHashImpl. The hash of a block is the hash that already maps
+# to it, or else the first hash that is still undefined.
+fn hash_of(block: Block) -> Hash {
+  if any h in hash { hash_function[h] == Some(block) } {
+    pick {h in hash | hash_function[h] == Some(block)}
+  } else {
+    pick {h in hash | hash_function[h] == None}
+  }
+}
+
+derived undefined_hashes_exist = any h in hash { hash_function[h] == None }
+
+# Nano.tla: BalanceInvariant. No .cfg checks it (SafetyInvariant is only the
+# cryptographic invariant), so it is a derived value and not a property.
+fn account_balances(ledger: Map(Hash, SignedBlock?)) -> Map(Int, Int) {
+  let open_accounts = {account in public_key | is_account_open(ledger, account)}
+  let top_blocks    = {top_block(ledger, account) for account in open_accounts}
+  bags.image(bags.from_set(top_blocks), fn(h) { balance_at(ledger, h) })
+}
+
+derived balance_invariant = all n in node {
+  genesis_block_exists => bags.sum(account_balances(distributed_ledger[n])) <= genesis_balance
+}
+
+# MCNano: TypeInvariant (which includes N!TypeInvariant).
+invariant type_invariant {
+  map.keys(hash_function) == hash &&
+    all h in hash {
+      case hash_function[h] {
+        None        -> True
+        Some(block) -> is_block(block)
+      }
+    } &&
+    case last_hash {
+      None    -> True
+      Some(h) -> h in hash
+    } &&
+    map.keys(distributed_ledger) == node &&
+    all n in node { is_ledger(distributed_ledger[n]) } &&
+    map.keys(received) == node &&
+    all n in node { all signed in received[n] { is_signed_block(signed) } }
+}
+
+# SafetyInvariant == N!SafetyInvariant == CryptographicInvariant.
+invariant safety_invariant {
+  all n in node {
+    all h in hash {
+      case distributed_ledger[n][h] {
+        None         -> True
+        Some(signed) -> validate_signature(signed.signature, public_key_of(distributed_ledger[n], h), h)
+      }
+    }
+  }
+}
+
+# Genesis block.
+action create_genesis_block(private: PrivateKey) {
+  let genesis = GenesisBlock(account: key_pair(private), balance: genesis_balance)
+  require !genesis_block_exists
+  let h = hash_of(genesis)
+  next {
+    hash_function'      = {..hash_function, h: Some(genesis)}
+    last_hash'          = Some(h)
+    distributed_ledger' = {n in node |-> { {..distributed_ledger[n], h: Some(SignedBlock(block: genesis, signature: sign_hash(h, private)))} }}
+  }
+}
+
+# Open blocks.
+fn validate_open_block(ledger: Map(Hash, SignedBlock?), block: Block) -> Bool {
+  case block {
+    OpenBlock(account: account, source: source, ..) ->
+      case ledger[source] {
+        None         -> False
+        Some(signed) -> case signed.block {
+          SendBlock(destination: destination, ..) -> destination == account
+          GenesisBlock(..)                        -> False
+          OpenBlock(..)                           -> False
+          ReceiveBlock(..)                        -> False
+          ChangeRepBlock(..)                      -> False
+        }
+      }
+    GenesisBlock(..)   -> False
+    SendBlock(..)      -> False
+    ReceiveBlock(..)   -> False
+    ChangeRepBlock(..) -> False
+  }
+}
+
+action create_open_block(n: Node) {
+  let ledger  = distributed_ledger[n]
+  let private = ownership(n)
+  let public  = key_pair(private)
+  choose rep in public_key, source in hash {
+    let open = OpenBlock(account: public, source: source, rep: rep)
+    require validate_open_block(ledger, open)
+    let h = hash_of(open)
+    next {
+      hash_function' = {..hash_function, h: Some(open)}
+      last_hash'     = Some(h)
+      received'      = {m in node |-> received[m] union {SignedBlock(block: open, signature: sign_hash(h, private))}}
+    }
+  }
+}
+
+fn can_process_open_block(ledger: Map(Hash, SignedBlock?), signed: SignedBlock, new_hash: Hash) -> Bool {
+  case signed.block {
+    OpenBlock(account: account, ..) ->
+      validate_open_block(ledger, signed.block) &&
+        !is_account_open(ledger, account) &&
+        validate_signature(signed.signature, account, new_hash)
+    GenesisBlock(..)   -> False
+    SendBlock(..)      -> False
+    ReceiveBlock(..)   -> False
+    ChangeRepBlock(..) -> False
+  }
+}
+
+action process_open_block(n: Node, signed: SignedBlock) {
+  let h = hash_of(signed.block)
+  require can_process_open_block(distributed_ledger[n], signed, h)
+  next {
+    hash_function'         = {..hash_function, h: Some(signed.block)}
+    last_hash'             = Some(h)
+    distributed_ledger'[n] = {..distributed_ledger[n], h: Some(signed)}
+    received'[n]           = received[n] - {signed}
+  }
+}
+
+# Send blocks.
+fn validate_send_block(ledger: Map(Hash, SignedBlock?), block: Block) -> Bool {
+  case block {
+    SendBlock(previous: previous, balance: balance, ..) ->
+      ledger[previous] != None && balance <= balance_at(ledger, previous)
+    GenesisBlock(..)   -> False
+    OpenBlock(..)      -> False
+    ReceiveBlock(..)   -> False
+    ChangeRepBlock(..) -> False
+  }
+}
+
+action create_send_block(n: Node) {
+  let ledger  = distributed_ledger[n]
+  let private = ownership(n)
+  let public  = key_pair(private)
+  choose previous in hash {
+    require ledger[previous] != None
+    require public_key_of(ledger, previous) == public
+    choose recipient in public_key, new_balance in 0..genesis_balance {
+      let send = SendBlock(previous: previous, balance: new_balance, destination: recipient)
+      require validate_send_block(ledger, send)
+      let h = hash_of(send)
+      next {
+        hash_function' = {..hash_function, h: Some(send)}
+        last_hash'     = Some(h)
+        received'      = {m in node |-> received[m] union {SignedBlock(block: send, signature: sign_hash(h, private))}}
+      }
+    }
+  }
+}
+
+fn can_process_send_block(ledger: Map(Hash, SignedBlock?), signed: SignedBlock, new_hash: Hash) -> Bool {
+  case signed.block {
+    SendBlock(previous: previous, ..) ->
+      validate_send_block(ledger, signed.block) &&
+        validate_signature(signed.signature, public_key_of(ledger, previous), new_hash)
+    GenesisBlock(..)   -> False
+    OpenBlock(..)      -> False
+    ReceiveBlock(..)   -> False
+    ChangeRepBlock(..) -> False
+  }
+}
+
+action process_send_block(n: Node, signed: SignedBlock) {
+  let h = hash_of(signed.block)
+  require can_process_send_block(distributed_ledger[n], signed, h)
+  next {
+    hash_function'         = {..hash_function, h: Some(signed.block)}
+    last_hash'             = Some(h)
+    distributed_ledger'[n] = {..distributed_ledger[n], h: Some(signed)}
+    received'[n]           = received[n] - {signed}
+  }
+}
+
+# Receive blocks.
+fn validate_receive_block(ledger: Map(Hash, SignedBlock?), block: Block) -> Bool {
+  case block {
+    ReceiveBlock(previous: previous, source: source) ->
+      ledger[previous] != None &&
+        case ledger[source] {
+          None         -> False
+          Some(signed) -> case signed.block {
+            SendBlock(destination: destination, ..) -> destination == public_key_of(ledger, previous)
+            GenesisBlock(..)                        -> False
+            OpenBlock(..)                           -> False
+            ReceiveBlock(..)                        -> False
+            ChangeRepBlock(..)                      -> False
+          }
+        }
+    GenesisBlock(..)   -> False
+    SendBlock(..)      -> False
+    OpenBlock(..)      -> False
+    ChangeRepBlock(..) -> False
+  }
+}
+
+action create_receive_block(n: Node) {
+  let ledger  = distributed_ledger[n]
+  let private = ownership(n)
+  let public  = key_pair(private)
+  choose previous in hash {
+    require ledger[previous] != None
+    require public_key_of(ledger, previous) == public
+    choose source in hash {
+      let receive = ReceiveBlock(previous: previous, source: source)
+      require validate_receive_block(ledger, receive)
+      let h = hash_of(receive)
+      next {
+        hash_function' = {..hash_function, h: Some(receive)}
+        last_hash'     = Some(h)
+        received'      = {m in node |-> received[m] union {SignedBlock(block: receive, signature: sign_hash(h, private))}}
+      }
+    }
+  }
+}
+
+fn can_process_receive_block(ledger: Map(Hash, SignedBlock?), signed: SignedBlock, new_hash: Hash) -> Bool {
+  case signed.block {
+    ReceiveBlock(previous: previous, source: source) ->
+      validate_receive_block(ledger, signed.block) &&
+        !is_send_received(ledger, source) &&
+        validate_signature(signed.signature, public_key_of(ledger, previous), new_hash)
+    GenesisBlock(..)   -> False
+    SendBlock(..)      -> False
+    OpenBlock(..)      -> False
+    ChangeRepBlock(..) -> False
+  }
+}
+
+action process_receive_block(n: Node, signed: SignedBlock) {
+  let h = hash_of(signed.block)
+  require can_process_receive_block(distributed_ledger[n], signed, h)
+  next {
+    hash_function'         = {..hash_function, h: Some(signed.block)}
+    last_hash'             = Some(h)
+    distributed_ledger'[n] = {..distributed_ledger[n], h: Some(signed)}
+    received'[n]           = received[n] - {signed}
+  }
+}
+
+# Change-representative blocks.
+fn validate_change_block(ledger: Map(Hash, SignedBlock?), block: Block) -> Bool {
+  case block {
+    ChangeRepBlock(previous: previous, ..) -> ledger[previous] != None
+    GenesisBlock(..)                       -> False
+    SendBlock(..)                          -> False
+    OpenBlock(..)                          -> False
+    ReceiveBlock(..)                       -> False
+  }
+}
+
+action create_change_rep_block(n: Node) {
+  let ledger  = distributed_ledger[n]
+  let private = ownership(n)
+  let public  = key_pair(private)
+  choose previous in hash {
+    require ledger[previous] != None
+    require public_key_of(ledger, previous) == public
+    choose new_rep in public_key {
+      let change = ChangeRepBlock(previous: previous, rep: new_rep)
+      require validate_change_block(ledger, change)
+      let h = hash_of(change)
+      next {
+        hash_function' = {..hash_function, h: Some(change)}
+        last_hash'     = Some(h)
+        received'      = {m in node |-> received[m] union {SignedBlock(block: change, signature: sign_hash(h, private))}}
+      }
+    }
+  }
+}
+
+fn can_process_change_rep_block(ledger: Map(Hash, SignedBlock?), signed: SignedBlock, new_hash: Hash) -> Bool {
+  case signed.block {
+    ChangeRepBlock(previous: previous, ..) ->
+      validate_change_block(ledger, signed.block) &&
+        validate_signature(signed.signature, public_key_of(ledger, previous), new_hash)
+    GenesisBlock(..) -> False
+    SendBlock(..)    -> False
+    OpenBlock(..)    -> False
+    ReceiveBlock(..) -> False
+  }
+}
+
+action process_change_rep_block(n: Node, signed: SignedBlock) {
+  let h = hash_of(signed.block)
+  require can_process_change_rep_block(distributed_ledger[n], signed, h)
+  next {
+    hash_function'         = {..hash_function, h: Some(signed.block)}
+    last_hash'             = Some(h)
+    distributed_ledger'[n] = {..distributed_ledger[n], h: Some(signed)}
+    received'[n]           = received[n] - {signed}
+  }
+}
+
+# Top-level actions.
+action create_block(n: Node) {
+  choose {
+    create_open_block(n)
+    create_send_block(n)
+    create_receive_block(n)
+    create_change_rep_block(n)
+  }
+}
+
+action process_block(n: Node) {
+  choose signed in received[n] {
+    choose {
+      process_open_block(n, signed)
+      process_send_block(n, signed)
+      process_receive_block(n, signed)
+      process_change_rep_block(n, signed)
+    }
+  }
+}
+
+action nano_next {
+  choose {
+    action { choose private in private_key { create_genesis_block(private) } }
+    action { choose n in node { create_block(n) } }
+    action { choose n in node { process_block(n) } }
+  }
+}
+
+# MCNano: Next == IF UndefinedHashesExist THEN N!Next ELSE StutterWhenHashesDepleted.
+action stutter_when_hashes_depleted {
+  next {}
+}
+
+step {
+  when undefined_hashes_exist {
+    nano_next
+  } else {
+    stutter_when_hashes_depleted
+  }
+}
+
+scenario nano_small {
+  hash            = {H1, H2, H3}
+  private_key     = {Prv1, Prv2}
+  public_key      = {Pub1, Pub2}
+  node            = {N1, N2}
+  genesis_balance = 3
+}
+
+scenario nano_medium {
+  hash            = {H1, H2, H3, H4}
+  private_key     = {Prv1, Prv2}
+  public_key      = {Pub1, Pub2}
+  node            = {N1, N2}
+  genesis_balance = 3
+}
+
+scenario nano_large {
+  hash            = {H1, H2, H3, H4, H5}
+  private_key     = {Prv1, Prv2}
+  public_key      = {Pub1, Pub2}
+  node            = {N1, N2}
+  genesis_balance = 3
+}
+
+# View == <<distributedLedger, received>> (MCNano.tla line 62, the VIEW of all three cfgs):
+# the state without hashFunction and lastHash.
+derived view = (distributed_ledger, received)
+
+spec main {
+  view view
+  check type_invariant, safety_invariant
+  expect Holds for type_invariant, safety_invariant
+  run nano_small, nano_medium, nano_large
+}

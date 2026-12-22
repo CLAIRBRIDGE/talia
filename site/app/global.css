@@ -1,0 +1,1130 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+/* The only colour source: hex tokens with their OKLCH recipes, light on :root and dark on .dark. */
+@import "./tokens.css";
+
+@font-face {
+  font-family: "JetBrains Mono Symbols";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/jb-mono-symbols-400.woff2") format("woff2");
+  unicode-range:
+    U+00AC, U+0394, U+2022, U+2026, U+2190-2194, U+21D2, U+21D4, U+2200, U+2203, U+2205, U+2208-2209, U+2286, U+2500, U+2502, U+250C, U+2510, U+2514, U+2518, U+251C, U+2524, U+252C, U+2534, U+253C, U+25B6-25B7, U+25C0-25C1, U+2713, U+2717;
+}
+@font-face {
+  font-family: "JetBrains Mono Symbols";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/jb-mono-symbols-700.woff2") format("woff2");
+  unicode-range:
+    U+00AC, U+0394, U+2022, U+2026, U+2190-2194, U+21D2, U+21D4, U+2200, U+2203, U+2205, U+2208-2209, U+2286, U+2500, U+2502, U+250C, U+2510, U+2514, U+2518, U+251C, U+2524, U+252C, U+2534, U+253C, U+25B6-25B7, U+25C0-25C1, U+2713, U+2717;
+}
+
+@theme inline {
+  --font-sans: var(--font-talia-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-talia-serif), ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono Symbols", var(--font-talia-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Derived tokens. Light borders are alpha so they recede; dark borders are solid so they don't glow. */
+:root {
+  --rule: color-mix(in oklab, var(--ink) 12%, transparent);
+  --rule-strong: color-mix(in oklab, var(--ink) 22%, transparent);
+  --faint-edge: color-mix(in oklab, var(--ink) 13%, transparent);
+  --on-ink: var(--paper);
+  --focus: var(--ink);
+  /* Paper grain: one tile of black noise. Its strength is the rect's opacity. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 -1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E");
+}
+.dark {
+  --rule: color-mix(in oklab, var(--ink) 14%, var(--paper));
+  --rule-strong: color-mix(in oklab, var(--ink) 24%, var(--paper));
+  /* The same tile in white. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3 0 0 0 -1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E");
+}
+.t-grain {
+  background-image: var(--grain);
+}
+
+/* Fumadocs theme colours, mapped onto the Talia tokens so the docs and the landing page are one site. */
+:root,
+.dark,
+.dark #nd-sidebar {
+  --color-fd-background: var(--paper);
+  --color-fd-foreground: var(--ink);
+  --color-fd-muted: var(--sunk);
+  --color-fd-muted-foreground: var(--muted);
+  --color-fd-popover: var(--surface);
+  --color-fd-popover-foreground: var(--ink);
+  --color-fd-card: var(--surface);
+  --color-fd-card-foreground: var(--ink);
+  --color-fd-border: var(--rule);
+  --color-fd-primary: var(--ink);
+  --color-fd-primary-foreground: var(--paper);
+  --color-fd-secondary: var(--sunk);
+  --color-fd-secondary-foreground: var(--ink);
+  --color-fd-accent: var(--sunk);
+  --color-fd-accent-foreground: var(--ink);
+  --color-fd-ring: var(--focus);
+  --color-fd-success: var(--holds);
+  --color-fd-error: var(--violation);
+}
+
+html {
+  scrollbar-gutter: stable;
+  /* iOS Safari enlarges text in landscape unless told not to. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Overrides the inline styles the scroll-lock library sets, so the page doesn't shift when a dialog opens. */
+html > body[data-scroll-locked] {
+  /* biome-ignore lint/complexity/noImportantStyles: has to beat an inline style */
+  margin-right: 0px !important;
+  /* biome-ignore lint/complexity/noImportantStyles: has to beat an inline style */
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+body {
+  background: var(--paper) var(--grain);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Except the search dialog's text field: the dialog is the focused thing and the caret shows where typing goes; the
+   ring drew a dark box inside it. Fumadocs asks for no outline there, but this rule is unlayered
+   and would win. */
+[role="dialog"] input[type="text"]:focus-visible,
+[role="dialog"] input:not([type]):focus-visible {
+  outline: none;
+}
+
+button,
+a,
+input {
+  touch-action: manipulation;
+}
+
+article h1,
+article h2,
+article h3 {
+  text-wrap: balance;
+}
+
+/* Docs code: Shiki's dual themes only set colours; apply the weight and style it emits too
+   (keywords are bold, comments italic). */
+pre code span {
+  font-weight: var(--shiki-light-font-weight);
+  font-style: var(--shiki-light-font-style);
+}
+.dark pre code span {
+  font-weight: var(--shiki-dark-font-weight);
+  font-style: var(--shiki-dark-font-style);
+}
+/* Inline code in docs prose: calm syntax tint without Fumadocs' heavy 1px pill box around every token. */
+:where(.prose :not(pre) > code:not(.not-prose *)) {
+  border: none;
+  border-radius: 4px;
+  padding: 0.1em 0.34em;
+  font-size: 0.875em;
+  color: var(--code-type);
+  background: color-mix(in oklch, var(--code-type) 7%, transparent);
+}
+:where(.prose :is(h1, h2, h3, h4) > code) {
+  color: inherit;
+  background: transparent;
+  padding: 0;
+}
+:where(.prose a > code) {
+  color: var(--code-type);
+}
+
+/* ---------- Landing page ---------- */
+
+.t-num {
+  font-variant-numeric: tabular-nums;
+}
+.t-balance {
+  text-wrap: balance;
+}
+.t-pretty {
+  text-wrap: pretty;
+}
+.t-mono {
+  font-family: var(--font-mono);
+}
+
+/* Source pane */
+.t-code {
+  font-size: 13px;
+  line-height: 20px;
+}
+.t-code-line {
+  display: grid;
+  grid-template-columns: 3.25ch 1fr;
+  gap: 1.5ch;
+  padding-inline: 12px;
+  white-space: pre;
+}
+.t-code-line[data-active] {
+  background: var(--mark);
+}
+.t-code-line[data-violation] {
+  background: var(--violation-soft);
+}
+.t-code-line[data-changed] .t-code-text {
+  text-decoration: underline wavy var(--violation);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.t-code-num {
+  color: var(--muted);
+  text-align: end;
+  user-select: none;
+}
+/* A line that doesn't compile. Amber, not the violation red: a typo is not a failed property. */
+.t-code-line[data-error] .t-code-text {
+  text-decoration: underline wavy var(--mark-ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+/* The editable source (components/model-view.tsx): a text area laid exactly over the highlighted lines, showing only
+   its caret and selection. It starts at the text column: 12px padding + 3.25ch numbers + 1.5ch gap. */
+.t-code-input {
+  position: absolute;
+  top: 0;
+  left: calc(12px + 4.75ch);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--ink);
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: pre;
+  tab-size: 2;
+}
+/* iOS Safari zooms into a focused field set under 16px and stays zoomed. On touch screens the text area is set at
+   16px and scaled back to the code's 13px (0.8125 = 13 / 16), so it still lies exactly on the lines: the line height
+   and the left offset are divided and multiplied by the same factor, and --k reaches the inline width and height in
+   CodePane (components/model-view.tsx). */
+@media (pointer: coarse) {
+  .t-code-input {
+    --k: 0.8125;
+    font-size: 16px;
+    line-height: calc(20px / 0.8125);
+    left: calc(12px + 4.75ch * 0.8125);
+    transform: scale(0.8125);
+    transform-origin: 0 0;
+  }
+}
+.t-code-input::selection {
+  background: color-mix(in oklab, var(--ink) 20%, transparent);
+}
+.t-tok-kw {
+  color: var(--code-keyword);
+  font-weight: 600;
+}
+.t-tok-comment {
+  color: var(--muted);
+}
+.t-tok-num {
+  color: var(--code-literal);
+}
+.t-tok-type {
+  color: var(--code-type);
+}
+.t-tok-primed {
+  color: var(--code-primed);
+}
+.t-tok-op {
+  color: var(--code-operator);
+}
+.t-tok-call {
+  color: var(--code-call);
+}
+.t-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.t-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.t-scroll::-webkit-scrollbar-thumb {
+  background: var(--rule-strong);
+  border-radius: 4px;
+}
+
+/* Buttons */
+.t-icon-btn {
+  transition-property: background-color, color, transform;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+.t-icon-btn:active {
+  transform: scale(0.96);
+}
+.t-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 18px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 15px;
+  transition-property: background-color, color, border-color, transform;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+  white-space: nowrap;
+}
+.t-btn:active {
+  transform: scale(0.96);
+}
+.t-btn-primary {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.t-btn-quiet {
+  border: 1px solid var(--rule-strong);
+  color: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .t-btn-primary:hover {
+    background: color-mix(in oklch, var(--ink) 86%, var(--paper));
+  }
+  .t-btn-quiet:hover,
+  .t-icon-btn:hover,
+  .t-row:hover {
+    background: var(--sunk);
+  }
+  .t-icon-btn:hover,
+  .t-nav-link:hover {
+    color: var(--ink);
+  }
+}
+
+.t-seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  gap: 2px;
+}
+.t-seg button {
+  position: relative;
+  min-height: 36px;
+  padding-inline: 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  transition-property: background-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+.t-seg button::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+.t-seg button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+/* Model switch in the results pane header: text tabs sized like the other pane headers. */
+.t-tabs {
+  display: flex;
+  gap: 2px;
+}
+.t-tabs button {
+  position: relative;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--muted);
+  transition-property: background-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+.t-tabs button::before {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+.t-tabs button:hover {
+  color: var(--ink-2);
+}
+.t-tabs button[aria-pressed="true"] {
+  background: var(--sunk);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.t-row {
+  transition: background-color 150ms ease-out;
+}
+.t-row[aria-current="step"] {
+  background: var(--mark);
+}
+.t-row[data-violation][aria-current="step"] {
+  background: var(--violation-soft);
+}
+/* Grey text on the highlight colour falls under 4.5:1 (4.2 in dark, 4.4 in light), so on every highlighted row or
+   cell the grey is lifted to --ink-2. One variable, so every text-(--muted), line number and comment there follows. */
+.t-row[aria-current="step"],
+.t-code-line[data-active],
+[data-mark],
+[data-on] {
+  --muted: var(--ink-2);
+}
+.t-nav-link {
+  color: var(--ink-2);
+  transition: color 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-btn,
+  .t-icon-btn,
+  .t-seg button,
+  .t-tabs button,
+  .t-row,
+  .t-nav-link {
+    transition: none;
+  }
+}
+
+/* Inline Talia name (components/talia-name.tsx), after the \LaTeX macro:
+   LaTeX raises its A by .3ex at small-caps size and lowers its E by .5ex, with negative kerns. */
+.t-name {
+  white-space: nowrap;
+  font-kerning: none;
+}
+/* Draw the underline as a flat background rule on prose links containing the Talia wordmark so
+   WebKit/Gecko never step a text-decoration underline up/down with the raised A and lowered I. */
+.prose :is(p, li, td, th, dd, blockquote, figcaption) a:has(.t-name):not([href="#references"]) {
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 1.5px;
+  padding-bottom: 0.22em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* A background is not drawn in forced-colors mode and is often left out of a print, so there these links
+   get a real underline. */
+@media (forced-colors: active) {
+  .prose :is(p, li, td, th, dd, blockquote, figcaption) a:has(.t-name):not([href="#references"]) {
+    background-image: none;
+    padding-bottom: 0;
+    text-decoration: underline;
+  }
+}
+@media print {
+  .prose :is(p, li, td, th, dd, blockquote, figcaption) a:has(.t-name):not([href="#references"]) {
+    background-image: none;
+    padding-bottom: 0;
+    text-decoration: underline;
+  }
+}
+/* The drawn capitals and the hidden source letters must not grow the line: under a fixed line height (the docs prose
+   sets 28px) a zero-size letter still gets a full-height line box centred on its baseline, which pushes the line down. */
+.t-name > span {
+  line-height: 0;
+}
+/* Each drawn capital has empty alternative text (`/ ""`), so screen readers read only the hidden "Talia"; a browser
+   without that syntax keeps the plain `content` line above it. */
+.t-name-a::before,
+.t-name-end::before {
+  content: "A";
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is the fallback without alt text. */
+  content: "A" / "";
+}
+.t-name-l::before {
+  content: "L";
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is the fallback without alt text. */
+  content: "L" / "";
+}
+.t-name-a {
+  font-size: 0.72em;
+  position: relative;
+  top: -0.3em;
+  margin-inline: -0.3em -0.12em;
+}
+.t-name-i::before {
+  content: "I";
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is the fallback without alt text. */
+  content: "I" / "";
+}
+.t-name-i {
+  position: relative;
+  top: 0.22em;
+  margin-inline: -0.08em -0.06em;
+}
+.t-name-src {
+  /* Zero size instead of clipping: absolutely positioned text adds line breaks when copied. */
+  font-size: 0;
+}
+
+/* The CLAIRBRIDGE logo in the footer. Its allowed colours are the brand red (#AA0000), off-white (#F2F2F2) and ink
+   (#1A1A1A), the values on the CLAIRBRIDGE homepage, never a Talia token. Here it is one colour per theme: ink on the
+   light page, off-white on the dark one (the red would read as the page's violation colour). */
+.t-clairbridge {
+  background-color: #1a1a1a;
+  mask: url("/brand/clairbridge-logo.svg") center / contain no-repeat;
+}
+.dark .t-clairbridge {
+  background-color: #f2f2f2;
+}
+
+/* Theme switch: show the icon for the theme you'd switch to. */
+.t-theme-dark {
+  display: none;
+}
+.dark .t-theme-light {
+  display: none;
+}
+.dark .t-theme-dark {
+  display: block;
+}
+
+/* ---------- Docs ---------- */
+
+/* From md up the site nav above the docs carries the logo, GitHub and the theme switch (app/docs/layout.tsx), so the
+   sidebar drops its logo row and its foot. */
+#nd-sidebar > div:first-child,
+#nd-sidebar > div:last-child:not(:first-child) {
+  display: none;
+}
+
+/* The docs search in the top nav (components/site-nav.tsx): a field drawn as a line, like the rest of the sheet. */
+.t-nav-search {
+  width: 220px;
+  height: 44px;
+  gap: 8px;
+  padding: 0;
+  border-width: 0 0 1px;
+  border-color: var(--rule);
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+}
+.t-nav-search:hover {
+  border-color: var(--rule-strong);
+  background: transparent;
+  color: var(--ink);
+}
+.t-nav-search kbd {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+/* Under the top nav the page and the outline start just below it, on the line where the sidebar's list starts: Fumadocs' own top padding (56px on the page,
+   48px on the outline) is for a layout without a top bar. */
+@media (min-width: 768px) {
+  #nd-page {
+    padding-top: 16px; /* the breadcrumb row's middle on the line of the sidebar's first section name */
+  }
+  #nd-toc {
+    padding-top: 16px;
+  }
+}
+/* The phone bar is the top nav there: no rule under it either. Every tap target keeps a 44px minimum. */
+#nd-subnav {
+  border-bottom-color: transparent;
+}
+:where(.t-doc-actions button) {
+  cursor: pointer;
+  background: var(--surface);
+  border-color: var(--rule);
+  color: var(--ink-2);
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out,
+    transform 120ms ease-out;
+}
+@media (hover: hover) {
+  :where(.t-doc-actions button:hover) {
+    background: color-mix(in oklch, var(--surface) 92%, var(--ink));
+    border-color: var(--rule-strong);
+    color: var(--ink);
+  }
+  :where(.t-doc-actions button:hover) svg {
+    color: var(--ink);
+  }
+}
+:where(.t-doc-actions button:active) {
+  transform: scale(0.98);
+}
+:where(#nd-subnav > a:first-child) {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding-inline: 4px;
+  margin-inline-start: -4px;
+}
+:where(#nd-subnav button) {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Prose avoids one-word last lines; selected text takes the highlighter, as marked lines do elsewhere on the site. */
+#nd-page .prose :where(p, li) {
+  text-wrap: pretty;
+}
+#nd-docs-layout ::selection {
+  background: var(--mark);
+  color: var(--ink);
+}
+#nd-page .prose mark {
+  background: var(--mark);
+  color: var(--ink);
+  padding-inline: 0.15em;
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Ruler table of contents (components/docs/ruler-toc.tsx). A column of minor ticks on a 6px pitch hangs off the left
+   edge like a scale; the title (the zero mark), h2 and h3 get longer ticks. Every row is a whole number of pitches
+   (3px + 18px line + 9px = 30px, the tick 12px down), so each heading's tick lands on the pitch. Ticks above the reading
+   point (--read-y, set by the component) are darker. The section being read gets the long amber tick and the
+   highlighter, the same pair the landing page uses for the selected step. */
+.t-ruler {
+  --pitch: 6px;
+  --label-x: 32px;
+  position: relative;
+  font-size: 13px;
+  line-height: 18px;
+}
+.t-ruler::before,
+.t-ruler::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 5px;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, var(--tick) 0 1px, transparent 1px var(--pitch));
+}
+.t-ruler::before {
+  --tick: var(--rule-strong);
+  bottom: 0;
+}
+.t-ruler::after {
+  --tick: var(--muted);
+  height: var(--read-y, 0px);
+}
+.t-ruler a {
+  position: relative;
+  z-index: 1;
+  display: block;
+  padding: 3px 0 9px var(--label-x);
+  color: var(--muted);
+  transition: color 150ms ease-out;
+}
+.t-ruler li[data-depth="1"] > a,
+.t-ruler li[data-depth="2"] > a {
+  color: var(--ink-2);
+}
+.t-ruler-tick {
+  --len: 13px;
+  position: absolute;
+  left: 0;
+  top: 12px;
+  width: var(--len);
+  height: 1px;
+  background: var(--rule-strong);
+  transition-property: width, background-color;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+.t-ruler li[data-depth="1"] .t-ruler-tick {
+  --len: 18px;
+  background: var(--muted);
+}
+.t-ruler li[data-depth="3"] .t-ruler-tick {
+  --len: 8px;
+}
+.t-ruler li[data-depth="3"] > a {
+  padding-inline-start: calc(var(--label-x) + 12px);
+}
+.t-ruler li[data-read] .t-ruler-tick {
+  background: var(--muted);
+}
+.t-ruler a[aria-current] {
+  color: var(--ink);
+  font-weight: 500;
+}
+.t-ruler a[aria-current] .t-ruler-tick {
+  --len: 24px;
+  height: 2px;
+  background: var(--mark-ink);
+}
+.t-ruler a[aria-current] .t-ruler-label {
+  background: var(--mark);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  margin-inline: -4px;
+  padding-inline: 4px;
+  border-radius: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .t-ruler a:hover {
+    color: var(--ink);
+  }
+  .t-ruler a:hover .t-ruler-tick {
+    background: var(--ink-2);
+  }
+  .t-ruler a[aria-current]:hover .t-ruler-tick {
+    background: var(--mark-ink);
+  }
+}
+/* Touch: taller rows, still whole pitches (9px + 18px + 15px = 42px, the tick 18px down). */
+@media (pointer: coarse) {
+  .t-ruler {
+    font-size: 14px;
+  }
+  .t-ruler a {
+    padding-block: 9px 15px;
+  }
+  .t-ruler-tick {
+    top: 18px;
+  }
+}
+
+/* The same ruler laid flat in the bar that replaces it under 1280px. */
+.t-gauge {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.t-gauge i {
+  display: block;
+  width: 1px;
+  height: 8px;
+  background: var(--rule-strong);
+}
+.t-gauge i[data-depth="1"] {
+  height: 11px;
+}
+.t-gauge i[data-depth="3"] {
+  height: 5px;
+}
+.t-gauge i[data-read] {
+  background: var(--muted);
+}
+.t-gauge i[data-current] {
+  width: 2px;
+  height: 14px;
+  background: var(--mark-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-ruler a,
+  .t-ruler-tick {
+    transition: none;
+  }
+}
+
+/* Docs look "Drawing": the ruler table of contents plus a drawing sheet, with an amber tick on the current sidebar
+   entry and corner marks on code frames. The `t-drawing` class on <html> (app/layout.tsx) sets the look. */
+
+/* Sidebar: not a panel but the index column of the sheet. It
+   sits on the page paper with no edge line; whitespace separates it from the text. Section names are small mono captions; their chevrons show only on hover or keyboard focus. Rows
+   have no hover fill: the text goes to ink. The current page is marked like the ruler's current section: the amber
+   tick across the thread line and the highlighter behind the words only. The phone drawer (#nd-sidebar-mobile) keeps
+   its edge and shadow, since it slides over the page, but takes the same rows. */
+:root.t-drawing #nd-sidebar {
+  background: var(--paper) var(--grain);
+  border-inline-end-color: transparent;
+  /* Fumadocs widens the sidebar column on wide windows and pushes the sidebar to its right end (items-end); without
+     a panel that reads as an empty margin before the logo. The index keeps to the window's left edge instead. */
+  align-items: flex-start;
+}
+:root.t-drawing :is(#nd-sidebar, #nd-sidebar-mobile) button:has(> svg.lucide-chevron-down) {
+  min-height: 38px;
+  padding-block: 9px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: transparent;
+}
+:root.t-drawing :is(#nd-sidebar, #nd-sidebar-mobile) button:has(> svg.lucide-chevron-down) > svg {
+  opacity: 0.55;
+  transition: opacity 150ms ease-out;
+}
+:root.t-drawing
+  :is(#nd-sidebar, #nd-sidebar-mobile)
+  button:has(> svg.lucide-chevron-down):is(:hover, :focus-visible)
+  > svg {
+  opacity: 1;
+}
+:root.t-drawing :is(#nd-sidebar, #nd-sidebar-mobile) p:has(> .t-sidebar-sublabel) {
+  margin-top: 14px;
+  margin-bottom: 2px;
+}
+:root.t-drawing :is(#nd-sidebar, #nd-sidebar-mobile) p:first-child:has(> .t-sidebar-sublabel) {
+  margin-top: 4px;
+}
+.t-sidebar-sublabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  opacity: 0.8;
+}
+:root.t-drawing :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active] {
+  width: 100%;
+  min-height: 38px;
+  border-radius: 0;
+  background: transparent;
+}
+:root.t-drawing #nd-sidebar-mobile button:has(> svg.lucide-chevron-down),
+:root.t-drawing #nd-sidebar-mobile a[data-active] {
+  min-height: 44px;
+}
+@media (pointer: coarse) {
+  :root.t-drawing #nd-sidebar button:has(> svg.lucide-chevron-down),
+  :root.t-drawing #nd-sidebar a[data-active] {
+    min-height: 44px;
+  }
+}
+:root.t-drawing :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active]:hover {
+  background: transparent;
+  color: var(--ink);
+}
+:root.t-drawing :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"] {
+  z-index: 0;
+  color: var(--ink);
+  font-weight: 500;
+}
+/* Hide Fumadocs' own active left line so the group thread stays clean; the highlighter wraps only the text span
+   while the link keeps a full-width click/tap target. */
+:root.t-drawing :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"]::before {
+  display: none;
+}
+.t-sidebar-label {
+  position: relative;
+  display: inline-block;
+  z-index: 0;
+}
+:root.t-drawing :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"] .t-sidebar-label::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 0.75em) -4px auto -4px;
+  height: 1.5em;
+  z-index: -1;
+  background: var(--mark);
+  transform-origin: left center;
+}
+:root.t-drawing :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 3px;
+  top: calc(50% - 1px);
+  width: 15px;
+  height: 2px;
+  background: var(--mark-ink);
+  transform-origin: left center;
+}
+/* Moving to another page from inside the docs: the tick is drawn out from the thread line, then the highlighter is
+   drawn behind the words, like a marker stroke. Not on the first page load (data-docs-nav is set by
+   components/docs/docs-nav-mark.tsx after the first client navigation), not with reduced motion. */
+:root.t-drawing[data-docs-nav] :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"]::after {
+  animation: t-mark-draw 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+:root.t-drawing[data-docs-nav] :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"] .t-sidebar-label::before {
+  animation: t-mark-draw 260ms cubic-bezier(0.23, 1, 0.32, 1) 60ms backwards;
+}
+@keyframes t-mark-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root.t-drawing[data-docs-nav] :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"] .t-sidebar-label::before,
+  :root.t-drawing[data-docs-nav] :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"]::after {
+    animation: none;
+  }
+  /* Keep 0.01ms so Fumadocs' onAnimationEnd unmount hook still fires while eliminating visible drawer/backdrop motion. */
+  :root.t-drawing #nd-sidebar-mobile,
+  :root.t-drawing div:has(+ #nd-sidebar-mobile) {
+    /* biome-ignore lint/complexity/noImportantStyles: overrides Fumadocs drawer animation utility under reduced motion */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: overrides Fumadocs drawer transition utility under reduced motion */
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* The theme switch and header controls in the phone drawer: >= 44px tap areas; plain theme icons with current in ink. */
+:root.t-drawing #nd-sidebar-mobile > div:first-child :is(a, button) {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+:root.t-drawing #nd-sidebar-mobile button:has(> svg.lucide-sun) {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 8px;
+}
+:root.t-drawing #nd-sidebar-mobile button:has(> svg.lucide-sun) > svg {
+  background: transparent;
+}
+:root.t-drawing #nd-sidebar-mobile button:has(> svg.lucide-sun) > svg[class*="bg-fd-accent"] {
+  color: var(--ink);
+}
+
+/* Enlarge Copy Markdown and Open page action buttons for touch and mobile viewports. */
+:root.t-drawing .t-doc-actions :is(button, a) {
+  min-height: 38px;
+  padding-inline: 12px;
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  :root.t-drawing .t-doc-actions :is(button, a) {
+    min-height: 44px;
+    padding-inline: 14px;
+  }
+}
+
+/* Title block: breadcrumb as a mono caption. No rule under the title block. */
+:root.t-drawing #nd-page .t-breadcrumb {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Section headings in the headline serif, separated by whitespace alone (no decorative horizontal rules). */
+:root.t-drawing #nd-page .prose h2 {
+  position: relative;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  margin-top: 2.25em;
+}
+/* Endnote styling for the References section so citations stay compact with hanging indents at the bottom of a docs page. */
+:root.t-drawing #nd-page .prose h2#references ~ p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  margin-block: 0.45em;
+  padding-left: 2.3rem;
+  text-indent: -2.3rem;
+}
+
+/* Code: a square frame with corner marks, like a detail boxed on a sheet. `.t-corner-frame` gives the same frame to
+   code outside the docs (the goal on the home page). */
+:root.t-drawing #nd-page figure.shiki,
+:root.t-drawing .t-corner-frame {
+  --corner: var(--muted);
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  background:
+    linear-gradient(var(--corner), var(--corner)) top left / 10px 1px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) top left / 1px 10px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) top right / 10px 1px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) top right / 1px 10px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) bottom left / 10px 1px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) bottom left / 1px 10px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) bottom right / 10px 1px no-repeat,
+    linear-gradient(var(--corner), var(--corner)) bottom right / 1px 10px no-repeat,
+    var(--surface);
+}
+:root.t-drawing #nd-page .prose :where(table) {
+  border-radius: 2px;
+}
+
+/* Tabs (the install routes): a square hairline frame like the figure frame, with no fill. Every panel keeps its
+   padding, so a code block alone in a tab sits inside the frame with its corner marks, the same as a code block
+   followed by text. Fumadocs' own rule pulls a lone code block out to the frame's edge. */
+:root.t-drawing #nd-page div:has(> [role="tablist"]) {
+  border-color: var(--rule);
+  border-radius: 0;
+  background: transparent;
+}
+:root.t-drawing #nd-page [role="tablist"] {
+  border-bottom: 1px solid var(--rule);
+}
+:root.t-drawing #nd-page [role="tab"][data-active] {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+:root.t-drawing #nd-page [role="tabpanel"] {
+  border-radius: 0;
+  background: transparent;
+}
+:root.t-drawing #nd-page [role="tabpanel"] > figure:only-child {
+  margin: 0;
+}
+
+/* Two languages side by side (components/docs/compare.tsx): one hairline frame, a header row with the two names, a
+   hairline between the columns and between the rows. The code blocks inside drop their own frame, fill and copy
+   button, so the frame reads as one sheet. Under 768px the pairs stack, and each block shows its language. */
+.t-compare {
+  border: 1px solid var(--rule);
+  container-type: inline-size;
+}
+.t-compare-head {
+  display: none;
+}
+.t-compare-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.t-compare-cell {
+  min-width: 0;
+  padding: 12px 14px;
+}
+.t-compare-cell:not(:first-child) {
+  border-top: 1px solid var(--rule);
+}
+.t-compare-label {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+@container (min-width: 600px) {
+  .t-compare-head,
+  .t-compare-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .t-compare-head {
+    border-bottom: 1px solid var(--rule);
+  }
+  .t-compare-head > span {
+    padding: 8px 16px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .t-compare-head > span:first-child,
+  .t-compare-cell:nth-child(odd) {
+    border-right: 1px solid var(--rule);
+  }
+  .t-compare-cell:nth-child(2) {
+    border-top: none;
+  }
+  .t-compare-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* A model's check output in the model view's card, under the diagram's bottom rule: no frame of its own. */
+#nd-page .t-model-output figure.shiki,
+:root.t-drawing #nd-page .t-model-output figure.shiki {
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+#nd-page .t-compare figure.shiki,
+:root.t-drawing #nd-page .t-compare figure.shiki {
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+#nd-page .t-compare figure.shiki > div {
+  padding: 0;
+}
+#nd-page .t-compare figure.shiki .line {
+  padding: 0;
+}
+/* A blank line of an unhighlighted block is an empty span, which has no height; keep it one line tall. */
+#nd-page .t-compare figure.shiki .line:empty::before,
+#nd-page .t-compare figure.shiki .line:has(> span:only-child:empty)::before {
+  content: "\200b";
+}
+#nd-page .t-compare figure.shiki button {
+  display: none;
+}
+
+/* IEEE citation numbers in docs text ("[1]–[5]", links to the page's References section): a pointer, not part of the
+   sentence, so the muted ink (about 5.3:1 on paper, AA) and no link underline; on hover, full ink and an underline. */
+.prose a[href="#references"] {
+  color: var(--muted);
+  font-weight: inherit;
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .prose a[href="#references"]:hover {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}
+
+/* The "Why model a system at all" figure (components/docs/why-model-figure.tsx). Labels get a halo in the paper
+   colour so curves never clash with text; the replay button reruns the step-by-step build. */
+.t-why-model-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+@media (max-width: 639px) {
+  .t-why-model-label {
+    font-size: 10px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .t-why-model-replay:hover {
+    color: var(--ink);
+  }
+}
+
+@media print, (scripting: none) {
+  .t-ticket-compare [role="switch"] {
+    display: none;
+  }
+  .t-ticket-compare .hidden {
+    display: block;
+  }
+}

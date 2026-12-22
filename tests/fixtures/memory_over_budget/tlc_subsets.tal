@@ -1,0 +1,19 @@
+# TLC materializes SUBSET(0..25) (2^26 entries, >= 256 MiB Value[] array) in one state: larger than the 192 MiB Java heap given by a 256 MB budget.
+state p: Set(Set(Int))
+state c: Int
+
+init {
+  p = set.subsets(0..25)
+  c = 0
+}
+
+action tick {
+  require c < 3
+  next { c' = c + 1 }
+}
+
+step { tick }
+
+invariant counted { c >= 0 }
+
+spec main { allow Deadlock }

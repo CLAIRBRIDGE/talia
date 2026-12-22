@@ -1,0 +1,33 @@
+# The twin of half.tal: leap takes x from 1 to 4, so count goes from 0 to 2 and
+# a.by_one fails. The shortest trace is inc, then leap.
+use counter
+
+state x: Int
+
+inst a = counter() maps {
+  count = x // 2
+}
+
+init { x = 0 }
+
+action inc {
+  require x < 5
+  next { x' = x + 1 }
+}
+
+action leap {
+  require x == 1
+  next { x' = 4 }
+}
+
+step {
+  choose {
+    inc
+    leap
+  }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for a.by_one
+}

@@ -1,0 +1,19 @@
+# An update argument of a set type with an element outside the range of its parameter.
+state ids: Set(Int)
+state x: Int
+init {
+  ids = {0}
+  x   = 0
+}
+update put(s: Set(0..1)) { ids' = s }
+step {
+  require x < 1
+  next {
+    x' = x + 1
+    put({0, x + 5})
+  }
+}
+invariant p { x >= 0 }
+spec main {
+  allow Deadlock
+}

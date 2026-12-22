@@ -1,0 +1,29 @@
+type Peer {
+  A
+  B
+}
+type St {
+  Idle
+  Busy
+  Done
+}
+state st[Peer]: St
+init { st = {p in Peer |-> Idle} }
+action push(a: Peer, b: Peer) {
+  require st[a] == Idle
+  next { st'[b] = Busy }
+}
+action finish(a: Peer) {
+  require st[a] == Busy
+  next { st'[a] = Done }
+}
+step {
+  choose a in Peer {
+    choose {
+      finish(a)
+      choose b in Peer { push(a, b) }
+    }
+  }
+}
+invariant fine { st[A] == st[A] }
+spec main { allow Deadlock }

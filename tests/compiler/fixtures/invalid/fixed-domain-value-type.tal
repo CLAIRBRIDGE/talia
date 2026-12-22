@@ -1,0 +1,4 @@
+state flags[set.of(0, 1)]: Bool
+init { flags |-> 0 }
+step { next {} }
+spec main {}

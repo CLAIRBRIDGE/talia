@@ -1,0 +1,12 @@
+# the constraint excludes x>=3: violating state x=3 is stored but not expanded
+state x: 0..6
+init { x = 0 }
+action up { require x < 6
+  next { x' = x + 1 } }
+step { up }
+derived low = x <= 2
+invariant inv_ne3 { x != 3 }
+temporal alw_ne3 { always { x != 3 } }
+temporal alw_ne5 { always { x != 5 } }
+spec main { constraint low
+  allow Deadlock }

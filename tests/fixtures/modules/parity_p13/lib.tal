@@ -1,0 +1,3 @@
+pub fn small(x: Int) -> Bool {
+  x < 3
+}

@@ -1,0 +1,6 @@
+# map.sum_on with a key that the map lacks.
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { map.sum_on({0: 1}, {x + 5}) >= 0 }
+spec main {}

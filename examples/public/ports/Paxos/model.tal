@@ -1,0 +1,281 @@
+# Port of tlaplus/Examples specifications/Paxos/Paxos.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# This is the unsymmetrized b1 model: three acceptors, two values,
+# majority quorums, and ballots 0..1.
+
+use types *
+use voting
+
+type Message {
+  Prepare(ballot: 0..last_ballot)
+  Promise(
+    acceptor: Acceptor,
+    ballot: 0..last_ballot,
+    max_voted_ballot: no_ballot..last_ballot,
+    max_value: Value,
+  )
+  Accept(ballot: 0..last_ballot, value: Value)
+  Accepted(acceptor: Acceptor, ballot: 0..last_ballot, value: Value)
+}
+
+const acceptors   = {A1, A2, A3}
+const values      = {V1, V2}
+const last_ballot = 1
+const ballots     = 0..last_ballot
+const no_ballot   = -1
+const quorums     = {
+  {A1, A2},
+  {A1, A3},
+  {A2, A3},
+}
+
+assume quorum_assumption {
+  all quorum in quorums { quorum subseteq acceptors } &&
+    all left, right in quorums { (left intersect right) != {} }
+}
+
+state max_ballot[acceptors]: no_ballot..last_ballot
+state max_voted_ballot[acceptors]: no_ballot..last_ballot
+state max_value[acceptors]: Value
+state messages: Set(Message)
+
+init {
+  max_ballot       |-> no_ballot
+  max_voted_ballot |-> no_ballot
+  max_value        |-> NoValue
+  messages         = {}
+}
+
+fn voted_for(acceptor: Acceptor, ballot: 0..last_ballot, value: Value) -> Bool {
+  any Accepted(acceptor: voter, ballot: voted_ballot, value: voted_value) in messages {
+    voter == acceptor && voted_ballot == ballot && voted_value == value
+  }
+}
+
+fn did_not_vote_at(acceptor: Acceptor, ballot: 0..last_ballot) -> Bool {
+  all value in values { !voted_for(acceptor, ballot, value) }
+}
+
+fn cannot_vote_at(acceptor: Acceptor, ballot: 0..last_ballot) -> Bool {
+  max_ballot[acceptor] > ballot && did_not_vote_at(acceptor, ballot)
+}
+
+fn none_other_choosable_at(ballot: 0..last_ballot, value: Value) -> Bool {
+  any quorum in quorums {
+    all acceptor in quorum {
+      voted_for(acceptor, ballot, value) ||
+        cannot_vote_at(acceptor, ballot)
+    }
+  }
+}
+
+fn safe_at(ballot: 0..last_ballot, value: Value) -> Bool {
+  all previous in 0..(ballot - 1) {
+    none_other_choosable_at(previous, value)
+  }
+}
+
+fn shows_safe_at(
+  quorum: Set(Acceptor),
+  ballot: 0..last_ballot,
+  value: Value,
+) -> Bool {
+  all acceptor in quorum { max_ballot[acceptor] >= ballot } &&
+    any previous in no_ballot..(ballot - 1) {
+      (previous != no_ballot =>
+        any acceptor in quorum { voted_for(acceptor, previous, value) }) &&
+      all intermediate in (previous + 1)..(ballot - 1), acceptor in quorum {
+        did_not_vote_at(acceptor, intermediate)
+      }
+    }
+}
+
+fn chosen_at(ballot: 0..last_ballot, value: Value) -> Bool {
+  any quorum in quorums {
+    all acceptor in quorum { voted_for(acceptor, ballot, value) }
+  }
+}
+
+fn chosen(value: Value) -> Bool {
+  any ballot in ballots { chosen_at(ballot, value) }
+}
+
+# Some quorum promised this ballot, and the value is free (none of them
+# voted) or is the value of the highest vote they reported.
+fn quorum_allows(ballot: 0..last_ballot, value: Value) -> Bool {
+  any quorum in quorums {
+    let promises = {Promise(acceptor: sender, ballot: promised, ..) in messages |
+        sender in quorum && promised == ballot}
+    let votes = {Promise(max_voted_ballot: previous, ..) in promises | previous >= 0}
+    all acceptor in quorum {
+      any Promise(acceptor: sender, ..) in promises { sender == acceptor }
+    } &&
+      (votes == {} ||
+        any Promise(
+          max_voted_ballot: previous,
+          max_value: reported,
+          ..
+        ) in votes {
+          reported == value &&
+            all Promise(max_voted_ballot: other_previous, ..) in votes {
+              previous >= other_previous
+            }
+        })
+  }
+}
+
+action phase1a(ballot: 0..last_ballot) {
+  next {
+    messages' = messages union {Prepare(ballot)}
+  }
+}
+
+action phase1b(acceptor: Acceptor) {
+  choose Prepare(ballot) in messages {
+    require ballot > max_ballot[acceptor]
+    next {
+      max_ballot'[acceptor] = ballot
+      messages'             = messages union {
+        Promise(
+          acceptor,
+          ballot,
+          max_voted_ballot: max_voted_ballot[acceptor],
+          max_value: max_value[acceptor],
+        ),
+      }
+    }
+  }
+}
+
+action phase2a(ballot: 0..last_ballot, value: Value) {
+  require !any Accept(ballot: proposed, ..) in messages { proposed == ballot }
+  require quorum_allows(ballot, value)
+  next {
+    messages' = messages union {Accept(ballot, value)}
+  }
+}
+
+action phase2b(acceptor: Acceptor) {
+  choose Accept(ballot, value) in messages {
+    require ballot >= max_ballot[acceptor]
+    next {
+      max_ballot'[acceptor]       = ballot
+      max_voted_ballot'[acceptor] = ballot
+      max_value'[acceptor]        = value
+      messages'                   = messages union {
+        Accepted(acceptor, ballot, value),
+      }
+    }
+  }
+}
+
+step {
+  choose {
+    choose ballot in ballots {
+      phase1a(ballot)
+    }
+    choose ballot in ballots, value in values {
+      phase2a(ballot, value)
+    }
+    choose acceptor in acceptors {
+      phase1b(acceptor)
+    }
+    choose acceptor in acceptors {
+      phase2b(acceptor)
+    }
+  }
+}
+
+fn message_invariant(message: Message) -> Bool {
+  let ballot = message.ballot
+  case message {
+    Prepare(..) -> True
+    Promise(
+      acceptor: acceptor,
+      max_voted_ballot: previous,
+      max_value: previous_value,
+      ..
+    ) ->
+      max_ballot[acceptor] >= ballot &&
+        (previous >= 0 => voted_for(acceptor, previous, previous_value))
+    # TypeOK: the value of a "2a" message is in Value (NoValue is None).
+    Accept(value: value, ..) ->
+      value in values &&
+        any quorum in quorums { shows_safe_at(quorum, ballot, value) } &&
+        all Accept(ballot: other_ballot, value: other_value) in messages {
+          other_ballot == ballot => other_value == value
+        }
+    # TypeOK: the value of a "2b" message is in Value. Inv: (m.type = "2b") =>
+    # maxVBal[m.acc] >= m.bal /\ some "2a" message has the same ballot and value.
+    Accepted(acceptor: acceptor, value: value, ..) ->
+      value in values &&
+        max_voted_ballot[acceptor] >= ballot &&
+        any Accept(ballot: proposed, value: proposed_value) in messages {
+          proposed == ballot && proposed_value == value
+        }
+  }
+}
+
+fn votes_safe() -> Bool {
+  all acceptor in acceptors, ballot in ballots, value in values {
+    voted_for(acceptor, ballot, value) => safe_at(ballot, value)
+  }
+}
+
+fn one_value_per_ballot() -> Bool {
+  all Accepted(ballot: left_ballot, value: left_value, ..),
+  Accepted(ballot: right_ballot, value: right_value, ..) in messages {
+    left_ballot == right_ballot => left_value == right_value
+  }
+}
+
+fn invariant_holds() -> Bool {
+  all acceptor in acceptors { max_ballot[acceptor] >= max_voted_ballot[acceptor] } &&
+  all acceptor in acceptors {
+    if max_voted_ballot[acceptor] == no_ballot {
+      max_value[acceptor] == NoValue
+    } else {
+      voted_for(
+          acceptor,
+          max_voted_ballot[acceptor],
+          max_value[acceptor],
+        )
+    }
+  } &&
+    all message in messages { message_invariant(message) } &&
+    votes_safe() &&
+    one_value_per_ballot()
+}
+
+invariant inv {
+  invariant_holds()
+}
+
+invariant agreement {
+  all left, right in values {
+    (chosen(left) && chosen(right)) => left == right
+  }
+}
+
+reach value_can_be_chosen {
+  any value in values { chosen(value) }
+}
+
+# votes == [a \in Acceptor |-> {<<m.bal, m.val>> : m \in {mm \in msgs : mm.type = "2b"
+#                                                          /\ mm.acc = a}}]
+# of Paxos.tla, the state function that V == INSTANCE Voting maps to Voting's votes.
+derived paxos_votes = {voter in acceptors |-> {(
+                                                 voted_ballot,
+                                                 voted_value
+                                               ) for Accepted(acceptor: sender, ballot: voted_ballot, value: voted_value) in messages | sender == voter}}
+
+# V == INSTANCE Voting, with votes <- votes and maxBal <- maxBal.
+inst voting_bar = voting(values = values, acceptors = acceptors, quorums = quorums, ballots = ballots) maps {
+  votes   = paxos_votes
+  max_bal = max_ballot
+}
+
+# MCPaxosTiny.cfg: PROPERTY prop_1560336937635612000 == V!Spec.
+spec main {
+  refines voting_bar
+}

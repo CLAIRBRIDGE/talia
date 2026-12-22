@@ -1,0 +1,166 @@
+# Port of tlaplus/Examples specifications/MisraReachability/ParReach.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# Models: APParReach.cfg (scenario ap_par_reach, spec ap: INIT Init, NEXT Next,
+# INVARIANT Inv, constants from APParReach.tla) and MCParReach.cfg (scenario mc_par_reach,
+# spec mc: SPECIFICATION Spec, INVARIANT Inv, PROPERTY Refines). Both bind the same
+# parameters; Succ <- SuccVal or ConnectedToSomeButNotAll is the param succ_def.
+
+use succ_sets *
+use reachable
+
+# The processes p1 and p2 (the model values p1_OF_PROC, p2_OF_PROC in APParReach.tla).
+type Proc {
+  P1
+  P2
+}
+
+# Which operator the .cfg overrides Succ with.
+type SuccDef {
+  SuccVal
+  ConnectedToSomeButNotAll
+}
+
+param nodes: Set(Int)
+param root: Int
+param procs: Set(Proc)
+param succ_def: SuccDef
+
+assume root_assump { root in nodes }
+assume procs_assump { procs != {} }
+
+const succ = case succ_def {
+  SuccVal                  -> { {n in nodes |-> nodes - {n}} }
+  ConnectedToSomeButNotAll -> { connected_to_some_but_not_all(nodes) }
+}
+
+# SuccAssump == Succ \in [Nodes -> SUBSET Nodes]
+assume succ_assump { map.keys(succ) == nodes && all n in nodes { succ[n] subseteq nodes } }
+
+state marked: Set(Int)
+state vroot: Set(Int)
+state pc[procs]: String
+state u[procs]: Int
+state to_vroot[procs]: Set(Int)
+
+init {
+  marked   = {}
+  vroot    = {root}
+  u        = {self in procs |-> root}
+  to_vroot = {self in procs |-> { {} }}
+  pc       = {self in procs |-> "a"}
+}
+
+action a(self: Proc) {
+  require pc[self] == "a"
+  when vroot != {} {
+    choose v in vroot {
+      next {
+        u'[self]  = v
+        pc'[self] = "b"
+      }
+    }
+  } else {
+    next { pc'[self] = "Done" }
+  }
+}
+
+action b(self: Proc) {
+  require pc[self] == "b"
+  when u[self] notin marked {
+    next {
+      marked'         = marked union {u[self]}
+      to_vroot'[self] = succ[u[self]]
+      pc'[self]       = "c"
+    }
+  } else {
+    next {
+      vroot'    = vroot - {u[self]}
+      pc'[self] = "a"
+    }
+  }
+}
+
+action c(self: Proc) {
+  require pc[self] == "c"
+  when to_vroot[self] != {} {
+    choose w in to_vroot[self] {
+      next {
+        vroot'          = vroot union {w}
+        to_vroot'[self] = to_vroot[self] - {w}
+        pc'[self]       = "c"
+      }
+    }
+  } else {
+    next { pc'[self] = "a" }
+  }
+}
+
+action p(self: Proc) {
+  choose {
+    a(self)
+    b(self)
+    c(self)
+  }
+}
+
+# Allow infinite stuttering to prevent deadlock on termination.
+action terminating {
+  require all q in procs { pc[q] == "Done" }
+  next {}
+}
+
+step {
+  choose {
+    choose self in procs { p(self) }
+    terminating
+  }
+}
+
+invariant inv {
+  marked subseteq nodes
+  && vroot subseteq nodes
+  && all q in procs {
+    u[q] in nodes
+    && to_vroot[q] subseteq nodes
+    && pc[q] in {"a", "b", "c", "Done"}
+    && (pc[q] in {"a", "b", "Done"} => to_vroot[q] == {})
+    && (pc[q] == "b" => u[q] in (vroot union marked))
+  }
+}
+
+# The refinement mapping of R == INSTANCE Reachable WITH vroot <- vrootBar, pc <- pcBar.
+# vrootBar == vroot \cup UNION {toVroot[i] : i \in Procs}
+# pcBar == IF \A q \in Procs : pc[q] = "Done" THEN "Done" ELSE "a"
+# Both are written inline in the mapping. vrootBar is a comprehension, not a
+# functions.fold_set. It is in parentheses because the mapping is substituted into
+# the abstract module without them.
+inst sequential = reachable(nodes = nodes, succ = succ, root = root) maps {
+  vroot = (vroot union {node_x for proc_i in procs, node_x in to_vroot[proc_i]})
+  pc    = if (all q in procs { pc[q] == "Done" }) { "Done" } else { "a" }
+}
+
+scenario ap_par_reach {
+  nodes    = {1, 2, 3}
+  root     = 1
+  procs    = {P1, P2}
+  succ_def = SuccVal
+}
+
+scenario mc_par_reach {
+  nodes    = {1, 2, 3, 4}
+  root     = 1
+  procs    = {P1, P2}
+  succ_def = ConnectedToSomeButNotAll
+}
+
+spec ap {
+  run ap_par_reach
+}
+
+# Spec == Init /\ [][Next]_vars /\ \A self \in Procs : WF_vars(p(self))
+spec mc {
+  fair p
+  refines sequential
+  run mc_par_reach
+}

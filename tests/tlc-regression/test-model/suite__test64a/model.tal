@@ -1,0 +1,26 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/suite/test64a.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/suite/Test64a.java.
+fn functions(keys: Set(k), values: Set(v)) -> Set(Map(k, v)) {
+  if keys == {} {
+    {{:}}
+  } else {
+    let key = pick keys
+    {map.insert(rest, key, value) for rest in functions(keys - {key}, values), value in values}
+  }
+}
+
+state x: Bool
+derived a_set = {r in functions({0}, {0}) | x}
+init {
+  x = True }
+step {
+  next {
+  x' = a_set == {} } }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  allow Deadlock
+}

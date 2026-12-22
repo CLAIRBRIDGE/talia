@@ -1,0 +1,11 @@
+use cellz
+
+inst c = cellz()
+
+step { c.stay }
+
+reach zero { c.n == 0 }
+
+spec main {
+  action constraint c.n' > c.n
+}

@@ -1,0 +1,691 @@
+# Liveness on the annotated quotient of `symmetric` against the
+# definition on the full graph. NOTES.md has the source revision and the table
+# of modeled Rust functions. The concrete graph and labels are the model state.
+# init chooses them. compute runs the pure functions once.
+#
+# The concrete system: state 0 (no owner), states 1, 2, 3 (owner W1, W2, W3)
+# and, with `five`, state 4 (done). The group is every permutation of the
+# workers (S3, 6 permutations); it fixes 0 and 4. The graph, the labels and the
+# fair action family are closed under the group, as the compiler requires.
+param five: Bool  # True: the fixed state 4 exists
+param fam: Int    # fair act(w) for each worker w: 0 none, 1 fair, 2 strong fair
+param one: Bool   # True: only act(W1) is fair (a fairness that is not symmetric)
+param dir: Int    # a fair action whose edges are a union of orbits: 0 none, 1 fair, 2 strong fair
+param group: Int  # the set of property shapes, see shapes()
+param rw: Int     # the stored representative of the worker orbit is owner W(rw + 1)
+param mut: Int    # 0 = the code; else one seeded bug, see NOTES.md
+
+# symmetry.rs:from_job and permutations: the order of the group. Permutation k
+# maps worker j to perms[k][j]; permutation 0 is the identity.
+const perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 1, 0], [2, 0, 1]]
+fn ks() -> Set(Int) { 0..5 }
+fn workers() -> Set(Int) { 0..2 }
+fn pst(k: Int, s: Int) -> Int { if s >= 1 && s <= 3 { 1 + perms[k][s - 1] } else { s } }
+# symmetry.rs:inverse_value on a worker index.
+fn inv(k: Int, i: Int) -> Int { list.index_of(perms[k], i) }
+# symmetry.rs:compose: apply b, then a.
+fn compose(a: Int, b: Int) -> Int { list.index_of(perms, [perms[a][perms[b][x]] for x in [0, 1, 2]]) }
+
+# Edge id = u * 5 + v. A stutter is u * 6.
+fn nodes() -> Set(Int) { if five { 0..4 } else { 0..3 } }
+fn src(e: Int) -> Int { e // 5 }
+fn dst(e: Int) -> Int { e % 5 }
+fn stutter(u: Int) -> Int { u * 6 }
+fn raw_ids() -> Set(Int) { {u * 5 + v for u in nodes(),
+                                          v in nodes() } - {stutter(u) for u in nodes()} }
+fn pedge(k: Int, e: Int) -> Int { pst(k, src(e)) * 5 + pst(k, dst(e)) }
+fn classes() -> Set(Set(Int)) { {{pedge(k, e) for k in ks()} for e in raw_ids()} }
+
+state raw: Set(Int)
+state pb: Set(Int)   # p_i: 0 at state 0, 1 at owner i, 2 at another owner, 3 at state 4
+state rb: Set(Int)   # r (symmetric): 0 at state 0, 1 at an owner, 2 at state 4
+state ft: Set(Int)   # the edge types of act(i), see ftype
+state dc: Set(Set(Int)) # the orbits of edges of the direct fair action
+state initial: Set(Int)
+state shape: Int
+state phase: Int
+state res_def: Bool
+state res_q: Bool          # True: the code checks this property on the quotient
+# [verdict, decoded lasso]. The verdict is [] when the property holds, else
+# [length of prefix] + prefix + cycle (product edges). The decoded lasso has the
+# same form with concrete edges. [-1]: the lasso builder found no path.
+state res: List(List(Int))
+
+# ---------- Property shapes: the DNF of the negated property, for index i ----------
+# Atoms: 10 p_i, 11 ~p_i, 12 r, 13 ~r, 20 <<act(i)>>, 21 ~<<act(i)>>.
+# 300 + x = []<>x, 400 + x = <>[]x.
+fn dnf(sh: Int) -> Set(Set(Int)) {
+  if sh == 0 { {{411}} } else {
+    if sh == 1 { {{311}} } else {
+      if sh == 2 { {{411, 313}} } else {
+        if sh == 3 { {{411}, {413}} } else {
+          if sh == 4 { {{421}} } else {
+            if sh == 5 { {{313}} } else { {{411}} } } } } }
+  }
+}
+# 0: all i: []<>p_i. 1: all i: <>[]p_i. 2: all i: ([]<>p_i or <>[]r).
+# 3: all i: ([]<>p_i and []<>r). 4: all i: []<><<act(i)>>. 5: <>[]r (no index).
+# 6: []<>p_W1: the index is fixed, so the property is not symmetric.
+fn shapes() -> Set(Int) {
+  if group == 0 { {0, 1, 2, 3, 4} } else { if group == 1 { {5, 6} } else { {group - 100} } }
+}
+fn indexed(sh: Int) -> Bool { sh <= 4 }
+fn idxs(sh: Int) -> Set(Int) { if indexed(sh) { workers() } else { {0} } }
+
+# The edge type of act(i): 0 is 0 -> i, 1 is i -> 0, 2 is i -> j, 3 is j -> i, 4 is i -> 4.
+fn ftype(i: Int, e: Int) -> Int {
+  let u = src(e)
+  let v = dst(e)
+  if u == 0 && v == 1 + i { 0 } else {
+    if u == 1 + i && v == 0 { 1 } else {
+      if u == 1 + i && v >= 1 && v <= 3 { 2 } else {
+        if v == 1 + i && u >= 1 && u <= 3 { 3 } else {
+          if u == 1 + i && v == 4 { 4 } else { -1 } } } } }
+}
+fn types() -> Set(Int) { if five { 0..4 } else { 0..3 } }
+
+init {
+  choose cl in set.subsets(classes()) {
+    choose f in (if fam == 0 { {{}} } else { set.subsets(types()) }) {
+      choose d in (if dir == 0 { {{}} } else { set.subsets(cl) }) {
+        choose sh in shapes() {
+          choose p in (if sh == 4 || sh == 5 { {{}} } else { set.subsets({x in 0..3 | five || x < 3}) }) {
+            choose r in (if sh == 2 || sh == 3 || sh == 5 { set.subsets({x in 0..2 | five || x < 2}) } else { {{}} }) {
+              choose i in (if five { {{0}} } else { {{0}, {1, 2, 3}, {0, 1, 2, 3}} }) {
+                raw     = {e for c in cl, e in c}
+                ft      = f
+                dc      = d
+                shape   = sh
+                pb      = p
+                rb      = r
+                initial = i
+                phase   = 0
+                res_def = True
+                res_q   = False
+                res     = []
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+action compute {
+  require phase == 0
+  next {
+    phase'   = 1
+    res_def' = definition()
+    res_q'   = use_quotient()
+    res'     = if use_quotient() { both(verdict()) } else { [[], []] }
+  }
+}
+step { compute }
+
+# ---------- Labels and fairness on the concrete graph ----------
+fn edges() -> Set(Int) { raw union {stutter(u) for u in nodes()} }
+fn p_at(i: Int, s: Int) -> Bool {
+  if s == 0 { 0 in pb } else { if s == 4 { 3 in pb } else { if s - 1 == i { 1 in pb } else { 2 in pb } } }
+}
+fn r_at(s: Int) -> Bool { if s == 0 { 0 in rb } else { if s == 4 { 2 in rb } else { 1 in rb } } }
+# components.rs:edge_matches: an edge of act(i) changes the state.
+fn act_e(i: Int, e: Int) -> Bool { e in raw && ftype(i, e) in ft }
+fn dir_e(e: Int) -> Bool { e in raw && any c in dc { e in c } }
+fn fam_inst() -> Set(Int) { if fam == 0 { {} } else { if one { {0} } else { workers() } } }
+# components.rs:enabled, on the original graph.
+fn en_fam(i: Int, s: Int) -> Bool { any e in raw { src(e) == s && act_e(i, e) } }
+fn en_dir(s: Int) -> Bool { any e in raw { src(e) == s && dir_e(e) } }
+fn hold(x: Int, e: Int, i: Int) -> Bool {
+  if x == 10 { p_at(i, src(e)) } else {
+    if x == 11 { !p_at(i, src(e)) } else {
+      if x == 12 { r_at(src(e)) } else {
+        if x == 13 { !r_at(src(e)) } else {
+          if x == 20 { act_e(i, e) } else { !act_e(i, e) } } } } }
+}
+fn per_of(d: Set(Int)) -> Set(Int) { {c - 400 for c in {x in d | x >= 400}} }
+fn rec_of(d: Set(Int)) -> Set(Int) { {c - 300 for c in {x in d | x >= 300 && x < 400}} }
+
+# ---------- Definition: the full graph ----------
+fn reach_from(es: Set(Int), front: Set(Int), seen: Set(Int)) -> Set(Int)
+  decreases 10 - set.size(seen)
+{
+  let more = {dst(e) for e in es} intersect {v in nodes() | any e in es { src(e) in front && dst(e) == v }}
+  if more subseteq seen { seen } else { reach_from(es, more - seen, seen union more) }
+}
+fn verts(es: Set(Int)) -> Set(Int) { {v in nodes() | any e in es { src(e) == v || dst(e) == v }} }
+fn recurrent(es: Set(Int)) -> Bool {
+  es != {} && all u in verts(es) { verts(es) subseteq reach_from(es, {u}, {u}) }
+}
+fn wsf(strength: Int, hit: Bool, vset: Set(Int), en: Set(Int)) -> Bool {
+  hit || (if strength == 1 { !(vset subseteq en) } else { (vset intersect en) == {} })
+}
+fn def_fair(es: Set(Int)) -> Bool {
+  (all k in fam_inst() {
+    wsf(fam, any e in es { act_e(k, e) }, verts(es), {s in nodes() | en_fam(k, s)})
+  })
+  && (dir == 0 || wsf(dir, any e in es { dir_e(e) }, verts(es), {s in nodes() | en_dir(s)}))
+}
+# A lasso with infinitely-often edge set es violates disjunct d for index i when
+# each <>[]x holds on every edge of es and each []<>x on one. For a set V of
+# states, the edges inside V on which every <>[]x holds are the largest such es
+# with states V: a smaller es takes fewer fair edges and hits fewer []<>x. So the
+# brute force over all lassos is equal to the search over V (NOTES.md).
+fn viol(d: Set(Int), i: Int, rs: Set(Int)) -> Bool {
+  any vset in set.subsets(rs) {
+    let es = {e in edges() | src(e) in vset && dst(e) in vset && all x in per_of(d) { hold(x, e, i) }}
+    recurrent(es) && verts(es) == vset && def_fair(es) && all x in rec_of(d) { any e in es { hold(x, e, i) } }
+  }
+}
+fn definition() -> Bool {
+  let rs = reach_from(edges(), initial, initial)
+  !any i in idxs(shape), d in dnf(shape) { viol(d, i, rs) }
+}
+
+# ---------- When the code uses the quotient: quantifiers.rs, symmetry.rs ----------
+# supports_annotated_quotient: a literal with a binding to a worker is not
+# invariant, so a fixed index is refused (M41 accepts it). classify_fairness: a
+# fair family that does not cover the whole domain is refused (M42 makes it a
+# direct condition). A refused job runs on the full graph (algorithm_a.tal).
+fn use_quotient() -> Bool { (shape != 6 || mut == 41) && (fam == 0 || !one || mut == 42) }
+
+# ---------- The quotient graph: ordered_search.rs, search_setup.rs:finish ----------
+fn rep(s: Int) -> Int { if s >= 1 && s <= 3 { 1 + rw } else { s }  }
+# symmetry.rs:transporter: the first permutation that maps the stored
+# representative of the target to the concrete successor. A stutter has 0.
+fn tperm(e: Int) -> Int {
+  if src(e) == dst(e) { 0 } else { set.min({k in ks() | pst(k, rep(dst(e))) == dst(e)}) }
+}
+fn q_close(front: Set(Int), seen: Set(Int)) -> Set(Int)
+  decreases 10 - set.size(seen)
+{
+  let more = {rep(dst(e)) for e in edges() | src(e) in front}
+  if more subseteq seen { seen } else { q_close(more - seen, seen union more) }
+}
+fn stored() -> Set(Int) {
+  let st = {rep(s) for s in initial}
+  q_close(st, st)
+}
+
+# ---------- Product: product.rs with a property thread ----------
+# A vertex is state * 3 + index. A product edge is concrete edge * 3 + index of
+# its source. The target index is inverse_value(index, permutation) (M40: the
+# permutation itself).
+fn tr(k: Int, i: Int) -> Int {
+  if indexed(shape) { if mut == 40 { perms[k][i] } else { inv(k, i) } } else { i }
+}
+fn vs(v: Int) -> Int { v // 3 }
+fn vi(v: Int) -> Int { v % 3 }
+fn pv(x: Int) -> Int { x // 3 }
+fn ps(x: Int) -> Int { src(pv(x)) * 3 + x % 3 }
+fn pw(x: Int) -> Int { rep(dst(pv(x))) * 3 + tr(tperm(pv(x)), x % 3) }
+fn hold_p(a: Int, x: Int) -> Bool { hold(a, pv(x), x % 3) }
+fn out_of(v: Int) -> Set(Int) { {e * 3 + vi(v) for e in edges() | src(e) == vs(v)} }
+fn p_bfs(queue: List(Int), parent: Map(Int, Int), fuel: Int) -> Map(Int, Int)
+  decreases fuel
+{
+  if list.is_empty(queue) || fuel <= 0 { parent } else {
+    let v     = list.first(queue)
+    let fresh = {pw(x) for x in out_of(v)} - map.keys(parent)
+    let via   = {w in fresh |-> set.min({x in out_of(v) | pw(x) == w})}
+    p_bfs(list.rest(queue) + set.to_list(fresh),
+      {k in map.keys(parent) union fresh |-> if k in fresh { via[k] } else { parent[k] }}, fuel - 1)
+  }
+}
+fn p_parents() -> Map(Int, Int) {
+  let st = {rep(s) * 3 + i for s in initial, i in idxs(shape)}
+  p_bfs(set.to_list(st), {k in st |-> -1}, 200)
+}
+fn tree_path(parent: Map(Int, Int), v: Int, fuel: Int) -> List(Int)
+  decreases fuel
+{
+  if fuel <= 0 || parent[v] < 0 { [] } else { tree_path(parent, ps(parent[v]), fuel - 1) + [parent[v]] }
+}
+fn dist(parent: Map(Int, Int), v: Int) -> Int { list.length(tree_path(parent, v, 200)) }
+
+# ---------- Components ----------
+fn fw(adj: Map(Int, Set(Int)), allowed: Set(Int), front: Set(Int), seen: Set(Int)) -> Set(Int)
+  decreases set.size(allowed) - set.size(seen)
+{
+  let more = {y in allowed | y notin seen && any x in front { any p in adj[x] { pw(p) == y } }}
+  if more == {} { seen } else { fw(adj, allowed, more, seen union more) }
+}
+fn bw(adj: Map(Int, Set(Int)), allowed: Set(Int), front: Set(Int), seen: Set(Int)) -> Set(Int)
+  decreases set.size(allowed) - set.size(seen)
+{
+  let more = {y in allowed | y notin seen && any p in adj[y] { pw(p) in front }}
+  if more == {} { seen } else { bw(adj, allowed, more, seen union more) }
+}
+fn comps(adj: Map(Int, Set(Int)), allowed: Set(Int)) -> Set(Set(Int)) {
+  {(fw(adj, allowed, {v}, {v}) intersect bw(adj, allowed, {v}, {v})) for v in allowed}
+}
+fn inside(adj: Map(Int, Set(Int)), c: Set(Int)) -> Set(Int) {
+  {x in {y for v in c, y in adj[v]} | pw(x) in c}
+}
+
+# ---------- Fairness on the quotient ----------
+# The direct conditions in spec order: the orbit action, then (M42 only) act(W1).
+fn direct() -> List(Int) { (if dir == 0 { [] } else { [0] }) + (if fam != 0 && one { [1] } else { [] }) }
+fn d_str(c: Int) -> Int { if c == 0 { dir } else { fam } }
+fn d_edge(c: Int, e: Int) -> Bool { if c == 0 { dir_e(e) } else { act_e(0, e) } }
+fn d_en(c: Int, s: Int) -> Bool { if c == 0 { en_dir(s) } else { en_fam(0, s) } }
+fn threaded() -> Bool { fam != 0 && !one }
+fn first_strong(ins: Set(Int), c: Set(Int), todo: List(Int)) -> Int
+  decreases list.length(todo)
+{
+  if list.is_empty(todo) { -1 } else {
+    let k = list.first(todo)
+    if d_str(k) == 2 && !(any x in ins { d_edge(k, pv(x)) }) && any v in c { d_en(k, vs(v)) } { k } else {
+      first_strong(ins, c, list.rest(todo))
+    }
+  }
+}
+# components.rs:threaded_bad_vertices. A node is vertex * 3 + worker. M43: the
+# worker index does not follow the permutation. M44: a disabled worker is no goal
+# for fair (WF read as SF).
+fn t_next(x: Int, k: Int) -> Int { if mut == 43 { k } else { inv(tperm(pv(x)), k) } }
+fn executed(ins: Set(Int), v: Int, k: Int) -> Bool { any x in ins { ps(x) == v && act_e(k, pv(x)) } }
+fn t_back(ins: Set(Int), c: Set(Int), seen: Set(Int)) -> Set(Int)
+  decreases 1000 - set.size(seen)
+{
+  let more = {v * 3 + k for v in c, k in workers() | any x in ins { ps(x) == v && (pw(x) * 3 + t_next(x, k)) in seen }}
+  if more subseteq seen { seen } else { t_back(ins, c, seen union more) }
+}
+fn threaded_bad(adj: Map(Int, Set(Int)), c: Set(Int)) -> Set(Int) {
+  let ins   = inside(adj, c)
+  let goals = {v * 3 + k for v in c,
+                             k in workers() | executed(ins, v, k) || (fam == 1 && mut != 44 && !en_fam(k, vs(v)))}
+  let back = t_back(ins, c, goals)
+  {v in c | any k in workers() { (fam == 1 || en_fam(k, vs(v))) && (v * 3 + k) notin back }}
+}
+
+# ---------- Acceptance: acceptance.rs:accepting_component_with_conditions ----------
+fn scan(adj: Map(Int, Set(Int)), rec: Set(Int), queue: Set(Set(Int)), out: Set(Set(Int)), fuel: Int) -> Set(Set(Int))
+  decreases fuel
+{
+  if queue == {} || fuel <= 0 { out } else {
+    let c    = set.pick(queue)
+    let rest = queue - {c}
+    let ins  = inside(adj, c)
+    if c == {} || ins == {} || !(all a in rec { any x in ins { hold_p(a, x) } }) { scan(adj, rec, rest, out, fuel - 1) } else {
+      let bad = if threaded() { threaded_bad(adj, c) } else { {} }
+      if bad != {} { scan(adj, rec, rest union comps(adj, c - bad), out, fuel - 1) } else {
+        let weak_failed = any k in list.to_set(direct()) {
+          d_str(k) == 1 && !(any x in ins { d_edge(k, pv(x)) }) && all v in c { d_en(k, vs(v)) }
+        }
+        let sf = first_strong(ins, c, direct())
+        if weak_failed { scan(adj, rec, rest, out, fuel - 1) } else {
+          if sf >= 0 { scan(adj, rec, rest union comps(adj, {v in c | !d_en(sf, vs(v))}), out, fuel - 1) } else {
+            scan(adj, rec, rest, out union {c}, fuel - 1)
+          }
+        }
+      }
+    }
+  }
+}
+
+# ---------- Lasso: lasso.rs ----------
+fn sp_bfs(adj: Map(Int, Set(Int)), c: Set(Int), goal: Set(Int), queue: List(Int), par: Map(Int, Int), fuel: Int) -> Map(Int, Int)
+  decreases fuel
+{
+  if list.is_empty(queue) || fuel <= 0 { {k in {-2} |-> -1} } else {
+    let v = list.first(queue)
+    if v in goal { {m in map.keys(par) union {-2} |-> if m == -2 { v } else { par[m] }} } else {
+      let fresh = {pw(x) for x in adj[v] | pw(x) in c} - map.keys(par)
+      let via   = {w in fresh |-> set.min({x in adj[v] | pw(x) == w})}
+      sp_bfs(adj, c, goal, list.rest(queue) + set.to_list(fresh),
+        {m in map.keys(par) union fresh |-> if m in fresh { via[m] } else { par[m] }}, fuel - 1)
+    }
+  }
+}
+fn sp_walk(par: Map(Int, Int), v: Int, fuel: Int) -> List(Int)
+  decreases fuel
+{
+  if fuel <= 0 || par[v] < 0 { [] } else { sp_walk(par, ps(par[v]), fuel - 1) + [par[v]] }
+}
+fn shortest(adj: Map(Int, Set(Int)), c: Set(Int), cur: Int, goal: Set(Int)) -> List(Int) {
+  let par = sp_bfs(adj, c, goal, [cur], {k in {cur} |-> -1}, 200)
+  if par[-2] < 0 { [] } else { sp_walk(par, par[-2], 200) }
+}
+fn path_end(cur: Int, path: List(Int)) -> Int { if list.is_empty(path) { cur } else { pw(path[list.length(path) - 1]) } }
+fn coord(path: List(Int), k: Int) -> Int
+  decreases list.length(path)
+{
+  if list.is_empty(path) { k } else { coord(list.rest(path), compose(k, tperm(pv(list.first(path))))) }
+}
+# Items: 2000000 + atom, 3000000 + direct condition.
+fn walk(adj: Map(Int, Set(Int)), c: Set(Int), items: List(Int), cur: Int, cyc: List(Int)) -> List(Int)
+  decreases list.length(items)
+{
+  if list.is_empty(items) { [cur] + cyc } else {
+    let it       = list.first(items)
+    let ins      = inside(adj, c)
+    let matching = if it >= 3000000 { {x in ins | d_edge(it - 3000000, pv(x))} } else { {x in ins | hold_p(it - 2000000, x)} }
+    if matching == {} {
+      let weak = if it >= 3000000 { d_str(it - 3000000) == 1 } else { False }
+      if weak {
+        let path = shortest(adj, c, cur, {v in c | !d_en(it - 3000000, vs(v))})
+        walk(adj, c, list.rest(items), path_end(cur, path), cyc + path)
+      } else { walk(adj, c, list.rest(items), cur, cyc) }
+    } else {
+      let path = shortest(adj, c, cur, {ps(x) for x in matching})
+      let at   = path_end(cur, path)
+      let e    = set.min({x in matching | ps(x) == at})
+      walk(adj, c, list.rest(items), pw(e), cyc + path + [e])
+    }
+  }
+}
+# lasso.rs:threaded_requirement_path. BFS over (vertex, worker); par maps a node
+# to [previous node, edge]; par[-2] = [goal node, execution edge or -1].
+fn t_bfs(adj: Map(Int, Set(Int)), c: Set(Int), queue: List(Int), par: Map(Int, List(Int)), en_seen: Bool, fuel: Int) -> Map(Int, List(Int))
+  decreases fuel
+{
+  if list.is_empty(queue) || fuel <= 0 { {m in map.keys(par) union {-3} |-> if m == -3 { [if en_seen { 1 } else { 0 }] } else { par[m] }} } else {
+    let node = list.first(queue)
+    let v    = node // 3
+    let k    = node % 3
+    let ins  = inside(adj, c)
+    let ex   = {x in ins | ps(x) == v && act_e(k, pv(x))}
+    let en2  = en_seen || en_fam(k, vs(v))
+    if ex != {} { {m in map.keys(par) union {-2} |-> if m == -2 { [node, set.min(ex)] } else { par[m] }} } else {
+      if fam == 1 && !en_fam(k, vs(v)) { {m in map.keys(par) union {-2} |-> if m == -2 { [node, -1] } else { par[m] }} } else {
+        let outs  = {x in adj[v] | pw(x) in c}
+        let fresh = {pw(x) * 3 + inv(tperm(pv(x)), k) for x in outs} - map.keys(par)
+        let via   = {m in fresh |-> set.min({x in outs | pw(x) * 3 + inv(tperm(pv(x)), k) == m})}
+        t_bfs(adj, c, list.rest(queue) + set.to_list(fresh),
+          {m in map.keys(par) union fresh |-> if m in fresh { [node, via[m]] } else { par[m] }}, en2, fuel - 1)
+      }
+    }
+  }
+}
+fn t_walk(par: Map(Int, List(Int)), node: Int, fuel: Int) -> List(Int)
+  decreases fuel
+{
+  if fuel <= 0 || list.is_empty(par[node]) { [] } else { t_walk(par, par[node][0], fuel - 1) + [par[node][1]] }
+}
+# The path for one worker index from cur, or [-1] when none exists.
+fn t_path(adj: Map(Int, Set(Int)), c: Set(Int), cur: Int, k: Int) -> List(Int) {
+  let start = cur * 3 + k
+  let par   = t_bfs(adj, c, [start], {m in {start} |-> []}, False, 400)
+  if -2 in map.keys(par) {
+    t_walk(par, par[-2][0], 400) + (if par[-2][1] >= 0 { [par[-2][1]] } else { [] })
+  } else { if fam == 2 && par[-3][0] == 0 { [] } else { [-1] } }
+}
+fn t_items(adj: Map(Int, Set(Int)), c: Set(Int), todo: List(Int), cur: Int, cyc: List(Int)) -> List(Int)
+  decreases list.length(todo)
+{
+  if list.is_empty(todo) { [cur] + cyc } else {
+    # M46: the index is the original worker, not inverse_value(original, coordinate).
+    let k    = if mut == 46 { list.first(todo) } else { inv(coord(cyc, 0), list.first(todo)) }
+    let path = t_path(adj, c, cur, k)
+    if path == [-1] { [-1] } else { t_items(adj, c, list.rest(todo), path_end(cur, path), cyc + path) }
+  }
+}
+fn lasso_cycle(adj: Map(Int, Set(Int)), c: Set(Int), rec: Set(Int), start: Int) -> List(Int) {
+  let items = [2000000 + x for x in set.to_list(rec)] + [3000000 + k for k in direct()]
+  let w0    = walk(adj, c, items, start, [])
+  let w     = if threaded() { t_items(adj, c, [0, 1, 2], w0[0], w0[1:]) } else { w0 }
+  if w == [-1] { [-1] } else {
+    let cyc = w[1:] + shortest(adj, c, w[0], {start})
+    if list.is_empty(cyc) {
+      let e = if (stutter(vs(start)) * 3 + vi(start)) in adj[start] { stutter(vs(start)) * 3 + vi(start) } else { set.min(inside(adj, c) intersect adj[start]) }
+      [e] + shortest(adj, c, pw(e), {start})
+    } else { cyc }
+  }
+}
+
+# ---------- One disjunct and the verdict: checking.rs ----------
+fn dj(d: Set(Int)) -> List(Int) {
+  let parent = p_parents()
+  let full   = {v in map.keys(parent) |-> out_of(v)}
+  let adj    = {v in map.keys(full) |-> {x in full[v] | all a in per_of(d) { hold_p(a, x) }}}
+  let out    = scan(adj, rec_of(d), comps(adj, map.keys(adj)), {}, 400)
+  if out == {} { [] } else {
+    let best  = set.min({set.min({dist(parent, v) for v in c}) for c in out})
+    let c     = set.pick({x in out | set.min({dist(parent, v) for v in x}) == best})
+    let start = set.min({v in c | dist(parent, v) == best})
+    let pre   = tree_path(parent, start, 200)
+    [list.length(pre)] + pre + lasso_cycle(adj, c, rec_of(d), start)
+  }
+}
+fn first_cex(todo: List(Set(Int))) -> List(Int)
+  decreases list.length(todo)
+{
+  if list.is_empty(todo) { [] } else {
+    let r = dj(list.first(todo))
+    if list.is_empty(r) { first_cex(list.rest(todo)) } else { r }
+  }
+}
+fn sl(ks: Set(Set(Int))) -> List(Set(Int)) {
+  if ks == {} { [] } else {
+    let k = set.pick(ks)
+    [k] + sl(ks - {k})
+  }
+}
+fn verdict() -> List(Int) { first_cex(sl(dnf(shape))) }
+fn both(v: List(Int)) -> List(List(Int)) { [v, decoded(v)] }
+
+# ---------- counterexample.rs:annotated_counterexample_trace ----------
+# The concrete state after a quotient edge is coordinate(permutation(target)).
+# The cycle repeats until the coordinate is the one at the loop start (M45: once).
+fn dec(path: List(Int), cur: Int, k: Int, out: List(Int)) -> List(Int)
+  decreases list.length(path)
+{
+  if list.is_empty(path) { [cur, k] + out } else {
+    let e     = pv(list.first(path))
+    let after = pst(k, pst(tperm(e), rep(dst(e))))
+    let ce    = if src(e) == dst(e) { stutter(cur) } else { cur * 5 + after }
+    dec(list.rest(path), after, compose(k, tperm(e)), out + [ce])
+  }
+}
+fn rounds(cyc: List(Int), cur: Int, k: Int, k0: Int, out: List(Int), fuel: Int) -> List(Int)
+  decreases fuel
+{
+  let r = dec(cyc, cur, k, [])
+  if r[1] == k0 || fuel <= 1 || mut == 45 { out + r[2:] } else { rounds(cyc, r[0], r[1], k0, out + r[2:], fuel - 1) }
+}
+fn decoded(res: List(Int)) -> List(Int) {
+  if list.is_empty(res) || list.length(res) < 2 { [] } else {
+    let m   = res[0]
+    let pre = res[1:(1 + m)]
+    let cyc = res[(1 + m):]
+    if cyc == [-1] { [-1] } else {
+      let s0 = if m > 0 { vs(ps(pre[0])) } else { vs(ps(cyc[0])) }
+      let r  = dec(pre, s0, 0, [])
+      [m] + r[2:] + rounds(cyc, r[0], r[1], r[1], [], 6)
+    }
+  }
+}
+
+# ---------- The decoded lasso, read literally on the full graph ----------
+fn chain(es: List(Int)) -> Bool { all i in 0..(list.length(es) - 2) { dst(es[i]) == src(es[i + 1]) } }
+fn lasso_real(x: List(Int)) -> Bool {
+  x != [-1] && list.length(x) >= 2 && lasso_ok(x)
+}
+fn lasso_ok(x: List(Int)) -> Bool {
+  let m      = x[0]
+  let pre    = x[1:(1 + m)]
+  let cyc    = x[(1 + m):]
+  let all_es = pre + cyc
+  let es     = list.to_set(cyc)
+  list.length(cyc) > 0
+  && list.to_set(all_es) subseteq edges()
+  && chain(all_es) && dst(cyc[list.length(cyc) - 1]) == src(cyc[0])
+  && src(all_es[0]) in initial
+  && recurrent(es) && def_fair(es)
+  && any i in idxs(shape), d in dnf(shape) {
+    (all a in per_of(d) { all e in es { hold(a, e, i) } }) && all a in rec_of(d) { any e in es { hold(a, e, i) } }
+  }
+}
+
+# ---------- Properties ----------
+invariant s_agrees { phase == 0 || !res_q || list.is_empty(res[0]) == res_def }
+invariant s_lasso { phase == 0 || !res_q || list.is_empty(res[0]) || lasso_real(res[1]) }
+reach s_holds { phase == 1 && res_q && res_def }
+reach s_fails { phase == 1 && res_q && !res_def }
+
+spec symmetry_spec {
+  check s_agrees, s_lasso, s_holds, s_fails
+  allow Deadlock
+}
+scenario sym4_none {
+  five  = False
+  fam   = 0
+  one   = False
+  dir   = 0
+  group = 0
+  rw    = 0
+  mut   = 0
+}
+scenario sym4_fam_wf {
+  five  = False
+  fam   = 1
+  one   = False
+  dir   = 0
+  group = 0
+  rw    = 0
+  mut   = 0
+}
+scenario sym4_fam_sf {
+  five  = False
+  fam   = 2
+  one   = False
+  dir   = 0
+  group = 0
+  rw    = 0
+  mut   = 0
+}
+scenario sym4_fam_wf_rep2 {
+  five  = False
+  fam   = 1
+  one   = False
+  dir   = 0
+  group = 0
+  rw    = 2
+  mut   = 0
+}
+scenario sym4_dir_wf {
+  five  = False
+  fam   = 0
+  one   = False
+  dir   = 1
+  group = 0
+  rw    = 1
+  mut   = 0
+}
+scenario sym4_dir_sf_fam_wf {
+  five  = False
+  fam   = 1
+  one   = False
+  dir   = 2
+  group = 100
+  rw    = 0
+  mut   = 0
+}
+scenario sym4_plain {
+  five  = False
+  fam   = 1
+  one   = False
+  dir   = 0
+  group = 1
+  rw    = 0
+  mut   = 0
+}
+scenario sym5_fam_wf {
+  five  = True
+  fam   = 1
+  one   = False
+  dir   = 0
+  group = 100
+  rw    = 0
+  mut   = 0
+}
+scenario sym5_fam_sf {
+  five  = True
+  fam   = 2
+  one   = False
+  dir   = 0
+  group = 104
+  rw    = 1
+  mut   = 0
+}
+scenario sm40 {
+  five  = False
+  fam   = 0
+  one   = False
+  dir   = 0
+  group = 0
+  rw    = 0
+  mut   = 40
+}
+scenario sm41 {
+  five  = False
+  fam   = 0
+  one   = False
+  dir   = 0
+  group = 106
+  rw    = 0
+  mut   = 41
+}
+scenario sm42 {
+  five  = False
+  fam   = 1
+  one   = True
+  dir   = 0
+  group = 100
+  rw    = 0
+  mut   = 42
+}
+scenario sm43 {
+  five  = False
+  fam   = 1
+  one   = False
+  dir   = 0
+  group = 100
+  rw    = 0
+  mut   = 43
+}
+scenario sm44 {
+  five  = False
+  fam   = 1
+  one   = False
+  dir   = 0
+  group = 100
+  rw    = 0
+  mut   = 44
+}
+scenario sm45 {
+  five  = False
+  fam   = 0
+  one   = False
+  dir   = 0
+  group = 0
+  rw    = 0
+  mut   = 45
+}
+scenario sm46 {
+  five  = False
+  fam   = 1
+  one   = False
+  dir   = 0
+  group = 100
+  rw    = 0
+  mut   = 46
+}
+scenario sm45b {
+  five  = False
+  fam   = 1
+  one   = False
+  dir   = 0
+  group = 100
+  rw    = 0
+  mut   = 45
+}
+scenario sm46b {
+  five  = True
+  fam   = 1
+  one   = False
+  dir   = 0
+  group = 100
+  rw    = 1
+  mut   = 46
+}

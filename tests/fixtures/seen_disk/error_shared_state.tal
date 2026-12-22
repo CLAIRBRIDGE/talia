@@ -1,0 +1,14 @@
+# Sources 1 and 6 of level 0 step to one new state whose invariant check fails; the other sources add transitions.
+state lane: Int
+state phase: Int
+init { choose value in 0..7 { lane = value
+  phase = 0 } }
+action advance { require phase == 0
+  next { phase' = 1
+    lane' = if lane == 1 || lane == 6 { 99 } else { lane } } }
+action pause { require phase == 0
+  next {} }
+step { choose { advance
+  pause } }
+invariant shared_error { lane != 99 || 1 // (lane - 99) >= 0 }
+spec main { check shared_error }

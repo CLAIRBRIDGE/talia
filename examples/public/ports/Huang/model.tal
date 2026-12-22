@@ -1,0 +1,135 @@
+# Port of tlaplus/Examples specifications/Huang/Huang.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+use talia:dyadic { Rational }
+use talia:functions
+
+type Proc {
+  P1
+  P2
+  P3
+  P4
+  L
+}
+
+param procs: Set(Proc)
+param leader: Proc
+
+assume leader_in_procs { leader in procs }
+
+state active[procs]: Bool
+state weight[procs]: Rational
+state msgs[procs]: List(Rational)
+
+init {
+  active = {p in procs |-> p == leader}
+  weight = {p in procs |-> if p == leader { dyadic.one() } else { dyadic.zero() }}
+  msgs   = {p in procs |-> []}
+}
+
+# Sum of the weights of one process's messages in transit
+# (FoldFunction(Add, Zero, msgs[p])).
+fn list_total(values: List(Rational)) -> Rational {
+  functions.fold_list(values, dyadic.add, dyadic.zero())
+}
+
+# Sum(msgs, Procs)
+fn msgs_total() -> Rational {
+  dyadic.sum({p in procs |-> list_total(msgs[p])})
+}
+
+# Weights of all processes and of all messages in transit.
+invariant type_ok {
+  (all p in procs, i in 0..(msgs[p].size - 1) { dyadic.is_dyadic(msgs[p][i]) }) &&
+    (all p in procs { dyadic.is_dyadic(weight[p]) }) &&
+    dyadic.add(dyadic.sum(weight), msgs_total()) == dyadic.one()
+}
+
+# StateConstraint == \A p \in Procs : weight[p].den <= 8 (the CONSTRAINT of Huang.cfg)
+derived state_constraint = all p in procs { weight[p].den <= 8 }
+
+action send_msg(p: Proc) {
+  require active[p]
+  let halved = dyadic.half(weight[p])
+  choose q in procs {
+    next {
+      weight'[p] = halved
+      msgs'[q]   = list.append(msgs[q], halved)
+    }
+  }
+}
+
+action rcv_msg(p: Proc) {
+  require p != leader
+  choose i in 0..(msgs[p].size - 1) {
+    next {
+      active'[p] = True
+      weight'[p] = dyadic.add(weight[p], msgs[p][i])
+      msgs'[p]   = list.remove_at(msgs[p], i)
+    }
+  }
+}
+
+action idle(p: Proc) {
+  require p != leader
+  require active[p]
+  next {
+    active'[p]    = False
+    msgs'[leader] = list.append(msgs[leader], weight[p])
+    weight'[p]    = dyadic.zero()
+  }
+}
+
+action idle_ldr {
+  require active[leader]
+  next { active'[leader] = False }
+}
+
+action rcv_ldr {
+  choose i in 0..(msgs[leader].size - 1) {
+    next {
+      weight'[leader] = dyadic.add(weight[leader], msgs[leader][i])
+      msgs'[leader]   = list.remove_at(msgs[leader], i)
+    }
+  }
+}
+
+step {
+  choose {
+    choose p in procs { send_msg(p) }
+    choose p in procs { rcv_msg(p) }
+    choose p in procs { idle(p) }
+    rcv_ldr
+    idle_ldr
+  }
+}
+
+derived termination_detected = !active[leader] && weight[leader] == dyadic.one()
+
+derived terminated = all p in procs { !active[p] && list.is_empty(msgs[p]) }
+
+temporal safe {
+  always { termination_detected => always { terminated } }
+}
+
+temporal live {
+  always { terminated => eventually { termination_detected } }
+}
+
+# Companion for the upstream Huang.cfg model (five processes, leader L).
+scenario huang {
+  procs  = {P1, P2, P3, P4, L}
+  leader = L
+}
+
+spec main {
+  constraint state_constraint
+  check type_ok, safe, live
+  fair rcv_ldr
+  fair idle_ldr
+  fair rcv_msg
+  fair idle
+  allow Deadlock
+  expect Holds for type_ok, safe, live
+  run huang
+}

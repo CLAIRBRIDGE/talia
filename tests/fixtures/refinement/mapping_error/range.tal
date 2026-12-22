@@ -1,0 +1,20 @@
+use bounded
+param start: Int
+param destination: Int
+state x: Int
+init { x = start }
+inst a = bounded() maps { v = x }
+step { next { x' = destination } }
+spec main { refines a }
+scenario initial_error {
+  start       = 3
+  destination = 3
+}
+scenario step_error_after_init_counterexample {
+  start       = 1
+  destination = 3
+}
+scenario clean {
+  start       = 0
+  destination = 0
+}

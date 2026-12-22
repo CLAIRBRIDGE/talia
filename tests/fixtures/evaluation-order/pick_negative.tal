@@ -1,0 +1,6 @@
+# Negative integers first: p holds at -3 and fails at 2 (7 // 0); native and TLC hold.
+state z: Int
+init { z = 0 }
+step { next {} }
+invariant p_negative { pick {i in {2, -3} | i < 0 || 7 // z > 0} == -3 }
+invariant p_bool { pick {b in {True, False} | !b || 7 // z > 0} == False }

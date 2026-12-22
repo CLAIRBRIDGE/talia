@@ -1,0 +1,29 @@
+use talia:channel
+
+type Message { Ping }
+param node: Set(Int)
+
+inst nodes[n in node] = channel(msg = Message, cap = 1)
+
+step {
+  choose n in node {
+    choose {
+      nodes[n].send(Ping)
+      next {}
+    }
+  }
+}
+
+invariant bounded { all n in node { nodes[n].buffer.size <= 1 } }
+temporal eventually_full {
+  eventually { all n in node { nodes[n].buffer.size == 1 } }
+}
+
+spec main {
+  fair nodes[n].send
+  run one, two
+  expect Holds for bounded, eventually_full
+}
+
+scenario one { node = set.of(0) }
+scenario two { node = set.of(0, 1) }

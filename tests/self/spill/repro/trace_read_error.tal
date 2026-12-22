@@ -1,0 +1,43 @@
+# Repro: a disk read error while the report reads a trace from a spilled table.
+# The search spills (--memory-limit), then the last state takes a few seconds to
+# expand. While it does, repro/trace_read_error.sh truncates states.bin. The search
+# needs no more disk reads, but the trace of `never_last` reads its states from disk.
+# See ../NOTES.md, "Trace read error".
+const payload = set.to_list(0..999)
+const count   = 12000
+const work    = 40000
+
+state step_no: Int
+state data: List(Int)
+
+init {
+  step_no = 0
+  data    = payload
+}
+
+action advance {
+  require step_no < count
+  next { step_no' = step_no + 1 }
+}
+
+# Only the last state reaches the slow guard: the quantifier holds for every pair,
+# so it runs to the end, and the last conjunct is false. It has no successor.
+action last {
+  require step_no == count
+  require (all i in 0..work { all j in 0..work { i + j + step_no >= 0 } }) && step_no < 0
+  next {}
+}
+
+step {
+  choose {
+    advance
+    last
+  }
+}
+
+invariant never_last { step_no < count }
+
+spec main {
+  allow Deadlock
+  check never_last
+}

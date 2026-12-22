@@ -1,0 +1,12 @@
+state value: 0..2
+init { value = 0 }
+action advance {
+  require value < 2
+  next { value' = value + 1 }
+}
+step { advance }
+
+invariant nonnegative { value >= 0 }
+invariant moves_forward { value' <= value }
+temporal eventually_nonnegative { eventually { value >= 0 } }
+spec behavior {}

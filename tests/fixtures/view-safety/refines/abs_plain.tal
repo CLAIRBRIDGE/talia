@@ -1,0 +1,14 @@
+# Abstract module for the refinement tests: n counts to 2,
+# and up is weakly fair.
+state n: 0..2
+
+init { n = 0 }
+
+action up {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+step { up }
+
+spec behavior {}

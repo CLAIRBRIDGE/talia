@@ -1,0 +1,16 @@
+# A lambda reads the parameter `a` of the lambda that contains it, and both are
+# passed to the same function. apply(a -> apply(b -> 10 * a + b, 2), 1) = 12.
+# Expected: `ok` holds, `bad` fails.
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn apply(op: fn(Int) -> Int, v: Int) -> Int { op(v) }
+
+invariant ok { apply(fn(a) { apply(fn(b) { 10 * a + b }, 2) }, 1 + s) == 12 + 10 * s }
+
+invariant bad { apply(fn(a) { apply(fn(b) { 10 * a + b }, 2) }, 1 + s) == 22 }
+
+spec main {}

@@ -1,0 +1,35 @@
+main.tal	<structural>	Holds
+main.tal	a.l1	Counterexample
+main.tal	a.l1i	Counterexample
+main.tal	a.l4	Counterexample
+main.tal	a.l5	Counterexample
+main.tal	a.l5i	Counterexample
+main.tal	a.l6	Counterexample
+main.tal	a.l2	Holds
+main.tal	a.l2i	Holds
+main.tal	a.l7	Holds
+main.tal	a.l7i	Holds
+main.tal	a.up	Holds
+main.tal	b.l1	Holds
+main.tal	b.l1i	Holds
+main.tal	b.l4	Holds
+main.tal	b.l2	Counterexample
+main.tal	b.l2i	Counterexample
+main.tal	b.l5	Counterexample
+main.tal	b.l5i	Counterexample
+main.tal	b.l6	Counterexample
+main.tal	b.l7	Counterexample
+main.tal	b.l7i	Counterexample
+main.tal	b.up	Counterexample
+idx.tal	<structural>	Holds
+idx.tal	cs.l1	Counterexample	cs[0].l1
+idx.tal	cs.l1i	Counterexample	cs[0].l1i
+idx.tal	cs.l4	Counterexample	cs[0].l4
+idx.tal	cs.l5	Counterexample	cs[0].l5, cs[1].l5
+idx.tal	cs.l5i	Counterexample	cs[0].l5i, cs[1].l5i
+idx.tal	cs.l6	Counterexample	cs[0].l6, cs[1].l6
+idx.tal	cs.l2	Counterexample	cs[1].l2
+idx.tal	cs.l2i	Counterexample	cs[1].l2i
+idx.tal	cs.l7	Counterexample	cs[1].l7
+idx.tal	cs.l7i	Counterexample	cs[1].l7i
+idx.tal	cs.up	Counterexample	cs[1].up

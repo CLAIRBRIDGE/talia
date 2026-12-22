@@ -1,0 +1,148 @@
+# Port of tlaplus/Examples specifications/Paxos/Voting.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The definitions of Voting.tla as pure functions of the two state variables, so
+# that voting.tal (Voting.Spec itself) and model.tal (the refinement mapping of
+# MCPaxos, V == INSTANCE Voting WITH votes <- votes, maxBal <- maxBal) both use
+# them. `votes` and `max_bal` are the arguments votes and maxBal, `Ballot` is
+# the argument `ballots`, `Quorum` is `quorums`, `Value` is `values`.
+
+use types *
+
+# VotedFor(a, b, v)
+pub fn voted_for(votes: Map(Acceptor, Set((Int, Value))), a: Acceptor, b: Int, v: Value) -> Bool {
+  (b, v) in votes[a]
+}
+
+# ChosenAt(b, v)
+pub fn chosen_at(votes: Map(Acceptor, Set((
+                                            Int,
+                                            Value
+                                          ))), quorums: Set(Set(Acceptor)), b: Int, v: Value) -> Bool {
+                                            any q in quorums { all a in q { voted_for(votes, a, b, v) } }
+                                          }
+
+# chosen
+pub fn chosen(
+  votes: Map(Acceptor, Set((Int, Value))),
+  quorums: Set(Set(Acceptor)),
+  values: Set(Value),
+  ballots: Set(Int),
+) -> Set(Value) {
+  {v in values | any b in ballots { chosen_at(votes, quorums, b, v) }}
+}
+
+# DidNotVoteAt(a, b)
+pub fn did_not_vote_at(votes: Map(Acceptor, Set((
+                                                  Int,
+                                                  Value
+                                                ))), values: Set(Value), a: Acceptor, b: Int) -> Bool {
+                                                  all v in values { !voted_for(votes, a, b, v) }
+                                                }
+
+# CannotVoteAt(a, b)
+pub fn cannot_vote_at(
+  votes: Map(Acceptor, Set((Int, Value))),
+  max_bal: Map(Acceptor, Int),
+  values: Set(Value),
+  a: Acceptor,
+  b: Int,
+) -> Bool {
+  max_bal[a] > b && did_not_vote_at(votes, values, a, b)
+}
+
+# NoneOtherChoosableAt(b, v)
+pub fn none_other_choosable_at(
+  votes: Map(Acceptor, Set((Int, Value))),
+  max_bal: Map(Acceptor, Int),
+  quorums: Set(Set(Acceptor)),
+  values: Set(Value),
+  b: Int,
+  v: Value,
+) -> Bool {
+  any q in quorums {
+    all a in q { voted_for(votes, a, b, v) || cannot_vote_at(votes, max_bal, values, a, b) }
+  }
+}
+
+# SafeAt(b, v)
+pub fn safe_at(
+  votes: Map(Acceptor, Set((Int, Value))),
+  max_bal: Map(Acceptor, Int),
+  quorums: Set(Set(Acceptor)),
+  values: Set(Value),
+  b: Int,
+  v: Value,
+) -> Bool {
+  all c in 0..(b - 1) { none_other_choosable_at(votes, max_bal, quorums, values, c, v) }
+}
+
+# VotesSafe
+pub fn votes_safe(
+  votes: Map(Acceptor, Set((Int, Value))),
+  max_bal: Map(Acceptor, Int),
+  acceptors: Set(Acceptor),
+  quorums: Set(Set(Acceptor)),
+  values: Set(Value),
+  ballots: Set(Int),
+) -> Bool {
+  all a in acceptors, b in ballots, v in values {
+    voted_for(votes, a, b, v) => safe_at(votes, max_bal, quorums, values, b, v)
+  }
+}
+
+# OneValuePerBallot
+pub fn one_value_per_ballot(
+  votes: Map(Acceptor, Set((Int, Value))),
+  acceptors: Set(Acceptor),
+  values: Set(Value),
+  ballots: Set(Int),
+) -> Bool {
+  all a1, a2 in acceptors, b in ballots, v1, v2 in values {
+    (voted_for(votes, a1, b, v1) && voted_for(votes, a2, b, v2)) => v1 == v2
+  }
+}
+
+# ShowsSafeAt(Q, b, v)
+pub fn shows_safe_at(
+  votes: Map(Acceptor, Set((Int, Value))),
+  max_bal: Map(Acceptor, Int),
+  values: Set(Value),
+  q: Set(Acceptor),
+  b: Int,
+  v: Value,
+) -> Bool {
+  all a in q { max_bal[a] >= b } &&
+    any c in (-1)..(b - 1) {
+      (c != -1 => any a in q { voted_for(votes, a, c, v) }) &&
+        all d in (c + 1)..(b - 1), a in q { did_not_vote_at(votes, values, a, d) }
+    }
+}
+
+# TypeOK: votes \in [Acceptor -> SUBSET (Ballot \X Value)] and
+# maxBal \in [Acceptor -> Ballot \cup {-1}].
+pub fn type_ok(
+  votes: Map(Acceptor, Set((Int, Value))),
+  max_bal: Map(Acceptor, Int),
+  acceptors: Set(Acceptor),
+  values: Set(Value),
+  ballots: Set(Int),
+) -> Bool {
+  all a in acceptors {
+    votes[a] subseteq {(b, v) for b in ballots, v in values} && max_bal[a] in ({-1} union ballots)
+  }
+}
+
+# Inv == TypeOK /\ VotesSafe /\ OneValuePerBallot
+pub fn inv(
+  votes: Map(Acceptor, Set((Int, Value))),
+  max_bal: Map(Acceptor, Int),
+  acceptors: Set(Acceptor),
+  quorums: Set(Set(Acceptor)),
+  values: Set(Value),
+  ballots: Set(Int),
+) -> Bool {
+  type_ok(votes, max_bal, acceptors, values, ballots) &&
+    votes_safe(votes, max_bal, acceptors, quorums, values, ballots) &&
+    one_value_per_ballot(votes, acceptors, values, ballots)
+}

@@ -1,0 +1,8 @@
+const pairs = {(0, 1), (1, 0)}
+state m[pairs]: Int
+init { m = {p in pairs |-> 0} }
+action bump(p: (Int, Int)) { next { m'[p] = m[p] + 1 } }
+step { choose p in pairs { bump(p) } }
+invariant nonnegative { all p in pairs { m[p] >= 0 } }
+reach two { m[(1, 0)] == 2 }
+spec main {}

@@ -1,0 +1,9 @@
+param start: Int
+state x: Int
+init { x = start }
+step { next {} }
+derived bounded = 6 // x > 0 || x >= 0
+invariant ok { x >= 0 }
+spec main { constraint bounded }
+scenario breach { start = 0 }
+scenario clean { start = 1 }

@@ -1,0 +1,9 @@
+state x
+init { x = 0 }
+step { next {} }
+temporal finishes { eventually { x == 1 } }
+
+spec main {
+  expect Holds for finishes
+  expect Holds for finishes
+}

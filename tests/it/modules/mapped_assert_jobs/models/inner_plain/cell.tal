@@ -1,0 +1,20 @@
+use sub
+
+pub state n: Int
+
+init { n = 0 }
+
+inst d = sub()
+
+pub action up {
+  require n == 0
+  next { n' = 1 }
+}
+
+step {
+  choose {
+    up
+    choose k in 1..2 { d.go(k) }
+    next {}
+  }
+}

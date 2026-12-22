@@ -1,0 +1,13 @@
+# rule: range-field
+# expect: k is outside its declared range
+state y: Int
+state tp: (0..5, Int)
+init {
+  y  = 0
+  tp = (5, 0)
+}
+action set(k: 0..3) {
+  next { y' = k }
+}
+step { set(tp.0) }
+spec main {}

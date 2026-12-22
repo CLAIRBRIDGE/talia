@@ -1,0 +1,7 @@
+type Reply {
+  Reply(process: Int, readable: Bool)
+}
+state reply: Reply
+init { reply = Reply(process: 1, readable: 2) }
+step { next {} }
+spec main {}

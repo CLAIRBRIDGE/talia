@@ -1,0 +1,90 @@
+# Port of tlaplus/Examples specifications/SpecifyingSystems/FIFO/InnerFIFOInstanced.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The hand-expanded variant of InnerFIFO: Channel's definitions are written out
+# twice, once for `in` and once for `out`, with the prefixes in_chan_ and out_chan_.
+# The variables `in` and `out` are the states `in_ch` and `out_ch` (`in` is a keyword).
+# `Message` is the enum `Msg` (msg.tal) with value set `messages`.
+
+use msg *
+
+type Chan {
+  Chan(val: Msg, rdy: 0..1, ack: 0..1)
+}
+
+param messages: Set(Msg)
+
+state in_ch: Chan
+state out_ch: Chan
+state q: List(Msg)
+
+derived in_chan_type_invariant = in_ch.val in messages && in_ch.rdy in {0, 1} && in_ch.ack in {0, 1}
+
+derived out_chan_type_invariant = out_ch.val in messages && out_ch.rdy in {0, 1} && out_ch.ack in {0, 1}
+
+# Init == InChan_Init /\ OutChan_Init /\ q = << >>
+init {
+  choose d in messages {
+    choose r in {0, 1} {
+      in_ch = Chan(val: d, rdy: r, ack: r)
+    }
+  }
+  choose d in messages {
+    choose r in {0, 1} {
+      out_ch = Chan(val: d, rdy: r, ack: r)
+    }
+  }
+  q = []
+}
+
+# TypeInvariant == InChan_TypeInvariant /\ OutChan_TypeInvariant /\ q \in Seq(Message)
+derived type_invariant = in_chan_type_invariant && out_chan_type_invariant && list.to_set(q) subseteq messages
+
+action in_chan_send(d: Msg) {
+  require in_ch.rdy == in_ch.ack
+  next { in_ch' = Chan(..in_ch, val: d, rdy: 1 - in_ch.rdy) }
+}
+
+action in_chan_rcv {
+  require in_ch.rdy != in_ch.ack
+  next { in_ch' = Chan(..in_ch, ack: 1 - in_ch.ack) }
+}
+
+action out_chan_send(d: Msg) {
+  require out_ch.rdy == out_ch.ack
+  next { out_ch' = Chan(..out_ch, val: d, rdy: 1 - out_ch.rdy) }
+}
+
+action out_chan_rcv {
+  require out_ch.rdy != out_ch.ack
+  next { out_ch' = Chan(..out_ch, ack: 1 - out_ch.ack) }
+}
+
+# SSend(msg) == InChan_Send(msg) /\ UNCHANGED <<out, q>>
+action s_send(msg: Msg) {
+  in_chan_send(msg)
+}
+
+# BufRcv == InChan_Rcv /\ q' = Append(q, in.val) /\ UNCHANGED out
+action buf_rcv {
+  require in_ch.rdy != in_ch.ack
+  next {
+    in_ch' = Chan(..in_ch, ack: 1 - in_ch.ack)
+    q'     = q + [in_ch.val]
+  }
+}
+
+# BufSend == q # << >> /\ OutChan_Send(Head(q)) /\ q' = Tail(q) /\ UNCHANGED in
+action buf_send {
+  require q.size > 0
+  require out_ch.rdy == out_ch.ack
+  next {
+    out_ch' = Chan(..out_ch, val: list.first(q), rdy: 1 - out_ch.rdy)
+    q'      = q[1:]
+  }
+}
+
+# RRcv == OutChan_Rcv /\ UNCHANGED <<in, q>>
+action r_rcv {
+  out_chan_rcv
+}

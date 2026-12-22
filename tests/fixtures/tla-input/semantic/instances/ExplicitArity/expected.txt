@@ -1,0 +1,2 @@
+PREDICTION: explicit general-id mismatch: Expected arity 1 but found operator of arity 2.
+PREDICTION: post-check: An operator must be substituted for symbol 'Op', and it must have arity 1.

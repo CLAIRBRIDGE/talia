@@ -1,0 +1,8 @@
+# Port of tlaplus/Examples specifications/SlidingPuzzles/SlidingPuzzles_anim.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# SlidingPuzzles_anim EXTENDS SlidingPuzzles and adds only SVG animation
+# (colours, layout, AnimAlias); it declares no state, action or property.
+# The animation is tooling and is omitted (see PORT-NOTES.md).
+
+use sliding_puzzles *

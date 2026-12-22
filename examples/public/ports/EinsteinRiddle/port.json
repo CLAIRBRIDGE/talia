@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/EinsteinRiddle/Einstein.tla",
+  "upstream_config": "specifications/EinsteinRiddle/Einstein.cfg",
+  "manifest_result": "safety failure",
+  "manifest_distinct_states": null,
+  "comparison_property": "find_solution",
+  "sources": ["model.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/EinsteinRiddle/Einstein.tla",
+      "upstream_config": "specifications/EinsteinRiddle/Einstein.cfg",
+      "scenario": "main_run",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": null,
+        "seconds": 600.8,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.8 s; no TLC verdict."
+    }
+  ]
+}

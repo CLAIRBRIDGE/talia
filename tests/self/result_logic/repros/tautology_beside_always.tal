@@ -1,0 +1,29 @@
+# Message 2253 names no property. Before 2026-11-12 TLC gave the tautology of
+# `vacuous` to each temporal job of the shared run, so `low` held on TLC. Each job
+# now has the result of its own formula: low Counterexample, fine Holds, vacuous
+# Holds as a tautology, on native, TLC and Z3.
+state x: Int
+
+init { x = 0 }
+
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step {
+  choose {
+    up
+    next {}
+  }
+}
+
+temporal low { always { x <= 1 } }
+
+temporal fine { always { x <= 5 } }
+
+temporal vacuous { all id in set.empty() { eventually { x > 3 } } }
+
+spec main {
+  check low, fine, vacuous
+}

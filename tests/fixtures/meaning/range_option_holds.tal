@@ -1,0 +1,27 @@
+# Every value of a ranged type argument stays in range, so nothing fails.
+state o: Option(0..3)
+state s: Set(Option(0..3))
+
+init {
+  o = None
+  s = {}
+}
+
+action w(v: Int) {
+  require o == None
+  next {
+    o' = Some(v)
+    s' = {Some(v)}
+  }
+}
+
+step {
+  choose {
+    choose v in 0..3 { w(v) }
+    next {}
+  }
+}
+
+invariant safe { o == None || s != {} }
+
+spec main {}

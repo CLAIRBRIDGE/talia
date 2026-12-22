@@ -1,0 +1,53 @@
+# The memory stop note with rows in slabs: `stop_wide.tal` with 8 constant
+# variables, so that each row is over 15 bytes and is stored in a row slab.
+state a: Int
+state b: Int
+state p0: Int
+state p1: Int
+state p2: Int
+state p3: Int
+state p4: Int
+state p5: Int
+state p6: Int
+state p7: Int
+
+init {
+  a  = 0
+  b  = 0
+  p0 = 100
+  p1 = 100
+  p2 = 100
+  p3 = 100
+  p4 = 100
+  p5 = 100
+  p6 = 100
+  p7 = 100
+}
+
+action spread_a {
+  require a == 0 && b == 0
+  choose x in 1..1000 {
+    next { a' = x }
+  }
+}
+
+action spread_b {
+  require a > 0 && b == 0
+  choose y in 1..1000 {
+    next { b' = y }
+  }
+}
+
+step {
+  choose {
+    spread_a
+    spread_b
+  }
+}
+
+invariant small { a <= 1000 }
+
+spec main {
+  allow Deadlock
+  check small
+}

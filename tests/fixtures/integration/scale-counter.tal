@@ -1,0 +1,20 @@
+param limit: Int
+
+state count: Int
+
+init { count = 0 }
+
+action increase {
+  require count < limit
+  next { count' = count + 1 }
+}
+
+step { increase }
+
+invariant within_limit { count <= limit }
+
+spec main {
+  allow Deadlock
+}
+
+scenario small { limit = 1000 }

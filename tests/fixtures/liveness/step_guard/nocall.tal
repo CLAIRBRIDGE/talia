@@ -1,0 +1,40 @@
+# guarded.tal with no call of a in the step: `fair a` is accepted, and the step never
+# takes a. The diagnosis says that the step never calls a.
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+action a {
+  require x >= 2
+  next { x' = x + 1 }
+}
+
+action guarded {
+  require x < 2
+  a
+}
+
+action idle { next {} }
+
+step {
+  choose {
+    up
+    idle
+  }
+}
+
+temporal live { eventually { x == 3 } }
+
+spec main {
+  fair a on (x)
+  fair up
+}

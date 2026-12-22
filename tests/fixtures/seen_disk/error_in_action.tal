@@ -1,0 +1,10 @@
+# One run-time error in an action, on the step from level 0 at lane 20 only; no invariant fails.
+state lane: Int
+state phase: Int
+init { choose value in 0..31 { lane = value
+  phase = 0 } }
+action advance { require phase < 2
+  next { phase' = if lane == 20 { 1 // (lane - 20) } else { phase + 1 } } }
+step { advance }
+invariant ok { phase >= 0 }
+spec main { check ok }

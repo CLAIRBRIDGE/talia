@@ -1,0 +1,10 @@
+const nodes  = {1, 2, 3}
+const leader = pick {node in nodes | node > 1}
+const first  = pick nodes
+const joined = pick (nodes union {7})
+
+state value: Int
+init { value = leader + first }
+step { next {} }
+invariant picked { value == 3 && joined == 1 }
+spec main {}

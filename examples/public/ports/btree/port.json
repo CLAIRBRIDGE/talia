@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/btree/MCbtree.tla",
+  "upstream_config": "specifications/btree/MCbtree.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 374727,
+  "comparison_property": "inners_must_have_last",
+  "not_covered": [
+    "Mapping == INSTANCE kvstore WITH ... and Refinement == Mapping!Spec (btree.tla): MCbtree.cfg has the PROPERTY Refinement line commented out, so no model checks it"
+  ],
+  "sources": ["model.tal", "kvstore.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/btree/MCbtree.tla",
+      "upstream_config": "specifications/btree/MCbtree.cfg",
+      "scenario": "mc_btree",
+      "manifest_result": "success",
+      "manifest_distinct_states": 374727,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 374727,
+        "seconds": 47.4,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/btree/kvstore.tla",
+      "upstream_config": "specifications/btree/kvstore.cfg",
+      "scenario": "kvstore",
+      "entry": "kvstore.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 2641,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 2641,
+        "seconds": 1.8,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

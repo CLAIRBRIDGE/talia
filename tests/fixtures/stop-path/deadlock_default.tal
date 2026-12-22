@@ -1,0 +1,13 @@
+# parity_deadlock.tal with an invariant: on the default path the search goes on to its end after
+# the deadlock of lane 0, so it is complete, and a stop cuts the end of its liveness facts.
+state lane: Int
+state phase: Int
+init { choose value in 0..63 { lane = value
+  phase = 0 } }
+action move { require lane != 0 || phase == 0
+  next { phase' = (phase + 1) % 3 } }
+step { move }
+invariant bounded { phase >= 0 && phase <= 2 }
+temporal reaches_two { eventually { phase == 2 } }
+spec main { check bounded, reaches_two
+  fair move }

@@ -1,0 +1,89 @@
+# Port of tlaplus/Examples specifications/allocator/SimpleAllocator.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+#
+# The module SimpleAllocator (CONSTANTS Clients, Resources). mc_simple_allocator.tal instantiates
+# it for SimpleAllocator.cfg and allocator_refinement.tal as the abstract spec
+# (Simple == INSTANCE SimpleAllocator). Its properties are checked by those entry files.
+
+param clients: Set(Int)
+param resources: Set(Int)
+
+# unsat: set of all outstanding requests per process
+pub state unsat[clients]: Set(Int)
+# alloc: set of resources allocated to given process
+pub state alloc[clients]: Set(Int)
+
+# TypeInvariant
+pub derived is_type_invariant = (
+  all c in clients { unsat[c] subseteq resources && alloc[c] subseteq resources }
+)
+
+# Resources are available iff they have not been allocated.
+pub derived available = resources - {r for c in clients, r in alloc[c]}
+
+# Initially, no resources have been requested or allocated.
+init {
+  unsat = {c in clients |-> { {} }}
+  alloc = {c in clients |-> { {} }}
+}
+
+# A client c may request a set of resources provided that all of its previous requests
+# have been satisfied and that it doesn't hold any resources.
+pub action request(c: Int, s: Set(Int)) {
+  require unsat[c] == {} && alloc[c] == {}
+  require s != {}
+  next { unsat'[c] = s }
+}
+
+# Allocation of a set of available resources to a client that requested them (the entire
+# request does not have to be filled).
+pub action allocate(c: Int, s: Set(Int)) {
+  require s != {} && s subseteq (available intersect unsat[c])
+  next {
+    alloc'[c] = alloc[c] union s
+    unsat'[c] = unsat[c] - s
+  }
+}
+
+# Client c returns a set of resources that it holds. It may do so even before its full
+# request has been honored.
+pub action return(c: Int, s: Set(Int)) {
+  require s != {} && s subseteq alloc[c]
+  next { alloc'[c] = alloc[c] - s }
+}
+
+# \E S \in SUBSET Resources : Allocate(c, S), the action the fairness conditions name.
+pub action allocate_some(c: Int) {
+  choose s in set.subsets(resources) { allocate(c, s) }
+}
+
+# Return(c, alloc[c]), the action the weak fairness condition names.
+pub action return_all(c: Int) {
+  return(c, alloc[c])
+}
+
+# Next == \E c \in Clients, S \in SUBSET Resources : Request(c,S) \/ Allocate(c,S) \/ Return(c,S)
+# allocate_some(c) is Allocate(c, S) for every S, and return_all(c) is Return(c, alloc[c]),
+# which is also one of the Return(c, S): it adds no transition, it names the fair action.
+step {
+  choose c in clients {
+    choose {
+      choose s in set.subsets(resources) {
+        choose {
+          request(c, s)
+          return(c, s)
+        }
+      }
+      allocate_some(c)
+      return_all(c)
+    }
+  }
+}
+
+# SimpleAllocator == Init /\ [][Next]_vars
+#   /\ \A c \in Clients : WF_vars(Return(c, alloc[c]))
+#   /\ \A c \in Clients : SF_vars(\E S \in SUBSET Resources : Allocate(c,S))
+spec main {
+  fair return_all
+  strong fair allocate_some
+}

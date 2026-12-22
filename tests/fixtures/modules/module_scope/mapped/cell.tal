@@ -1,0 +1,25 @@
+# The twin of the wrong forms of tests/it/modules/module_scope.rs. This module reads
+# `top`, which it declares, and `step_size`, which it loads from defs.tal. The entry
+# file declares both names with other values; the module does not see them, so n
+# takes the values 0, 1 and 2.
+use defs *
+
+const top = 2
+
+pub state n: Int
+
+init { n = 0 }
+
+pub action go {
+  require n < top
+  next { n' = n + step_size }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+spec main {}

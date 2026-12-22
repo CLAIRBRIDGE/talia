@@ -1,0 +1,27 @@
+use cell
+
+inst a = cell()
+
+inst b = cell()
+
+step {
+  choose {
+    a.go
+    b.go
+  }
+}
+
+invariant q { a.up }
+
+temporal g1 { always { eventually { a.go && a.up } } }
+
+temporal g2 { always { eventually { !a.go && a.up } } }
+
+temporal g3 { eventually { always { a.go || q } } }
+
+temporal g4 { eventually { always { !a.go || a.up } } }
+
+spec main {
+  fair a.go
+  fair b.go
+}

@@ -1,0 +1,17 @@
+# Port of tlaplus/Examples specifications/byihive/VoucherLifeCycle.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+#
+# Copyright (c) 2018, Backyard Innovations Pte. Ltd., Singapore.
+# Released under the terms of the Apache License 2.0 (text: ../../upstream/LICENSE.byihive-Apache-2.0).
+# This file is a modified port of that work: it is translated from TLA+ to Talia.
+# This file contains Intellectual Property that belongs to Backyard Innovations Pte Ltd., Singapore.
+# Authors of the upstream file: Santhosh Raju, Cherry G. Mathew, Fransisca Andriani.
+#
+# The model values v1, v2, v3 of the constant V (all five .cfg files). The module and its
+# instances live in voucher_life_cycle.tal; the other entry files load this one for the type.
+
+pub type Voucher {
+  V1
+  V2
+  V3
+}

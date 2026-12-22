@@ -1,0 +1,526 @@
+# Port of tlaplus/Examples specifications/acp/ACP_NB_TLC.tla at commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Also covers ACP_SB.tla, ACP_NB.tla, ACP_NB_WRONG_TLC.tla, ACP_SB_TLC.tla and APACP_SB.tla.
+
+type Participant {
+  P0
+  P1
+  P2
+}
+
+# The tag constants yes, no, waiting (votes) and undecided, commit, abort,
+# notsent (decisions) are model values in the .cfg files.
+type Vote {
+  Waiting
+  Yes
+  No
+}
+
+type Decision {
+  Undecided
+  Commit
+  Abort
+  Notsent
+}
+
+# Which upstream next-state relation a scenario runs. See PORT-NOTES.md.
+type Variant {
+  Sb
+  ApacpSb
+  Nb
+  NbWrong
+}
+
+type ParticipantState {
+  ParticipantState(
+    vote: Vote,
+    alive: Bool,
+    decision: Decision,
+    faulty: Bool,
+    vote_sent: Bool,
+    forward: Map(Participant, Decision),
+  )
+}
+
+type CoordinatorState {
+  CoordinatorState(
+    request: Map(Participant, Bool),
+    vote: Map(Participant, Vote),
+    broadcast: Map(Participant, Decision),
+    decision: Decision,
+    alive: Bool,
+    faulty: Bool,
+  )
+}
+
+param variant: Variant
+param participants: Set(Participant)
+
+state participant[participants]: ParticipantState
+state coordinator: CoordinatorState
+
+# InitParticipant / InitNB: each participant picks a yes or no vote. A choice
+# of the set of yes-voters is a choice of the vote function.
+init {
+  choose yes_voters in set.subsets(participants) {
+    participant = {p in participants |->
+      ParticipantState(
+        vote: if p in yes_voters { Yes } else { No },
+        alive: True,
+        decision: Undecided,
+        faulty: False,
+        vote_sent: False,
+        forward: {q in participants |-> Notsent},
+      )}
+    coordinator = CoordinatorState(
+      request: {p in participants |-> False},
+      vote: {p in participants |-> Waiting},
+      broadcast: {p in participants |-> Notsent},
+      decision: Undecided,
+      alive: True,
+      faulty: False,
+    )
+  }
+}
+
+# COORDINATOR STATEMENTS
+
+action request(i: Participant) {
+  require coordinator.alive
+  require !coordinator.request[i]
+  next {
+    coordinator' = CoordinatorState(
+      ..coordinator,
+      request: {..coordinator.request, i: True},
+    )
+  }
+}
+
+action get_vote(i: Participant) {
+  require coordinator.alive
+  require coordinator.decision == Undecided
+  require all j in participants { coordinator.request[j] }
+  require coordinator.vote[i] == Waiting
+  require participant[i].vote_sent
+  next {
+    coordinator' = CoordinatorState(
+      ..coordinator,
+      vote: {..coordinator.vote, i: participant[i].vote},
+    )
+  }
+}
+
+action detect_fault(i: Participant) {
+  require coordinator.alive
+  require coordinator.decision == Undecided
+  require all j in participants { coordinator.request[j] }
+  require coordinator.vote[i] == Waiting
+  require !participant[i].alive
+  require !participant[i].vote_sent
+  next {
+    coordinator' = CoordinatorState(..coordinator, decision: Abort)
+  }
+}
+
+action make_decision {
+  require coordinator.alive
+  require coordinator.decision == Undecided
+  require all j in participants { coordinator.vote[j] in {Yes, No} }
+  choose {
+    action {
+      require all j in participants { coordinator.vote[j] == Yes }
+      next {
+        coordinator' = CoordinatorState(..coordinator, decision: Commit)
+      }
+    }
+    action {
+      require any j in participants { coordinator.vote[j] == No }
+      next {
+        coordinator' = CoordinatorState(..coordinator, decision: Abort)
+      }
+    }
+  }
+}
+
+action coord_broadcast(i: Participant) {
+  require coordinator.alive
+  require coordinator.decision != Undecided
+  require coordinator.broadcast[i] == Notsent
+  next {
+    coordinator' = CoordinatorState(
+      ..coordinator,
+      broadcast: {..coordinator.broadcast, i: coordinator.decision},
+    )
+  }
+}
+
+action coord_die {
+  require coordinator.alive
+  next {
+    coordinator' = CoordinatorState(..coordinator, alive: False, faulty: True)
+  }
+}
+
+# PARTICIPANT STATEMENTS
+
+action send_vote(i: Participant) {
+  require participant[i].alive
+  require coordinator.request[i]
+  next {
+    participant'[i] = ParticipantState(..participant[i], vote_sent: True)
+  }
+}
+
+action abort_on_vote(i: Participant) {
+  require participant[i].alive
+  require participant[i].decision == Undecided
+  require participant[i].vote_sent
+  require participant[i].vote == No
+  next {
+    participant'[i] = ParticipantState(..participant[i], decision: Abort)
+  }
+}
+
+action abort_on_timeout_request(i: Participant) {
+  require participant[i].alive
+  require participant[i].decision == Undecided
+  require !coordinator.alive
+  require !coordinator.request[i]
+  next {
+    participant'[i] = ParticipantState(..participant[i], decision: Abort)
+  }
+}
+
+action decide(i: Participant) {
+  require participant[i].alive
+  require participant[i].decision == Undecided
+  require coordinator.broadcast[i] != Notsent
+  next {
+    participant'[i] = ParticipantState(
+      ..participant[i],
+      decision: coordinator.broadcast[i],
+    )
+  }
+}
+
+action par_die(i: Participant) {
+  require participant[i].alive
+  next {
+    participant'[i] = ParticipantState(
+      ..participant[i],
+      alive: False,
+      faulty: True,
+    )
+  }
+}
+
+# ACP_NB: reliable broadcast through forwarding.
+
+action forward(i: Participant, j: Participant) {
+  require i != j
+  require participant[i].alive
+  require participant[i].forward[i] != Notsent
+  require participant[i].forward[j] == Notsent
+  next {
+    participant'[i] = ParticipantState(
+      ..participant[i],
+      forward: {..participant[i].forward, j: participant[i].forward[i]},
+    )
+  }
+}
+
+action pre_decide_on_forward(i: Participant, j: Participant) {
+  require i != j
+  require participant[i].alive
+  require participant[i].forward[i] == Notsent
+  require participant[j].forward[i] != Notsent
+  next {
+    participant'[i] = ParticipantState(
+      ..participant[i],
+      forward: {..participant[i].forward, i: participant[j].forward[i]},
+    )
+  }
+}
+
+action pre_decide(i: Participant) {
+  require participant[i].alive
+  require participant[i].forward[i] == Notsent
+  require coordinator.broadcast[i] != Notsent
+  next {
+    participant'[i] = ParticipantState(
+      ..participant[i],
+      forward: {..participant[i].forward, i: coordinator.broadcast[i]},
+    )
+  }
+}
+
+action decide_nb(i: Participant) {
+  require participant[i].alive
+  require all j in participants { participant[i].forward[j] != Notsent }
+  next {
+    participant'[i] = ParticipantState(
+      ..participant[i],
+      decision: participant[i].forward[i],
+    )
+  }
+}
+
+# Shared by ACP_NB and ACP_NB_WRONG_TLC (the text is identical in both).
+action abort_on_timeout(i: Participant) {
+  require participant[i].alive
+  require participant[i].decision == Undecided
+  require !coordinator.alive
+  require all j in participants {
+    participant[j].alive => coordinator.broadcast[j] == Notsent
+  }
+  require all j, k in participants {
+    (!participant[j].alive && participant[k].alive) =>
+      participant[j].forward[k] == Notsent
+  }
+  next {
+    participant'[i] = ParticipantState(..participant[i], decision: Abort)
+  }
+}
+
+# ACP_NB_WRONG_TLC: the decision is delivered before it is forwarded.
+
+action forward_wrong(i: Participant, j: Participant) {
+  require i != j
+  require participant[i].alive
+  require participant[i].decision != Notsent
+  require participant[i].forward[j] == Notsent
+  next {
+    participant'[i] = ParticipantState(
+      ..participant[i],
+      forward: {..participant[i].forward, j: participant[i].decision},
+    )
+  }
+}
+
+action decide_on_forward(i: Participant, j: Participant) {
+  require i != j
+  require participant[i].alive
+  require participant[i].decision == Undecided
+  require participant[j].forward[i] != Notsent
+  next {
+    participant'[i] = ParticipantState(
+      ..participant[i],
+      decision: participant[j].forward[i],
+    )
+  }
+}
+
+# FOR N PARTICIPANTS
+
+action coord_prog_a(i: Participant) {
+  choose {
+    request(i)
+    get_vote(i)
+    detect_fault(i)
+    coord_broadcast(i)
+  }
+}
+
+action coord_prog_b {
+  choose {
+    make_decision
+    action {
+      choose i in participants {
+        coord_prog_a(i)
+      }
+    }
+  }
+}
+
+action coord_prog_n {
+  choose {
+    coord_die
+    coord_prog_b
+  }
+}
+
+# parProg(i)
+action par_prog(i: Participant) {
+  choose {
+    send_vote(i)
+    abort_on_vote(i)
+    abort_on_timeout_request(i)
+    decide(i)
+  }
+}
+
+# parProgNB(i, j) of ACP_NB, with the j quantifier inside the action.
+action par_prog_nb(i: Participant) {
+  choose {
+    send_vote(i)
+    abort_on_vote(i)
+    abort_on_timeout_request(i)
+    abort_on_timeout(i)
+    pre_decide(i)
+    decide_nb(i)
+    action {
+      choose j in participants {
+        choose {
+          forward(i, j)
+          pre_decide_on_forward(i, j)
+        }
+      }
+    }
+  }
+}
+
+# parProgNB(i, j) of ACP_NB_WRONG_TLC.
+action par_prog_nb_wrong(i: Participant) {
+  choose {
+    par_prog(i)
+    abort_on_timeout(i)
+    action {
+      choose j in participants {
+        choose {
+          forward_wrong(i, j)
+          decide_on_forward(i, j)
+        }
+      }
+    }
+  }
+}
+
+step {
+  when variant == Sb || variant == ApacpSb {
+    # progN
+    choose i in participants {
+      choose {
+        par_die(i)
+        par_prog(i)
+        coord_prog_n
+      }
+    }
+  } else {
+    when variant == Nb {
+      # progNNB
+      choose i in participants {
+        choose {
+          par_die(i)
+          par_prog_nb(i)
+          coord_prog_n
+        }
+      }
+    } else {
+      # progNNB of ACP_NB_WRONG_TLC
+      choose i in participants {
+        choose {
+          par_die(i)
+          par_prog_nb_wrong(i)
+          coord_prog_n
+        }
+      }
+    }
+  }
+}
+
+# PROPERTIES. Each variant checks only the properties its .cfg lists, so the
+# others are guarded and hold vacuously in its scenario.
+
+# TypeInv (ACP_SB), the INVARIANT of APACP_SB.cfg.
+invariant type_inv {
+  variant != ApacpSb ||
+    (all i in participants {
+      participant[i].vote in {Yes, No} &&
+        participant[i].decision in {Undecided, Commit, Abort}
+    } &&
+      all i in participants {
+        coordinator.vote[i] in {Waiting, Yes, No} &&
+          coordinator.broadcast[i] in {Commit, Abort, Notsent}
+      } &&
+      coordinator.decision in {Commit, Abort, Undecided})
+}
+
+invariant ac1 {
+  (variant != Nb && variant != NbWrong) ||
+    all i, j in participants {
+      participant[i].decision != Commit || participant[j].decision != Abort
+    }
+}
+
+invariant ac2 {
+  variant != Nb ||
+    ((any i in participants { participant[i].decision == Commit }) =>
+      all j in participants { participant[j].vote == Yes })
+}
+
+invariant ac3_1 {
+  variant != Nb ||
+    ((any i in participants { participant[i].decision == Abort }) =>
+      (any j in participants { participant[j].vote == No } ||
+        any j in participants { participant[j].faulty } ||
+        coordinator.faulty))
+}
+
+# AC4_alt, written as a step invariant.
+invariant ac4_alt {
+  variant != Nb ||
+    (all i in participants {
+      participant[i].decision == Commit => participant'[i].decision == Commit
+    } &&
+      all j in participants {
+        participant[j].decision == Abort => participant'[j].decision == Abort
+      })
+}
+
+temporal ac3_2 {
+  eventually {
+    variant != Nb ||
+      (all i in participants { participant[i].decision in {Abort, Commit} } ||
+        any j in participants { participant[j].faulty } ||
+        coordinator.faulty)
+  }
+}
+
+temporal ac5 {
+  eventually {
+    variant != Nb ||
+      all i in participants {
+        participant[i].decision in {Abort, Commit} || participant[i].faulty
+      }
+  }
+}
+
+# ACP_NB_TLC.cfg
+scenario acp_nb_tlc {
+  variant      = Nb
+  participants = {P0, P1}
+}
+
+# ACP_NB_WRONG_TLC.cfg
+scenario acp_nb_wrong_tlc {
+  variant      = NbWrong
+  participants = {P0, P1}
+}
+
+# APACP_SB.cfg (participants p1, p2, p3 in the upstream config)
+scenario apacp_sb {
+  variant      = ApacpSb
+  participants = {P0, P1, P2}
+}
+
+# SpecNB of ACP_NB. CHECK_DEADLOCK FALSE.
+spec acp_nb_spec {
+  fair par_prog_nb
+  fair coord_prog_b
+  allow Deadlock
+  run acp_nb_tlc
+}
+
+# SpecNB of ACP_NB_WRONG_TLC.
+spec acp_nb_wrong_spec {
+  fair par_prog_nb_wrong
+  fair coord_prog_b
+  allow Deadlock
+  run acp_nb_wrong_tlc
+  expect Counterexample for ac1
+}
+
+# Init and Next (progN) of APACP_SB: no fairness.
+spec apacp_sb_spec {
+  allow Deadlock
+  run apacp_sb
+}

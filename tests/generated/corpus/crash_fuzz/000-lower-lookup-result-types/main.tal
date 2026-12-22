@@ -1,0 +1,42 @@
+type Kind0{A0
+  B0}
+fn f6(x2:Kind0,x3:Int){if(True){{b4 in Kind0|->A0}[x2]}else{{b5 in Kind0|->B0}[x2]}}
+ fn f8(x7:Kind0)->0..2{(if False{3}else{3})%3}
+fn head_or_13(x9:List(a),x10:a){if(x9.size>0){x9[0]}else{x10}}
+fn drop_eq_18(x14:List(Kind0),x15:Kind0){[b17 in x14|(b17!=x15)]}
+param k1:Int
+state v19:Kind0
+ state v20:List(Bool)
+state v21:Kind0
+state v22:(Kind0,Bool)
+init{v19=head_or_13([],A0)
+  v20 = []
+  v21 = A0
+  v22 = (A0,False)}
+action act25{require case v19{A0->(False)
+  B0 -> (v19 in{})}
+  next{
+  }
+}
+action act29 {
+  choose b28 in (0..2) {
+    next {
+    }
+  }
+}
+pub action act32 {
+  next {
+  }
+}
+step {
+  choose {
+    act25
+  }
+}
+reach reach36 { insert({False for b34 in ({2})}, 0 in {2}) subseteq (case v19 {
+  A0 -> { {b35 for b35 in ({True, True})} }
+  B0 -> { {} }
+}) }
+scenario sc38 {
+  k1 = 2
+}

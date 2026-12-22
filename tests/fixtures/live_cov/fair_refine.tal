@@ -1,0 +1,82 @@
+# Refinement with fairness. The concrete model maps y to x and d
+# to c, and has a noise flag `w` that the mapping does not see. `good` has a fair clause for each
+# abstract one, so the abstract fairness holds. `no_wrap_fair` leaves out `wrap`, so a concrete
+# run may stay at y = 4 forever, which the abstract `fair down` forbids. `one_bump` leaves out
+# the fairness of cell 2, so cell 2 may stay at 0.
+use fair_refine_abs
+
+state y: Int
+state d[1..2]: Int
+state w: Int
+
+inst a = fair_refine_abs() maps {
+  x = y
+  c = d
+}
+
+init {
+  y = 0
+  d = {k in 1..2 |-> 0}
+  w = 0
+}
+
+action climb {
+  require y < 4
+  next { y' = y + 1 }
+}
+
+action wrap {
+  require y == 4
+  next { y' = 0 }
+}
+
+action grow(k: Int) {
+  require d[k] < 2
+  next { d'[k] = d[k] + 1 }
+}
+
+action clear {
+  require d[1] == 2 && d[2] == 2
+  next { d' = {k in 1..2 |-> 0} }
+}
+
+action noise { next { w' = 1 - w } }
+
+step {
+  choose {
+    climb
+    wrap
+    choose k in 1..2 { grow(k) }
+    clear
+    noise
+  }
+}
+
+temporal y_returns { always { eventually { y == 0 } } }
+temporal d1_full { eventually { d[1] == 2 } }
+
+spec good {
+  fair climb
+  fair wrap
+  fair grow
+  fair clear
+  refines a
+  allow Deadlock
+}
+
+spec no_wrap_fair {
+  fair climb
+  fair grow
+  fair clear
+  refines a
+  allow Deadlock
+}
+
+spec one_bump {
+  fair climb
+  fair wrap
+  fair grow(1)
+  fair clear
+  refines a
+  allow Deadlock
+}

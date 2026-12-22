@@ -1,0 +1,16 @@
+# view x merges (x,false) and (x,true): unsafe for a property over the flag; many classes
+state x: 0..9
+state a: Bool
+init { x = 0
+  a = False }
+action up { require x < 9
+  next { x' = x + 1 } }
+action flip { next { a' = !a } }
+step { choose { up
+  flip } }
+derived v = x
+invariant inv_flag { !(x == 5 && a) }
+temporal alw_flag { always { !(x == 5 && a) } }
+temporal alw_x { always { x < 8 } }
+spec main { view v
+  allow Deadlock }

@@ -1,0 +1,9 @@
+# An empty next block must preserve every declared scalar.
+state count
+state enabled
+init {
+  count   = 2
+  enabled = True
+}
+step { next {} }
+spec main {}

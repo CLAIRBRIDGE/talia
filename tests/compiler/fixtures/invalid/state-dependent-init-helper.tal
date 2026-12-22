@@ -1,0 +1,4 @@
+state value: Int
+fn current { value }
+init { value = current() }
+step { next {} }

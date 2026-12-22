@@ -1,0 +1,12 @@
+use mid
+
+param outer: Type
+param initial: outer
+
+inst b = mid(middle = outer, initial = initial)
+
+pub state exposed: List(outer)
+init { exposed = [initial] }
+pub action replace(next_values: List(outer)) { b.replace(next_values) }
+pub action sync { next { exposed' = b.exposed } }
+step { next {} }

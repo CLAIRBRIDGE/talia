@@ -1,0 +1,75 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/N-Queens/Queens.toolbox/FourQueens/MC.tla",
+  "upstream_config": "specifications/N-Queens/Queens.toolbox/FourQueens/MC.cfg",
+      "properties": ["type_invariant", "solutions_ok", "no_solutions"],
+  "manifest_result": "safety failure",
+  "manifest_distinct_states": null,
+  "comparison_property": "no_solutions",
+  "not_covered": [],
+  "sources": [
+    "model.tal",
+    "pluscal.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/N-Queens/Queens.toolbox/FourQueens/MC.tla",
+      "upstream_config": "specifications/N-Queens/Queens.toolbox/FourQueens/MC.cfg",
+      "scenario": "four_queens",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "invariant",
+        "distinct_states": 40,
+        "seconds": 2.2,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "no_solutions"
+      ],
+      "expected_difference": {
+        "native": {
+          "verdict": "invariant",
+          "distinct_states": 785
+        },
+        "tlc": {
+          "verdict": "invariant",
+          "distinct_states": 785
+        },
+        "reason": "TLC on the original model stops at the first violation or deadlock; the port checks properties as separate jobs, so its structural exploration stops at a different count."
+      }
+    },
+    {
+      "upstream_module": "specifications/N-Queens/QueensPluscal.toolbox/FourQueens/MC.tla",
+      "upstream_config": "specifications/N-Queens/QueensPluscal.toolbox/FourQueens/MC.cfg",
+      "scenario": "four_queens",
+      "manifest_result": "safety failure",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "invariant",
+        "distinct_states": 40,
+        "seconds": 2.6,
+        "workers": 1
+      },
+      "compare": true,
+      "comparison_properties": [
+        "no_solutions"
+      ],
+      "expected_difference": {
+        "native": {
+          "verdict": "invariant",
+          "distinct_states": 785
+        },
+        "tlc": {
+          "verdict": "invariant",
+          "distinct_states": 785
+        },
+        "reason": "TLC on the original model stops at the first violation or deadlock; the port checks properties as separate jobs, so its structural exploration stops at a different count."
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+# An update that calls an update with a bad argument that neither body reads.
+state n: Int
+state m: Map(Int, Int)
+init {
+  n = 0
+  m = {:}
+}
+update inner(v: Int) { n' = n + 1 }
+update outer(w: Int) {
+  inner(m[w])
+}
+step {
+  require n < 2
+  next { outer(n) }
+}
+invariant p { n >= 0 }
+spec main {
+  allow Deadlock
+}

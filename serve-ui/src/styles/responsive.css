@@ -1,0 +1,130 @@
+@media (max-width: 1180px) {
+  .rail-slot {
+    width: 260px;
+  }
+}
+@media (max-width: 760px) {
+  body {
+    overflow: auto;
+  }
+  .bench {
+    height: auto;
+  }
+  .main {
+    grid-template-rows: 62dvh;
+  }
+  .rail-slot,
+  .cards {
+    position: static;
+    width: auto;
+    margin: 12px;
+  }
+  .float-bottom {
+    /* The cards follow the canvas on phones. Keep the toolbar in its own row above them. */
+    position: static;
+    grid-row: 2;
+    margin: 12px 12px 0;
+  }
+  .rail,
+  .inspector {
+    overflow: visible;
+  }
+  .canvas {
+    grid-row: 1;
+    touch-action: none;
+  }
+  .phone-readout {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border-top: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink);
+    font: 11.5px / 1 var(--mono);
+    z-index: 2;
+    overflow-x: auto;
+    white-space: nowrap;
+    touch-action: pan-x;
+  }
+  .phone-readout[data-empty="1"] {
+    color: var(--muted);
+    font-family: var(--sans);
+  }
+  .phone-jump {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 12px;
+    overflow-x: auto;
+    white-space: nowrap;
+    border-top: 1px solid var(--rule);
+    background: var(--paper);
+    z-index: 2;
+    touch-action: pan-x;
+  }
+  .phone-jump[data-more="right"] {
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 30px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 30px), transparent 100%);
+  }
+  .phone-jump[data-more="left"] {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30px, #000 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 30px, #000 100%);
+  }
+  .phone-jump[data-more="both"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 24px,
+      #000 calc(100% - 24px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  }
+  .phone-jump-link {
+    flex: none;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font: 12px var(--sans);
+    text-decoration: underline;
+    text-decoration-color: var(--rule-strong);
+    text-underline-offset: 3px;
+  }
+  .phone-jump-link:hover,
+  .phone-jump-link:active,
+  .phone-jump-link:focus-visible {
+    color: var(--ink);
+    text-decoration-color: var(--ink);
+  }
+}
+@media (pointer: coarse) {
+  kbd {
+    display: none;
+  }
+  .row,
+  .btn,
+  .step,
+  .menu-button,
+  .menu-item,
+  .rail-tab {
+    min-height: 44px;
+  }
+  .zoom {
+    width: 44px;
+    min-height: 44px;
+  }
+  .add-grid {
+    min-height: 44px;
+  }
+}

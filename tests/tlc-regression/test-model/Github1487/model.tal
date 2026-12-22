@@ -1,0 +1,72 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Github1487.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/Github1487Test.java.
+fn functions(keys: Set(k), values: Set(v)) -> Set(Map(k, v)) {
+  if keys == {} {
+    {{:}}
+  } else {
+    let key = pick keys
+    {map.insert(rest, key, value) for rest in functions(keys - {key}, values), value in values}
+  }
+}
+
+fn unions(sets: Set(Set(t))) -> Set(t) {
+  if sets == {} { {} } else {
+    let first = pick sets
+    first union unions(sets - {first})
+  }
+}
+
+state sub: Set(Set(Int))
+state uni: Set(Int)
+state cup: Set(Set(Int))
+state cap: Set(Set(Int))
+state dif: Set(Set(Int))
+state fcns: Set(Map(Int, Int))
+state rcds: Set(Map(String, Int))
+state tups: Set((Int, Int))
+state pred: Set(Set(Int))
+state fcn: Map(Set(Int), Set(Int))
+state i: Int
+state k: Int
+init {
+  sub  = set.subsets({0, 1})
+  uni  = unions(set.subsets({0, 1}))
+  cup  = set.subsets({0, 1}) union set.subsets({2})
+  cap  = set.subsets({0, 1}) intersect set.subsets({1, 2})
+  dif  = set.subsets({0, 1}) - set.subsets({1})
+  fcns = functions({0, 1}, {0, 1})
+  rcds = {{"a": value} for value in {0, 1}}
+  tups = {(a, b) for a, b in {0, 1}}
+  pred = {x in set.subsets({0, 1}) | 0 notin x}
+  fcn  = {x in set.subsets({0, 1}) |-> x}
+  i    = 0
+  choose value in 1..64 {
+  k = value }
+}
+step {
+  require i < 3
+  next {
+  i' = i + 1 } }
+derived view = (i, k)
+invariant inv {
+  {0} in sub && {2} notin sub &&
+  1 in uni && 2 notin uni &&
+  {2} in cup && {0, 2} notin cup &&
+  {1} in cap && {0} notin cap &&
+  {0} in dif && {1} notin dif &&
+  {x in {0, 1} |-> 0} in fcns && {x in {0, 1} |-> 2} notin fcns &&
+  {"a": 1} in rcds && {"a": 2} notin rcds &&
+  (0, 1) in tups && (1, 2) notin tups &&
+  {1} in pred && {0} notin pred && all x in fcn.keys { fcn[x] == x }
+}
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  view view
+  check inv
+  expect Holds for inv
+  allow Deadlock
+}

@@ -1,0 +1,25 @@
+use types *
+
+state color: Color
+state messages: Set(Message)
+state values: Map(Color, Int)
+
+init {
+  color    = default_color()
+  messages = {Paint(color: Red), Clear}
+  values   = {Red: 0, Blue: 1}
+}
+
+step { next { color' = next_color(color) } }
+
+invariant imported_functions {
+  is_red(color) || color == Blue
+}
+invariant imported_pattern { contains_red(messages) }
+invariant imported_map_index { all_nonnegative(values) }
+
+spec main {
+  expect Holds for imported_functions
+  expect Holds for imported_pattern
+  expect Holds for imported_map_index
+}

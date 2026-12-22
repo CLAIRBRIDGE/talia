@@ -1,0 +1,20 @@
+use cell
+
+inst a = cell()
+
+inst b = cell()
+
+step { b.go }
+
+invariant q { a.up }
+
+invariant r { q }
+
+invariant w {
+  let k = 1
+  a.up && k == 1
+}
+
+invariant bad { if a.up { False } else { True } }
+
+spec main { }

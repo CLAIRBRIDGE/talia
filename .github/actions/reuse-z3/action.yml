@@ -1,0 +1,8 @@
+name: Reuse Z3
+description: Save built release and debug Z3 libraries for later Cargo profiles in this job.
+runs:
+  using: composite
+  steps:
+    - id: save
+      shell: bash
+      run: bun scripts/z3/cache.ts reuse

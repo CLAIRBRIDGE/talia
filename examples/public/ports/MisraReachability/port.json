@@ -1,0 +1,128 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/MisraReachability/APParReach.tla",
+  "upstream_config": "specifications/MisraReachability/APParReach.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "inv",
+  "not_covered": [
+    "model values n1..n4 are the integers 1..4, not enum constructors (an enum declared in a used module does not type-check)",
+    "MCParReach.cfg and MCReachable.cfg: Succ <- ConnectedToSomeButNotAll is the first element TaLiA pick returns from the function set, which may differ from the one TLC CHOOSE returns",
+    "MCReachabilityTestRandomGraphs.cfg: independent RandomElement sampling has no Talia source form. Five fixed samples repeat with period 3 and cover only three graphs; the original random sampling and its work are not covered",
+    "ParReach.tla Termination and Spec/THEOREM statements are not checked by any .cfg and are not ported",
+    "APParReach.tla Apalache type annotations (@type) are tooling only"
+  ],
+  "sources": [
+    "model.tal",
+    "reachable.tal",
+    "mc_reachable.tal",
+    "reachability_test.tal",
+    "graph.tal",
+    "succ_sets.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/MisraReachability/APParReach.tla",
+      "upstream_config": "specifications/MisraReachability/APParReach.cfg",
+      "scenario": "ap_par_reach",
+      "entry": "model.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 2094,
+        "seconds": 2.0,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/MisraReachability/MCParReach.tla",
+      "upstream_config": "specifications/MisraReachability/MCParReach.cfg",
+      "scenario": "mc_par_reach",
+      "entry": "model.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 393,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 393,
+        "seconds": 14.7,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/MisraReachability/MCReachabilityTest.tla",
+      "upstream_config": "specifications/MisraReachability/MCReachabilityTestAllGraphs.cfg",
+      "scenario": "all_graphs",
+      "entry": "reachability_test.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 0,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 0,
+        "seconds": 7.0,
+        "workers": 1
+      },
+      "compare": true,
+      "expected_difference": {
+        "native": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "tlc": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "reason": "The original checks ASSUMEs without state (0 states); the port requires one placeholder state (1 state)."
+      }
+    },
+    {
+      "upstream_module": "specifications/MisraReachability/MCReachabilityTest.tla",
+      "upstream_config": "specifications/MisraReachability/MCReachabilityTestRandomGraphs.cfg",
+      "scenario": "random_graphs",
+      "entry": "reachability_test.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 0,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 0,
+        "seconds": 1.7,
+        "workers": 1
+      },
+      "compare": true,
+      "expected_difference": {
+        "native": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "tlc": {
+          "verdict": "holds",
+          "distinct_states": 1
+        },
+        "reason": "The original checks ASSUMEs without state (0 states); the port requires one placeholder state (1 state)."
+      }
+    },
+    {
+      "upstream_module": "specifications/MisraReachability/MCReachable.tla",
+      "upstream_config": "specifications/MisraReachability/MCReachable.cfg",
+      "scenario": "mc_reachable",
+      "entry": "mc_reachable.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 8,
+        "seconds": 150.3,
+        "workers": 3
+      },
+      "compare": true
+    }
+  ]
+}

@@ -1,0 +1,3994 @@
+[
+ {
+  "root": "AnnotInstM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastInstAssumeGateBase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastInstBase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastInstStandaloneGateBase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastInstStandaloneGateLeaf.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastLetBase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastNestedBase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastNestedMiddle.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CastNestedMiddleControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAsmExtB.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAsmExtM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAsmLocalL.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAsmNestM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAsmNestN.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenAssumeRefM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenInstExtM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenInstPlainM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenLemmaM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenLocalInstM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenRefM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenScopeAsmM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CenScopeM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "CfgUnreadM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ChBool.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ChD2Fn.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ChD2Scoped.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ChD2Seq.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ChNone.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ChOneRec.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ChOneStr.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ChStrNat.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ChSum.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ChSymOther.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ChSymPick.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "DupA.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "DupB.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "DupBase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstAction.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstAliasWrapper.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstAngleAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstIdentityWrapper.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstStrongAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstWeakAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "EnabledInstWrapper.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FairArg.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FairArgStop.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointAsmCase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointAsmDiv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointAsmGuardCase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointAsmGuardDiv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointAsmGuardOk.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointAsmInCase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointAsmInDiv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointAsmInOk.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointAsmOk.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointCase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointCfgBase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointCfgCase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointCfgDiv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointCfgOk.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointDiv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointInner.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointInstCase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointInstDiv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointInstOk.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointLockCase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointLockDiv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointLockFirstInner.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointLockInner.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointLockOk.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointMvCase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointMvDiv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointMvOk.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointOk.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointSymCase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointSymDiv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "FnPointSymOk.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "GroupPtr.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "InstAssumeM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "InstBase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "InstHelp.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "InstLeaf.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "InstMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonC.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonR1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonR2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS2A.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS2B.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS2C.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS2D.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS2E.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS2I.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS2L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS3.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS3A.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS3E.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS3I.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS3X.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "IonS4.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "LaterModsClashLim.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "LetInstM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "LocalHelp.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "LocalInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "LocalLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MultiModCounter.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MvoLone.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MvoScoped.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MvoScopedM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MvoScopedQuant.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MvoStrName.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MvoStrQuant.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MvoTrace.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "MvoTraceM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "OpParamBase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseFairArg.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "RefuseTlcExt.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "File does not exist: <LIBRARY>/TLCExt.tla while looking in these directories: <LIBRARY>/, jar:file:<JAR>!/tla2sany/StandardModules/\n*** Abort messages: 1\nUnknown location\nCannot find source file for module TLCExt imported in module RefuseTlcExt."
+ },
+ {
+  "root": "Round10AssumeL.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10AssumeMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10LetE.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10LocalBase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10LocalE.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10LocalMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10NamedE.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10NamedMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10WithE.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10WithL.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round10WithMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3Hole2Mid.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "Round3Hole2Mid",
+    "place": [
+     5,
+     1,
+     5,
+     27
+    ],
+    "message": "Level error in instantiating module 'Round3HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+   }
+  ]
+ },
+ {
+  "root": "Round3HoleLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3HoleMid.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "Round3HoleMid",
+    "place": [
+     5,
+     1,
+     5,
+     40
+    ],
+    "message": "Level error in instantiating module 'Round3HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+   }
+  ]
+ },
+ {
+  "root": "Round3LevelCustomLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LevelPrimeLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocExport.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocInstanceMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocLetMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocNamedMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocOperatorLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocOperatorMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round3LocPublicMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4B.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4E.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4FrameL.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4FrameMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4N1Mid.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "module": "Round4N1Mid",
+    "place": [
+     3,
+     1,
+     3,
+     22
+    ],
+    "message": "Multiple declarations or definitions for symbol a.  \nThis duplicates the one at line 2, col 1 to line 2, col 6 of module Round4E."
+   }
+  ]
+ },
+ {
+  "root": "Round4N1ReverseMid.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "module": "Round4N1ReverseMid",
+    "place": [
+     3,
+     1,
+     3,
+     22
+    ],
+    "message": "Multiple declarations or definitions for symbol a.  \nThis duplicates the one at line 2, col 1 to line 2, col 6 of module Round4B."
+   }
+  ]
+ },
+ {
+  "root": "Round4N2Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4N3ControlMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4N3Mid.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "Round4N3Mid",
+    "place": [
+     2,
+     1,
+     2,
+     16
+    ],
+    "message": "Substitution missing for symbol a declared at line 2, col 10 to line 2, col 10 of module Round4L \nand instantiated in module Round4N3Mid."
+   }
+  ]
+ },
+ {
+  "root": "Round4PrivateE.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round4PrivateL.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round5UnreachedMid.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "File does not exist: <LIBRARY>/Hidden.tla while looking in these directories: <LIBRARY>/, jar:file:<JAR>!/tla2sany/StandardModules/\n*** Abort messages: 1\nUnknown location\nCannot find source file for module Hidden imported in module Round5UnreachedMid."
+ },
+ {
+  "root": "Round6LocalConstantLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round6LocalConstantMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round6LocalExplicitMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round6LocalFunctionLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round6LocalFunctionMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round6LocalNamedInstanceMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round7LocalExplicitMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round7LocalOther.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round7LocalUnrelatedMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G1L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G1X.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G2Empty.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G2L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G3E.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G3L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G3Mid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G3X.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G4DiamondE.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G4DiamondLeft.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G4DiamondMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G4DiamondRight.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G4E.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G4Mid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G6FunctionL.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G6FunctionMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "Round8G6LetL.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ScopedValM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumDomScope.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumKindOtherSet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumLazyNest.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumLazyUse.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumLazyWrite.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumNilLazy.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumNilSet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumSeqTuple.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumSubstChoose.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumTagBinder.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumTagCompare.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumTagLie.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumTagSet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumTyped.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "SumTypedOdd.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairCap.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairChoice.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairFam.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairGuard.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairGuardArg.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairGuardConst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairGuardInner.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairGuardInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairGuardLet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairKeep.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairOver.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairPrem.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairPremAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairPremQ.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairProof.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairRoutes.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairStep.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairStutter.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairStutterY.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairSym.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairTuple.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fairguard/FairUnset.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "fnparam/FnParam.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "foldchanged/FoldChanged.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "foldchanged/Folds.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "foldtree/FoldTree.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "foldtree/Folds.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "groupsub/BcastFolklore3.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "groupsub/GroupSub.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "groupsub/GroupSubEach.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "groupsub/GroupSubRefuse.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "instparam/ParamInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "instparam/ParamLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "instparam/ParamOpArg.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "instparam/ParamRec.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "instparam/ParamRecLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "instparam/ParamVar.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "instparam/ParamWith.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeA1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeA1Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeA2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeA2Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeA3.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeA3Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeA5.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeA5Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeA6.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeA6Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeB.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeB1a.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeB1b.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeB1c.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeB1cLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeB1d.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeB1dLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeB2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeB2SeqImpl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeBLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeC.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeC7a.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeC7aLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeC7b.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeC7bLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeC7c.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeC7cLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeCBase.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeCLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeD.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeDLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeDX.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeDY.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeE.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeELib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeG.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGb1a.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGb1aMyLen.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGb1b.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGb2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGb2Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGb2Other.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGb3.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGb3Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGb3c.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGb3cLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGl1b.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGr2a.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGr2aLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGr2b.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGr2bLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGr2c.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGr2cLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGs1.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGs1Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGs1n.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeGs2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeH.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeH2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeH2Ext.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeHLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeHeadQuant.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeHeadQuantLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeI.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeI2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeI2Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeI2n.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeI2nLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeI3a.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeI3aLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeI3b.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeI3bLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeI3c.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeI3cExt.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeI3d.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeI3dLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeILib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeJ.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeJ2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeJ2Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeJ2Lib2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeJ3.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeJ3Helpers.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeJ3Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeJ4.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeJ4M.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeJ4N.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeJLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeJLib2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeK.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeK2.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeK2Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeK3.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeK3Lib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeKLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeMLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeN.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeNLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeO.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeOExt.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeP.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopePLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopePropHead.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopePropHeadAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeR4a.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeR4aLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeR4b.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeR4c.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeTlcGet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "modscope/ScopeTlcGetLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/BoxLater.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/OptCopy.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/OptGuard.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/OptInt.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/OptLeaf.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/OptMixed.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/OptParam.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/OptPart.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/OptRec.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/OptRing.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/OptRingRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/OptRoute.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/OptSeq.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/OptSub.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/SumNat.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "optflow/TempQuant.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ownmax/FiniteSetsExt.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "ownmax/OwnMax.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/AliasAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/AliasRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/BoundaryAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/BoundaryRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/CfgAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/CfgRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/DefAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/DefRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/DirectRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/DynamicRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/FairAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/FairRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/FormsAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/FormsRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/FrameAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/FrameRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/GroupAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/GroupRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/LetRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/MapErrorRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/NestedAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/NestedRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/PlainStayAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/PlainStayRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/Q.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/Q3.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/Q3Abs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/QAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/R.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/RAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/RangeAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/RangeRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/ReduceAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/ReduceNamed.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/ReduceRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/S.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/SAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/SafetyAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/SafetyRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/StrengthAbs.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/StrengthRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "propfair/SubscriptRoot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "recchosen/RecChosen.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "recchosen/RecChosenRefuse.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/boundaries/r1/Naturals.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/boundaries/r1/R.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/boundaries/r2/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/boundaries/r2/R.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/boundaries/r4/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/boundaries/r4/R.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/boundaries/r5/R.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "File does not exist: <LIBRARY>/Missing.tla while looking in these directories: <LIBRARY>/, jar:file:<JAR>!/tla2sany/StandardModules/\n*** Abort messages: 1\nUnknown location\nCannot find source file for module Missing imported in module R."
+ },
+ {
+  "root": "semantic/instance_levels/ConstancyGap/ConstancyGap.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instance_levels/ConstancyGap/ConstancyGapTarget.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instance_levels/InstanceCeiling/InstanceCeiling.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instance_levels/InstanceCeiling/InstanceCeilingTarget.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instance_levels/LeibnizActual/LeibnizActual.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instance_levels/LeibnizActual/LeibnizActualTarget.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instance_levels/LinkedActual/LinkedActual.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instance_levels/LinkedActual/LinkedActualTarget.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/DefaultArity/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/DefaultArity/R.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/ExplicitArity/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/ExplicitArity/R.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "R",
+    "place": [
+     6,
+     23,
+     6,
+     24
+    ],
+    "message": "Expected arity 1 but found operator of arity 2."
+   },
+   {
+    "severity": "error",
+    "module": "R",
+    "place": [
+     6,
+     23,
+     6,
+     24
+    ],
+    "message": "An operator must be substituted for symbol 'Op', and it must have arity 1."
+   }
+  ]
+ },
+ {
+  "root": "semantic/instances/ExtendsFirst/B.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/ExtendsFirst/E.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/ExtendsFirst/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/ExtendsFirst/Mid.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "module": "Mid",
+    "place": [
+     3,
+     1,
+     3,
+     16
+    ],
+    "message": "Multiple declarations or definitions for symbol a.  \nThis duplicates the one at line 2, col 1 to line 2, col 6 of module E."
+   }
+  ]
+ },
+ {
+  "root": "semantic/instances/ExtendsFirst/R.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "module": "Mid",
+    "place": [
+     3,
+     1,
+     3,
+     16
+    ],
+    "message": "Multiple declarations or definitions for symbol a.  \nThis duplicates the one at line 2, col 1 to line 2, col 6 of module E."
+   }
+  ]
+ },
+ {
+  "root": "semantic/instances/FirstExport/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/FirstExport/M.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/FirstExport/R.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "module": "R",
+    "place": [
+     6,
+     1,
+     6,
+     15
+    ],
+    "message": "Multiple declarations or definitions for symbol I!Good.  \nThis duplicates the one at line 5, col 1 to line 5, col 15 of module R."
+   },
+   {
+    "severity": "warning",
+    "module": "R",
+    "place": [
+     6,
+     1,
+     6,
+     15
+    ],
+    "message": "Multiple declarations or definitions for symbol I.  \nThis duplicates the one at line 5, col 1 to line 5, col 15 of module R."
+   }
+  ]
+ },
+ {
+  "root": "semantic/instances/LevelHoles/Hole.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "HoleMid",
+    "place": [
+     5,
+     1,
+     5,
+     34
+    ],
+    "message": "Level error in instantiating module 'HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+   }
+  ]
+ },
+ {
+  "root": "semantic/instances/LevelHoles/Hole2.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "Hole2Mid",
+    "place": [
+     5,
+     1,
+     5,
+     21
+    ],
+    "message": "Level error in instantiating module 'HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+   }
+  ]
+ },
+ {
+  "root": "semantic/instances/LevelHoles/Hole2Mid.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "Hole2Mid",
+    "place": [
+     5,
+     1,
+     5,
+     21
+    ],
+    "message": "Level error in instantiating module 'HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+   }
+  ]
+ },
+ {
+  "root": "semantic/instances/LevelHoles/HoleLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/LevelHoles/HoleMid.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "HoleMid",
+    "place": [
+     5,
+     1,
+     5,
+     34
+    ],
+    "message": "Level error in instantiating module 'HoleLib':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+   }
+  ]
+ },
+ {
+  "root": "semantic/instances/MissingActual/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/MissingActual/Mid.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "Mid",
+    "place": [
+     2,
+     1,
+     2,
+     10
+    ],
+    "message": "Substitution missing for symbol a declared at line 2, col 10 to line 2, col 10 of module L \nand instantiated in module Mid."
+   }
+  ]
+ },
+ {
+  "root": "semantic/instances/MissingActual/R.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "Mid",
+    "place": [
+     2,
+     1,
+     2,
+     10
+    ],
+    "message": "Substitution missing for symbol a declared at line 2, col 10 to line 2, col 10 of module L \nand instantiated in module Mid."
+   }
+  ]
+ },
+ {
+  "root": "semantic/instances/PrivateCopy/Loc.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/PrivateCopy/LocLib.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/PrivateCopy/LocMid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/ReverseFirstExport/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/ReverseFirstExport/M.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/ReverseFirstExport/R.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "module": "R",
+    "place": [
+     6,
+     1,
+     6,
+     15
+    ],
+    "message": "Multiple declarations or definitions for symbol I!Good.  \nThis duplicates the one at line 5, col 1 to line 5, col 15 of module R."
+   },
+   {
+    "severity": "warning",
+    "module": "R",
+    "place": [
+     6,
+     1,
+     6,
+     15
+    ],
+    "message": "Multiple declarations or definitions for symbol I.  \nThis duplicates the one at line 5, col 1 to line 5, col 15 of module R."
+   }
+  ]
+ },
+ {
+  "root": "semantic/instances/g1/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/g1/R.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/g1/X.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/g2/Empty.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/g2/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/g2/R.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/g3/E.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/g3/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/g3/Mid.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/g3/R.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/instances/g3/X.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/levelprobe/LvAngle.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/levelprobe/LvAngleBad.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "LvAngleBad",
+    "place": [
+     3,
+     6,
+     3,
+     20
+    ],
+    "message": "Level error in applying operator $AngleAct:\nThe level of argument 1 exceeds the maximum level allowed by the operator."
+   }
+  ]
+ },
+ {
+  "root": "semantic/levelprobe/LvCdot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/levelprobe/LvCdotBad.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "LvCdotBad",
+    "place": [
+     4,
+     6,
+     4,
+     22
+    ],
+    "message": "Level error in applying operator \\cdot:\nThe level of argument 2 exceeds the maximum level allowed by the operator."
+   }
+  ]
+ },
+ {
+  "root": "semantic/levelprobe/LvFairArg.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/levelprobe/LvFairArgBad.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "LvFairArgBad",
+    "place": [
+     5,
+     9,
+     5,
+     20
+    ],
+    "message": "Level error in applying operator Fair:\nThe level of argument 1 exceeds the maximum level allowed by the operator."
+   }
+  ]
+ },
+ {
+  "root": "semantic/levelprobe/LvFairArgSF.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/levelprobe/LvFairInst.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "LvFairInst",
+    "place": [
+     4,
+     1,
+     4,
+     37
+    ],
+    "message": "Level error in instantiating module 'LvFairM':\nThe level of the expression or operator substituted for 'Op' \nmust be at most 0."
+   }
+  ]
+ },
+ {
+  "root": "semantic/levelprobe/LvFairInstConst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/levelprobe/LvFairM.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/levelprobe/LvLeadsTo.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/levelprobe/LvLeadsToBad.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "LvLeadsToBad",
+    "place": [
+     3,
+     6,
+     3,
+     24
+    ],
+    "message": "Action used where only temporal formula or state predicate allowed."
+   }
+  ]
+ },
+ {
+  "root": "semantic/levelprobe/LvTemporalQuant.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/levelprobe/LvTuple.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/levelprobe/LvUserInfix.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/levelprobe/LvWhilePlus.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/lookup/cycle/B.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "*** Abort messages: 1\nUnknown location\nCircular dependency among .tla files; dependency cycle is:\n  B.tla --> Cycle.tla --> B.tla"
+ },
+ {
+  "root": "semantic/lookup/cycle/Cycle.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "*** Abort messages: 1\nUnknown location\nCircular dependency among .tla files; dependency cycle is:\n  Cycle.tla --> B.tla --> Cycle.tla"
+ },
+ {
+  "root": "semantic/lookup/diamond/B.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/lookup/diamond/C.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/lookup/diamond/D.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/lookup/diamond/Diamond.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/lookup/header/HeaderMismatch.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "*** Abort messages: 1\nUnknown location\nFile name 'L' does not match the name 'Other' of the top level module it contains."
+ },
+ {
+  "root": "semantic/lookup/header/L.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "*** Abort messages: 1\nUnknown location\nFile name 'L' does not match the name 'Other' of the top level module it contains."
+ },
+ {
+  "root": "semantic/lookup/library/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/lookup/library/LibraryOrder.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/lookup/missing/Missing.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/lookup/missing/MissingControl.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/lookup/r5/R.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "File does not exist: <LIBRARY>/Missing.tla while looking in these directories: <LIBRARY>/, jar:file:<JAR>!/tla2sany/StandardModules/\n*** Abort messages: 1\nUnknown location\nCannot find source file for module Missing imported in module R."
+ },
+ {
+  "root": "semantic/precedence/AcceptBoxImplies.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/AcceptDiamondAnd.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/AcceptDiamondLeadsTo.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/AcceptDomainCup.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/AcceptDomainDots.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/AcceptDomainDotsBare.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/AcceptNegPlus.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/AcceptNotEq.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/AcceptSubsetCup.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/AcceptUnionCap.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/ChainCap.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/ChainCirc.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/ChainCup.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/ChainLand.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/ChainLeq.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops \\leq in block line 7, col 10 to line 7, col 11 of module ChainLeq and \\leq.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/ChainLor.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/ChainOdot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/ChainOminus.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/ChainOplus.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/ChainOplusRev.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/ChainOslash.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops \\oslash in block line 7, col 10 to line 7, col 12 of module ChainOslash and \\oslash.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/ChainOtimes.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/ChainTimes.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/PrecBangChain.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops !! in block line 7, col 10 to line 7, col 11 of module PrecBangChain and !!.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/PrecBoxEq.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops [] in block line 6, col 9 to line 6, col 10 of module PrecBoxEq and =.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/PrecCircledPlusMinus.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/PrecDiamondEq.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops <> in block line 8, col 9 to line 8, col 10 of module PrecDiamondEq and =.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/PrecDomainDollar.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops DOMAIN in block line 7, col 8 to line 7, col 13 of module PrecDomainDollar and $.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/PrecDomainPlus.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops DOMAIN in block line 7, col 8 to line 7, col 13 of module PrecDomainPlus and +.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/PrecEnabledEq.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\nPrecedence conflict between ops ENABLED in block line 6, col 15 to line 6, col 15 of module PrecEnabledEq and '.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/PrecNegDollar.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops -. in block line 7, col 8 to line 7, col 8 of module PrecNegDollar and $.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/PrecOminusMinus.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops - in block line 7, col 10 to line 7, col 10 of module PrecOminusMinus and \\ominus.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/PrecOminusPlus.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/PrecOminusTimes.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/PrecOplusMinus.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/PrecOplusPlus.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops \\oplus in block line 7, col 10 to line 7, col 15 of module PrecOplusPlus and +.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/PrecOplusTimes.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/PrecSubsetDots.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/precedence/PrecSubsetX.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops SUBSET in block line 7, col 8 to line 7, col 13 of module PrecSubsetX and \\times.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/PrecUnchangedEq.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops UNCHANGED in block line 5, col 9 to line 5, col 17 of module PrecUnchangedEq and =.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/PrecUnionX.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops UNION in block line 7, col 8 to line 7, col 12 of module PrecUnionX and \\times.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/PrecWrChain.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops \\wr in block line 7, col 10 to line 7, col 12 of module PrecWrChain and \\wr.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/precedence/PrecWrHat.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\n  Precedence conflict between ops \\wr in block line 7, col 10 to line 7, col 12 of module PrecWrHat and ^.\n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/scope/DomainOrder/DomainOrder.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "DomainOrder",
+    "place": [
+     2,
+     29,
+     2,
+     29
+    ],
+    "message": "Unknown operator: `i'."
+   }
+  ]
+ },
+ {
+  "root": "semantic/scope/FormalOrder/FormalOrder.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/scope/ForwardUse/ForwardUse.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "ForwardUse",
+    "place": [
+     2,
+     11,
+     2,
+     15
+    ],
+    "message": "Unknown operator: `Later'."
+   }
+  ]
+ },
+ {
+  "root": "semantic/scope/InsertOrder/InsertOrder.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "module": "InsertOrder",
+    "place": [
+     3,
+     10,
+     3,
+     10
+    ],
+    "message": "Multiple declarations or definitions for symbol x.  \nThis duplicates the one at line 2, col 10 to line 2, col 10 of module InsertOrder."
+   }
+  ]
+ },
+ {
+  "root": "semantic/scope/LabelParams/LabelParams.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "LabelParams",
+    "place": [
+     2,
+     23,
+     2,
+     31
+    ],
+    "message": "Label P must contain formal parameter `i'."
+   }
+  ]
+ },
+ {
+  "root": "semantic/scope/LetOrder/LetOrder.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/scope/RecursivePlacement/RecursivePlacement.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "RecursivePlacement",
+    "place": [
+     3,
+     1,
+     3,
+     10
+    ],
+    "message": "A declaration may not appear within a recursive definition section."
+   }
+  ]
+ },
+ {
+  "root": "semantic/scope/n1/B.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/scope/n1/E.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/scope/n1/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/scope/n1/Mid.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "module": "Mid",
+    "place": [
+     3,
+     1,
+     3,
+     16
+    ],
+    "message": "Multiple declarations or definitions for symbol a.  \nThis duplicates the one at line 2, col 1 to line 2, col 6 of module E."
+   }
+  ]
+ },
+ {
+  "root": "semantic/scope/n1/R.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "module": "Mid",
+    "place": [
+     3,
+     1,
+     3,
+     16
+    ],
+    "message": "Multiple declarations or definitions for symbol a.  \nThis duplicates the one at line 2, col 1 to line 2, col 6 of module E."
+   }
+  ]
+ },
+ {
+  "root": "semantic/scope/r3/L.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/scope/r3/M.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/scope/r3/R.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "warning",
+    "module": "R",
+    "place": [
+     6,
+     1,
+     6,
+     15
+    ],
+    "message": "Multiple declarations or definitions for symbol I!Good.  \nThis duplicates the one at line 5, col 1 to line 5, col 15 of module R."
+   },
+   {
+    "severity": "warning",
+    "module": "R",
+    "place": [
+     6,
+     1,
+     6,
+     15
+    ],
+    "message": "Multiple declarations or definitions for symbol I.  \nThis duplicates the one at line 5, col 1 to line 5, col 15 of module R."
+   }
+  ]
+ },
+ {
+  "root": "semantic/signatures/ExpressionCeilings.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/signatures/ExpressionCeilingsBad.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "ExpressionCeilingsBad",
+    "place": [
+     6,
+     8,
+     6,
+     12
+    ],
+    "message": "Level error in applying operator ':\nThe level of argument 1 exceeds the maximum level allowed by the operator."
+   },
+   {
+    "severity": "error",
+    "module": "ExpressionCeilingsBad",
+    "place": [
+     7,
+     8,
+     7,
+     30
+    ],
+    "message": "Level error in applying operator $FcnConstructor:\nThe level of the range for the bounded variable line 7, col 9 to line 7, col 9 of module ExpressionCeilingsBad \nexceeds the maximum level allowed by the operator."
+   },
+   {
+    "severity": "error",
+    "module": "ExpressionCeilingsBad",
+    "place": [
+     8,
+     11,
+     8,
+     24
+    ],
+    "message": "Level error in applying operator ':\nThe level of argument 1 exceeds the maximum level allowed by the operator."
+   }
+  ]
+ },
+ {
+  "root": "semantic/signatures/HigherOrder.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/signatures/HigherOrderBad.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "HigherOrderBad",
+    "place": [
+     6,
+     15,
+     6,
+     21
+    ],
+    "message": "Level error in applying operator Use:\nThe permitted level of argument 1 of the operator argument 1 \nmust be at least 3."
+   },
+   {
+    "severity": "error",
+    "module": "HigherOrderBad",
+    "place": [
+     7,
+     12,
+     7,
+     27
+    ],
+    "message": "Level error in applying operator Link:\nThe level of argument 2 exceeds the maximum level allowed by the operator."
+   }
+  ]
+ },
+ {
+  "root": "semantic/signatures/RecursiveRounds.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/signatures/RecursiveRoundsBad.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "RecursiveRoundsBad",
+    "place": [
+     3,
+     1,
+     3,
+     39
+    ],
+    "message": "Argument 1 of recursive operator F is primed"
+   }
+  ]
+ },
+ {
+  "root": "semantic/signatures/TemporalShape.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/signatures/TemporalShapeBad.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "TemporalShapeBad",
+    "place": [
+     5,
+     10,
+     5,
+     12
+    ],
+    "message": "[] followed by action not of form [A]_v."
+   },
+   {
+    "severity": "error",
+    "module": "TemporalShapeBad",
+    "place": [
+     6,
+     12,
+     6,
+     14
+    ],
+    "message": "<> followed by action not of form <<A>>_v."
+   },
+   {
+    "severity": "error",
+    "module": "TemporalShapeBad",
+    "place": [
+     7,
+     10,
+     7,
+     18
+    ],
+    "message": "Action used where only temporal formula or state predicate allowed."
+   },
+   {
+    "severity": "error",
+    "module": "TemporalShapeBad",
+    "place": [
+     8,
+     10,
+     8,
+     27
+    ],
+    "message": "\\land has both temporal formula and action as arguments."
+   },
+   {
+    "severity": "error",
+    "module": "TemporalShapeBad",
+    "place": [
+     9,
+     19,
+     9,
+     22
+    ],
+    "message": "Action-level bound of quantified temporal formula."
+   }
+  ]
+ },
+ {
+  "root": "semantic/synonyms/SynBags.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynBuiltin.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynCirc.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynCircRev.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynCircTwice.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "SynCircTwice",
+    "place": [
+     3,
+     1,
+     3,
+     14
+    ],
+    "message": "Operator \\o already defined or declared."
+   },
+   {
+    "severity": "warning",
+    "module": "SynCircTwice",
+    "place": [
+     3,
+     1,
+     3,
+     14
+    ],
+    "message": "Multiple declarations or definitions for symbol \\o.  \nThis duplicates the one at line 2, col 1 to line 2, col 11 of module SynCircTwice."
+   }
+  ]
+ },
+ {
+  "root": "semantic/synonyms/SynGeq.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynGeqRev.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynGeqTwice.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "SynGeqTwice",
+    "place": [
+     3,
+     1,
+     3,
+     13
+    ],
+    "message": "Operator \\geq already defined or declared."
+   },
+   {
+    "severity": "warning",
+    "module": "SynGeqTwice",
+    "place": [
+     3,
+     1,
+     3,
+     13
+    ],
+    "message": "Multiple declarations or definitions for symbol \\geq.  \nThis duplicates the one at line 2, col 1 to line 2, col 11 of module SynGeqTwice."
+   }
+  ]
+ },
+ {
+  "root": "semantic/synonyms/SynLeq.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynLeqEq.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynLeqEqRev.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynLeqEqTwice.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "SynLeqEqTwice",
+    "place": [
+     3,
+     1,
+     3,
+     13
+    ],
+    "message": "Operator \\leq already defined or declared."
+   },
+   {
+    "severity": "warning",
+    "module": "SynLeqEqTwice",
+    "place": [
+     3,
+     1,
+     3,
+     13
+    ],
+    "message": "Multiple declarations or definitions for symbol \\leq.  \nThis duplicates the one at line 2, col 1 to line 2, col 11 of module SynLeqEqTwice."
+   }
+  ]
+ },
+ {
+  "root": "semantic/synonyms/SynLeqRev.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynLeqTwice.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "SynLeqTwice",
+    "place": [
+     3,
+     1,
+     3,
+     13
+    ],
+    "message": "Operator \\leq already defined or declared."
+   },
+   {
+    "severity": "warning",
+    "module": "SynLeqTwice",
+    "place": [
+     3,
+     1,
+     3,
+     13
+    ],
+    "message": "Multiple declarations or definitions for symbol \\leq.  \nThis duplicates the one at line 2, col 1 to line 2, col 11 of module SynLeqTwice."
+   }
+  ]
+ },
+ {
+  "root": "semantic/synonyms/SynMod.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\nWas expecting \"==== or more Module body\"\nEncountered \"2\" at line 3, column 15 and token \"mod\" \n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/synonyms/SynModRev.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\nWas expecting \"==== or more Module body\"\nEncountered \"a\" at line 2, column 1 and token \"----\" \n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/synonyms/SynModTwice.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\nWas expecting \"==== or more Module body\"\nEncountered \"a\" at line 3, column 1 and token \"a\" \n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/synonyms/SynNaturals.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynNeq.tla",
+  "clean": false,
+  "diagnostics": [],
+  "unparsed": "***Parse Error***\nWas expecting \"==== or more Module body\"\nEncountered \"2\" at line 2, column 15 and token \"neq\" \n*** Abort messages: 1"
+ },
+ {
+  "root": "semantic/synonyms/SynOdot.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynOdotRev.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynOdotTwice.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "SynOdotTwice",
+    "place": [
+     3,
+     1,
+     3,
+     14
+    ],
+    "message": "Operator \\odot already defined or declared."
+   },
+   {
+    "severity": "warning",
+    "module": "SynOdotTwice",
+    "place": [
+     3,
+     1,
+     3,
+     14
+    ],
+    "message": "Multiple declarations or definitions for symbol \\odot.  \nThis duplicates the one at line 2, col 1 to line 2, col 12 of module SynOdotTwice."
+   }
+  ]
+ },
+ {
+  "root": "semantic/synonyms/SynOminus.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynOminusRev.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynOminusTwice.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "SynOminusTwice",
+    "place": [
+     3,
+     1,
+     3,
+     16
+    ],
+    "message": "Operator \\ominus already defined or declared."
+   },
+   {
+    "severity": "warning",
+    "module": "SynOminusTwice",
+    "place": [
+     3,
+     1,
+     3,
+     16
+    ],
+    "message": "Multiple declarations or definitions for symbol \\ominus.  \nThis duplicates the one at line 2, col 1 to line 2, col 12 of module SynOminusTwice."
+   }
+  ]
+ },
+ {
+  "root": "semantic/synonyms/SynOplus.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynOplusRev.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynOplusTwice.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "SynOplusTwice",
+    "place": [
+     3,
+     1,
+     3,
+     15
+    ],
+    "message": "Operator \\oplus already defined or declared."
+   },
+   {
+    "severity": "warning",
+    "module": "SynOplusTwice",
+    "place": [
+     3,
+     1,
+     3,
+     15
+    ],
+    "message": "Multiple declarations or definitions for symbol \\oplus.  \nThis duplicates the one at line 2, col 1 to line 2, col 12 of module SynOplusTwice."
+   }
+  ]
+ },
+ {
+  "root": "semantic/synonyms/SynOslash.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynOslashRev.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynOslashTwice.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "SynOslashTwice",
+    "place": [
+     3,
+     1,
+     3,
+     16
+    ],
+    "message": "Operator \\oslash already defined or declared."
+   },
+   {
+    "severity": "warning",
+    "module": "SynOslashTwice",
+    "place": [
+     3,
+     1,
+     3,
+     16
+    ],
+    "message": "Multiple declarations or definitions for symbol \\oslash.  \nThis duplicates the one at line 2, col 1 to line 2, col 12 of module SynOslashTwice."
+   }
+  ]
+ },
+ {
+  "root": "semantic/synonyms/SynOtimes.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynOtimesRev.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "semantic/synonyms/SynOtimesTwice.tla",
+  "clean": false,
+  "diagnostics": [
+   {
+    "severity": "error",
+    "module": "SynOtimesTwice",
+    "place": [
+     3,
+     1,
+     3,
+     16
+    ],
+    "message": "Operator \\otimes already defined or declared."
+   },
+   {
+    "severity": "warning",
+    "module": "SynOtimesTwice",
+    "place": [
+     3,
+     1,
+     3,
+     16
+    ],
+    "message": "Multiple declarations or definitions for symbol \\otimes.  \nThis duplicates the one at line 2, col 1 to line 2, col 13 of module SynOtimesTwice."
+   }
+  ]
+ },
+ {
+  "root": "seqidx/SeqFirst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "seqidx/SeqFirstRefuse.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "seqidx/SeqOffset.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "seqidx/SeqOffsetRefuse.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "stopproof/MinStrict.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "stopproof/MinWit.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "stopproof/ModKey.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "stopproof/ModShort.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "stopproof/PrimeCall.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "stopproof/PrimeLet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "stopproof/SetFact.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "stopproof/SetOutside.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "stopproof/SetShape.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "subact/Angle.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "subact/SubAct.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "subact/SubProp.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "symtriv/SymOne.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "symtriv/SymZero.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/AssumeConfigDepth.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/AssumeCsvAssume.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/AssumeDProp.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/AssumeFalse.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/AssumeMode.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/AssumeModeGenerate.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/AssumeWorker.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/AssumeWorkerFour.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/CsvArgStop.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/CsvLine.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/ExtendsUnused.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/JsonLine.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/LocalInstSet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/NdJsonLine.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/OwnGet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/OwnOut.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/OwnPrint.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/OwnPrintCsv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/OwnSet.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/RegStop.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/RegWrite.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/SeqInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/SubstCsv.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/TlcInst.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tlcget/TlcRefuse.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tupdom/TupDom.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tupdom/TupDomAssume.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tupdom/TupDomCfg.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tupdom/TupDomStop.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tupdom/TupHide.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tupdom/TupHideExt.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tupdom/TupHideHere.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "tupdom/TupL.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "unsetpath/Unset.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "unsetpath/UnsetEn.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "unsetpath/UnsetPF.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "unsetpath/UnsetSF.tla",
+  "clean": true,
+  "diagnostics": []
+ },
+ {
+  "root": "unsetpath/UnsetStep.tla",
+  "clean": true,
+  "diagnostics": []
+ }
+]

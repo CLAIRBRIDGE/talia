@@ -1,0 +1,15 @@
+# rule: membership
+# expect: verdict
+type Color {
+  Red
+  Green
+  Blue
+}
+state c: Color
+init { c = Red }
+action turn {
+  next { c' = if c == Red { Green } else { Blue } }
+}
+step { turn }
+invariant not_blue_first { c != Blue || c != Red }
+spec main {}

@@ -1,0 +1,11 @@
+use queue as queue_module
+
+inst fifo = queue_module()
+
+step {
+  next { fifo.in_chan.val' = 1 - fifo.in_chan.val }
+}
+
+invariant bounded { fifo.in_chan.val in 0..1 }
+
+spec main {}

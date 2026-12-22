@@ -1,0 +1,232 @@
+# Port of tlaplus/Examples specifications/dijkstra-mutex/DijkstraMutex.tla at commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+# Covers DijkstraMutex.toolbox/LSpec-model/MC.cfg (spec lspec, scenario lspec_3) and
+# DijkstraMutex.toolbox/Safety-4-processors/MC.cfg (spec main, scenario safety_4).
+
+type Process {
+  P1
+  P2
+  P3
+  P4
+}
+
+type Label {
+  Li0
+  Li1
+  Li2
+  Li3a
+  Li3b
+  Li3c
+  Li3d
+  Li4a
+  Li4b
+  Cs
+  Li5
+  Li6
+  Ncs
+}
+
+# The translated temp holds defaultInitValue, then a process (Li3a), then a set (Li4a).
+type Temp {
+  Unset
+  Single(value: Process)
+  Many(values: Set(Process))
+}
+
+param proc: Set(Process)
+
+state b[proc]: Bool
+state c[proc]: Bool
+state k: Process
+state pc[proc]: Label
+state temp[proc]: Temp
+
+init {
+  b |-> True
+  c |-> True
+  choose leader in proc {
+    k = leader
+  }
+  temp |-> Unset
+  pc   |-> Li0
+}
+
+fn held(self: Process) -> Process {
+  case temp[self] {
+    Single(value: value) -> value
+    Unset                -> self
+    Many(..)             -> self
+  }
+}
+
+fn remaining(self: Process) -> Set(Process) {
+  case temp[self] {
+    Many(values: values) -> values
+    Unset                -> {}
+    Single(..)           -> {}
+  }
+}
+
+action li0(self: Process) {
+  require pc[self] == Li0
+  next {
+    b'[self]  = False
+    pc'[self] = Li1
+  }
+}
+
+action li1(self: Process) {
+  require pc[self] == Li1
+  next {
+    pc'[self] = if k != self { Li2 } else { Li4a }
+  }
+}
+
+action li2(self: Process) {
+  require pc[self] == Li2
+  next {
+    c'[self]  = True
+    pc'[self] = Li3a
+  }
+}
+
+action li3a(self: Process) {
+  require pc[self] == Li3a
+  next {
+    temp'[self] = Single(k)
+    pc'[self]   = Li3b
+  }
+}
+
+action li3b(self: Process) {
+  require pc[self] == Li3b
+  next {
+    pc'[self] = if b[held(self)] { Li3c } else { Li3d }
+  }
+}
+
+action li3c(self: Process) {
+  require pc[self] == Li3c
+  next {
+    k'        = self
+    pc'[self] = Li3d
+  }
+}
+
+action li3d(self: Process) {
+  require pc[self] == Li3d
+  next { pc'[self] = Li1 }
+}
+
+action li4a(self: Process) {
+  require pc[self] == Li4a
+  next {
+    c'[self]    = False
+    temp'[self] = Many(proc - {self})
+    pc'[self]   = Li4b
+  }
+}
+
+action li4b(self: Process) {
+  require pc[self] == Li4b
+  when remaining(self) != {} {
+    choose j in remaining(self) {
+      next {
+        temp'[self] = Many(remaining(self) - {j})
+        pc'[self]   = if !c[j] { Li1 } else { Li4b }
+      }
+    }
+  } else {
+    next { pc'[self] = Cs }
+  }
+}
+
+action cs(self: Process) {
+  require pc[self] == Cs
+  next { pc'[self] = Li5 }
+}
+
+action li5(self: Process) {
+  require pc[self] == Li5
+  next {
+    c'[self]  = True
+    pc'[self] = Li6
+  }
+}
+
+action li6(self: Process) {
+  require pc[self] == Li6
+  next {
+    b'[self]  = True
+    pc'[self] = Ncs
+  }
+}
+
+action ncs(self: Process) {
+  require pc[self] == Ncs
+  next { pc'[self] = Li0 }
+}
+
+# P(self) without the ncs step: (pc[self] # "ncs") /\ P(self).
+action active(self: Process) {
+  choose {
+    li0(self)
+    li1(self)
+    li2(self)
+    li3a(self)
+    li3b(self)
+    li3c(self)
+    li3d(self)
+    li4a(self)
+    li4b(self)
+    cs(self)
+    li5(self)
+    li6(self)
+  }
+}
+
+action p(self: Process) {
+  choose {
+    active(self)
+    ncs(self)
+  }
+}
+
+step {
+  choose self in proc {
+    p(self)
+  }
+}
+
+invariant mutual_exclusion {
+  all i, j in proc {
+    i != j => !(pc[i] == Cs && pc[j] == Cs)
+  }
+}
+
+temporal deadlock_freedom {
+  all i in proc {
+    always {
+      (pc[i] != Li5 && pc[i] != Li6 && pc[i] != Ncs) =>
+        eventually { any j in proc { pc[j] == Cs } }
+    }
+  }
+}
+
+scenario lspec_3 { proc = {P1, P2, P3} }
+scenario safety_4 { proc = {P1, P2, P3, P4} }
+
+# Spec == Init /\ [][Next]_vars /\ \A self: WF_vars(P(self)); Safety-4-processors checks MutualExclusion
+# only (INVARIANT, no PROPERTY).
+spec main {
+  fair p
+  run safety_4
+  check mutual_exclusion
+  expect Holds for mutual_exclusion
+}
+
+# LSpec == Init /\ [][Next]_vars /\ \A self: WF_vars((pc[self] # "ncs") /\ P(self)).
+spec lspec {
+  fair active
+  run lspec_3
+  expect Holds for mutual_exclusion, deadlock_freedom
+}

@@ -1,0 +1,7 @@
+maps.tal	a.s1	Counterexample	a build before its fix [new, native]
+maps.tal	a.s2	Holds	a build before its fix [new, native]
+maps.tal	a.si	Holds	a build before its fix [new, native]
+main.tal	a.s1	Counterexample	a build before its fix [new, native]
+main.tal	a.s2	Holds	a build before its fix [new, native]
+main.tal	a.si	Holds	a build before its fix [new, native]
+idx.tal	cs.s1	Counterexample	a build before its fix [new, native]

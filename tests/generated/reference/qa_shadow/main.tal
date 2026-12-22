@@ -1,0 +1,14 @@
+use cell
+
+inst a = cell()
+
+inst b = cell()
+
+step {
+  choose {
+    b.add(1)
+    b.addw(1)
+  }
+}
+
+spec main { allow Deadlock }

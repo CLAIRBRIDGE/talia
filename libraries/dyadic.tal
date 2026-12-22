@@ -1,0 +1,53 @@
+# Derived from the module DyadicRationals of TLA+ CommunityModules
+# (https://github.com/tlaplus/CommunityModules, MIT, Copyright (c) 2019 TLA+):
+# Zero, One, IsDyadicRational, Add and Half, translated to Talia.
+# License text: LICENSE.CommunityModules in this folder.
+
+use talia:functions { fold_function }
+
+pub type Rational { Rational(num: Int, den: Int) }
+
+fn intrinsic_div(numerator: Int, denominator: Int) -> Int { 0 }
+
+fn intrinsic_common_power_of_two(left: Int, right: Int) -> Int { 1 }
+
+fn intrinsic_is_power_of_two(value: Int) -> Bool { False }
+
+pub fn zero() -> Rational { Rational(num: 0, den: 1) }
+
+pub fn one() -> Rational { Rational(num: 1, den: 1) }
+
+pub fn is_dyadic(value: Rational) -> Bool {
+  intrinsic_is_power_of_two(value.den)
+}
+
+pub fn add(left: Rational, right: Rational) -> Rational
+  requires is_dyadic(left) && is_dyadic(right)
+{
+  let denominator = max(left.den, right.den)
+  let numerator =
+    left.num * intrinsic_div(denominator, left.den) +
+      right.num * intrinsic_div(denominator, right.den)
+  let factor = intrinsic_common_power_of_two(numerator, denominator)
+  Rational(
+    num: intrinsic_div(numerator, factor),
+    den: intrinsic_div(denominator, factor),
+  )
+}
+
+pub fn half(value: Rational) -> Rational
+  requires is_dyadic(value)
+{
+  let denominator = value.den * 2
+  let factor      = intrinsic_common_power_of_two(value.num, denominator)
+  Rational(
+    num: intrinsic_div(value.num, factor),
+    den: intrinsic_div(denominator, factor),
+  )
+}
+
+pub fn sum(values: Map(k, Rational)) -> Rational
+  requires all key in values.keys { is_dyadic(values[key]) }
+{
+  fold_function(values, add, zero())
+}

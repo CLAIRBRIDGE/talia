@@ -1,0 +1,211 @@
+# How checking works: explicit-state and symbolic
+
+Talia can look for an invariant violation in two ways. An explicit-state engine follows
+transitions through a graph of reachable states. A symbolic engine describes a violating run
+with a formula and asks a solver to find a solution.
+
+The difference affects what you can conclude when the checker finds no violation. The examples
+assume familiarity with graphs and SAT solvers.
+
+| Kind | Engines in Talia | What it works on |
+| --- | --- | --- |
+| Explicit-state | [The native engine](native-exploration.mdx) (the default), TLC | The states themselves, one at a time |
+| Symbolic | [The symbolic engine (Z3)](symbolic-checking.mdx) (`--engine symbolic`), Apalache | Formulas that describe many states at once |
+
+<ExplicitVsSymbolicFigure />
+
+## Explicit-state checking
+
+An explicit-state checker treats the model as a directed graph. Each node records a
+value for every state variable. The search begins at the nodes defined by `init` and
+follows edges that represent action steps.
+
+The checker explores this graph with breadth-first search:
+
+1. Put every initial state in a queue and in a set of visited states.
+2. Take a state from the queue and check each invariant on it.
+3. Compute the state's successors. For each one you haven't visited, mark it visited and
+   add it to the queue.
+4. Go back to step 2 until the queue is empty.
+
+The search goes one depth at a time, so the first violation that it finds is at
+the smallest depth. The path back to an initial state is therefore a shortest
+counterexample. With several workers, the native engine expands each depth in
+parallel, and all workers share one visited set. See
+[Engines](native-exploration.mdx) for the details.
+
+With `--exact`, a completed search covers every reachable state. The counts of distinct states
+and transitions are exact, and `Holds` proves the property for this scenario.
+
+In the default fingerprint mode, two states can share a fingerprint. If the checker skips one
+of them, that can affect the verdict and the counts. [Fingerprints and
+`--exact`](native-exploration.mdx#fingerprints-and---exact) explains the collision calculation
+and when Talia automatically stores full states.
+
+For liveness checks, the engine keeps the whole graph. A counterexample must include a cycle
+the model can repeat forever. To find one, the engine combines the state graph with a graph
+built from the `temporal` property (its tableau). It then looks for strongly connected
+components, groups of states in which every state can reach every other state.
+
+Exploring the whole graph requires finitely many states and finitely many successors per state.
+Even a finite graph can take too much time and memory to search. A model with $n$ Boolean
+variables can have up to $2^n$ states, and increasing a parameter can multiply the count. This
+is the *state explosion* problem.
+
+## Symbolic checking
+
+When listing all those states is impractical, a symbolic checker can describe many of them in a
+single logical formula. A SAT or SMT solver looks for values that make the formula true or
+tries to show that no such values exist.
+
+### Bounded model checking
+
+Let $s_0, s_1, \dots, s_k$ be $k + 1$ copies of the state variables, one copy for
+each step [\[1\]](#references). The checker asks the solver for values that make
+this formula true:
+
+$$
+\text{Init}(s_0) \land \text{Next}(s_0, s_1) \land \text{Next}(s_1, s_2) \land \dots \land \text{Next}(s_{k-1}, s_k) \land \neg\text{Inv}(s_k)
+$$
+
+A solution describes a counterexample, a run of exactly $k$ steps that ends in a
+violation. If no values exist, no run of exactly $k$ steps breaks the
+invariant. The checker tries $k = 0, 1, \dots, N$ in order (`--length N`), so the
+first counterexample that it finds is a shortest one.
+
+One formula covers every run of length $k$ at once, whatever the number of
+states. Even if an integer can take infinitely many values, the solver can reason about
+all of them in one formula for a fixed depth.
+
+If the search finds no violation, the result covers only depths through $N$. Talia reports
+"bounded to length N: no violation" (JSON `BoundedHolds`). A longer run could still break the
+invariant, so the result is never `Holds`.
+
+### Inductive proof
+
+To prove an invariant without choosing a maximum run length, use `--inductive NAME`
+[\[2\]](#references). Talia gives the solver two proof obligations.
+
+$$
+\text{Init} \implies \text{Inv} \qquad\text{and}\qquad \text{TypeOK} \land \text{Inv} \land \text{Next} \implies \text{Inv}'
+$$
+
+First prove the invariant in every initial state. Then prove that every allowed step
+preserves it from any well-typed state that satisfies it.
+
+If both are valid, `Inv` holds in every reachable state, at every depth, by
+induction on the length of the run. Because the second obligation starts from
+*every* typed state that satisfies `Inv`, not only from reachable states, an
+invariant can be true and still fail this check. In that case the solver shows a
+counterexample to induction, and Talia reports `NotInductive`.
+[Inductive invariants](symbolic-checking.mdx#inductive-invariants) walks
+through one: an invariant `x >= 0` that fails from a state that no run reaches.
+
+The cost depends on how difficult the formula is to solve. Larger domains, more branches
+and deeper searches can all make that formula bigger, even when few states are
+reachable.
+
+## Where symbolic checking cannot do the job
+
+- **Deep bugs.** Bounded model checking must unroll the model to the depth of
+  the bug. A bug at depth 500 needs a formula with 501 copies of the state, and
+  the solver must also show that no shorter run breaks the invariant.
+- **Proving liveness.** The symbolic engine (Z3) checks `temporal` properties only by
+  bounded lasso search: it looks for a run of up to $N$ steps that ends in a loop
+  on which the property fails. It can find a counterexample, but it cannot show
+  that none exists. Apalache does not check `temporal` properties.
+- **Nonlinear integer arithmetic.** For formulas with `x * y` on integer
+  variables, the solver can answer `unknown`, because no algorithm can decide
+  these formulas in general (Hilbert's tenth problem [\[3\]](#references)).
+  Formulas with only `+`, `-` and multiplication by a constant can always be
+  decided (linear integer arithmetic, or Presburger arithmetic
+  [\[4\]](#references)).
+- **Quantifiers over large or infinite domains.** `all` and `any` over such a
+  domain can make the solver answer `unknown` (first-order logic is not
+  decidable [\[5\]](#references), [\[6\]](#references)).
+- **Z3 encoding limits.** Talia's Z3 engine has limited or no support for recursion,
+  strings, `set.subsets` and `set.size` on large sets, and function values. See the
+  support table in
+  [Symbolic and inductive checks](symbolic-checking.mdx#what-the-symbolic-engine-supports)
+  for each case.
+- **Exact state counts.** Symbolic checking does not report state counts.
+  Finding one solution of a formula is SAT, but counting all of them is much harder
+  (#SAT, which is #P-complete [\[7\]](#references)).
+- **Induction failures.** If a true invariant gives `NotInductive`, try strengthening it
+  to exclude unreachable states that break the induction step.
+
+## Where symbolic checking wins
+
+- **Very large or infinite state spaces with shallow bugs.** A counter that can
+  take $2^{64}$ values is far too large to list, but a bug at depth 3 needs only a
+  formula with four copies of the state.
+- **Proofs that do not depend on the run length.** An inductive proof covers
+  every reachable state, also when there are infinitely many of them. When the
+  invariant and the model fit a decidable fragment, such as linear integer
+  arithmetic, the solver always gives an answer. In general a solver can prove a
+  property for every value of a parameter in the same way, but Talia's
+  `--inductive` checks each scenario with that scenario's parameter values.
+
+  > To prove the invariant for every possible parameter value in one check, use a state
+  > variable that no action changes. Let `init` choose any value of its type. Both proof
+  > obligations then cover the full range. For an unbounded type such as `Int`, only
+  > the symbolic engines can check such a model: the native engine and TLC
+  > cannot list every initial state.
+  >
+  > In this example `limit` has a range type, so `init` can list its values. One
+  > `--inductive` run proves the invariant for every value from 1 to 1000:
+  >
+  > ```talia fragment
+  > state limit: 1..1000 # never written by an action
+  > state count: Int
+  >
+  > init {
+  >   choose v in 1..1000 {
+  >     limit = v
+  >   }
+  >   count = 0
+  > }
+  >
+  > action inc {
+  >   require count < limit
+  >   next { count' = count + 1 }
+  > }
+  >
+  > invariant below { count <= limit }
+  > ```
+
+## A rule of thumb
+
+Start with the result you need. A count of reachable states requires an explicit search. A
+proof about an unbounded counter may be possible with induction even when the graph is
+infinite.
+
+| | Explicit-state | Symbolic |
+| --- | --- | --- |
+| Model size | Must be small enough to list | Limited by the encoded formula and solver resources |
+| Bug depth | Any depth | Bounded by `--length`. `--inductive` checks the initial state and the induction step. A failed step can start in an unreachable state. |
+| Answer | Complete for the scenario | Bounded, or an inductive proof |
+| Liveness | Checked on the full graph | Counterexamples only, on the symbolic engine (Z3) |
+| State counts | Exact under `--exact` (fingerprint-based by default) | None |
+| `unknown` from the solver | Never | Possible on some formulas |
+
+The [native engine](native-exploration.mdx) is the default. To compare
+[Z3 and Apalache](symbolic-checking.mdx) on the same model, pass
+`--engine parity-symbolic`. See [Scale up a model](scale-up-a-model.mdx) for when to
+switch from native to symbolic checking.
+
+## References
+
+\[1\] A. Biere, A. Cimatti, E. Clarke, and Y. Zhu, "Symbolic model checking without BDDs," in *Tools and Algorithms for the Construction and Analysis of Systems (TACAS '99)*, Lecture Notes in Computer Science, vol. 1579. Berlin, Germany: Springer, 1999, pp. 193–207, doi: [10.1007/3-540-49059-0_14](https://doi.org/10.1007/3-540-49059-0_14).
+
+\[2\] M. Sheeran, S. Singh, and G. Stålmarck, "Checking safety properties using induction and a SAT-solver," in *Formal Methods in Computer-Aided Design (FMCAD 2000)*, Lecture Notes in Computer Science, vol. 1954. Berlin, Germany: Springer, 2000, pp. 127–144, doi: [10.1007/3-540-40922-X_8](https://doi.org/10.1007/3-540-40922-X_8).
+
+\[3\] M. Davis, "Hilbert's tenth problem is unsolvable," *Amer. Math. Monthly*, vol. 80, no. 3, pp. 233–269, Mar. 1973, doi: [10.1080/00029890.1973.11993265](https://doi.org/10.1080/00029890.1973.11993265).
+
+\[4\] M. Presburger, "On the completeness of a certain system of arithmetic of whole numbers in which addition occurs as the only operation," trans. D. Jacquette, *Hist. Philos. Logic*, vol. 12, no. 2, pp. 225–233, 1991 (orig. 1929), doi: [10.1080/014453409108837187](https://doi.org/10.1080/014453409108837187).
+
+\[5\] A. Church, "A note on the Entscheidungsproblem," *J. Symbolic Logic*, vol. 1, no. 1, pp. 40–41, Mar. 1936, doi: [10.2307/2269326](https://doi.org/10.2307/2269326).
+
+\[6\] A. M. Turing, "On computable numbers, with an application to the Entscheidungsproblem," *Proc. London Math. Soc.*, ser. 2, vol. 42, no. 1, pp. 230–265, 1937, doi: [10.1112/plms/s2-42.1.230](https://doi.org/10.1112/plms/s2-42.1.230).
+
+\[7\] L. G. Valiant, "The complexity of enumeration and reliability problems," *SIAM J. Comput.*, vol. 8, no. 3, pp. 410–421, Aug. 1979, doi: [10.1137/0208032](https://doi.org/10.1137/0208032).

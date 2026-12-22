@@ -1,0 +1,8 @@
+pub type Tone {
+  Low
+  High
+}
+
+pub fn no_low(xs: Set(Tone)) -> Bool { all Low in xs { False } }
+
+pub fn low_is_low(xs: Set(Tone)) -> Bool { all Low in xs { Low == Low } }

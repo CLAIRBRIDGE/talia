@@ -1,0 +1,7 @@
+fn positive(n: Int) -> Int
+  requires n > 0
+{ n }
+state x: 0..1
+init { x = 0 }
+step { next { x' = positive(x) } }
+spec main {}

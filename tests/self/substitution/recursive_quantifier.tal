@@ -1,0 +1,26 @@
+# A recursive function whose large quantifier passes its bound value to the
+# recursive call. chain(n) is true for every n >= 0: chain(n) = chain(n - 1).
+# Each unrolled call must bind its own `y`. If the inner `any` reused the bound
+# name of the outer one, the inner `y + 1 == n` would read `y + 1 == y`.
+# Expected: `ok` holds, `bad` fails.
+param k: Int
+
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn chain(n: Int) -> Bool
+  decreases n
+{
+  n <= 0 || any y in 0..40 { y + 1 == n && chain(y) }
+}
+
+invariant ok { chain(k) || s > 5 }
+
+invariant bad { !chain(k) || s > 5 }
+
+scenario three { k = 3 }
+
+spec main { run three }

@@ -1,0 +1,19 @@
+{
+  "engines": [
+    "symbolic"
+  ],
+  "failure_mode": "compiler-crash",
+  "fixed_in": "1.0.0-beta.1",
+  "form": "model",
+  "id": "fuzz_diff/008-record-symbolic-killed-by-cap",
+  "note": "A model with a record that contains itself was killed at the outside memory cap on the symbolic engine, with --memory-limit set. The same recursive record type as case 007.",
+  "replay": {
+    "length": 3,
+    "run": "new symbolic",
+    "timeout": 60
+  },
+  "root": "record-symbolic-killed-by-cap",
+  "signature": "killed by the memory cap: symbolic: killed by a signal under the cgroup cap with --memory-limit set",
+  "status": "fixed",
+  "test": "fuzz_diff"
+}

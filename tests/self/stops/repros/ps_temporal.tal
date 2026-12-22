@@ -1,0 +1,28 @@
+# parity-symbolic skips a temporal pair, because Apalache does not check it, also
+# when Z3 found a lasso that fails the expectation. No stop is involved.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 4
+  next { x' = x + 1 }
+}
+
+action stay {
+  require x == 4
+  next {}
+}
+
+step {
+  choose {
+    go
+    stay
+  }
+}
+
+temporal reaches_nine { eventually { x == 9 } }
+
+invariant good { x <= 4 }
+
+spec main {}

@@ -1,0 +1,14 @@
+use talia:dyadic { Rational }
+
+state n: 0..1
+init { n = 0 }
+step { next { n' = n } }
+invariant large_sum {
+  dyadic.sum({k in {0} |-> Rational(num: -536870912 + n, den: 1073741824)}) ==
+    Rational(num: -1, den: 2)
+}
+invariant zero_sum {
+  dyadic.sum({k in {0} |-> Rational(num: n, den: 1073741824)}) ==
+    Rational(num: 0, den: 1)
+}
+spec main { allow Deadlock }

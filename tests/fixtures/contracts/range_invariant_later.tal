@@ -1,0 +1,15 @@
+# The first step leaves the range of x; the invariant on y would fail later.
+state x: 0..1
+state y: Int
+init {
+  x = 0
+  y = 0
+}
+step {
+  next {
+    x' = x + 2
+    y' = y + 1
+  }
+}
+invariant small { y < 2 }
+spec main {}

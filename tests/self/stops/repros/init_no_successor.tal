@@ -1,0 +1,21 @@
+# T13: no initial state has a successor. With `allow Deadlock`, TLC reports
+# message 2115; talia reads it as the complete one-state graph.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x > 0
+  next { x' = x + 1 }
+}
+
+step { go }
+
+invariant ok { x >= 0 }
+
+reach big { x > 5 }
+
+spec main {
+  allow Deadlock
+  expect Unreachable for big
+}

@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/barriers/APBarrier.tla",
+  "upstream_config": "specifications/barriers/APBarrier.cfg",
+      "properties": ["type_ok"],
+  "manifest_result": "success",
+  "manifest_distinct_states": null,
+  "comparison_property": "type_ok",
+  "sources": ["model.tal", "barrier.tal"],
+  "models": [
+    {
+      "upstream_module": "specifications/barriers/APBarrier.tla",
+      "upstream_config": "specifications/barriers/APBarrier.cfg",
+      "scenario": "ap_barrier",
+      "entry": "barrier.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 64,
+        "seconds": 1.3,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/barriers/Barrier.tla",
+      "upstream_config": "specifications/barriers/Barrier.cfg",
+      "scenario": "barrier",
+      "entry": "barrier.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 64,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 64,
+        "seconds": 1.5,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/barriers/Barriers.tla",
+      "upstream_config": "specifications/barriers/Barriers.cfg",
+      "scenario": "barriers",
+      "manifest_result": "success",
+      "manifest_distinct_states": 29279,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 29279,
+        "seconds": 4.0,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

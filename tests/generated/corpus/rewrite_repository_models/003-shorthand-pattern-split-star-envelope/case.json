@@ -1,0 +1,20 @@
+{
+  "id": "rewrite_repository_models/003-shorthand-pattern-split-star-envelope",
+  "test": "rewrite_repository_models",
+  "form": "split_star",
+  "engines": ["native", "native"],
+  "replay": {
+    "timeout": 60
+  },
+  "signature": "split_star rejected: <loc> unknown name Envelope",
+  "failure_mode": "rewrite-rejected",
+  "root": "constructor-shorthand-imported-type",
+  "count": 1,
+  "seeds": [395],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": false,
+  "origin": "tests/fixtures/symbolic/records-tuples-holds.tal",
+  "first_finding": "0003-seed395-split_star",
+  "note": "The same shorthand call on pattern bindings: unknown name Envelope once the type is in gen_lib.tal."
+}

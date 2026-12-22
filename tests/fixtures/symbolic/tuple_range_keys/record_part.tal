@@ -1,0 +1,36 @@
+# A map key (Box, 0..1): a tuple with a record with a ranged field and a constant range; its map quantifiers are written out
+# (tests/it/symbolic/symbolic/tool_z3/map_refine_members.rs).
+type Box {
+  Box(f: 0..2)
+}
+
+state m: Map((Box, 0..1), Bool)
+state t: 0..1
+
+init {
+  m = {:}
+  t = 0
+}
+
+action go {
+  require t == 0
+  next {
+    m' = {(Box(f: 2), 1): True, (Box(f: 0), 0): False}
+    t' = 1
+  }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant same { t == 0 || m == {(Box(f: 2), 1): True, (Box(f: 0), 0): False} }
+
+invariant changed { t == 0 || m == {(Box(f: 2), 1): True, (Box(f: 0), 0): True} }
+
+spec main {
+  allow Deadlock
+}

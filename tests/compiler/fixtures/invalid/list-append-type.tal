@@ -1,0 +1,4 @@
+state items: List(Int)
+init { items = list.empty() }
+step { next { items' = list.append(items, True) } }
+spec main {}

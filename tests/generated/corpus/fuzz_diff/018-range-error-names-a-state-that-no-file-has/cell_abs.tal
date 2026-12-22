@@ -1,0 +1,20 @@
+pub state v: 0..3
+
+init {
+  v = 2
+}
+
+pub action up {
+  require v < 5
+  next {
+    v' = v + 1
+  }
+}
+
+step { up }
+
+invariant cell_ok { True }
+
+spec behavior {
+  allow Deadlock
+}

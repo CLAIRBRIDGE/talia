@@ -1,0 +1,14 @@
+# Earlier sources of the failing level can generate another level before lane five fails.
+state lane: Int
+state phase: Int
+init { choose value in 0..5 { lane = value
+  phase = 0 } }
+action advance { require phase < 2
+  next { phase' = phase + 1 } }
+action pause { next {} }
+step { choose { advance
+  pause } }
+invariant source_ok { phase == 0 || 1 // (5 - lane) >= 0 }
+temporal finishes { eventually { phase == 2 } }
+spec main { check source_ok, finishes
+  fair advance }

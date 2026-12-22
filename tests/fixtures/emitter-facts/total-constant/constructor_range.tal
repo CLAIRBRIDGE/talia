@@ -1,0 +1,12 @@
+# rule: total-constant
+# expect: verdict
+type Msg {
+  Ask(x: 0..3)
+}
+param none: Set(Int)
+state m[none]: Msg
+init { m = {k in none |-> Ask(x: 0)} }
+step { next {} }
+invariant ok { all k in none { m[k] in {Ask(x: 5)} } }
+scenario s { none = {} }
+spec main { run s }

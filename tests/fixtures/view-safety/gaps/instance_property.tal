@@ -1,0 +1,17 @@
+# Gap test: a hidden read through an instance member path
+# (c.val) in a property.
+use cell
+
+state x: 0..1
+
+init { x = 0 }
+
+inst c = cell()
+
+derived v = x
+
+step { next {} }
+
+invariant cell_zero { c.val == 0 }
+
+spec main { view v }

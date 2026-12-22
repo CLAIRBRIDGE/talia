@@ -1,0 +1,6 @@
+# Uniform initialization depends on the state's domain even without a RHS read.
+init { flags |-> False }
+state flags[workers]
+const workers = 0..1
+step { next {} }
+spec main {}

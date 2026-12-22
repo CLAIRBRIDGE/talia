@@ -1,0 +1,5 @@
+state n: Int
+init { n = 0 }
+step { next { n' = (n + 1) % 2 } }
+invariant bounded { n >= 0 && n < 2 }
+spec main {}

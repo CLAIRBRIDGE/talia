@@ -1,0 +1,7 @@
+const high    = 9223372036854775807
+const numbers = {4611686018427387904 * 4}
+state x: Int
+init { choose n in numbers { x = n } }
+step { next {} }
+invariant positive { x > 0 }
+spec main {}

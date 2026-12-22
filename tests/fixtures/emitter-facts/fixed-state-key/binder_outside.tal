@@ -1,0 +1,8 @@
+# rule: fixed-state-key
+# expect: indexed update is outside the fixed domain
+const nodes = 0..2
+state m[nodes]: Int
+
+init { m = {i in nodes |-> 0} }
+step { choose k in 0..3 { next { m'[k] = 1 } } }
+spec main {}

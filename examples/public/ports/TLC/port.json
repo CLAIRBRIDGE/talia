@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/TLC/TestGraphs.tla",
+  "upstream_config": "specifications/TLC/TestGraphs.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 2590,
+  "comparison_property": "tlcmc_live",
+  "not_covered": [
+    "Constraint(_, _) operator parameter: TestGraphs binds it to LAMBDA s, l : TRUE, so it is dropped (PORT-NOTES.md)",
+    "IOEnv GRAPH and K sweep of the TestGraphs.tla comment: only the .cfg default (graph 7, K = 1) has a scenario; the other graphs are ported as data (PORT-NOTES.md)",
+    "null as a model value: current_state holds Option(Int) and null is None (PORT-NOTES.md)",
+    "StateGraph record passed to TLCMC and MCReachability as three parameters (PORT-NOTES.md)"
+  ],
+  "sources": [
+    "model.tal",
+    "state_graphs.tal",
+    "tlcmc.tal",
+    "mc_reachability.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/TLC/TestGraphs.tla",
+      "upstream_config": "specifications/TLC/TestGraphs.cfg",
+      "scenario": "test_graphs",
+      "manifest_result": "success",
+      "manifest_distinct_states": 2590,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: TLC threw an unexpected exception. The exception was a java.lang.RuntimeException; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "holds",
+        "distinct_states": 2590,
+        "seconds": 1.417,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/TLC/TestMCReachability.tla",
+      "upstream_config": "specifications/TLC/TestMCReachability.cfg",
+      "scenario": "test_mc_reachability",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "error",
+        "distinct_states": null,
+        "seconds": 0.515,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 has no TLC verdict: The exception was a java.lang.RuntimeException : Attempted to enumerate a set of the form [D -> R],but the domain D:"
+    }
+  ]
+}

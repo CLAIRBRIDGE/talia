@@ -1,0 +1,11 @@
+# The twins of the range_lambda_* and range_const_violation fixtures: each value is in its range.
+use talia:functions { fold_set }
+const limit: 0..5 = 5
+fn apply(g: fn(Int) -> Int, v: Int) -> Int { g(v) }
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { apply(fn(v: 0..1) -> 0..1 { v + 0 }, x) <= limit }
+invariant q { (fn(v: 0..1) { v })(x) >= 0 && all(set.of(x), fn(v: 0..1) { v >= 0 }) }
+invariant r { fold_set(set.of(x), fn(total: Int, v: 0..1) -> Int { total + v }, 0) >= 0 }
+spec main {}

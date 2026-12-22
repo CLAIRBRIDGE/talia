@@ -1,0 +1,103 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/transaction_commit/2PCwithBTM.tla",
+  "upstream_config": "specifications/transaction_commit/2PCwithBTM.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 1245,
+  "comparison_property": "consistency",
+  "not_covered": [
+    "TCommit refinement (THEOREM TPSpec => TC!TCSpec in TwoPhase.tla, THEOREM PCSpec => TC!TCSpec in PaxosCommit.tla): no .cfg checks it",
+    "2PCwithBTM: the Termination property and the weak fairness conjuncts of Spec are not checked by 2PCwithBTM.cfg (only the fair clauses are stated)",
+    "THEOREM statements and TLAPS proofs (TCommit_proof, TwoPhase_proof, PaxosCommit_proof) are not ported"
+  ],
+  "sources": [
+    "model.tal",
+    "apt_commit.tal",
+    "paxos_commit.tal",
+    "t_commit.tal",
+    "two_phase.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/transaction_commit/2PCwithBTM.tla",
+      "upstream_config": "specifications/transaction_commit/2PCwithBTM.cfg",
+      "scenario": "two_pc_with_btm",
+      "entry": "model.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1245,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 1245,
+        "seconds": 1.2,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/transaction_commit/APTCommit.tla",
+      "upstream_config": "specifications/transaction_commit/APTCommit.cfg",
+      "scenario": "apt_commit",
+      "entry": "apt_commit.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 34,
+        "seconds": 0.9,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/transaction_commit/PaxosCommit.tla",
+      "upstream_config": "specifications/transaction_commit/PaxosCommit.cfg",
+      "scenario": "paxos_commit",
+      "entry": "paxos_commit.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 1321761,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 1321761,
+        "seconds": 76.0,
+        "workers": 3
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/transaction_commit/TCommit.tla",
+      "upstream_config": "specifications/transaction_commit/TCommit.cfg",
+      "scenario": "t_commit",
+      "entry": "t_commit.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 34,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 34,
+        "seconds": 0.9,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/transaction_commit/TwoPhase.tla",
+      "upstream_config": "specifications/transaction_commit/TwoPhase.cfg",
+      "scenario": "two_phase",
+      "entry": "two_phase.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 288,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 288,
+        "seconds": 0.9,
+        "workers": 1
+      },
+      "compare": true
+    }
+  ]
+}

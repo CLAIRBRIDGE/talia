@@ -1,0 +1,58 @@
+# The same race under a state constraint. The constraint stops the states with y >= 100: a stopped state is keyed by its
+# own encoding (tagged), never by the view value, so the class (2, 0) has only members with y < 100 and keeps y = 1; the stopped
+# states are separate entries. The result must equal the sorted route at every worker count (states, transitions, verdicts).
+state x: 0..3
+state z: 0..200
+state y: 0..200
+
+init {
+  x = 0
+  z = 0
+  y = 0
+}
+
+action spread(k: Int) {
+  require x == 0
+  next {
+    x' = 1
+    z' = k
+    y' = k
+  }
+}
+
+action gather {
+  require x == 1 && (y != 1 || set.size(set.subsets(1..(15 + x))) > 0)
+  next {
+    x' = 2
+    z' = 0
+  }
+}
+
+action fire {
+  require x == 2 && y > 1
+  next { x' = 3 }
+}
+
+step {
+  choose {
+    choose k in 1..200 {
+      spread(k)
+    }
+    gather
+    fire
+  }
+}
+
+derived shown = (x, z)
+
+invariant never_three { x != 3 }
+invariant kept_small { x != 2 || y == 1 || y >= 100 }
+
+derived keep = y < 100
+
+spec main {
+  constraint keep
+  view shown
+  allow Deadlock
+  check never_three, kept_small
+}

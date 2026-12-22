@@ -1,0 +1,16 @@
+state chosen: Set(Int)
+
+init { chosen = {} }
+
+action add {
+  choose item in 0..17 {
+    require !set.contains(chosen, item)
+    next { chosen' = set.insert(chosen, item) }
+  }
+}
+
+step { add }
+
+invariant bounded { set.size(chosen) <= 18 }
+
+spec main { allow Deadlock }

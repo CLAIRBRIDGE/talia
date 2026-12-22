@@ -1,0 +1,22 @@
+use cell
+
+inst a = cell()
+
+inst b = cell()
+
+step { b.go }
+
+invariant q { a.up }
+
+invariant r { q }
+
+invariant w {
+  let k = 1
+  a.up && k == 1
+}
+
+reach far { b.n == 1 }
+
+spec main {
+  action constraint a.up
+}

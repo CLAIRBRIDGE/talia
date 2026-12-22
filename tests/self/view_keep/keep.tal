@@ -1,0 +1,196 @@
+# A view class keeps the state of the SMALLEST key, as the sorted route does, on the at-once route.
+# One level. The claimants of a view class arrive in any order (workers). The first claimer stores its state; each later claimer
+# OFFERS its key (`LevelKeys::offer`, a fetch_min) and, when it lowers the cell, keeps its own state with it (the claimant's `Better`).
+# At the join, before the level is published, the stored state of a class is REPLACED by the state of the smallest key, with
+# everything that was derived from the stored state: the parent link (key), the check of the state, the frontier entry.
+#
+# Values are numbers; the view is the class `v // 10`. The key of a transition is `source * 8 + t` (a row); `out[k]` is the value
+# that row reaches. `chk(v)` stands for the check results of a state (an invariant evaluated on the claimant's own successor).
+# 0: the design. 1: the parent link (the key) is replaced, the state and its check are not. 2: the frontier is made BEFORE the
+# replacement (the publish comes first). 3: a later offer does not lower the cell (the key is not lowered). 4: the state is replaced
+# but the check derived from it (the check record of the first claimer) is not.
+#
+# CONSTRAINTS (no silent limit). A state constraint stops some members of a class (`stopped(v)`): a stopped state is stored
+# and counted (`cnt`, the constraint counter of `constraint_counts`) and is NOT expanded (it is not in the frontier). So the stored state of
+# a class also decides: its stopped flag, its frontier membership and the constraint counter. 5: the stopped flag is not replaced.
+# 6: the frontier membership is not updated. 7: the constraint counter is not adjusted.
+param mutant: Int
+const rows = {0, 1, 8, 9, 16, 17}
+const out  = {0: 10, 1: 21, 8: 20, 9: 11, 16: 22, 17: 12}
+fn cls(v: Int) -> Int { v // 10 }
+fn chk(v: Int) -> Bool { v % 2 == 0 }
+# A state constraint stops the values 11 and 22 (a member of each class that it stops, and members that it does not).
+fn stopped(v: Int) -> Bool { v == 11 || v == 22 }
+# The sorted route's choice: the value of the smallest key of each class.
+const mins = {c in 1..2 |-> set.min({k in rows | cls(out[k]) == c})}
+
+state phase: 0..1
+state claimed: Set(Int)
+# The stored state of each class: its key (the parent link), its value, the check derived from it.
+state repk[1..2]: Int
+state rep[1..2]: Int
+state chk_of[1..2]: Bool
+# The cell of the smallest key offered, and the state of the claimant that lowered it, with its own check.
+state bestk[1..2]: Int
+state bestv[1..2]: Int
+state bestc[1..2]: Bool
+# The state that the next level expands from, and whether the class is in the frontier at all (a stopped state is not).
+state front[1..2]: Int
+state in_front[1..2]: Bool
+# The stopped flag of the stored state, and the constraint counter (the number of stored states that the constraint stopped).
+state stp[1..2]: Bool
+state cnt: Int
+state bests[1..2]: Bool
+# Ghost: the key of the first claimer of each class.
+state firstk[1..2]: Int
+
+init {
+  phase    = 0
+  claimed  = {}
+  repk     = {c in 1..2 |-> -1}
+  rep      = {c in 1..2 |-> -1}
+  chk_of   = {c in 1..2 |-> False}
+  bestk    = {c in 1..2 |-> -1}
+  bestv    = {c in 1..2 |-> -1}
+  bestc    = {c in 1..2 |-> False}
+  front    = {c in 1..2 |-> -1}
+  in_front = {c in 1..2 |-> False}
+  stp      = {c in 1..2 |-> False}
+  cnt      = 0
+  bests    = {c in 1..2 |-> False}
+  firstk   = {c in 1..2 |-> -1}
+}
+
+# A worker claims the class that the row reaches: the first claimer stores; a later one offers its key.
+action claim(k) {
+  require phase == 0 && k in rows && k notin claimed
+  let c      = cls(out[k])
+  let first  = repk[c] == -1
+  let lowers = !first && k < bestk[c] && mutant != 3
+  next { claimed' = claimed union {k}
+    repk'   = {x in 1..2 |-> if x == c && first { k } else { repk[x] }}
+    rep'    = {x in 1..2 |-> if x == c && first { out[k] } else { rep[x] }}
+    chk_of' = {x in 1..2 |-> if x == c && first { chk(out[k]) } else { chk_of[x] }}
+    firstk' = {x in 1..2 |-> if x == c && first { k } else { firstk[x] }}
+    bestk'  = {x in 1..2 |-> if x == c && (first || lowers) { k } else { bestk[x] }}
+    bestv'  = {x in 1..2 |-> if x == c && (first || lowers) { out[k] } else { bestv[x] }}
+    bestc'  = {x in 1..2 |-> if x == c && (first || lowers) { chk(out[k]) } else { bestc[x] }}
+    bests'  = {x in 1..2 |-> if x == c && (first || lowers) { stopped(out[k]) } else { bests[x] }}
+    stp'    = {x in 1..2 |-> if x == c && first { stopped(out[k]) } else { stp[x] }}
+    cnt'    = if first && stopped(out[k]) { cnt + 1 } else { cnt } }
+}
+
+# The join of the level: the smallest key wins; its state replaces the stored one (mutant 1: only the key), and the frontier is
+# made from the replaced state (mutant 2: from the stored state, before the replacement).
+action join {
+  require phase == 0 && claimed == rows
+  let swap = {c in 1..2 |-> bestk[c] < repk[c]}
+  next { phase' = 1
+    repk'     = {c in 1..2 |-> if swap[c] { bestk[c] } else { repk[c] }}
+    rep'      = {c in 1..2 |-> if swap[c] && mutant != 1 { bestv[c] } else { rep[c] }}
+    chk_of'   = {c in 1..2 |-> if swap[c] && mutant != 1 && mutant != 4 { bestc[c] } else { chk_of[c] }}
+    front'    = {c in 1..2 |-> if mutant == 2 { rep[c] } else if swap[c] && mutant != 1 { bestv[c] } else { rep[c] }}
+    stp'      = {c in 1..2 |-> if swap[c] && mutant != 1 && mutant != 5 { bests[c] } else { stp[c] }}
+    in_front' = {c in 1..2 |-> if mutant == 6 { !stp[c] } else if swap[c] && mutant != 1 && mutant != 5 { !bests[c] } else { !stp[c] }}
+    cnt'      = if mutant == 7 { cnt } else { cnt - set.size({c in 1..2 | swap[c] && mutant != 1 && mutant != 5 && stp[c]}) + set.size({c in 1..2 | swap[c] && mutant != 1 && mutant != 5 && bests[c]}) } }
+}
+
+action finished {
+  require phase == 1
+  next {}
+}
+
+step {
+  choose {
+    choose k in rows { claim(k) }
+    join
+    finished
+  }
+}
+
+# The class keeps the state of the smallest key, whatever order the workers claimed in: the sorted route's choice.
+invariant keeps_the_smallest_key { phase == 1 => all c in 1..2 { repk[c] == mins[c] && rep[c] == out[mins[c]] } }
+# The key (the parent link) and the state belong together.
+invariant key_and_state_agree { phase == 1 => all c in 1..2 { rep[c] == out[repk[c]] } }
+# What was derived from the stored state is derived from the replaced one.
+invariant derived_from_the_kept_state { phase == 1 => all c in 1..2 { chk_of[c] == chk(rep[c]) } }
+# The next level expands from the kept state.
+invariant frontier_is_the_kept_state { phase == 1 => all c in 1..2 { front[c] == rep[c] } }
+
+# The stopped flag, the frontier membership and the constraint counter are those of the kept state.
+invariant stopped_flag_of_the_kept_state { phase == 1 => all c in 1..2 { stp[c] == stopped(rep[c]) } }
+invariant frontier_membership_of_the_kept_state { phase == 1 => all c in 1..2 { in_front[c] == !stopped(rep[c]) } }
+invariant counter_of_the_kept_states { phase == 1 => cnt == set.size({c in 1..2 | stopped(rep[c])}) }
+
+# Not vacuous: a later claimer can replace the first one, and the first one can already be the smallest.
+reach a_replacement { phase == 1 && any c in 1..2 { firstk[c] != repk[c] } }
+# A replacement that changes the stopped flag of a class (the constraint stops the first claimer, not the smallest key, or the reverse).
+reach a_replacement_that_changes_the_stop { phase == 1 && any c in 1..2 { firstk[c] != repk[c] && stopped(out[firstk[c]]) != stopped(out[repk[c]]) } }
+reach no_replacement_needed { phase == 1 && all c in 1..2 { firstk[c] == repk[c] } }
+
+scenario design { mutant = 0 }
+scenario m1 { mutant = 1 }
+scenario m2 { mutant = 2 }
+scenario m3 { mutant = 3 }
+scenario m4 { mutant = 4 }
+scenario m5 { mutant = 5 }
+scenario m6 { mutant = 6 }
+scenario m7 { mutant = 7 }
+
+spec protocol {
+  allow Deadlock
+  check keeps_the_smallest_key, key_and_state_agree, derived_from_the_kept_state, frontier_is_the_kept_state, stopped_flag_of_the_kept_state, frontier_membership_of_the_kept_state, counter_of_the_kept_states
+  run design
+}
+spec witnesses {
+  allow Deadlock
+  check a_replacement, a_replacement_that_changes_the_stop, no_replacement_needed
+  run design
+}
+# The parent link replaced, the state not.
+spec mutant_parent_only {
+  allow Deadlock
+  check keeps_the_smallest_key, key_and_state_agree
+  expect Counterexample for keeps_the_smallest_key, key_and_state_agree
+  run m1
+}
+# The state replaced, the check derived from it not.
+spec mutant_check_not_replaced {
+  allow Deadlock
+  check derived_from_the_kept_state
+  expect Counterexample for derived_from_the_kept_state
+  run m4
+}
+# The publish before the replacement.
+spec mutant_publish_first {
+  allow Deadlock
+  check frontier_is_the_kept_state
+  expect Counterexample for frontier_is_the_kept_state
+  run m2
+}
+# The key not lowered.
+spec mutant_key_not_lowered {
+  allow Deadlock
+  check keeps_the_smallest_key
+  expect Counterexample for keeps_the_smallest_key
+  run m3
+}
+# The stopped flag not replaced (m5), the frontier membership not updated (m6), the constraint counter not adjusted (m7).
+spec mutant_stopped_flag_not_replaced {
+  allow Deadlock
+  check stopped_flag_of_the_kept_state, frontier_membership_of_the_kept_state, counter_of_the_kept_states
+  expect Counterexample for stopped_flag_of_the_kept_state, frontier_membership_of_the_kept_state, counter_of_the_kept_states
+  run m5
+}
+spec mutant_frontier_membership_not_updated {
+  allow Deadlock
+  check frontier_membership_of_the_kept_state
+  expect Counterexample for frontier_membership_of_the_kept_state
+  run m6
+}
+spec mutant_counter_not_adjusted {
+  allow Deadlock
+  check counter_of_the_kept_states
+  expect Counterexample for counter_of_the_kept_states
+  run m7
+}

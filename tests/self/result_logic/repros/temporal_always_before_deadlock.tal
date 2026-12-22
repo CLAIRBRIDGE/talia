@@ -1,0 +1,18 @@
+# A state-level `always` that fails at depth 1, before the deadlock at depth 2.
+# It reports Counterexample on each engine.
+state x: Int
+
+init { x = 0 }
+
+action go {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+step { go }
+
+temporal small { always { x < 1 } }
+
+spec main {
+  expect Deadlock for small
+}

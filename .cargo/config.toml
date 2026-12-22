@@ -1,0 +1,3 @@
+[env]
+Z3_SRC_SOURCE_DIR = { value = "vendor/z3-build", relative = true, force = true }
+CMAKE = { value = "scripts/z3/z3_cmake.py", relative = true }

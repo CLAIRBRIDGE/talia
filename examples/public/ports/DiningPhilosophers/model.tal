@@ -1,0 +1,109 @@
+# Port of tlaplus/Examples specifications/DiningPhilosophers/DiningPhilosophers.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+# Number of philosophers.
+param n: Int
+
+assume n_is_pos_nat { n >= 1 }
+
+const philosopher_ids = 1..n
+
+fn left_fork(p: Int) -> Int { p }
+
+fn right_fork(p: Int) -> Int { (p % n) + 1 }
+
+assume forks_distinct {
+  all p in philosopher_ids { right_fork(p) in philosopher_ids && right_fork(p) != left_fork(p) }
+}
+
+assume forks_covered {
+  {right_fork(p) for p in philosopher_ids} == philosopher_ids
+}
+
+state philosophers[philosopher_ids]: Set(Int)
+state forks: Set(Int)
+
+init {
+  philosophers = {p in philosopher_ids |-> { {} }}
+  forks        = philosopher_ids
+}
+
+action take_left(p: Int) {
+  # Even philosophers grab the right fork first.
+  require p % 2 == 0 => philosophers[p] == {right_fork(p)}
+  require left_fork(p) in forks
+  next {
+    forks'           = forks - {left_fork(p)}
+    philosophers'[p] = philosophers[p] union {left_fork(p)}
+  }
+}
+
+action take_right(p: Int) {
+  # Odd philosophers grab the left fork first.
+  require p % 2 == 1 => philosophers[p] == {left_fork(p)}
+  require right_fork(p) in forks
+  next {
+    forks'           = forks - {right_fork(p)}
+    philosophers'[p] = philosophers[p] union {right_fork(p)}
+  }
+}
+
+action release(p: Int) {
+  require philosophers[p] == {left_fork(p), right_fork(p)}
+  next {
+    forks'           = forks union {left_fork(p), right_fork(p)}
+    philosophers'[p] = {}
+  }
+}
+
+# SF_vars(TakeLeft(p) \/ TakeRight(p) \/ Release(p)) for each p
+action philosopher(p: Int) {
+  choose {
+    take_left(p)
+    take_right(p)
+    release(p)
+  }
+}
+
+step {
+  choose p in philosopher_ids {
+    philosopher(p)
+  }
+}
+
+fn is_eating(p: Int) -> Bool { philosophers[p].size == 2 }
+
+invariant type_ok {
+  (all p in philosopher_ids { philosophers[p] subseteq philosopher_ids }) && forks subseteq philosopher_ids
+}
+
+invariant no_deadlock { enabled step }
+
+temporal no_livelock {
+  always { eventually { any p in philosopher_ids { is_eating(p) } } }
+}
+
+temporal no_starvation {
+  all p in philosopher_ids { always { eventually { is_eating(p) } } }
+}
+
+# DiningPhilosophers.cfg
+scenario dining_philosophers { n = 5 }
+
+# DiningPhilosophers_anim.cfg: the same spec with ALIAS AnimAlias (animation only).
+scenario dining_philosophers_anim { n = 5 }
+
+# DiningPhilosophers_stats.cfg: INIT Init, NEXT StatsNext (= Next /\ TRUE), no fairness.
+scenario dining_philosophers_stats { n = 5 }
+
+spec main {
+  strong fair philosopher
+  expect Holds for type_ok, no_deadlock, no_livelock, no_starvation
+  run dining_philosophers, dining_philosophers_anim
+}
+
+spec stats {
+  check type_ok, no_deadlock
+  expect Holds for type_ok, no_deadlock
+  run dining_philosophers_stats
+}

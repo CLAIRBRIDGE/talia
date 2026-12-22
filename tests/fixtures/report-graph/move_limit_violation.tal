@@ -1,0 +1,46 @@
+# The grid of move_limit.tal with a violation at a = b = 80, found after the seen set moves
+# at the calibrated eviction threshold (`memory_stop_ledger.rs`).
+const side = 100
+
+state a: Int
+state b: Int
+
+init {
+  a = 0
+  b = 0
+}
+
+action a_up {
+  require a < side
+  next { a' = a + 1 }
+}
+
+action b_up {
+  require b < side
+  next { b' = b + 1 }
+}
+
+action both_up {
+  require a < side && b < side
+  next {
+    a' = a + 1
+    b' = b + 1
+  }
+}
+
+step {
+  choose {
+    a_up
+    b_up
+    both_up
+  }
+}
+
+invariant bounded { a <= side && b <= side }
+
+invariant before_corner { !(a == 80 && b == 80) }
+
+spec main {
+  allow Deadlock
+  check bounded, before_corner
+}

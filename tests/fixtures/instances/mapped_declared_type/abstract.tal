@@ -1,0 +1,24 @@
+type Phase {
+  Off
+  On
+}
+
+pub state phase: Phase
+pub state history: List(Phase)
+init {
+  phase   = Off
+  history = []
+}
+step {
+  choose {
+    action {
+      require history.size < 1
+      next {
+        phase'   = On
+        history' = history + [On]
+      }
+    }
+    next {}
+  }
+}
+spec main {}

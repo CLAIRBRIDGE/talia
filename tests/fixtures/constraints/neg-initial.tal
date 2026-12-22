@@ -1,0 +1,12 @@
+# 20 initial states x = -10..9, whose keys sort in another order than one thread finds them; each reaches x + 100.
+state x: -10..200
+init { choose v in -10..9 { x = v } }
+action a { require x < 100
+  next { x' = x + 100 } }
+step { a }
+invariant not_ninety { x != 90 }
+invariant not_minus_three { x != -3 }
+spec main {
+  check not_ninety, not_minus_three
+  allow Deadlock
+}

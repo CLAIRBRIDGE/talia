@@ -1,0 +1,6 @@
+const ids = set.of(0, 1)
+state on: Bool
+init { on = False }
+step { next {} }
+invariant nested { all id in ids { any id in ids { on } } }
+spec main {}

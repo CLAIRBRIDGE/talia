@@ -1,0 +1,15 @@
+use counter
+type Idx {
+  A
+  B
+}
+inst cs[i in Idx] = counter()
+step {
+  choose {
+    cs[B].tick
+    next {}
+  }
+}
+spec main {
+  expect Unreachable for cs.three
+}

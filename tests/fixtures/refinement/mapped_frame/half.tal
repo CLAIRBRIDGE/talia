@@ -1,0 +1,25 @@
+# The mapping reads x, and x can change while the mapped value stays: count = x // 2.
+# The step from x = 0 to x = 1 leaves count at 0, a stutter of the instance a, so
+# a.by_one is not checked there. Each step that changes count adds one.
+use counter
+
+state x: Int
+
+inst a = counter() maps {
+  count = x // 2
+}
+
+init { x = 0 }
+
+action inc {
+  require x < 5
+  next { x' = x + 1 }
+}
+
+step { inc }
+
+spec main {
+  allow Deadlock
+  refines a
+  expect Holds for a.by_one
+}

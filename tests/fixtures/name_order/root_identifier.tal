@@ -1,0 +1,9 @@
+# A string equal to a name of the generated TLA+ text (the spec operator `spec_main`).
+# Talia's order: "aq" first (first appearance). Without Talia's order in the text, TLC
+# reads `spec_main` as a token before every string and picks it.
+const both = {"aq", "spec_main"}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant picks_aq { pick both == "aq" }
+spec main {}

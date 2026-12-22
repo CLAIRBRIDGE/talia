@@ -1,0 +1,212 @@
+# Fault fixture of the double ID: cf1s-folklore (examples/public/ports/cf1s-folklore/model.tal) with n = 4, t = 0, f = 0:
+# 198,600 states, and two liveness jobs whose edge log needs the states published in ID order. At 4 workers or more
+# the new route lost the liveness result here (ToolError "published out of ID order") when the per-worker lists
+# of stored states were merged as if each were sorted by ID: the worker that WINS the reserve of an entry is not always the
+# one that created it and took its ID, so a worker stores IDs out of order.
+# Port of tlaplus/Examples specifications/cf1s-folklore/cf1s_folklore.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306.
+# License: the upstream file says "This file is a subject to the license that is bundled together
+# with this package and can be found in the file LICENSE." tlaplus/Examples bundles no such file with
+# it. What tlaplus/Examples states for its examples is the MIT License (LICENSE.md at the commit
+# above; see examples/public/upstream/LICENSE.md).
+
+type Status {
+  V0
+  V1
+  S0
+  S1
+  D0
+  D1
+  U0
+  U1
+  Byz
+}
+
+param n: Int
+param t: Int
+param f: Int
+
+assume ntf { n >= 0 && t >= 0 && f >= 0 && n > 3 * t && t >= f && f >= 0 }
+
+const proc   = 1..n
+const status = {V0, V1, S0, S1, D0, D1, U0, U1, Byz}
+
+state n_snt0: Int
+state n_snt1: Int
+state n_snt0_f: Int
+state n_snt1_f: Int
+state n_faulty: Int
+state pc[proc]: Status
+state n_rcvd0[proc]: Int
+state n_rcvd1[proc]: Int
+
+init {
+  choose ones in set.subsets(proc) {
+    pc = {i in proc |-> if i in ones { V1 } else { V0 }}
+  }
+  n_snt0   = 0
+  n_snt1   = 0
+  n_snt0_f = 0
+  n_snt1_f = 0
+  n_faulty = 0
+  n_rcvd0  = {i in proc |-> 0}
+  n_rcvd1  = {i in proc |-> 0}
+}
+
+action faulty(i: Int) {
+  require n_faulty < f
+  require pc[i] != Byz
+  choose {
+    action {
+      require pc[i] == V0
+      next {
+        pc'[i]    = Byz
+        n_faulty' = n_faulty + 1
+        n_snt0_f' = n_snt0_f + 1
+      }
+    }
+    action {
+      # Upstream assigns nSnt0F' twice and never nSnt1F' here (lines 52-53),
+      # so this branch is enabled only when n_snt0_f == n_snt1_f + 1.
+      require pc[i] == V1
+      require n_snt0_f == n_snt1_f + 1
+      next {
+        pc'[i]    = Byz
+        n_faulty' = n_faulty + 1
+      }
+    }
+    action {
+      require pc[i] != V0
+      require pc[i] != V1
+      next {
+        pc'[i]    = Byz
+        n_faulty' = n_faulty + 1
+      }
+    }
+  }
+}
+
+action propose(i: Int) {
+  choose {
+    action {
+      require pc[i] == V0
+      next {
+        pc'[i]  = S0
+        n_snt0' = n_snt0 + 1
+      }
+    }
+    action {
+      require pc[i] == V1
+      next {
+        pc'[i]  = S1
+        n_snt1' = n_snt1 + 1
+      }
+    }
+  }
+}
+
+action receive(i: Int) {
+  choose {
+    action {
+      require n_rcvd0[i] < n_snt0 + n_snt0_f
+      next { n_rcvd0'[i] = n_rcvd0[i] + 1 }
+    }
+    action {
+      require n_rcvd1[i] < n_snt1 + n_snt1_f
+      next { n_rcvd1'[i] = n_rcvd1[i] + 1 }
+    }
+    action {
+      require n_rcvd0[i] == n_snt0
+      require n_rcvd1[i] == n_snt1
+      next {}
+    }
+  }
+}
+
+action decide(i: Int) {
+  require pc[i] == S0 || pc[i] == S1
+  require n_rcvd0[i] + n_rcvd1[i] >= n - t
+  choose {
+    action {
+      require n_rcvd0[i] >= n - t
+      next { pc'[i] = D0 }
+    }
+    action {
+      require n_rcvd1[i] >= n - t
+      next { pc'[i] = D1 }
+    }
+    action {
+      require n_rcvd0[i] < n - t
+      require n_rcvd1[i] < n - t
+      require pc[i] == S0
+      next { pc'[i] = U0 }
+    }
+    action {
+      require n_rcvd0[i] < n - t
+      require n_rcvd1[i] < n - t
+      require pc[i] == S1
+      next { pc'[i] = U1 }
+    }
+  }
+}
+
+# The disjunction under the weak fairness of Spec: some process receives,
+# proposes or decides.
+action progress {
+  choose self in proc {
+    choose {
+      receive(self)
+      propose(self)
+      decide(self)
+    }
+  }
+}
+
+action fault {
+  choose self in proc {
+    faulty(self)
+  }
+}
+
+step {
+  choose {
+    progress
+    fault
+    next {}
+  }
+}
+
+invariant type_ok {
+  all i in proc { pc[i] in status } &&
+    n_snt0 in 0..n &&
+    n_snt1 in 0..n &&
+    n_snt0_f in 0..n &&
+    n_snt1_f in 0..n &&
+    n_faulty in 0..f &&
+    all i in proc { n_rcvd0[i] in 0..n } &&
+    all i in proc { n_rcvd1[i] in 0..n }
+}
+
+# If all processes propose 0, then every process crashes or decides 0.
+temporal one_step0_ltl {
+  (all i in proc { pc[i] == V0 }) =>
+    always { all i in proc { pc[i] != U0 && pc[i] != U1 && pc[i] != D1 } }
+}
+
+# If all processes propose 1, then every process crashes or decides 1.
+temporal one_step1_ltl {
+  (all i in proc { pc[i] == V1 }) =>
+    eventually { all i in proc { pc[i] != U0 && pc[i] != U1 && pc[i] != D0 } }
+}
+
+scenario cf1s_folklore {
+  n = 4
+  t = 0
+  f = 0
+}
+
+spec main {
+  fair progress
+  run cf1s_folklore
+  expect Holds for type_ok, one_step0_ltl, one_step1_ltl
+}

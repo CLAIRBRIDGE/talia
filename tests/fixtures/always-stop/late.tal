@@ -1,0 +1,17 @@
+const work = 300
+state x: Int
+init { x = 0 }
+action go {
+  require x < 2000
+  next { x' = x + 1 }
+}
+step { go }
+fn heavy(v: Int) -> Bool {
+  all i in 0..work { all j in 0..250 { i + j + v >= 0 } }
+}
+temporal slow { always { heavy(x) && x < 1999 } && eventually { x == 2000 } }
+temporal small_t { always { x < 5 } }
+invariant small_i { x < 5 }
+spec main {
+  expect Counterexample for small_t, small_i
+}

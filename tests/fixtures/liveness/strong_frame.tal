@@ -1,0 +1,50 @@
+# Strong fairness with a frame. `take` may only tick while the gate is open,
+# and the environment keeps opening and closing it.
+state open: Bool
+state taken: Bool
+state tick: Bool
+
+init {
+  open  = False
+  taken = False
+  tick  = False
+}
+
+action take {
+  require open && !taken
+  choose {
+    next { taken' = True }
+    next { tick' = !tick }
+  }
+}
+
+action toggle {
+  next { open' = !open }
+}
+
+step {
+  choose {
+    take
+    toggle
+  }
+}
+
+temporal eventually_taken { eventually { taken } }
+
+spec strong_any_step {
+  fair toggle
+  strong fair take
+  expect Counterexample for eventually_taken
+}
+
+spec strong_on_taken {
+  fair toggle
+  strong fair take on (taken)
+  expect Holds for eventually_taken
+}
+
+spec weak_on_taken {
+  fair toggle
+  fair take on (taken)
+  expect Counterexample for eventually_taken
+}

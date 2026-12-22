@@ -1,0 +1,4 @@
+main.tal	capture	b.k1	Counterexample
+main.tal	capture	b.k2	Counterexample
+main.tal	capture	b.k3	Holds
+main.tal	capture	b.k4	Counterexample

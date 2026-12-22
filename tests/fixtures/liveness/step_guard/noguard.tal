@@ -1,0 +1,38 @@
+# a has no `require` of its own; the step calls it only behind the guard x < 2. At x = 2
+# the step cannot take a. The line says "a is enabled", not "by its own guard".
+state x: Int
+state y: Int
+
+init {
+  x = 0
+  y = 0
+}
+
+action up {
+  require x < 2
+  next { x' = x + 1 }
+}
+
+action a { next { y' = 1 } }
+
+action guarded {
+  require x < 2
+  a
+}
+
+action idle { next {} }
+
+step {
+  choose {
+    up
+    guarded
+    idle
+  }
+}
+
+temporal live { eventually { y == 1 } }
+
+spec main {
+  fair a
+  fair up
+}

@@ -1,0 +1,4 @@
+---- MODULE ConstancyGapTarget ----
+CONSTANT C
+THEOREM T == ASSUME TRUE PROVE TRUE
+====

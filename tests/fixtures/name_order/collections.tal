@@ -1,0 +1,21 @@
+# Collections that hold strings: a set, a map key, a map value, a list, a tuple and a
+# record value. Each pick compares "aq" with "spec_main"; "aq" appears first.
+type Rv {
+  Rv(v: String)
+}
+const sets    = {{"aq"}, {"spec_main"}}
+const keys    = {{"aq": 1}, {"spec_main": 1}}
+const values  = {{1: "aq"}, {1: "spec_main"}}
+const lists   = {["aq"], ["spec_main"]}
+const tuples  = {("aq", 1), ("spec_main", 1)}
+const records = {Rv(v: "aq"), Rv(v: "spec_main")}
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant set_aq { pick sets == {"aq"} }
+invariant key_aq { pick keys == {"aq": 1} }
+invariant value_aq { pick values == {1: "aq"} }
+invariant list_aq { pick lists == ["aq"] }
+invariant tuple_aq { pick tuples == ("aq", 1) }
+invariant record_aq { pick records == Rv(v: "aq") }
+spec main {}

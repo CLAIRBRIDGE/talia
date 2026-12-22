@@ -1,0 +1,12 @@
+# A library function whose quantifier body can fail (a map read): over strings the warning is at
+# the call on line 11; over integers (line 12) native and TLC visit the elements in one order.
+use talia:graphs
+state ring: Map(String, String)
+state ints: Map(Int, Int)
+init {
+  ring = {"a": "b", "b": "a"}
+  ints = {1: 2, 2: 1}
+}
+step { next {} }
+invariant strings { graphs.is_simple_cycle({"a", "b"}, ring) }
+invariant integers { graphs.is_simple_cycle({1, 2}, ints) }

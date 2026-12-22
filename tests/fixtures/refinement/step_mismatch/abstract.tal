@@ -1,0 +1,17 @@
+state value: Int
+
+init {
+  value = 0
+}
+
+action increment {
+  require value < 2
+  next { value' = value + 1 }
+}
+
+step { increment }
+
+spec behavior {
+  allow Deadlock
+  fair increment
+}

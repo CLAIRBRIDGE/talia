@@ -1,0 +1,22 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/Github1037.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/Github1037Test.java.
+state x: Int
+init {
+  x = 1 }
+action next_value {
+  next {
+  x' = if x == 5 { x } else { x + 1 } }
+}
+step { next_value }
+temporal liveness { x == 1 => eventually { always { x == 5 } } }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  check liveness
+  expect Holds for liveness
+  allow Deadlock
+  fair next_value
+}

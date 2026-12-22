@@ -1,0 +1,225 @@
+{
+  "format": 1,
+  "upstream_commit": "a997ee6813b7c20951311e3658a8579270d9f306",
+  "upstream_module": "specifications/ewd998/AsyncTerminationDetection.tla",
+  "upstream_config": "specifications/ewd998/AsyncTerminationDetection.cfg",
+  "manifest_result": "success",
+  "manifest_distinct_states": 4097,
+  "comparison_property": "safe",
+  "not_covered": [
+    "EWD998ChanTrace.cfg: trace validation against EWD998ChanTrace.ndjson (ndJsonDeserialize, CausalOrder, TLCGet(\"level\"), ACTION_CONSTRAINT, POSTCONDITION, TraceView, TraceAlias) has no source form; not ported",
+    "SmokeEWD998_SC.cfg: the .cfg is empty and SmokeEWD998_SC.tla only forks nested TLC runs and writes a CSV (IOEnvExec, CSVWrite); no state machine; not ported",
+    "EWD998ChanID_export.cfg: INVARIANT PostInv (RealInv = terminationDetected => TLCGet(\"level\") < 23, Print, IOExecTemplate, ToJsonObject(Trace)) not ported; only Init <- MCInit and Spec",
+    "EWD998ChanID_shiviz.cfg: INVARIANT Inv (TLCGet(\"level\") < 666) and ALIAS Alias (Host, Clock, ToJsonObject) not ported; only Init <- MCInit and Spec",
+    "EWD998PCal.cfg: ALIAS Alias is display only and not ported",
+    "SmokeEWD998.cfg: RandomSubset(k, S) in SmokeInit is the whole set S; CONSTRAINT StopAfter, the ASSUME on TLC's run mode, BF and PN are TLC run control and not ported",
+    "a mapped instance cannot target a module that declares a type or uses talia:functions: ewd998.tal and ewd998_chan.tal use String colors, split the record token into token_pos, token_q and token_color, and encode a message as the tuple (type, q, color)",
+    "EWD998PCal still counts token.pos and token.q (q exact for |q| <= 3*N*N); EWD998Chan now selects the unique token owner and slot directly",
+    "THEOREM statements and the proof modules (AsyncTerminationDetection_proof, EWD998_proof, EWD998PCal_proof) are not checked by any .cfg",
+    "Apalache-only definitions (IndInv, QuiescenceAsActionInv, QuiescenceAsTraceInv, StableActionInvariant, NextOrUnchanged, TypeOK-as-@type annotations) are not checked by any .cfg"
+  ],
+  "sources": [
+    "model.tal",
+    "async_termination_detection.tal",
+    "ewd998.tal",
+    "mc_ewd998.tal",
+    "mc_ewd998_small.tal",
+    "ewd998_chan.tal",
+    "mc_ewd998_chan.tal",
+    "ewd998_chan_id.tal",
+    "mc_ewd998_chan_id.tal",
+    "ewd998_chan_id_export.tal",
+    "ewd998_chan_id_shiviz.tal",
+    "ewd998_pcal.tal",
+    "mc_smoke_ewd998.tal"
+  ],
+  "models": [
+    {
+      "upstream_module": "specifications/ewd998/AsyncTerminationDetection.tla",
+      "upstream_config": "specifications/ewd998/AsyncTerminationDetection.cfg",
+      "scenario": "async_termination_detection",
+      "entry": "model.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 4097,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 4097,
+        "seconds": 1.5,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/ewd998/EWD998.tla",
+      "upstream_config": "specifications/ewd998/EWD998.cfg",
+      "scenario": "ewd998",
+      "entry": "mc_ewd998.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 6794184,
+        "seconds": 600.9,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.9 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/ewd998/EWD998.tla",
+      "upstream_config": "specifications/ewd998/EWD998Small.cfg",
+      "scenario": "ewd998_small",
+      "entry": "mc_ewd998_small.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 1520618,
+        "seconds": 34.5,
+        "workers": 3
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/ewd998/EWD998Chan.tla",
+      "upstream_config": "specifications/ewd998/EWD998Chan.cfg",
+      "scenario": "ewd998_chan",
+      "entry": "mc_ewd998_chan.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 1394962,
+        "seconds": 600.8,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.8 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/ewd998/EWD998ChanID.tla",
+      "upstream_config": "specifications/ewd998/EWD998ChanID.cfg",
+      "scenario": "ewd998_chan_id",
+      "entry": "mc_ewd998_chan_id.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 14,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "holds",
+        "distinct_states": 14,
+        "seconds": 1.4,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/ewd998/EWD998ChanID_export.tla",
+      "upstream_config": "specifications/ewd998/EWD998ChanID_export.cfg",
+      "scenario": "ewd998_chan_id_export",
+      "entry": "ewd998_chan_id_export.tal",
+      "manifest_result": "unknown",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "timeout",
+        "distinct_states": 4411041,
+        "seconds": 600.8,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 run timed out after 600.8 s; no TLC verdict."
+    },
+    {
+      "upstream_module": "specifications/ewd998/EWD998ChanID_shiviz.tla",
+      "upstream_config": "specifications/ewd998/EWD998ChanID_shiviz.cfg",
+      "scenario": "ewd998_chan_id_shiviz",
+      "entry": "ewd998_chan_id_shiviz.tal",
+      "manifest_result": "unknown",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "error",
+        "distinct_states": null,
+        "seconds": 0.265,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 has no TLC verdict: The exception was a tlc2.tool.ConfigFileException : TLC found an error in the configuration file at line 16"
+    },
+    {
+      "upstream_module": "specifications/ewd998/EWD998ChanTrace.tla",
+      "upstream_config": "specifications/ewd998/EWD998ChanTrace.cfg",
+      "scenario": null,
+      "entry": null,
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "error",
+        "distinct_states": null,
+        "seconds": 0.515,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 has no TLC verdict: Error: The configuration file substitutes constant N with non-constant TraceN - specifically: TLC attempted to evaluate an unbounded CHOOSE. line 103, col 3 to line 103, col 19 of module Json"
+    },
+    {
+      "upstream_module": "specifications/ewd998/EWD998PCal.tla",
+      "upstream_config": "specifications/ewd998/EWD998PCal.cfg",
+      "scenario": "ewd998_pcal",
+      "entry": "ewd998_pcal.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": 321370,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: The property ALIAS specified in the configuration file; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "holds",
+        "distinct_states": 321370,
+        "seconds": 46.529,
+        "workers": 1
+      },
+      "compare": true
+    },
+    {
+      "upstream_module": "specifications/ewd998/SmokeEWD998.tla",
+      "upstream_config": "specifications/ewd998/SmokeEWD998.cfg",
+      "scenario": "smoke_ewd998",
+      "entry": "mc_smoke_ewd998.tal",
+      "manifest_result": "success",
+      "manifest_distinct_states": null,
+      "tlc_group": "1.8.0",
+      "tlc_group_reason": "TLC 1.7.4: Error: Evaluating assumption line 5, col 8 to line 5, col 57 of module SmokeEWD998 failed.; the original completes on TLC 1.8.0.",
+      "original_tlc": {
+        "tlc": "1.8.0",
+        "verdict": "holds",
+        "distinct_states": null,
+        "seconds": 1.368,
+        "workers": 1
+      },
+      "compare": false,
+      "compare_reason": "Simulation checks sampled traces and supplies no exact distinct-state count."
+    },
+    {
+      "upstream_module": "specifications/ewd998/SmokeEWD998_SC.tla",
+      "upstream_config": "specifications/ewd998/SmokeEWD998_SC.cfg",
+      "scenario": null,
+      "entry": null,
+      "manifest_result": "unknown",
+      "manifest_distinct_states": null,
+      "original_tlc": {
+        "tlc": "1.7.4",
+        "verdict": "error",
+        "distinct_states": null,
+        "seconds": 1.7,
+        "workers": 3
+      },
+      "compare": false,
+      "compare_reason": "Original TLC 1.7.4 has no TLC verdict: Error: Evaluating assumption line 25, col 8 to line 33, col 64 of module SmokeEWD998_SC failed."
+    }
+  ]
+}

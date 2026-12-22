@@ -1,0 +1,8 @@
+type Mixed {
+  Empty
+  Full(value: Int)
+}
+
+state value: Int
+init { value = 0 }
+step { next {} }

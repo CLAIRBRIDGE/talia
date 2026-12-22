@@ -1,0 +1,22 @@
+state x: Int
+init { x = 0 }
+action up {
+  require x < 8
+  next { x' = x + 1 }
+}
+action idle {
+  next { x' = x }
+}
+step {
+  choose {
+    up
+    idle
+  }
+}
+derived keep = x < 6
+invariant small_i { x < 5 }
+temporal small_t { always { x < 5 } }
+spec main {
+  constraint keep
+  fair up
+}

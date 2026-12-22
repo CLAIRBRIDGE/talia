@@ -1,0 +1,1 @@
+PREDICTION: two duplicate warnings; first I!Good is M.Good (FALSE). The invariant holds.

@@ -1,0 +1,5 @@
+state value
+init { value = 0 }
+step { next {} }
+spec main {}
+assume invalid { value == 0 }

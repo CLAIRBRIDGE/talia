@@ -1,0 +1,5 @@
+state ready: Bool
+init { ready = False }
+step { next {} }
+invariant initially_not_ready { !ready }
+temporal eventually_ready { eventually { ready } }

@@ -1,0 +1,49 @@
+# The twin of pass.tal: jump takes x from 1 to 3, a step of the instance that adds
+# two, so a.by_one fails. The shortest trace is inc, then jump.
+use counter
+
+state x: Int
+state turn: Bool
+
+inst a = counter() maps {
+  count = x
+}
+
+init {
+  x    = 0
+  turn = False
+}
+
+action inc {
+  require x < 3 && !turn
+  next {
+    x'    = x + 1
+    turn' = True
+  }
+}
+
+action pass {
+  require turn
+  next { turn' = False }
+}
+
+action jump {
+  require turn && x == 1
+  next {
+    x'    = 3
+    turn' = False
+  }
+}
+
+step {
+  choose {
+    inc
+    pass
+    jump
+  }
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for a.by_one
+}

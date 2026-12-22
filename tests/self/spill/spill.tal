@@ -1,0 +1,2381 @@
+# Direct worker search: table spill and, in cases 6–8, the level-file handoff.
+# Bounded graph, one failure, one-record read chunks. IDs stand for valid encoded
+# rows; payload, allocation, checksum, syscall and cleanup mechanics are assumed,
+# not proved. Direct open/write/read acceptance is an input, not a kernel guarantee.
+# The second move (the seen set itself onto disk) is outside this model. See NOTES.md.
+param worker_count: Int
+# Index into the case tables below.
+param case_id: Int
+# False is --fingerprint.
+param exact: Bool
+# True: a state constraint, view or symmetry gives a separate key table.
+param uses_keys: Bool
+param may_spill: Bool
+# 0: no stop. 1: the --timeout clock. 2: the budget flag of --max-millis.
+param stop_kind: Int
+# One disk failure may happen.
+param can_fail: Bool
+# True is the code since the fix for the bug in NOTES.md. False is the
+# code before it; only the bug_* scenarios use it.
+param fixed: Bool
+# 0 is the code. Other values seed one bug each. See NOTES.md.
+param mutation: Int
+
+const workers = 0..worker_count - 1
+const nodes   = 0..4
+const ids     = 0..9
+const free    = -1
+# SeenEntry.id: usize::MAX and usize::MAX - 1 (visited.rs:15-33).
+const unclaimed = -1
+const pending   = -2
+const no_parent = -1
+const garbage   = -9
+
+const graphs = {
+  0: {0: [2, 3], 1: [2], 2: [0, 4], 3: [4], 4: [1]},
+  1: {0: [1, 2], 1: [2, 0], 2: [3], 3: [0], 4: [4]},
+  2: {0: [1, 2], 1: [3], 2: [3], 3: [4, 0], 4: [4]},
+  3: {0: [1], 1: [0, 2], 2: [2], 3: [3], 4: [4]},
+  4: {0: [1, 2], 1: [3], 2: [3], 3: [4, 0], 4: [4]},
+  5: {0: [1, 2], 1: [3], 2: [3], 3: [4, 0], 4: [4]}
+}
+const initials = {0: [0, 1], 1: [0], 2: [0], 3: [0], 4: [0], 5: [0]}
+# Fingerprints have 4 bits here. The top shard_bits select the shard.
+const fps = {
+  0: {0: 7, 1: 8, 2: 7, 3: 8, 4: 15},
+  1: {0: 3, 1: 3, 2: 3, 3: 3, 4: 3},
+  2: {0: 1, 1: 5, 2: 9, 3: 13, 4: 6},
+  3: {0: 1, 1: 5, 2: 9, 3: 13, 4: 6},
+  4: {0: 1, 1: 5, 2: 5, 3: 9, 4: 5},
+  5: {0: 1, 1: 5, 2: 5, 3: 9, 4: 5}
+}
+const shard_bit_table = {0: 2, 1: 0, 2: 2, 3: 1, 4: 1, 5: 1}
+const bad_table       = {0: -1, 1: -1, 2: 4, 3: 2, 4: 4, 5: 3}
+const edge_table      = {0: 7, 1: 6, 2: 7, 3: 4, 4: 7, 5: 7}
+
+const level_files = case_id == 6 || case_id == 7
+const level_case  = level_files || case_id == 8
+const graph_case  = if level_case { 0 } else { case_id }
+const graph       = if level_case { {0: [2, 3], 1: [4], 2: [0, 4], 3: [4], 4: [1]} } else { graphs[graph_case] }
+const initial     = initials[graph_case]
+const fp          = fps[graph_case]
+const shard_bits  = shard_bit_table[graph_case]
+const bad         = bad_table[graph_case]
+const edge_count  = edge_table[graph_case] - (if level_case { 1 } else { 0 })
+const shard_count = {0: 1, 1: 2, 2: 4}[shard_bits]
+const shard_width = {0: 16, 1: 8, 2: 4}[shard_bits]
+const shards      = 0..shard_count - 1
+const fp_values   = {fp[s] for s in nodes}
+
+fn successors(front: Set(Int)) -> Set(Int) {
+  {s in nodes | any p in front { list.contains(graph[p], s) }}
+}
+const r0        = list.to_set(initial)
+const r1        = r0 union successors(r0)
+const r2        = r1 union successors(r1)
+const r3        = r2 union successors(r2)
+const reachable = r3 union successors(r3)
+
+# visited.rs:106-108: fp >> (64 - shard_bits), and shard 0 with no bits.
+fn shard_index(f) { f // shard_width }
+fn shard_of(s) { shard_index(fp[s]) }
+
+type WorkerPc {
+  Idle
+  LevelPoll
+  Fetch
+  TransPoll
+  ShardLock
+  Scan
+  DiskCompare
+  Unlock
+  UnlockCancel
+  UnlockError
+  Reserve
+  Store
+  Count
+  MergeWorker
+  Joined
+}
+
+type Phase {
+  InitialSpill
+  LevelTop
+  LevelSpill
+  LevelStopCheck
+  LevelStart
+  Join
+  MergeDispatch
+  MergeDisk
+  MergeParents
+  MergeSpill
+  LevelBoundary
+  MoveCurrent
+  DiskLevelTop
+  DiskRead
+  DiskWrite
+  DiskAfterWrite
+  DiskFinish
+  NextFrontier
+  SpillNew
+  SpillStates
+  SpillKeys
+  SpillSeen
+  SpillClassify
+  ReportPoll
+  ReportJob
+  TraceWalk
+  TraceRead
+  Cleanup
+  Done
+}
+
+type Outcome {
+  Running
+  Holds
+  Violated
+  Timeout
+  ToolError
+  Incomplete
+  Panic
+}
+
+# Visited: one mutex per shard, slots by fingerprint, primary first.
+state lock[shards]: Int
+state slots[fp_values]: List(Int)
+# Slot.key is Some. Always False in fingerprint mode (visited.rs:251, 257).
+state resident[nodes]: Bool
+state claim_id[nodes]: Int
+# Worker threads.
+state pc[workers]: WorkerPc
+state work[workers]: Int
+state tcursor[workers]: Int
+state target[workers]: Int
+state found[workers]: Int
+state scan[workers]: Int
+state dests[workers]: Set(Int)
+# Level state. `next_ids` holds ID order; see the reductions in NOTES.md.
+state phase: Phase
+state frontier: List(Int)
+state next_ids: Set(Int)
+state cursor: Int
+state next_id: Int
+state transitions: Int
+state stopped: Bool
+# Level files are distinct from the state table. Each output record has an ID
+# and a queued flag (represented by next_ids); only queued records can expand.
+state on_disk: Bool
+state disk_input: List(Int)
+state disk_output: List(Int)
+state input_expected: List(Int)
+state disk_write_end: Int
+state batch_end: Int
+state files_moved_inside: Bool
+state writer_open: Bool
+state writer_sealed: Bool
+state refused_write: Bool
+state refused_read: Bool
+state actual_write_direct: Bool
+state actual_read_direct: Bool
+state stop_with_writer: Bool
+state stop_before_writer: Bool
+# 0: none; 1: read; 2: append block; 3: finish.
+state level_failure_at: Int
+state key_append_failed: Bool
+state parent_append_failed: Bool
+state expanded[ids]: Int
+state trace_failed: Bool
+# Graph flags and the store. `rows` is the memory table, `file` is states.bin.
+state incomplete: Bool
+state timed_out: Bool
+state has_error: Bool
+state rows: List(Int)
+state file: List(Int)
+state key_file: List(Int)
+state parents[ids]: Int
+state pending_parent[ids]: Int
+state spill_owned: Bool
+state dir_exists: Bool
+state states_disk: Bool
+state keys_disk: Bool
+state disk_set: Bool
+state spill_after: Phase
+state spill_complete: Bool
+state row_cursor: Int
+state shard_cursor: Int
+state witness: Int
+# Stop inputs and the failure allowance.
+state deadline_passed: Bool
+state budget_fired: Bool
+state fail_left: Int
+# Report.
+state outcome: Outcome
+state warning: Bool
+state trace_ids: List(Int)
+state trace_nodes: List(Int)
+state trace_cursor: Int
+# Ghost: read by properties only.
+state node_of[ids]: Int
+state reservations[nodes]: Int
+state fp_merged: Set(Int)
+state io_failed: Bool
+state saw_cancelled_claim: Bool
+state saw_disk_hit: Bool
+state saw_disk_miss: Bool
+state saw_empty_shard: Bool
+state released_early: Bool
+
+init {
+  lock                 |-> free
+  slots                = {f in fp_values |-> [s for s in initial | fp[s] == f]}
+  resident             = {s in nodes |-> exact && list.contains(initial, s)}
+  claim_id             = {s in nodes |-> if list.contains(initial, s) { list.index_of(initial, s) } else { unclaimed }}
+  pc                   |-> Idle
+  work                 |-> -1
+  tcursor              |-> 0
+  target               |-> -1
+  found                |-> -1
+  scan                 |-> 0
+  dests                = {w in workers |-> {n in nodes | False}}
+  phase                = InitialSpill
+  frontier             = set.to_list(0..list.length(initial) - 1)
+  next_ids             = {}
+  cursor               = 0
+  next_id              = list.length(initial)
+  transitions          = 0
+  stopped              = False
+  on_disk              = False
+  disk_input           = []
+  disk_output          = []
+  input_expected       = []
+  disk_write_end       = list.length(initial)
+  batch_end            = list.length(initial)
+  files_moved_inside   = False
+  writer_open          = False
+  writer_sealed        = False
+  refused_write        = False
+  refused_read         = False
+  actual_write_direct  = False
+  actual_read_direct   = False
+  stop_with_writer     = False
+  stop_before_writer   = False
+  level_failure_at     = 0
+  key_append_failed    = False
+  parent_append_failed = False
+  expanded             |-> 0
+  trace_failed         = False
+  incomplete           = False
+  timed_out            = False
+  has_error            = False
+  rows                 = initial
+  file                 = []
+  key_file             = []
+  parents              |-> no_parent
+  pending_parent       |-> no_parent
+  spill_owned          = False
+  dir_exists           = False
+  states_disk          = False
+  keys_disk            = False
+  disk_set             = False
+  spill_after          = LevelTop
+  spill_complete       = False
+  row_cursor           = 0
+  shard_cursor         = 0
+  witness              = -1
+  deadline_passed      = False
+  budget_fired         = False
+  fail_left            = if can_fail { 1 } else { 0 }
+  outcome              = Running
+  warning              = False
+  trace_ids            = []
+  trace_nodes          = []
+  trace_cursor         = 0
+  node_of              = {i in ids |-> if i < list.length(initial) { initial[i] } else { -1 }}
+  reservations         = {s in nodes |-> if list.contains(initial, s) { 1 } else { 0 }}
+  fp_merged            = {}
+  io_failed            = False
+  saw_cancelled_claim  = False
+  saw_disk_hit         = False
+  saw_disk_miss        = False
+  saw_empty_shard      = False
+  released_early       = False
+}
+
+fn stop_input() { deadline_passed || budget_fired }
+fn queueable(n) { !level_case || n != 3 }
+fn direct_requested() { case_id == 6 }
+fn ordered_ids(xs) { set.to_list(xs) }
+fn table_len() { if states_disk { list.length(file) } else { list.length(rows) } }
+fn table_row(i) {
+  if i >= table_len() { garbage } else { if states_disk { file[i] } else { rows[i] } }
+}
+# memory.rs:63-69: the seen set reads keys.bin when keys exist.
+fn seen_row(i) {
+  if uses_keys {
+    if i < list.length(key_file) { key_file[i] } else { garbage }
+  } else {
+    if i < list.length(file) { file[i] } else { garbage }
+  }
+}
+fn before_report() {
+  phase != ReportJob && phase != TraceWalk && phase != TraceRead && phase != Cleanup && phase != Done
+}
+# search_lifecycle.rs:45-75 and 107-113: the reason of check_stop. A budget comes first.
+fn sets_timed_out() { deadline_passed && !budget_fired }
+
+# Line 128 and worker_search.rs:242-250: should_stop with poll_due not due, due.
+action expand_level_should_stop(w) {
+  require pc[w] == LevelPoll
+  when stopped {
+    next { pc'[w] = MergeWorker }
+  } else {
+    when stop_input() {
+      choose {
+        action { next { pc'[w] = Fetch } }
+        action {
+          next {
+            stopped'    = True
+            timed_out'  = timed_out || sets_timed_out()
+            incomplete' = incomplete || !sets_timed_out()
+            pc'[w]      = MergeWorker
+          }
+        }
+      }
+    } else {
+      next { pc'[w] = Fetch }
+    }
+  }
+}
+# Lines 131-134: work.cursor.fetch_add, then frontier.get.
+action expand_level_fetch(w) {
+  require pc[w] == Fetch
+  when cursor < (if level_case { batch_end } else { list.length(frontier) }) {
+    let source = if on_disk { disk_input[cursor] } else { frontier[cursor] }
+    next {
+      cursor'           = cursor + 1
+      work'[w]          = source
+      expanded'[source] = if level_case { expanded[source] + 1 } else { expanded[source] }
+      tcursor'[w]       = 0
+      dests'[w]         = {}
+      pc'[w]            = TransPoll
+    }
+  } else {
+    next { pc'[w] = MergeWorker }
+  }
+}
+# worker_search.rs:333-336: one loop turn over the transitions.
+action expand_transition_poll(w) {
+  require pc[w] == TransPoll
+  let edges = graph[node_of[work[w]]]
+  when tcursor[w] >= list.length(edges) {
+    next { pc'[w] = LevelPoll }
+  } else {
+    when stopped {
+      next { pc'[w] = LevelPoll }
+    } else {
+      when stop_input() {
+        choose {
+          action {
+            next {
+              target'[w] = edges[tcursor[w]]
+              pc'[w]     = ShardLock
+            }
+          }
+          action {
+            next {
+              stopped'    = True
+              timed_out'  = timed_out || sets_timed_out()
+              incomplete' = incomplete || !sets_timed_out()
+              pc'[w]      = LevelPoll
+            }
+          }
+        }
+      } else {
+        next {
+          target'[w] = edges[tcursor[w]]
+          pc'[w]     = ShardLock
+        }
+      }
+    }
+  }
+}
+# visited.rs:241-242: the shard mutex.
+action claim_entry_until_lock(w) {
+  require pc[w] == ShardLock
+  require lock[shard_of(target[w])] == free
+  next {
+    lock'[shard_of(target[w])] = w
+    scan'[w]                   = 0
+    pc'[w]                     = Scan
+  }
+}
+# visited.rs:243-282 and 145-183: one slot of primary or collisions, or the insert.
+action claim_entry_until_scan(w) {
+  require pc[w] == Scan
+  let t = target[w]
+  # Mutation 12: the map key loses its low bits, so a shard neighbour merges.
+  let wrong     = {f in fp_values | f != fp[t] && shard_index(f) == shard_of(t) && slots[f] != []}
+  let list_here = slots[fp[t]]
+  when mutation == 12 && !exact && list_here == [] && wrong != {} {
+    next {
+      found'[w]  = slots[set.min(wrong)][0]
+      fp_merged' = fp_merged union {t}
+      pc'[w]     = Unlock
+    }
+  } else {
+    when scan[w] >= list.length(list_here) {
+      # Mutation 11: a full shard refuses the insert and reuses a slot.
+      when mutation == 11 && list.length(list_here) >= 2 {
+        next {
+          found'[w] = list_here[0]
+          pc'[w]    = Unlock
+        }
+      } else {
+        next {
+          slots'[fp[t]] = list.append(list_here, t)
+          resident'[t]  = exact
+          claim_id'[t]  = unclaimed
+          found'[w]     = t
+          pc'[w]        = Unlock
+        }
+      }
+    } else {
+      let slot = list_here[scan[w]]
+      when !exact {
+        # visited.rs:151-153: same fingerprint, same state. The documented loss.
+        next {
+          found'[w]  = slot
+          fp_merged' = if slot != t { fp_merged union {t} } else { fp_merged }
+          pc'[w]     = Unlock
+        }
+      } else {
+        when resident[slot] {
+          when slot == t {
+            next {
+              found'[w] = slot
+              pc'[w]    = Unlock
+            }
+          } else {
+            next { scan'[w] = scan[w] + 1 }
+          }
+        } else {
+          when mutation == 2 {
+            # Mutation 2: the claim checks memory only, so a released key misses.
+            next { scan'[w] = scan[w] + 1 }
+          } else {
+            when mutation == 6 {
+              # Mutation 6: a released key matches on the fingerprint alone.
+              next {
+                found'[w]  = slot
+                fp_merged' = if slot != t { fp_merged union {t} } else { fp_merged }
+                pc'[w]     = Unlock
+              }
+            } else {
+              next { pc'[w] = DiskCompare }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+# storage.rs:121-200 equals_until, with the shard lock held. A stop that arrives
+# during the read gives None at the last line, the same as a stop before it.
+action equals_until(w) {
+  require pc[w] == DiskCompare
+  let t    = target[w]
+  let slot = slots[fp[t]][scan[w]]
+  when stopped || stop_input() {
+    next {
+      saw_cancelled_claim' = True
+      pc'[w]               = UnlockCancel
+    }
+  } else {
+    let row = seen_row(claim_id[slot])
+    choose {
+      action {
+        when row == t {
+          next {
+            saw_disk_hit' = True
+            found'[w]     = slot
+            pc'[w]        = Unlock
+          }
+        } else {
+          next {
+            saw_disk_miss' = True
+            scan'[w]       = scan[w] + 1
+            pc'[w]         = Scan
+          }
+        }
+      }
+      action {
+        # storage.rs:162-164: read_exact_at fails.
+        require fail_left > 0
+        when mutation == 5 {
+          # Mutation 5: a read error counts as "not equal".
+          next {
+            fail_left' = fail_left - 1
+            io_failed' = True
+            scan'[w]   = scan[w] + 1
+            pc'[w]     = Scan
+          }
+        } else {
+          next {
+            fail_left' = fail_left - 1
+            io_failed' = True
+            pc'[w]     = UnlockError
+          }
+        }
+      }
+    }
+  }
+}
+# visited.rs:245 and 269: the guard drops and the claim returns.
+action claim_unlock(w) {
+  require pc[w] == Unlock
+  next {
+    lock'[shard_of(target[w])] = free
+    pc'[w]                     = Reserve
+  }
+}
+# worker_search.rs:337-354: prepare returns None, and `break` ends this source.
+# The code before the fix set no flag here. That is the bug in NOTES.md. `fixed`
+# is the code today: worker_search.rs:344-353 records the stop.
+action claim_unlock_cancelled(w) {
+  require pc[w] == UnlockCancel
+  when mutation == 13 {
+    # Mutation 13: the cancelled path keeps the shard lock.
+    next { pc'[w] = LevelPoll }
+  } else {
+    when fixed {
+    next {
+      lock'[shard_of(target[w])] = free
+      stopped'                   = True
+      timed_out'                 = timed_out || sets_timed_out()
+      incomplete'                = incomplete || !sets_timed_out()
+      pc'[w]                     = LevelPoll
+    }
+  } else {
+    next {
+      lock'[shard_of(target[w])] = free
+      pc'[w]                     = LevelPoll
+    }
+  }
+  }
+}
+# worker_levels.rs:144-147: the claim error reaches fail, and the worker ends.
+action claim_unlock_error(w) {
+  require pc[w] == UnlockError
+  next {
+    lock'[shard_of(target[w])] = free
+    has_error'                 = True
+    stopped'                   = True
+    pc'[w]                     = MergeWorker
+  }
+}
+# visited.rs:20-29 SeenEntry::reserve, the compare-exchange.
+action seen_entry_reserve(w) {
+  require pc[w] == Reserve
+  let f = found[w]
+  when claim_id[f] == unclaimed {
+    next {
+      claim_id'[f]     = pending
+      reservations'[f] = reservations[f] + 1
+      pc'[w]           = Store
+    }
+  } else {
+    next { pc'[w] = Count }
+  }
+}
+# worker_store.rs:5-90 store, with worker_checks.rs for the witness. Only a worker
+# stores, and no other thread reads the row before the join: one step.
+action worker_store_store(w) {
+  require pc[w] == Store
+  when stopped {
+    next { pc'[w] = LevelPoll }
+  } else {
+    # Model bound, not code: a mutation that claims without end stops here. The
+    # code model stays at five IDs (exact_counts).
+    when next_id > 9 {
+      next {
+        stopped'    = True
+        incomplete' = True
+        pc'[w]      = LevelPoll
+      }
+    } else {
+      next {
+      next_id'                 = next_id + 1
+      node_of'[next_id]        = target[w]
+      pending_parent'[next_id] = work[w]
+      next_ids'                = if queueable(target[w]) { next_ids union {next_id} } else { next_ids }
+      claim_id'[found[w]]      = next_id
+      witness'                 = if witness == -1 && target[w] == bad { next_id } else { witness }
+      # Mutation 7: the key is freed at store, before the row exists.
+      resident'[found[w]] = resident[found[w]] && !(mutation == 7 && disk_set)
+      released_early'     = released_early || (mutation == 7 && disk_set)
+      pc'[w]              = Count
+    }
+    }
+  }
+}
+# worker_search.rs:345-348: distinct destinations per source.
+action expand_count_destination(w) {
+  require pc[w] == Count
+  # Mutation 10: a transition to a state on disk is not counted.
+  let new_dest = found[w] notin dests[w] && !(mutation == 10 && !resident[found[w]] && claim_id[found[w]] >= 0)
+  next {
+    transitions' = transitions + (if new_dest { 1 } else { 0 })
+    dests'[w]    = dests[w] union {found[w]}
+    tcursor'[w]  = tcursor[w] + 1
+    pc'[w]       = TransPoll
+  }
+}
+# Lines 150-153; worker_store.rs:97: merge_worker under shared.
+action merge_worker(w) {
+  require pc[w] == MergeWorker
+  next { pc'[w] = Joined }
+}
+action worker_progress(w) {
+  choose {
+    expand_level_should_stop(w)
+    expand_level_fetch(w)
+    expand_transition_poll(w)
+    claim_entry_until_lock(w)
+    claim_entry_until_scan(w)
+    equals_until(w)
+    claim_unlock(w)
+    claim_unlock_cancelled(w)
+    claim_unlock_error(w)
+    seen_entry_reserve(w)
+    worker_store_store(w)
+    expand_count_destination(w)
+    merge_worker(w)
+  }
+}
+
+# worker_search.rs:257-273 maybe_spill, called from worker_search.rs:171, line 55
+# and worker_store.rs:181. A stop or a past abandoned spill returns at once.
+fn after_spill(p) {
+  if p == InitialSpill { LevelTop } else {
+    if p == LevelSpill { LevelStopCheck } else {
+      if level_case { LevelBoundary } else { NextFrontier }
+    }
+  }
+}
+action search_maybe_spill {
+  require phase == InitialSpill || phase == LevelSpill || phase == MergeSpill
+  let after = after_spill(phase)
+  when stopped {
+    next { phase' = after }
+  } else {
+    when stop_input() || incomplete {
+      next {
+        stopped'    = True
+        timed_out'  = timed_out || sets_timed_out()
+        incomplete' = incomplete || !sets_timed_out()
+        phase'      = after
+      }
+    } else {
+      when may_spill && !spill_owned && (!level_case || case_id != 6 || phase == MergeSpill) {
+        choose {
+          action { next { phase' = after } }
+          action {
+            next {
+              spill_after' = after
+              phase'       = SpillNew
+            }
+          }
+        }
+      } else {
+        next { phase' = after }
+      }
+    }
+  }
+}
+# memory.rs:36-49: NativeSpill::new and reserve. A refused allowance is the same
+# error path, and the dropped NativeSpill removes the directory.
+action spill_state_tables_new {
+  require phase == SpillNew
+  choose {
+    action {
+      next {
+        spill_owned' = True
+        dir_exists'  = True
+        row_cursor'  = 0
+        phase'       = SpillStates
+      }
+    }
+    action {
+      require fail_left > 0
+      next {
+        fail_left' = fail_left - 1
+        io_failed' = True
+        has_error' = True
+        stopped'   = True
+        phase'     = ReportPoll
+      }
+    }
+  }
+}
+# storage.rs:240-311 spill_until on the state table. A stop check before each row
+# covers the real check at each 64 KiB.
+action storage_spill_until_states {
+  require phase == SpillStates
+  when stop_input() {
+    next {
+      spill_complete' = False
+      phase'          = SpillClassify
+    }
+  } else {
+    when row_cursor < list.length(rows) {
+      choose {
+        action {
+          next {
+            file'       = list.append(file, rows[row_cursor])
+            row_cursor' = row_cursor + 1
+          }
+        }
+        action {
+          require fail_left > 0
+          when mutation == 4 {
+            # Mutation 4: the write error is ignored, and the offset still moves.
+            next {
+              file'       = list.append(file, garbage)
+              row_cursor' = row_cursor + 1
+              fail_left'  = fail_left - 1
+              io_failed'  = True
+            }
+          } else {
+            # The directory stays owned by graph.spill, so cleanup removes it.
+            next {
+              fail_left' = fail_left - 1
+              io_failed' = True
+              has_error' = True
+              stopped'   = True
+              phase'     = ReportPoll
+            }
+          }
+        }
+      }
+    } else {
+      next {
+        states_disk' = True
+        rows'        = []
+        phase'       = SpillKeys
+      }
+    }
+  }
+}
+# storage.rs:240-311 on the key table. One step: states.bin has shown the row loop.
+action storage_spill_until_keys {
+  require phase == SpillKeys
+  when stop_input() {
+    next {
+      spill_complete' = False
+      phase'          = SpillClassify
+    }
+  } else {
+    choose {
+      action {
+        next {
+          keys_disk'      = True
+          key_file'       = if uses_keys { file } else { [] }
+          spill_complete' = True
+          disk_set'       = True
+          shard_cursor'   = 0
+          phase'          = SpillSeen
+        }
+      }
+      action {
+        require fail_left > 0
+        next {
+          fail_left' = fail_left - 1
+          io_failed' = True
+          has_error' = True
+          stopped'   = True
+          phase'     = ReportPoll
+        }
+      }
+    }
+  }
+}
+# visited.rs:349-374 spill_until: one shard, under its lock. Workers have joined.
+action visited_spill_until {
+  require phase == SpillSeen
+  when shard_cursor >= shard_count || stop_input() {
+    next { phase' = SpillClassify }
+  } else {
+    let here     = {s in nodes | shard_of(s) == shard_cursor}
+    let any_slot = any f in fp_values { shard_index(f) == shard_cursor && slots[f] != [] }
+    next {
+      resident' = {s in nodes |-> resident[s] && !(s in here && claim_id[s] >= 0 && claim_id[s] < table_len())}
+      # Mutation 1: the shard's slots are lost when its keys go to disk.
+      slots'           = if mutation == 1 && shard_cursor == shard_of(1) { {f in fp_values |-> if shard_index(f) == shard_cursor { [] } else { slots[f] }} } else { slots }
+      saw_empty_shard' = saw_empty_shard || !any_slot
+      shard_cursor'    = shard_cursor + 1
+    }
+  }
+}
+# memory.rs:73-91: classify, and remove an abandoned first write. Then
+# worker_search.rs:270: stop_with_shared after any spill.
+action spill_state_tables_classify {
+  require phase == SpillClassify
+  let cut = !spill_complete || stop_input()
+  next {
+    incomplete'  = incomplete || cut
+    timed_out'   = timed_out || (cut && !budget_fired)
+    stopped'     = stopped || cut
+    spill_owned' = if !spill_complete && !states_disk && !keys_disk { False } else { spill_owned }
+    dir_exists'  = if !spill_complete && !states_disk && !keys_disk { False } else { dir_exists }
+    phase'       = spill_after
+  }
+}
+# Line 15: the loop head. Frontier first, then should_stop with its poll.
+action expand_levels_top {
+  require phase == LevelTop
+  when frontier == [] || stopped {
+    next { phase' = ReportPoll }
+  } else {
+    when stop_input() {
+      choose {
+        action { next { phase' = LevelSpill } }
+        action {
+          next {
+            stopped'    = True
+            timed_out'  = timed_out || sets_timed_out()
+            incomplete' = incomplete || !sets_timed_out()
+            phase'      = ReportPoll
+          }
+        }
+      }
+    } else {
+      next { phase' = LevelSpill }
+    }
+  }
+}
+# Lines 59-61: the exact stop check before a level starts.
+action expand_levels_stop_check {
+  require phase == LevelStopCheck
+  when stopped {
+    next { phase' = ReportPoll }
+  } else {
+    when stop_input() {
+      next {
+        stopped'    = True
+        timed_out'  = timed_out || sets_timed_out()
+        incomplete' = incomplete || !sets_timed_out()
+        phase'      = ReportPoll
+      }
+    } else {
+      next { phase' = LevelStart }
+    }
+  }
+}
+# Lines 63-72: count = workers.min(frontier.len()). Pool details: worker_pool model.
+action expand_levels_start {
+  require phase == LevelStart
+  when level_files && spill_owned {
+    next { phase' = MoveCurrent }
+  } else {
+    let count = min(worker_count, list.length(frontier))
+    next {
+      pc'        = {w in workers |-> if w < count { LevelPoll } else { Joined }}
+      cursor'    = 0
+      next_ids'  = {}
+      batch_end' = if case_id == 6 && frontier == [0, 1] { 1 } else { list.length(frontier) }
+      phase'     = Join
+    }
+  }
+}
+action expand_levels_join {
+  require phase == Join
+  require all w in workers { pc[w] == Joined }
+  next { phase' = MergeDispatch }
+}
+# worker_store.rs:130-184 merge_states. An empty level returns with no stop check.
+# worker_store.rs:145-166 is the memory branch: all rows, one step after the join.
+action merge_states {
+  require phase == MergeDispatch
+  when next_id == table_len() {
+    next {
+      phase' = if on_disk { DiskWrite } else {
+        if level_case && cursor < list.length(frontier) { MergeSpill } else { NextFrontier }
+      }
+    }
+  } else {
+    when !states_disk && !keys_disk {
+      let fresh = set.to_list(table_len()..next_id - 1)
+      when mutation == 3 {
+        # Mutation 3: rows become visible now; parents follow in a later step.
+        next {
+          rows'  = list.concat(rows, [node_of[i] for i in fresh])
+          phase' = MergeParents
+        }
+      } else {
+        next {
+          rows'    = list.concat(rows, [node_of[i] for i in fresh])
+          parents' = {i in ids |-> if list.contains(fresh, i) { pending_parent[i] } else { parents[i] }}
+          phase'   = MergeSpill
+        }
+      }
+    } else {
+      next { phase' = MergeDisk }
+    }
+  }
+}
+# Mutation 3 only: the late parent write, skipped when a stop is due.
+action merge_states_late_parents {
+  require phase == MergeParents
+  when stop_input() {
+    next { phase' = MergeSpill }
+  } else {
+    next {
+      parents' = {i in ids |-> if pending_parent[i] != no_parent { pending_parent[i] } else { parents[i] }}
+      phase'   = MergeSpill
+    }
+  }
+}
+# worker_store.rs:186-202 append_state and memory.rs:104-121 push_spilled_state:
+# reserve, states.push, keys.push, parents.push, then release the key.
+action append_state {
+  require phase == MergeDisk
+  when table_len() >= next_id {
+    next { phase' = if on_disk { DiskWrite } else { MergeSpill } }
+  } else {
+    let i      = table_len()
+    let s      = node_of[i]
+    let holder = {n in nodes | claim_id[n] == i}
+    choose {
+      action {
+        next {
+          file'       = list.append(file, s)
+          key_file'   = if uses_keys { list.append(key_file, s) } else { key_file }
+          parents'[i] = pending_parent[i]
+          resident'   = {n in nodes |-> resident[n] && n notin holder}
+        }
+      }
+      action {
+        # The reservation or the state append fails before a row is published.
+        require fail_left > 0
+        next {
+          fail_left' = fail_left - 1
+          io_failed' = True
+          has_error' = True
+          stopped'   = True
+          phase'     = if on_disk { DiskFinish } else { NextFrontier }
+        }
+      }
+      action {
+        # memory/tables.rs:110–119: a key append failure hides the state append.
+        require fail_left > 0 && uses_keys && keys_disk
+        next {
+          file'              = if mutation == 21 { list.append(file, s) } else { file }
+          key_append_failed' = True
+          fail_left'         = fail_left - 1
+          io_failed'         = True
+          has_error'         = True
+          stopped'           = True
+          phase'             = if on_disk { DiskFinish } else { NextFrontier }
+        }
+      }
+      action {
+        # worker_store.rs:279–290: the parent-column append can fail after the row.
+        require on_disk && fail_left > 0
+        next {
+          file'                 = list.append(file, s)
+          key_file'             = if uses_keys { list.append(key_file, s) } else { key_file }
+          parent_append_failed' = True
+          fail_left'            = fail_left - 1
+          io_failed'            = True
+          has_error'            = mutation != 22
+          stopped'              = mutation != 22
+          phase'                = if mutation == 22 { MergeDisk } else { DiskFinish }
+        }
+      }
+    }
+  }
+}
+
+# worker_ram.rs:73–117. Drain the fetched prefix, publish, fit, then move only
+# the current suffix. A fit at the end of a RAM level leaves the move to the next top.
+action ram_after_join {
+  require phase == LevelBoundary
+  when stopped || stop_input() {
+    next {
+      stopped'    = True
+      timed_out'  = timed_out || sets_timed_out()
+      incomplete' = incomplete || !sets_timed_out()
+      phase'      = ReportPoll
+    }
+  } else {
+    when cursor >= list.length(frontier) {
+      next { phase' = NextFrontier }
+    } else {
+      when level_files && spill_owned {
+        next { phase' = MoveCurrent }
+      } else {
+        let count = min(worker_count, list.length(frontier) - cursor)
+        next {
+          pc'        = {w in workers |-> if w < count { LevelPoll } else { Joined }}
+          batch_end' = list.length(frontier)
+          phase'     = Join
+        }
+      }
+    }
+  }
+}
+
+# worker_disk.rs:232–277; worker_disk_chunks.rs:25–43. The next writer starts
+# at the end of the published RAM prefix, including any final nonqueued record.
+action move_current_file {
+  require phase == MoveCurrent
+  let suffix = [frontier[p] for p in set.to_list(cursor..list.length(frontier) - 1)]
+  let prefix = ordered_ids(next_ids)
+  let first  = if prefix == [] { table_len() } else { prefix[0] }
+  choose {
+    choose rw in {False, True}, rr in {False, True} {
+      require direct_requested() || (!rw && !rr)
+      next {
+        on_disk'             = True
+        files_moved_inside'  = cursor > 0
+        input_expected'      = suffix
+        disk_input'          = if mutation == 14 { frontier } else { suffix }
+        disk_output'         = if mutation == 15 { prefix } else { set.to_list(first..table_len() - 1) }
+        disk_write_end'      = if mutation == 15 && prefix != [] { prefix[list.length(prefix) - 1] + 1 } else { table_len() }
+        cursor'              = 0
+        writer_open'         = True
+        writer_sealed'       = False
+        refused_write'       = rw
+        refused_read'        = rr
+        actual_write_direct' = direct_requested() && (!rw || mutation == 17)
+        actual_read_direct'  = direct_requested() && (!rr || mutation == 25)
+        phase'               = if mutation == 16 && prefix != [] { DiskFinish } else { DiskRead }
+      }
+    }
+    action {
+      require fail_left > 0
+      next {
+        fail_left' = fail_left - 1
+        io_failed' = True
+        has_error' = True
+        stopped'   = True
+        phase'     = ReportPoll
+      }
+    }
+  }
+}
+
+# level_file.rs next_block: EOF is distinct from a stopped or failed read.
+action read_current_file {
+  require phase == DiskRead
+  when cursor == list.length(disk_input) {
+    next { phase' = DiskFinish }
+  } else {
+    when stop_input() {
+      next {
+        stopped'    = True
+        timed_out'  = sets_timed_out()
+        incomplete' = !sets_timed_out()
+        phase'      = DiskFinish
+      }
+    } else {
+      choose {
+        action {
+          next {
+            pc'        = {w in workers |-> if w == 0 { LevelPoll } else { Joined }}
+            batch_end' = cursor + 1
+            phase'     = Join
+          }
+        }
+        action {
+          require fail_left > 0
+          next {
+            fail_left'        = fail_left - 1
+            io_failed'        = True
+            level_failure_at' = 1
+            has_error'        = mutation != 19
+            stopped'          = mutation != 19
+            phase'            = DiskFinish
+          }
+        }
+      }
+    }
+  }
+}
+
+# worker_levels.rs:51–86. At the next level top, the stop check precedes
+# expand_disk_level and therefore precedes opening that level's output writer.
+action disk_level_top {
+  require phase == DiskLevelTop
+  when stop_input() {
+    next {
+      stop_before_writer' = True
+      stopped'            = True
+      timed_out'          = sets_timed_out()
+      incomplete'         = !sets_timed_out()
+      phase'              = ReportPoll
+    }
+  } else {
+    next {
+      writer_open' = True
+      phase'       = DiskRead
+    }
+  }
+}
+
+# worker_store.rs merge_chunk: publish stored rows even on stop; only the live
+# next-level writer appends records. The output is never a source of this level.
+action write_next_chunk {
+  require phase == DiskWrite
+  when stopped {
+    next { phase' = DiskFinish }
+  } else {
+    choose {
+      action {
+        next {
+          disk_output'    = list.concat(disk_output, set.to_list(disk_write_end..table_len() - 1))
+          disk_write_end' = table_len()
+          phase'          = DiskAfterWrite
+        }
+      }
+      action {
+        require fail_left > 0 && disk_write_end < table_len()
+        next {
+          fail_left'        = fail_left - 1
+          io_failed'        = True
+          level_failure_at' = 2
+          has_error'        = mutation != 24
+          stopped'          = mutation != 24
+          phase'            = DiskFinish
+        }
+      }
+    }
+  }
+}
+
+# The stop flag is checked after the joined chunk is written. A stop not yet
+# recorded when merge_chunk starts does not roll back the appended records.
+action after_disk_write {
+  require phase == DiskAfterWrite
+  when stop_input() {
+    next {
+      stopped'    = True
+      timed_out'  = timed_out || sets_timed_out()
+      incomplete' = incomplete || !sets_timed_out()
+      phase'      = DiskFinish
+    }
+  } else {
+    next { phase' = DiskRead }
+  }
+}
+
+action finish_next_file {
+  require phase == DiskFinish
+  when stopped && mutation != 18 {
+    next {
+      writer_open'      = False
+      stop_with_writer' = !has_error
+      phase'            = ReportPoll
+    }
+  } else {
+    choose {
+      action {
+        next {
+          writer_open'      = False
+          writer_sealed'    = True
+          stop_with_writer' = stopped && !has_error
+          phase'            = NextFrontier
+        }
+      }
+      action {
+        require fail_left > 0
+        next {
+          fail_left'        = fail_left - 1
+          io_failed'        = True
+          level_failure_at' = 3
+          has_error'        = mutation != 23
+          stopped'          = mutation != 23
+          writer_open'      = False
+          writer_sealed'    = mutation == 23
+          phase'            = if mutation == 23 { NextFrontier } else { ReportPoll }
+        }
+      }
+    }
+  }
+}
+# Lines 104-112: search_lifecycle.rs:187 next_frontier.
+action next_frontier {
+  require phase == NextFrontier
+  when incomplete || timed_out || has_error || stopped {
+    next { phase' = ReportPoll }
+  } else {
+    let waiting = if on_disk { [i for i in disk_output | i in next_ids] } else { ordered_ids(next_ids) }
+    next {
+      frontier'       = waiting
+      disk_input'     = if on_disk { waiting } else { disk_input }
+      input_expected' = if on_disk { ordered_ids(next_ids) } else { input_expected }
+      cursor'         = 0
+      disk_write_end' = next_id
+      disk_output'    = []
+      writer_open'    = on_disk && waiting != [] && mutation == 26
+      writer_sealed'  = False
+      next_ids'       = {}
+      phase'          = if on_disk && waiting != [] { DiskLevelTop } else { LevelTop }
+    }
+  }
+}
+# checking.rs:220-222: the budget flag is read after the search. The clock of
+# --timeout is not read here.
+action checking_budget_poll {
+  require phase == ReportPoll
+  next {
+    incomplete' = incomplete || budget_fired
+    phase'      = ReportJob
+  }
+}
+# reporting.rs job_result: a result found before a stop or an error stays
+# (`found_before_stop`), with `matched` false. So a witness comes before the error.
+action report_job {
+  require phase == ReportJob
+  when budget_fired {
+    next {
+      outcome' = Incomplete
+      phase'   = Cleanup
+    }
+  } else {
+    when timed_out && witness == -1 {
+      next {
+        outcome' = Timeout
+        phase'   = Cleanup
+      }
+    } else {
+      when has_error && witness == -1 {
+        next {
+          outcome' = ToolError
+          phase'   = Cleanup
+        }
+      } else {
+        when incomplete && witness == -1 {
+          next {
+            outcome' = Incomplete
+            phase'   = Cleanup
+          }
+        } else {
+          when witness != -1 && (witness >= table_len() || (parent_append_failed && parents[witness] == no_parent)) {
+            # check_rank tolerates a missing parent; read_graph_trace rejects it.
+            next {
+              outcome'      = if mutation == 20 { Panic } else { ToolError }
+              trace_failed' = True
+              phase'        = Cleanup
+            }
+          } else {
+            when witness != -1 {
+            next {
+              trace_ids' = [witness]
+              phase'     = TraceWalk
+            }
+          } else {
+            next {
+              outcome' = Holds
+              phase'   = Cleanup
+            }
+          }
+          }
+        }
+      }
+    }
+  }
+}
+# trace_values.rs read_graph_trace: parent lookup may be a column read.
+action graph_trace_walk {
+  require phase == TraceWalk
+  let head = trace_ids[0]
+  when parents[head] != no_parent {
+    next { trace_ids' = list.concat([parents[head]], trace_ids) }
+  } else {
+    next {
+      trace_cursor' = 0
+      phase'        = TraceRead
+    }
+  }
+}
+# graph_read.rs:31-36 exact read; graph_read.rs:38-70 and 153-200 fingerprint replay.
+# trace_values.rs with_trace reports ToolError and omits an unreadable trace.
+fn replay_node(i) {
+  let want     = fp[node_of[trace_ids[i]]]
+  let options  = if i == 0 { list.to_set(initial) } else { list.to_set(graph[trace_nodes[i - 1]]) }
+  let matching = {n in options | fp[n] == want}
+  if matching == {} { garbage } else { set.min(matching) }
+}
+action graph_trace_read {
+  require phase == TraceRead
+  when trace_cursor >= list.length(trace_ids) {
+    next {
+      outcome' = Violated
+      phase'   = Cleanup
+    }
+  } else {
+    choose {
+      action {
+        next {
+          trace_nodes'  = list.append(trace_nodes, if exact { table_row(trace_ids[trace_cursor]) } else { replay_node(trace_cursor) })
+          trace_cursor' = trace_cursor + 1
+        }
+      }
+      action {
+        require exact && states_disk && fail_left > 0
+        next {
+          fail_left'    = fail_left - 1
+          io_failed'    = True
+          outcome'      = if mutation == 20 { Panic } else { ToolError }
+          trace_failed' = True
+          phase'        = Cleanup
+        }
+      }
+    }
+  }
+}
+# checking.rs:311-325: the warning, then memory.rs:126-140 close_cli_spill and
+# storage.rs:31-45 SpillDirectory::drop. An unwind reaches the same drops.
+action report_and_cleanup {
+  require phase == Cleanup
+  next {
+    warning' = !exact && mutation != 9
+    # Mutation 8: an error path leaks the directory.
+    dir_exists' = dir_exists && mutation == 8 && has_error
+    phase'      = Done
+  }
+}
+# The call has returned: an explicit stutter, so that a deadlock stays an error.
+action finished_run {
+  require phase == Done
+  next {}
+}
+action main_progress {
+  choose {
+    search_maybe_spill
+    spill_state_tables_new
+    storage_spill_until_states
+    storage_spill_until_keys
+    visited_spill_until
+    spill_state_tables_classify
+    expand_levels_top
+    expand_levels_stop_check
+    expand_levels_start
+    expand_levels_join
+    merge_states
+    merge_states_late_parents
+    append_state
+    ram_after_join
+    move_current_file
+    disk_level_top
+    read_current_file
+    write_next_chunk
+    after_disk_write
+    finish_next_file
+    next_frontier
+    checking_budget_poll
+    report_job
+    graph_trace_walk
+    graph_trace_read
+    report_and_cleanup
+  }
+}
+
+# search_lifecycle.rs:59: Instant::now passes the deadline. Not fair.
+env action deadline_fires {
+  require stop_kind == 1 && !deadline_passed && before_report()
+  next { deadline_passed' = True }
+}
+# budget.rs:143-165: the deadline thread sets the flag. Not fair.
+env action budget_fires {
+  require stop_kind == 2 && !budget_fired && before_report()
+  next { budget_fired' = True }
+}
+
+step {
+  choose {
+    choose w in workers { worker_progress(w) }
+    main_progress
+    deadline_fires
+    budget_fires
+    finished_run
+  }
+}
+
+fn stored_nodes() { {node_of[i] for i in 0..next_id - 1} }
+
+# Property 1: no state is claimed twice, and a clean Holds covers every state.
+invariant no_double_claim { exact => all s in nodes { reservations[s] <= 1 } }
+invariant holds_covers_reachable {
+  exact && outcome == Holds => all s in reachable { reservations[s] == 1 && s in stored_nodes() }
+}
+invariant holds_means_no_bad { exact && outcome == Holds => bad notin reachable }
+invariant released_key_has_row {
+  exact => all s in nodes {
+    !resident[s] && claim_id[s] >= 0 => seen_row(claim_id[s]) == s && disk_set
+  }
+}
+invariant rows_unique_in_id_order {
+  exact && phase == ReportJob && !has_error =>
+    all i in 0..table_len() - 1 { table_row(i) == node_of[i] }
+}
+# Property 2: the only loss in fingerprint mode is a merge on an equal fingerprint.
+invariant exact_never_merges { exact => fp_merged == {} }
+invariant fingerprint_merge_is_a_collision {
+  all s in fp_merged { any t in stored_nodes() { t != s && fp[t] == fp[s] } }
+}
+invariant fingerprint_closure {
+  !exact && outcome == Holds => all p in stored_nodes(), s in nodes {
+    list.contains(graph[p], s) => any t in stored_nodes() { fp[t] == fp[s] }
+  }
+}
+invariant warning_only_in_fingerprint_mode { phase == Done => warning == !exact }
+# Property 3: the same counts in every interleaving and at every spill point.
+invariant exact_counts {
+  exact && outcome == Holds => next_id == set.size(reachable) && table_len() == set.size(reachable) && transitions == edge_count
+}
+# Property 4: a failure gives no result that claims completeness, and cleanup runs.
+# Since the stop-rule change a violation found before a failure stays Violated, with the error in
+# the report (not matched, so the exit code is not 0). So a failure is never silent:
+# no Holds, and a Violated result carries the error. trace_is_the_parent_chain checks
+# that such a violation is real.
+invariant io_failure_is_not_a_result { io_failed => outcome != Holds && (outcome == Violated => has_error) }
+invariant cleanup_always_runs { phase == Done => !dir_exists }
+invariant disk_reads_only_current_suffix {
+  on_disk => disk_input == input_expected && all i in ids { expanded[i] <= 1 }
+}
+invariant disk_next_is_dense_prefix {
+  phase == DiskRead =>
+    disk_write_end == table_len() &&
+    (disk_output != [] => disk_output == set.to_list(disk_output[0]..table_len() - 1)) &&
+    all i in next_ids { list.contains(disk_output, i) }
+}
+invariant disk_finishes_after_current {
+  writer_sealed => cursor == list.length(disk_input)
+}
+invariant disk_stop_abandons_writer { stop_with_writer => !writer_sealed }
+invariant disk_boundary_stop_precedes_open { stop_before_writer => !writer_open }
+invariant disk_failure_never_publishes {
+  level_failure_at != 0 => has_error && !writer_sealed && outcome != Holds
+}
+invariant level_io_fallback {
+  on_disk =>
+    actual_write_direct == (direct_requested() && !refused_write) &&
+    actual_read_direct == (direct_requested() && !refused_read)
+}
+invariant level_file_verdict_matches_ram {
+  level_case && outcome == Holds =>
+    transitions == edge_count && table_len() == set.size(reachable) &&
+    all i in 0..table_len() - 1 { expanded[i] == (if queueable(table_row(i)) { 1 } else { 0 }) }
+}
+invariant unreadable_trace_is_tool_error { trace_failed => outcome == ToolError }
+invariant failed_key_append_keeps_prefix {
+  key_append_failed => table_len() == list.length(key_file)
+}
+invariant failed_parent_append_stops {
+  parent_append_failed => has_error && stopped && !writer_sealed
+}
+# The report reads the parent and the row of a found state (check_rank, graph_trace).
+invariant report_reads_only_stored_states {
+  phase == ReportJob && witness != -1 =>
+    witness < table_len() && (parents[witness] != no_parent || witness < list.length(initial))
+}
+invariant no_lock_held_at_report { phase == ReportJob => all k in shards { lock[k] == free } }
+# Property 5: the trace is the parent chain of the state that was found.
+invariant trace_is_the_parent_chain {
+  outcome == Violated =>
+    list.length(trace_nodes) >= 1 && list.contains(initial, trace_nodes[0]) &&
+    (all i in 0..list.length(trace_nodes) - 2 { list.contains(graph[trace_nodes[i]], trace_nodes[i + 1]) }) &&
+    (exact => trace_nodes[list.length(trace_nodes) - 1] == bad) &&
+    (!exact => fp[trace_nodes[list.length(trace_nodes) - 1]] == fp[bad])
+}
+temporal the_run_ends { eventually { phase == Done } }
+
+# Witnesses: the hard cases are reachable, so the properties above bind.
+reach compare_hits_a_row_on_disk { saw_disk_hit }
+reach compare_misses_a_row_on_disk { saw_disk_miss }
+reach spill_passes_an_empty_shard { saw_empty_shard && disk_set }
+reach spill_between_levels { disk_set && phase == LevelStopCheck && transitions > 0 }
+reach spill_before_any_level { disk_set && transitions == 0 }
+reach no_spill_at_all { outcome == Holds && !spill_owned }
+reach spill_then_holds { outcome == Holds && disk_set }
+reach disk_append_after_spill { phase == MergeDisk && disk_set }
+reach collision_list_on_disk {
+  any f in fp_values {
+    any a in nodes {
+      any b in nodes {
+        a != b && list.contains(slots[f], a) && list.contains(slots[f], b) && !resident[a] && !resident[b]
+      }
+    }
+  }
+}
+reach write_failure_gives_error { outcome == ToolError && io_failed && spill_owned && !disk_set }
+reach read_failure_gives_error { outcome == ToolError && io_failed && saw_disk_hit }
+reach cancelled_compare { saw_cancelled_claim }
+reach timeout_after_spill { outcome == Timeout && disk_set }
+reach abandoned_spill_removed { outcome != Running && !spill_owned && !disk_set && timed_out }
+reach trace_after_spill { outcome == Violated && disk_set }
+reach state_lost_to_collision { outcome == Holds && fp_merged != {} }
+reach trace_with_collision { outcome == Violated && fp_merged != {} }
+reach middle_move_with_next_prefix {
+  phase == DiskRead && files_moved_inside && disk_input != [] &&
+    any i in list.to_set(disk_output) { !queueable(node_of[i]) }
+}
+reach level_top_move { phase == DiskRead && on_disk && !files_moved_inside && cursor == 0 }
+reach disk_chunk_appends_to_seed {
+  phase == DiskRead && files_moved_inside && disk_input == [1] && disk_output == [2, 3, 4]
+}
+reach level_disk_disabled_spill { outcome == Holds && disk_set && !on_disk }
+reach direct_writer_and_buffered_reader {
+  outcome == Holds && on_disk && actual_write_direct && refused_read && !actual_read_direct
+}
+reach buffered_writer_and_direct_reader {
+  outcome == Holds && on_disk && refused_write && !actual_write_direct && actual_read_direct
+}
+reach buffered_level_file {
+  outcome == Holds && on_disk && !direct_requested() && !actual_write_direct && !actual_read_direct
+}
+reach disk_file_abandoned { stop_with_writer && !writer_open && phase == Done && outcome == Timeout }
+reach disk_stop_keeps_stored_prefix {
+  stop_with_writer && phase == Done && disk_write_end < table_len() &&
+    parents[table_len() - 1] != no_parent
+}
+reach disk_boundary_stop_before_writer {
+  stop_before_writer && phase == Done && outcome == Timeout && !writer_open
+}
+reach disk_read_error { level_failure_at == 1 && phase == Done && outcome == ToolError }
+reach disk_write_error { level_failure_at == 2 && phase == Done && outcome == ToolError }
+reach disk_finish_error { level_failure_at == 3 && phase == Done && outcome == ToolError }
+reach missing_append_trace_is_error {
+  phase == Done && witness >= table_len() && trace_failed && outcome == ToolError
+}
+reach key_append_rollback {
+  phase == Done && key_append_failed && table_len() == list.length(key_file)
+}
+reach parent_append_stops_after_state {
+  phase == Done && parent_append_failed && outcome == ToolError &&
+    parents[table_len() - 1] == no_parent
+}
+
+spec exact_safety {
+  check no_double_claim, holds_covers_reachable, holds_means_no_bad, released_key_has_row
+  check rows_unique_in_id_order, exact_never_merges, fingerprint_merge_is_a_collision
+  check exact_counts, io_failure_is_not_a_result, cleanup_always_runs, no_lock_held_at_report
+  check trace_is_the_parent_chain, warning_only_in_fingerprint_mode
+  run spill_two, no_spill_two, full_shard_two, trace_two, keys_two, stop_budget_two, stop_budget_wide, stop_fixed_two, stop_fixed_wide, fail_two, fail_wide, keys_stop_fail, full_shard_stop_fail, one_worker
+}
+spec fingerprint_safety {
+  check no_double_claim, fingerprint_merge_is_a_collision, fingerprint_closure
+  check io_failure_is_not_a_result, cleanup_always_runs, no_lock_held_at_report
+  check trace_is_the_parent_chain, warning_only_in_fingerprint_mode
+  run fingerprint_two, fingerprint_stop_two
+}
+spec ends {
+  check the_run_ends
+  fair worker_progress
+  fair main_progress
+  run liveness_two
+}
+# Without thread fairness a stopped thread hangs the run: the liveness property
+# does depend on the fairness clauses.
+spec unfair_threads {
+  check the_run_ends
+  expect Counterexample for the_run_ends
+  run liveness_two
+}
+
+# The bug: the code before the fix gave a false Holds. See NOTES.md.
+spec bug_today {
+  check holds_covers_reachable, holds_means_no_bad, exact_counts
+  expect Counterexample for holds_covers_reachable, holds_means_no_bad, exact_counts
+  run bug_clock_one, bug_clock_two
+}
+# Historical witness: an append failure can still leave a witness with no row.
+# Current read_graph_trace reports ToolError; the next spec checks that result.
+spec bug_append_witness {
+  check report_reads_only_stored_states
+  expect Counterexample for report_reads_only_stored_states
+  run fail_two, keys_stop_fail
+}
+spec append_trace_error {
+  check unreadable_trace_is_tool_error, missing_append_trace_is_error
+  run fail_two, keys_stop_fail
+}
+spec level_file_safety {
+  check disk_reads_only_current_suffix, disk_next_is_dense_prefix, disk_finishes_after_current
+  check disk_stop_abandons_writer, disk_failure_never_publishes, level_io_fallback
+  check level_file_verdict_matches_ram, cleanup_always_runs, exact_counts
+  run interior_file, boundary_file, files_disabled, file_stop, file_error
+}
+spec interior_file_controls {
+  check middle_move_with_next_prefix, disk_chunk_appends_to_seed
+  check direct_writer_and_buffered_reader, buffered_writer_and_direct_reader
+  run interior_file
+}
+spec boundary_file_controls {
+  check level_top_move, buffered_level_file
+  run boundary_file
+}
+spec disabled_file_control {
+  check level_disk_disabled_spill
+  run files_disabled
+}
+spec level_file_stop_control {
+  check disk_file_abandoned, disk_stop_keeps_stored_prefix
+  check disk_boundary_stop_before_writer, disk_boundary_stop_precedes_open
+  run file_stop
+}
+spec level_file_error_control {
+  check disk_read_error, disk_write_error, disk_finish_error
+  check parent_append_stops_after_state, failed_parent_append_stops
+  run file_error
+}
+spec m_level_suffix_replayed {
+  check disk_reads_only_current_suffix
+  expect Counterexample for disk_reads_only_current_suffix
+  run m14
+}
+spec m_level_prefix_truncated {
+  check disk_next_is_dense_prefix
+  expect Counterexample for disk_next_is_dense_prefix
+  run m15
+}
+spec m_level_next_is_current {
+  check disk_finishes_after_current
+  expect Counterexample for disk_finishes_after_current
+  run m16
+}
+spec m_level_requested_is_actual {
+  check level_io_fallback
+  expect Counterexample for level_io_fallback
+  run m17
+}
+spec m_level_seal_after_stop {
+  check disk_stop_abandons_writer
+  expect Counterexample for disk_stop_abandons_writer
+  run m18
+}
+spec m_level_read_error_as_eof {
+  check disk_failure_never_publishes
+  expect Counterexample for disk_failure_never_publishes
+  run m19
+}
+spec m_append_trace_panics {
+  check unreadable_trace_is_tool_error
+  expect Counterexample for unreadable_trace_is_tool_error
+  run m20
+}
+spec keyed_append_failure {
+  check failed_key_append_keeps_prefix, key_append_rollback
+  run keys_stop_fail
+}
+spec m_key_append_leaves_row {
+  check failed_key_append_keeps_prefix
+  expect Counterexample for failed_key_append_keeps_prefix
+  run m21
+}
+spec m_parent_append_ignored {
+  check failed_parent_append_stops
+  expect Counterexample for failed_parent_append_stops
+  run m22
+}
+spec m_level_finish_error_ignored {
+  check disk_failure_never_publishes
+  expect Counterexample for disk_failure_never_publishes
+  run m23
+}
+spec m_level_write_error_ignored {
+  check disk_failure_never_publishes
+  expect Counterexample for disk_failure_never_publishes
+  run m24
+}
+spec m_level_reader_uses_request {
+  check level_io_fallback
+  expect Counterexample for level_io_fallback
+  run m25
+}
+spec m_level_opens_before_stop_check {
+  check disk_boundary_stop_precedes_open
+  expect Counterexample for disk_boundary_stop_precedes_open
+  run m26
+}
+# Without a disk failure every found state has its row and its parent.
+spec stored_witness {
+  check report_reads_only_stored_states
+  run spill_two, no_spill_two, full_shard_two, trace_two, keys_two, stop_budget_two, stop_fixed_two, stop_fixed_wide
+}
+# Case 0 has no bad node, so the loss shows in coverage and counts only.
+spec bug_today_wide {
+  check holds_covers_reachable, exact_counts
+  expect Counterexample for holds_covers_reachable, exact_counts
+  run bug_wide_two
+}
+
+# Witnesses.
+spec witness_spill {
+  check compare_hits_a_row_on_disk, compare_misses_a_row_on_disk, spill_passes_an_empty_shard
+  check spill_between_levels, spill_before_any_level, no_spill_at_all, spill_then_holds
+  check disk_append_after_spill, collision_list_on_disk
+  run spill_two
+}
+spec witness_fail {
+  check write_failure_gives_error, read_failure_gives_error
+  run fail_two
+}
+spec witness_stop {
+  check cancelled_compare, timeout_after_spill, abandoned_spill_removed
+  run stop_fixed_two
+}
+spec witness_trace {
+  check trace_after_spill
+  run trace_two
+}
+spec witness_fingerprint {
+  check state_lost_to_collision
+  run fingerprint_two
+}
+spec witness_fingerprint_trace {
+  check trace_with_collision
+  run fingerprint_trace_two
+}
+
+# Mutations: each one is a plausible bug, and the named property catches it.
+spec m_lost_bucket {
+  check no_double_claim
+  expect Counterexample for no_double_claim
+  run m1
+}
+spec m_memory_only {
+  check no_double_claim
+  expect Counterexample for no_double_claim
+  run m2
+}
+spec m_parent_late {
+  check trace_is_the_parent_chain
+  expect Counterexample for trace_is_the_parent_chain
+  run m3
+}
+spec m_write_ignored {
+  check io_failure_is_not_a_result, rows_unique_in_id_order
+  expect Counterexample for io_failure_is_not_a_result, rows_unique_in_id_order
+  run m4
+}
+spec m_read_error_miss {
+  check io_failure_is_not_a_result
+  expect Counterexample for io_failure_is_not_a_result
+  run m5
+}
+spec m_fingerprint_on_disk {
+  check holds_covers_reachable, exact_never_merges
+  expect Counterexample for holds_covers_reachable, exact_never_merges
+  run m6
+}
+spec m_release_before_row {
+  check released_key_has_row
+  expect Counterexample for released_key_has_row
+  run m7
+}
+spec m_no_cleanup {
+  check cleanup_always_runs
+  expect Counterexample for cleanup_always_runs
+  run m8
+}
+spec m_no_warning {
+  check warning_only_in_fingerprint_mode
+  expect Counterexample for warning_only_in_fingerprint_mode
+  run m9
+}
+spec m_disk_hit_not_counted {
+  check exact_counts
+  expect Counterexample for exact_counts
+  run m10
+}
+spec m_full_shard {
+  check holds_covers_reachable
+  expect Counterexample for holds_covers_reachable
+  run m11
+}
+spec m_shard_key {
+  check fingerprint_merge_is_a_collision, fingerprint_closure
+  expect Counterexample for fingerprint_merge_is_a_collision, fingerprint_closure
+  run m12
+}
+spec m_lock_kept_on_cancel {
+  check no_lock_held_at_report
+  expect Counterexample for no_lock_held_at_report
+  run m13
+}
+
+scenario one_worker {
+  worker_count = 1
+  case_id      = 0
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = True
+  fixed        = True
+  mutation     = 0
+}
+scenario spill_two {
+  worker_count = 2
+  case_id      = 0
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario full_shard_two {
+  worker_count = 2
+  case_id      = 1
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario trace_two {
+  worker_count = 2
+  case_id      = 2
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario keys_two {
+  worker_count = 2
+  case_id      = 0
+  exact        = True
+  uses_keys    = True
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario stop_budget_two {
+  worker_count = 2
+  case_id      = 3
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 2
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario stop_fixed_two {
+  worker_count = 2
+  case_id      = 3
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario fail_two {
+  worker_count = 2
+  case_id      = 2
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  fixed        = True
+  mutation     = 0
+}
+scenario fingerprint_two {
+  worker_count = 2
+  case_id      = 4
+  exact        = False
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario fingerprint_stop_two {
+  worker_count = 2
+  case_id      = 4
+  exact        = False
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = True
+  fixed        = True
+  mutation     = 0
+}
+scenario fingerprint_trace_two {
+  worker_count = 2
+  case_id      = 5
+  exact        = False
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario liveness_two {
+  worker_count = 2
+  case_id      = 3
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = True
+  fixed        = True
+  mutation     = 0
+}
+scenario bug_clock_one {
+  worker_count = 1
+  case_id      = 3
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  fixed        = False
+  mutation     = 0
+}
+scenario bug_clock_two {
+  worker_count = 2
+  case_id      = 3
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  fixed        = False
+  mutation     = 0
+}
+scenario m1 {
+  worker_count = 2
+  case_id      = 0
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 1
+}
+scenario m2 {
+  worker_count = 2
+  case_id      = 0
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 2
+}
+scenario m3 {
+  worker_count = 2
+  case_id      = 2
+  exact        = True
+  uses_keys    = False
+  may_spill    = False
+  stop_kind    = 1
+  can_fail     = False
+  fixed        = True
+  mutation     = 3
+}
+scenario m4 {
+  worker_count = 1
+  case_id      = 2
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  fixed        = True
+  mutation     = 4
+}
+scenario m5 {
+  worker_count = 1
+  case_id      = 2
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  fixed        = True
+  mutation     = 5
+}
+scenario m6 {
+  worker_count = 1
+  case_id      = 4
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 6
+}
+scenario m7 {
+  worker_count = 2
+  case_id      = 2
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 7
+}
+scenario m8 {
+  worker_count = 1
+  case_id      = 2
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  fixed        = True
+  mutation     = 8
+}
+scenario m9 {
+  worker_count = 1
+  case_id      = 4
+  exact        = False
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 9
+}
+scenario m10 {
+  worker_count = 1
+  case_id      = 0
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 10
+}
+scenario m11 {
+  worker_count = 1
+  case_id      = 1
+  exact        = True
+  uses_keys    = False
+  may_spill    = False
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 11
+}
+scenario m12 {
+  worker_count = 1
+  case_id      = 2
+  exact        = False
+  uses_keys    = False
+  may_spill    = False
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 12
+}
+scenario no_spill_two {
+  worker_count = 2
+  case_id      = 0
+  exact        = True
+  uses_keys    = False
+  may_spill    = False
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario stop_budget_wide {
+  worker_count = 2
+  case_id      = 0
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 2
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario stop_fixed_wide {
+  worker_count = 2
+  case_id      = 0
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario fail_wide {
+  worker_count = 2
+  case_id      = 0
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  fixed        = True
+  mutation     = 0
+}
+scenario keys_stop_fail {
+  worker_count = 2
+  case_id      = 2
+  exact        = True
+  uses_keys    = True
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = True
+  fixed        = True
+  mutation     = 0
+}
+scenario full_shard_stop_fail {
+  worker_count = 2
+  case_id      = 1
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = True
+  fixed        = True
+  mutation     = 0
+}
+scenario bug_wide_two {
+  worker_count = 2
+  case_id      = 0
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  fixed        = False
+  mutation     = 0
+}
+scenario m13 {
+  worker_count = 1
+  case_id      = 3
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  fixed        = True
+  mutation     = 13
+}
+scenario interior_file {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario boundary_file {
+  worker_count = 2
+  case_id      = 7
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario files_disabled {
+  worker_count = 2
+  case_id      = 8
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario file_stop {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  fixed        = True
+  mutation     = 0
+}
+scenario file_error {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  fixed        = True
+  mutation     = 0
+}
+scenario m14 {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 14
+}
+scenario m15 {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 15
+}
+scenario m16 {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 16
+}
+scenario m17 {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 17
+}
+scenario m18 {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  fixed        = True
+  mutation     = 18
+}
+scenario m19 {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  fixed        = True
+  mutation     = 19
+}
+scenario m20 {
+  worker_count = 2
+  case_id      = 2
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  fixed        = True
+  mutation     = 20
+}
+scenario m21 {
+  worker_count = 2
+  case_id      = 2
+  exact        = True
+  uses_keys    = True
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  fixed        = True
+  mutation     = 21
+}
+scenario m22 {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  fixed        = True
+  mutation     = 22
+}
+scenario m23 {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  fixed        = True
+  mutation     = 23
+}
+scenario m24 {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = True
+  fixed        = True
+  mutation     = 24
+}
+scenario m25 {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 0
+  can_fail     = False
+  fixed        = True
+  mutation     = 25
+}
+scenario m26 {
+  worker_count = 2
+  case_id      = 6
+  exact        = True
+  uses_keys    = False
+  may_spill    = True
+  stop_kind    = 1
+  can_fail     = False
+  fixed        = True
+  mutation     = 26
+}

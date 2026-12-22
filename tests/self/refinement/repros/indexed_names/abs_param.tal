@@ -1,0 +1,10 @@
+# An action of this module has a parameter with the name of the index of its
+# instance in `model_plain` (`i`).
+pub state v[1..2]: Int
+
+init { v = {k in 1..2 |-> 0} }
+
+pub action t(i: Int, j: Int) {
+  require v[i] < j
+  next { v'[i] = j }
+}

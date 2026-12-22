@@ -1,0 +1,18 @@
+# A state-level temporal property that fails in the initial state, with a
+# reachable deadlock.
+state ready: Bool
+
+init { ready = False }
+
+action finish {
+  require !ready
+  next { ready' = True }
+}
+
+step { finish }
+
+temporal ready_now { ready }
+
+spec main {
+  expect Deadlock for ready_now
+}

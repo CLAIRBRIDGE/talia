@@ -1,0 +1,26 @@
+# A parameter and a result of a function, each with a range in a type argument.
+type Box(a) {
+  Box(value: a)
+}
+
+fn read(box: Box(0..3)) -> Int { box.value }
+
+state pc: 0..1
+
+init { pc = 0 }
+
+action go {
+  require pc == 0
+  next { pc' = 1 }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant safe { read(Box(value: pc + 5)) > 0 }
+
+spec main {}

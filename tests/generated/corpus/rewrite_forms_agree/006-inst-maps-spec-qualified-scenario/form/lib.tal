@@ -1,0 +1,11 @@
+type Kind0 {
+  A0
+  B0
+  C0
+}
+
+type Kind1 {
+  A1
+  B1
+  C1
+}

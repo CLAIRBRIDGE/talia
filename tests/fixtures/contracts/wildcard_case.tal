@@ -1,0 +1,7 @@
+# A single wildcard is a complete case, including for non-enum values.
+state count
+fn zero(value: Int) { case value { _ -> 0 } }
+init { count = zero(7) }
+step { next { count' = zero(count) } }
+invariant zero_value { count == 0 }
+spec main {}

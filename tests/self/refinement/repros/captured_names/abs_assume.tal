@@ -1,0 +1,14 @@
+# The `assume` binds `limit` and reads `cap`. `model_assume` passes its own
+# parameter `limit` as `cap`.
+param cap: Int
+
+assume above_one { all limit in {1} { cap > limit } }
+
+pub state x: Int
+
+init { x = 0 }
+
+pub action t {
+  require x < 1
+  next { x' = 1 }
+}

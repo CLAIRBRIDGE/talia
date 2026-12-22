@@ -1,0 +1,19 @@
+fn last(values: List(a)) -> a {
+  if list.length(values) == 1 {
+    list.first(values)
+  } else {
+    last(list.rest(values))
+  }
+}
+
+state number: Int
+state flag: Bool
+
+init {
+  number = last([1, 2])
+  flag   = last([False, True])
+}
+
+step { next {} }
+invariant results { number == 2 && flag }
+spec main {}

@@ -1,0 +1,41 @@
+# The test of the spill decision: one state, then 3 levels of 400 states (1,201 states).
+# Each state holds a list of 1,000 numbers, so a level holds about 1.2 MB of states.
+const payload = set.to_list(0..999)
+const width   = 400
+const length  = 2
+
+state step_no: Int
+state v: Int
+state data: List(Int)
+
+init {
+  step_no = 0
+  v       = 0
+  data    = payload
+}
+
+action spread {
+  require v == 0
+  choose x in 1..width {
+    next { v' = x }
+  }
+}
+
+action advance {
+  require v > 0 && step_no < length
+  next { step_no' = step_no + 1 }
+}
+
+step {
+  choose {
+    spread
+    advance
+  }
+}
+
+invariant small { v <= width }
+
+spec main {
+  allow Deadlock
+  check small
+}

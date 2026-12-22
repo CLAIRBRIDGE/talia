@@ -1,0 +1,26 @@
+# Port of tlaplus/tlaplus tlatools/org.lamport.tlatools/test-model/TemporalDoubleNegation.tla
+# Commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+# Expected result: tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/TemporalDoubleNegationFairEventuallyDoubleNegationTest.java.
+state x: Int
+init {
+  x = 0 }
+action progress {
+  require x < 3
+  next {
+  x' = x + 1 } }
+action next_value {
+  choose { progress
+  next {} } }
+step { next_value }
+
+temporal fair_eventually_double_negation { eventually { !(!(always { x == 3 })) } }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  check fair_eventually_double_negation
+  expect Holds for fair_eventually_double_negation
+  allow Deadlock
+  fair next_value
+}

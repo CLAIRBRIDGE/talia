@@ -1,0 +1,24 @@
+{
+  "id": "engines_agree/002-apalache-fairness-structural",
+  "test": "engines_agree",
+  "form": "base",
+  "engines": ["apalache", "native"],
+  "replay": {
+    "timeout": 60,
+    "engine": "apalache",
+    "length": 3,
+    "property": "<structural>",
+    "scenario": "main"
+  },
+  "signature": "apalache vs native: invariant <structural> expects BoundedHolds, got ToolError: Operator spec_main of N arguments is defined as: ((Init() ∧ □([Next()]",
+  "failure_mode": "engine-rejects-emitted",
+  "root": "apalache-quantified-fairness",
+  "count": 27,
+  "seeds": [9, 11, 12, 38, 41, 67, 103, 104, 110, 141, 146, 194, 201, 214, 223, 236, 242, 254, 263, 277, 279, 286, 287, 300],
+  "status": "fixed",
+  "fixed_in": "1.0.0-beta.1",
+  "minimized": true,
+  "origin": "generated seed 9",
+  "first_finding": "0005-seed9-base",
+  "note": "Apalache rejects spec_main: SF over a quantified action plus WF."
+}

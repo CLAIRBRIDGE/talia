@@ -1,0 +1,79 @@
+{
+  "format": 1,
+  "upstream_commit": "dc6a944429fe3e26104d38f9ff792d2d5d83f307",
+  "upstream_module": "tlatools/org.lamport.tlatools/test-model/examples/nbacg_guer01/nbacg_guer01.tla",
+  "upstream_config": "tlatools/org.lamport.tlatools/test-model/examples/nbacg_guer01/nbacg_guer01.cfg",
+  "manifest_result": "temporal",
+  "manifest_distinct_states": null,
+  "comparison_property": "TypeOK,AgrrLtl,AbortValidityLtl,CommitValidityLtl,TerminationLtl,AllCommit",
+  "sources": [
+    "model.tal"
+  ],
+  "java_expectation": {
+    "java": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesNbacgGuer01Test.java",
+    "model": "nbacg_guer01",
+    "subdirectory": "examples/nbacg_guer01",
+    "exit_status": "VIOLATION_LIVENESS",
+    "constructor_exit_status": "VIOLATION_LIVENESS",
+    "exit_status_overridden": false,
+    "dynamic_exit_status": false,
+    "raw_super_arguments": "\"nbacg_guer01\", \"examples/nbacg_guer01\", new String[] { \"-lncheck\", \"final\" }, ExitStatus.VIOLATION_LIVENESS",
+    "inherited_driver": null,
+    "asserted_verdict": "temporal",
+    "ignored": false,
+    "distinct_states": [],
+    "stats": [],
+    "config": null,
+    "arguments": ", \"examples/nbacg_guer01\", new String[] { \"-lncheck\", \"final\" }, ExitStatus.VIOLATION_LIVENESS",
+    "check_deadlock": false
+  },
+  "notes": "Exact N=3, eight state variables, all initial votes/failure maps, crash/receive/send/abort/commit transitions and six configured properties retained. Weak fairness covers the whole non-crash progress group, not individual processes. Explicit unchanged transitions retained. No extra constraint or state bound.",
+  "models": [
+    {
+      "upstream_module": "tlatools/org.lamport.tlatools/test-model/examples/nbacg_guer01/nbacg_guer01.tla",
+      "upstream_config": "tlatools/org.lamport.tlatools/test-model/examples/nbacg_guer01/nbacg_guer01.cfg",
+      "scenario": "regression",
+      "manifest_result": "temporal",
+      "manifest_distinct_states": null,
+      "expected": {
+        "verdict": "temporal",
+        "distinct_states": null,
+        "source": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesNbacgGuer01Test.java; constructor, verdict and TLC_STATS assertions",
+        "exit_status": "VIOLATION_LIVENESS"
+      },
+      "java_test": "tlatools/org.lamport.tlatools/test/tlc2/tool/liveness/ExamplesNbacgGuer01Test.java",
+      "upstream_args": [
+        "-deadlock",
+        "-lncheck",
+        "final"
+      ]
+    }
+  ],
+  "upstream_dependencies": [],
+  "property_renames": {
+    "N": "n",
+    "Proc": "proc",
+    "Status": "status",
+    "nSntNo": "n_snt_no",
+    "nSntYes": "n_snt_yes",
+    "nSntNoF": "n_snt_no_f",
+    "nSntYesF": "n_snt_yes_f",
+    "nRcvdYes": "n_rcvd_yes",
+    "nRcvdNo": "n_rcvd_no",
+    "someFail": "some_fail",
+    "Crash": "crash",
+    "Receive": "receive",
+    "SendYes": "send_yes",
+    "SendNo": "send_no",
+    "AbortNoYes": "abort_no_yes",
+    "AbortSent": "abort_sent",
+    "Commit": "commit",
+    "Progress": "progress",
+    "TypeOK": "type_ok",
+    "AgrrLtl": "agrr_ltl",
+    "AbortValidityLtl": "abort_validity_ltl",
+    "CommitValidityLtl": "commit_validity_ltl",
+    "TerminationLtl": "termination_ltl",
+    "AllCommit": "all_commit"
+  }
+}

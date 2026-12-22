@@ -1,0 +1,19 @@
+# A set state that a step writes with an element outside the range of its elements.
+state ids: Set(0..1)
+state x: Int
+init {
+  ids = {0}
+  x   = 0
+}
+action grow {
+  require x < 1
+  next {
+    x'   = x + 1
+    ids' = {0, x + 5}
+  }
+}
+step { grow }
+invariant p { x >= 0 }
+spec main {
+  allow Deadlock
+}

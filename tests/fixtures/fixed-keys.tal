@@ -1,0 +1,18 @@
+param arbitrary: Int
+const nodes = 0..2
+state fixed[nodes]: Bool
+state loose: Map(Int, Bool)
+init {
+  fixed = {i in nodes |-> False}
+  loose = {i in nodes |-> False}
+}
+action flip(key: Int) {
+  next {
+    fixed'[key] = !fixed[key]
+    loose'[key] = !loose[key]
+  }
+}
+step { choose key in nodes - {0} { flip(key) } }
+invariant checked { fixed[arbitrary] == loose[arbitrary] }
+scenario sample { arbitrary = 9 }
+spec main { run sample }

@@ -1,0 +1,10 @@
+state ready: Bool
+init { ready = True }
+step { next {} }
+invariant ready_holds { ready }
+temporal stays_ready { always { ready } }
+
+spec main {
+  expect Holds for ready_holds
+  expect Holds for stays_ready
+}

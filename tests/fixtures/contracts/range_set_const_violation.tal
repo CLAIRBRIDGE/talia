@@ -1,0 +1,7 @@
+# A set const with an element outside the range of its elements: one located error.
+const ids: Set(0..1) = {0, 5}
+state x: Int
+init { x = 0 }
+step { next { x' = x } }
+invariant p { x <= 5 }
+spec main {}

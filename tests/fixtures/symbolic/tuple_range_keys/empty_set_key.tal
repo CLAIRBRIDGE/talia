@@ -1,0 +1,37 @@
+# A map key Set(Mode) whose only key is the empty set: no refinement quantifier, native's verdicts
+# (tests/it/symbolic/symbolic/tool_z3/map_refine_members.rs).
+type Mode {
+  A
+  B
+}
+
+state m: Map(Set(Mode), Bool)
+state t: 0..1
+
+init {
+  m = {:}
+  t = 0
+}
+
+action go {
+  require t == 0
+  next {
+    m' = {{}: True}
+    t' = 1
+  }
+}
+
+step {
+  choose {
+    go
+    next {}
+  }
+}
+
+invariant same { t == 0 || m == {{}: True} }
+
+invariant changed { t == 0 || m == {{}: False} }
+
+spec main {
+  allow Deadlock
+}

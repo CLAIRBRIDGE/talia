@@ -1,0 +1,8 @@
+# The same model with a positive divisor holds.
+state x: Int
+init { x = 1 }
+step { next {} }
+invariant ok { x >= 0 }
+spec main {
+  action constraint 6 // x' > 0 || x >= 0
+}

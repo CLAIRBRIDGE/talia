@@ -1,0 +1,8 @@
+# The same model with a positive divisor holds.
+state x: Int
+const zero  = 1
+const ratio = 6 // zero
+init { x = 0 }
+step { next {} }
+invariant ok { x + ratio >= 0 || x >= 0 }
+spec main {}

@@ -1,0 +1,39 @@
+fn mk(a: Int) -> Set(Int) { {a, a + 1, a + 2} }
+
+state x: Int
+state s: Set(Int)
+
+init {
+  x = 0
+  s = {}
+}
+
+action tick(p: Set(Int)) {
+  require p == mk(7)
+  require x < 150000
+  next {
+    x' = x + 1
+    s' = {x, x + 1, x + 2, x + 3, x + 4, x + 5, x + 6, x + 7}
+  }
+}
+
+step {
+  choose {
+    choose k in {7} { tick(mk(k)) }
+    next {}
+  }
+}
+
+invariant small { x <= 150000 }
+
+temporal done {
+  eventually { x == 150000 }
+}
+
+scenario one {}
+
+spec main {
+  fair tick(mk(3 + 4))
+  run one
+  expect Holds for small, done
+}

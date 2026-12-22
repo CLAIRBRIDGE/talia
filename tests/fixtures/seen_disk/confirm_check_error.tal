@@ -1,0 +1,32 @@
+state n: Int
+
+init { n = 0 }
+
+action seed {
+  require n == 0
+  next { n' = 1 }
+}
+
+# These successors are all new after the seen set moves at two states.
+action late(value: Int) {
+  require n == 1
+  next { n' = value }
+}
+
+step {
+  choose {
+    seed
+    late(2)
+    late(3)
+    late(4)
+  }
+}
+
+invariant error_first { n != 2 || 1 // (n - 2) > 0 }
+invariant error_last { n != 4 || 1 // (n - 4) > 0 }
+invariant safe { n <= 4 }
+
+spec main {
+  allow Deadlock
+  check error_first, error_last, safe
+}

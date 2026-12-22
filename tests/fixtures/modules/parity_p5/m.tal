@@ -1,0 +1,6 @@
+use common *
+pub state x: Int
+init { x = encrypt(5, 3) }
+action tick { next { x' = x } }
+step { tick }
+pub derived ok = x == 6

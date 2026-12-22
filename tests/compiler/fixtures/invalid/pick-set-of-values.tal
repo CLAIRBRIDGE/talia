@@ -1,0 +1,4 @@
+state value: Bool
+init { value = pick {1, 2} }
+step { next {} }
+spec main {}

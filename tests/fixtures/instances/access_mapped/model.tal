@@ -1,0 +1,30 @@
+use abstract
+
+state concrete_count: 0..2
+
+init { concrete_count = 0 }
+
+action inc {
+  require concrete_count < 2
+  next { concrete_count' = concrete_count + 1 }
+}
+
+inst c = abstract() maps { count = concrete_count }
+
+step {
+  choose {
+    inc
+    next {}
+  }
+}
+
+invariant member_reads {
+  c.nonneg && c.doubled == c.count * 2
+}
+
+invariant function_call { plus(c, 1) > 0 }
+
+spec main {
+  refines c
+  expect Holds for c.nonneg
+}

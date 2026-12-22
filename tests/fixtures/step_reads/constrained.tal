@@ -1,0 +1,40 @@
+# An action constraint reads the step invariant small by name. A state reached by a
+# step that fails the constraint is checked but takes no step: b reaches 2, and c
+# never runs, so x never reaches 3. constrained_twin.tal stops a instead.
+state x: Int
+
+init { x = 0 }
+
+action a {
+  require x == 0
+  next { x' = 1 }
+}
+
+action b {
+  require x == 0
+  next { x' = 2 }
+}
+
+action c {
+  require x == 2
+  next { x' = 3 }
+}
+
+step {
+  choose {
+    a
+    b
+    c
+  }
+}
+
+invariant small { x' <= 1 }
+
+invariant never_three { x != 3 }
+
+spec main {
+  action constraint small
+  allow Deadlock
+  check never_three
+  expect Holds for never_three
+}

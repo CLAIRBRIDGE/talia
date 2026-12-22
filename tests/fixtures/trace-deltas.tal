@@ -1,0 +1,22 @@
+state a: 0..3
+state b: 0..3
+state c: 0..3
+
+init {
+  a = 0
+  b = 0
+  c = 0
+}
+
+action bump_a {
+  require a < 2
+  next { a' = a + 1 }
+}
+
+step { bump_a }
+
+invariant small { a < 2 }
+
+spec main {
+  expect Counterexample for small
+}

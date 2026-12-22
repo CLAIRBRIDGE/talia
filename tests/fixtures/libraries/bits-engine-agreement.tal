@@ -1,0 +1,11 @@
+use talia:bits
+
+state correct: Bool
+
+init {
+  correct = bits.and(6, 3) == 2 && bits.xor(6, 3) == 5
+}
+
+step { next {} }
+invariant library_results { correct }
+spec main {}

@@ -1,0 +1,69 @@
+# Map equality on the Z3 engine, with an enum key and a Bool key: in invariants, negated,
+# and in an action guard (tests/it/symbolic/symbolic/tool_z3/map_equality.rs).
+type Mode {
+  Idle
+  Busy
+  Done
+}
+
+state m: Map(Mode, 0..2)
+state copy: Map(Mode, 0..2)
+state flags: Map(Bool, 0..1)
+state phase: 0..3
+
+init {
+  m     = {:}
+  copy  = {:}
+  flags = {:}
+  phase = 0
+}
+
+action put_busy {
+  require phase == 0
+  next {
+    m'     = map.insert(m, Busy, 1)
+    copy'  = map.insert(copy, Busy, 1)
+    phase' = 1
+  }
+}
+
+# The guard is a map equality with a literal map.
+action guarded {
+  require phase == 1 && m == {Busy: 1}
+  next {
+    m'     = map.insert(m, Idle, 2)
+    copy'  = map.insert(copy, Idle, 2)
+    flags' = map.insert(flags, True, 1)
+    phase' = 2
+  }
+}
+
+action diverge {
+  require phase == 2 && flags == {True: 1}
+  next {
+    copy'  = map.insert(copy, Done, 0)
+    phase' = 3
+  }
+}
+
+step {
+  choose {
+    put_busy
+    guarded
+    diverge
+  }
+}
+
+invariant agree_before_three { phase == 3 || m == copy }
+
+invariant differ_at_three { phase < 3 || m != copy }
+
+invariant never_guarded { m != {Busy: 1, Idle: 2} }
+
+invariant flags_stay_empty { flags == {:} }
+
+invariant never_diverged { m == copy }
+
+spec main {
+  allow Deadlock
+}

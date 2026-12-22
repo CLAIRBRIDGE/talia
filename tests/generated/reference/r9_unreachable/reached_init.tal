@@ -1,0 +1,14 @@
+state n: Int
+
+init { n = unreachable("in init") }
+
+action inc {
+  require n < 2
+  next { n' = n + 1 }
+}
+
+invariant pos { n >= 0 }
+
+step { inc }
+
+spec main { allow Deadlock }

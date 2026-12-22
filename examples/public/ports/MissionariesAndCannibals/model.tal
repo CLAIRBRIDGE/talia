@@ -1,0 +1,80 @@
+# Port of tlaplus/Examples specifications/MissionariesAndCannibals/MissionariesAndCannibals.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+type Bank {
+  East
+  West
+}
+
+type Person {
+  M1
+  M2
+  M3
+  C1
+  C2
+  C3
+}
+
+param missionaries: Set(Person)
+param cannibals: Set(Person)
+
+const banks  = set.of(East, West)
+const people = set.union(missionaries, cannibals)
+
+state boat: Bank
+state on_bank[banks]: Set(Person)
+
+fn other_bank(bank) {
+  case bank {
+    East -> West
+    West -> East
+  }
+}
+
+fn is_safe(group) {
+  set.is_subset(group, cannibals) ||
+    set.size(set.intersect(group, cannibals)) <=
+      set.size(set.intersect(group, missionaries))
+}
+
+init {
+  boat    = East
+  on_bank = { bank in banks |->
+    case bank {
+      East -> people
+      West -> set.empty()
+    }
+  }
+}
+
+action move(group) {
+  require set.is_subset(group, on_bank[boat])
+  require set.size(group) == 1 || set.size(group) == 2
+  let destination = other_bank(boat)
+  let remaining   = set.difference(on_bank[boat], group)
+  let arriving    = set.union(on_bank[destination], group)
+  require is_safe(remaining) && is_safe(arriving)
+  next {
+    boat'                 = destination
+    on_bank'[boat]        = remaining
+    on_bank'[destination] = arriving
+  }
+}
+
+step {
+  choose group in set.subsets(on_bank[boat]) {
+    move(group)
+  }
+}
+
+invariant type_ok {
+  set.is_subset(on_bank[East], people) &&
+    set.is_subset(on_bank[West], people)
+}
+
+invariant solution {
+  !set.is_empty(on_bank[East])
+}
+spec main {
+  expect Counterexample for solution
+}

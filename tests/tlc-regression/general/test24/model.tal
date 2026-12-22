@@ -1,0 +1,67 @@
+# Port of tlaplus/tlaplus general/tests/test24.tla
+# Upstream commit dc6a944429fe3e26104d38f9ff792d2d5d83f307; MIT (tests/tlc-regression/LICENSE.upstream).
+state x: Map(Int, Int)
+state y: Int
+init {
+  x = {i in 1..3 |-> i}
+  y = 1 }
+step {
+  choose {
+    action {
+  let after = x
+  require all i in 1..3 { after[i] == x[i] }
+  next {} }
+    action {
+  let after = x
+  require all i in 1..3 { after[i] == x[i] }
+  next {} }
+    action {
+  let after = x
+  require all i in 1..3 { (after[i], after[i] + 1) == (x[i], x[i] + 1) }
+  next {} }
+    action {
+  let after = x
+  assert test4 { (any i in 1..3 { after[i] == 3 }) == (any i in 1..3 { x[i] == 3 }) }
+  next {} }
+    action {
+  let after = x
+  assert test5 { (all i in 1..3 { after[i] == 3 }) == (all i in 1..3 { x[i] == 3 }) }
+  next {} }
+    action {
+  let after = x
+  assert test6 { (pick {i in after.keys | after[i] == 2}) == (pick {i in x.keys | x[i] == 2}) }
+  next {} }
+    action {
+  let after = x
+  assert test7 { {after[i] for i in 1..2} == {x[i] for i in 1..2} }
+  next {} }
+    action {
+  let after = x
+  assert test8 { {i in 3..5 | any j in 1..3 { after[j] == i }} == {i in 3..5 | any j in 1..3 { x[j] == i }} }
+  next {} }
+    action {
+  let after = x
+  assert test9 { after.keys == x.keys }
+  next {} }
+    action {
+  require y == 1
+  let after = x
+  assert test10 { {after} == {x} }
+  next {
+  y' = y + 1 } }
+    action {
+  require y == 1
+  let after = y + 1
+  assert test11 { {1, 2, after} == {1, 2, y} }
+  next {
+  y' = after } }
+  }
+}
+invariant inv { True }
+
+scenario regression {}
+
+spec regression_spec {
+  run regression
+  expect Holds for inv
+}

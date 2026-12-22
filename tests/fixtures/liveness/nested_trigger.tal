@@ -1,0 +1,22 @@
+# A leads-to clause with a trigger and no answer (`liveness/cycle_search.rs`): x goes
+# round 0 -> 1 -> 2 -> 0 and `done` never becomes true, so the ring has the trigger
+# x == 1 and no answer. The search removes the trigger vertex and accepts the
+# stutter at 0 inside the refinement: the run that stays at 0 for ever keeps the
+# clause (no trigger) and never reaches x == 5.
+state x: Int
+state done: Bool
+
+init {
+  x    = 0
+  done = False
+}
+
+action go { next { x' = (x + 1) % 3 } }
+
+step { go }
+
+temporal answered { (always { x == 1 => eventually { done } }) => eventually { x == 5 } }
+
+spec main {
+  expect Counterexample for answered
+}

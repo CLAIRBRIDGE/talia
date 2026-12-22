@@ -1,0 +1,18 @@
+state x: 0..20
+
+init { x = 0 }
+
+action climb {
+  require x < 20
+  next { x' = x + 1 }
+}
+
+step { climb }
+
+temporal reaches_top { eventually { x == 20 } }
+
+spec main {
+  allow Deadlock
+  fair climb
+  expect Holds for reaches_top
+}

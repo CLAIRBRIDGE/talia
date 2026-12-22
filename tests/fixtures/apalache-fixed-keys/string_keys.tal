@@ -1,0 +1,8 @@
+const names = {"a", "b"}
+state m[names]: Int
+init { m = {k in names |-> 0} }
+action bump(k: String) { next { m'[k] = m[k] + 1 } }
+step { choose k in names { bump(k) } }
+invariant nonnegative { all k in names { m[k] >= 0 } }
+reach two { m["b"] == 2 }
+spec main {}

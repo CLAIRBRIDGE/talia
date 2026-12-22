@@ -1,0 +1,5 @@
+# A missing key in init is an error, not a value outside the declared range.
+state x: 1..3
+init { x = { k in 0..0 |-> 2 }[1] }
+step { next {} }
+spec main {}

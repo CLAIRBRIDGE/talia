@@ -1,0 +1,29 @@
+# A recursive function whose fold callback reads the parameter `n` and passes the
+# accumulator to the recursive call. deep(2) = deep(1) + 2 = (deep(0) + 1) + 2 = 3.
+# Each unrolled call must bind its own accumulator. If the inner accumulator took
+# the name of the outer one, the inner `n` would read the inner accumulator
+# (0, not 1), and deep(2) would be 2.
+# Expected: `ok` holds, `bad` fails.
+use talia:functions { fold_set }
+
+param k: Int
+
+state s: Int
+
+init { s = 0 }
+
+step { next { s' = 1 - s } }
+
+fn deep(n: Int) -> Int
+  decreases n
+{
+  if n <= 0 { 0 } else { fold_set({0}, fn(acc, x) { deep(acc) + n + x }, n - 1) }
+}
+
+invariant ok { deep(k) == 3 || s > 5 }
+
+invariant bad { deep(k) == 2 || s > 5 }
+
+scenario two { k = 2 }
+
+spec main { run two }

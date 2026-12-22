@@ -1,0 +1,7 @@
+state flags
+init { flags = { _ in 0..0 |-> False } }
+step { next { flags'[1] = True } }
+invariant keeps_existing_entry { !flags[0] }
+reach inserts_new_key { set.contains(map.keys(flags), 1) }
+
+spec main {}

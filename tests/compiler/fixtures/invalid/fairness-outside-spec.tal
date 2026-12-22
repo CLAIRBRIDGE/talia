@@ -1,0 +1,5 @@
+state ready
+init { ready = False }
+step { next {} }
+invariant invalid { fair(step) }
+spec main {}

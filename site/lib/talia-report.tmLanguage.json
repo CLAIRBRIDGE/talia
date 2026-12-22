@@ -1,0 +1,183 @@
+{
+  "name": "report",
+  "scopeName": "text.talia-report",
+  "patterns": [
+    {
+      "name": "meta.warning.talia-report",
+      "match": "^(warning:|help:)(.*)$",
+      "captures": {
+        "1": { "name": "markup.warning.talia-report" },
+        "2": { "name": "variable.other" }
+      }
+    },
+    {
+      "name": "meta.error.talia-report",
+      "match": "^(error:)(.*)$",
+      "captures": {
+        "1": { "name": "markup.deleted.talia-report" },
+        "2": { "name": "variable.other" }
+      }
+    },
+    {
+      "name": "meta.view-not-applied.talia-report",
+      "match": "^(view\\s+\\S+:\\s+)(not applied\\b.*)$",
+      "captures": {
+        "1": { "name": "entity.name.type" },
+        "2": { "name": "comment" }
+      }
+    },
+    {
+      "name": "meta.view-safe.talia-report",
+      "match": "^(view\\s+\\S+)(\\s+\\([^)]+\\):\\s+)(proved safe)$",
+      "captures": {
+        "1": { "name": "entity.name.type" },
+        "2": { "name": "comment" },
+        "3": { "name": "markup.inserted.talia-report" }
+      }
+    },
+    {
+      "name": "meta.view-unsafe.talia-report",
+      "match": "^(\\s*)(view\\s+\\S+)(\\s+\\([^)]+\\):\\s+not safe;|\\s+is not safe\\b[^:]*:)(.*)$",
+      "captures": {
+        "2": { "name": "entity.name.type" },
+        "3": { "name": "markup.deleted.talia-report" },
+        "4": { "name": "variable.other" }
+      }
+    },
+    {
+      "name": "meta.view-unknown.talia-report",
+      "match": "^(\\s*)(view\\s+\\S+)(\\s+is not proved safe:)(.*)$",
+      "captures": {
+        "2": { "name": "entity.name.type" },
+        "3": { "name": "markup.warning.talia-report" },
+        "4": { "name": "variable.other" }
+      }
+    },
+    {
+      "name": "meta.view-witness.talia-report",
+      "match": "^(\\s+)(kept:|dropped:)(\\s+)(.*)$",
+      "captures": {
+        "2": { "name": "markup.warning.talia-report" },
+        "4": { "name": "variable.other" }
+      }
+    },
+    {
+      "name": "meta.header.talia-report",
+      "match": "^((?:[^\\s:]+,\\s+)?spec\\s+[^:(]+)((?::|\\s+\\().*)$",
+      "captures": {
+        "1": { "name": "entity.name.type" },
+        "2": { "name": "comment" }
+      }
+    },
+    {
+      "name": "meta.summary.talia-report",
+      "match": "^(unbounded\\s+\\(.*\\)|at most \\d+ states|full states, no fingerprints:.*|constraint\\s+.*|checking \\d+ of \\d+ properties.*|most transitions:.*|optimize:.*|\\s+symmetry:.*|\\s+If this stop is correct.*|\\s+\\(no state changes\\))$",
+      "captures": {
+        "1": { "name": "comment" }
+      }
+    },
+    {
+      "name": "meta.stopped.talia-report",
+      "match": "^(stopped at \\d+ states \\(incomplete\\))(.*)$",
+      "captures": {
+        "1": { "name": "markup.warning.talia-report" },
+        "2": { "name": "comment" }
+      }
+    },
+    {
+      "name": "meta.pass.talia-report",
+      "match": "^(✓)(\\s+\\S+)(.*)$",
+      "captures": {
+        "1": { "name": "markup.inserted.talia-report" },
+        "2": { "name": "entity.name.function.call" },
+        "3": { "name": "variable.other" }
+      }
+    },
+    {
+      "name": "meta.bounded.talia-report",
+      "match": "^(•)(\\s+[^:]+:)(.*)$",
+      "captures": {
+        "1": { "name": "markup.warning.talia-report" },
+        "2": { "name": "entity.name.function.call" },
+        "3": { "name": "variable.other" }
+      }
+    },
+    {
+      "name": "meta.fail.talia-report",
+      "match": "^(✗)(\\s+\\S+)(.*)$",
+      "captures": {
+        "1": { "name": "markup.deleted.talia-report" },
+        "2": { "name": "markup.deleted.talia-report" },
+        "3": { "name": "variable.other" }
+      }
+    },
+    {
+      "name": "meta.lasso.talia-report",
+      "match": "^(\\s+)(↺\\s+.*)$",
+      "captures": {
+        "2": { "name": "markup.deleted.talia-report" }
+      }
+    },
+    {
+      "name": "meta.replay.talia-report",
+      "match": "^(\\s+)((?:trace|lasso) replayed:.*)$",
+      "captures": {
+        "2": { "name": "comment" }
+      }
+    },
+    {
+      "name": "meta.diagnosis.talia-report",
+      "match": "^(\\s+)(diagnosis:)(.*)$",
+      "captures": {
+        "2": { "name": "markup.warning.talia-report" },
+        "3": { "name": "variable.other" }
+      }
+    },
+    {
+      "name": "meta.depends.talia-report",
+      "match": "^(\\s*)(holds only because of)(\\s+[^()]+)(\\(.*\\))?(.*)$",
+      "captures": {
+        "2": { "name": "markup.inserted.talia-report" },
+        "3": { "name": "keyword" },
+        "4": { "name": "comment" },
+        "5": { "name": "comment" }
+      }
+    },
+    {
+      "name": "meta.kept-by-view.talia-report",
+      "match": "^(\\s{2})(\\d+)(\\s+)(kept by view\\s+\\S+)(.*)$",
+      "captures": {
+        "2": { "name": "comment" },
+        "4": { "name": "markup.warning.talia-report" },
+        "5": { "name": "comment" }
+      }
+    },
+    {
+      "name": "meta.step.talia-report",
+      "match": "^(\\s{2})(\\d+)(\\s+)([A-Za-z_][A-Za-z0-9_]*)(.*)$",
+      "captures": {
+        "2": { "name": "comment" },
+        "4": { "name": "entity.name.function.call" },
+        "5": { "name": "comment" }
+      }
+    },
+    {
+      "name": "meta.change.talia-report",
+      "match": "^(\\s{4,})([A-Za-z_][A-Za-z0-9_\\[\\]]*: )(.+?)( → )(.+)$",
+      "captures": {
+        "2": { "name": "comment" },
+        "3": { "name": "comment" },
+        "4": { "name": "keyword.operator" },
+        "5": { "name": "constant.language" }
+      }
+    },
+    {
+      "name": "meta.init-value.talia-report",
+      "match": "^(\\s{4,})([A-Za-z_][A-Za-z0-9_\\[\\]]*: )(.+)$",
+      "captures": {
+        "2": { "name": "comment" },
+        "3": { "name": "constant.language" }
+      }
+    }
+  ]
+}

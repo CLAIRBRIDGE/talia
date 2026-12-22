@@ -1,0 +1,9 @@
+# A module with its own action, used through an instance.
+pub state value: Int
+
+init { value = 0 }
+
+pub action bump {
+  require value < 1
+  next { value' = 1 }
+}

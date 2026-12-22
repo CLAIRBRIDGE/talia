@@ -1,0 +1,14 @@
+# `small` fails at x = 3. One step later x leaves its range 0..3.
+state x: 0..3
+
+init { x = 0 }
+
+step { next { x' = x + 1 } }
+
+invariant small { x < 3 }
+
+invariant nonneg { x >= 0 }
+
+spec main {
+  expect Counterexample for small
+}

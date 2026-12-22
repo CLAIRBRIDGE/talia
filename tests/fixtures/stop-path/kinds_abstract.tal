@@ -1,0 +1,7 @@
+# The abstract model of kinds.tal: one counter that goes round, with fairness. A refinement of it
+# gives the job `target` (a safety job) and the job `target.fairness` (a liveness job).
+state phase: Int
+init { phase = 0 }
+action move { next { phase' = (phase + 1) % 3 } }
+step { move }
+spec behavior { fair move }

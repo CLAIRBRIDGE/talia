@@ -1,0 +1,24 @@
+const procs = {1, 2}
+
+state served: Set(Int)
+
+init { served = {} }
+
+action serve(p: Int) {
+  require p notin served
+  next { served' = served union {p} }
+}
+
+step {
+  choose p in procs {
+    serve(p)
+  }
+}
+
+invariant instance_enabled { enabled serve(1) <=> 1 notin served }
+invariant finish_iff_done { !enabled step <=> served == procs }
+
+spec main {
+  allow Deadlock
+  expect Holds for instance_enabled, finish_iff_done
+}

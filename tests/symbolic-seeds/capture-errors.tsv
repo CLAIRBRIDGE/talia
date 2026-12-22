@@ -1,0 +1,8 @@
+Model	Job	Message	Reason
+tests/fixtures/symbolic/fixed-domain-second-error.tal	main__types	second does not have its declared fixed key set	The fixture is made to fail: the second scoped check finds a key outside the declared fixed key set.
+tests/fixtures/name_order/scenario_strings.tal	sc__main__types	not supported on --engine symbolic yet: string scenario value	The symbolic encoder does not accept a string scenario value, so it writes no question for this job.
+tests/fixtures/name_order/scenario_strings.tal	sc__main__picks_aq	not supported on --engine symbolic yet: string scenario value	The symbolic encoder does not accept a string scenario value, so it writes no question for this job.
+tests/fixtures/name_order/scenario_strings.tal	sc__main__picks_aa	not supported on --engine symbolic yet: string scenario value	The symbolic encoder does not accept a string scenario value, so it writes no question for this job.
+tests/fixtures/name_order/scenario_strings.tal	sc__main__uses_words	not supported on --engine symbolic yet: string scenario value	The symbolic encoder does not accept a string scenario value, so it writes no question for this job.
+examples/public/ports/transaction_commit/paxos_commit.tal	paxos_commit__types	not supported on --engine symbolic yet: set image over a non-enumerable domain	The symbolic encoder does not accept a set image over a domain that it cannot list.
+examples/public/ports/transaction_commit/paxos_commit.tal	paxos_commit__pc_type_ok	not supported on --engine symbolic yet: set image over a non-enumerable domain	The symbolic encoder does not accept a set image over a domain that it cannot list.

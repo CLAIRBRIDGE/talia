@@ -1,0 +1,22 @@
+tool-structure.tal
+
+State machines
+  phase: Phase    initial Waiting
+    any ──timeout──┬─[retries < max_retries]─▶ Idle or unchanged    Δ retries' pending'
+                   │                                                Δ phase' = Idle  if pending' == 0
+                   │                                                Δ rounds'  via finish_round
+                   └─[else]──────────────────▶ Failed               Δ phase'
+
+Actions
+  timeout
+  ├─ [retries < max_retries]
+  │  └─ Δ        retries' = retries + 1
+  │              pending' = pending - 1
+  │              phase'   = Idle  if pending' == 0
+  │              rounds'  = rounds + 1  via finish_round
+  ├─ [else]
+  │  └─ Δ        phase' = Failed
+  └─ reads    pending, phase, retries, rounds
+
+Properties
+  invariant stays_waiting    reads phase

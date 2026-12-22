@@ -1,0 +1,19 @@
+use abs_cells
+state c: Int
+init { c = 0 }
+inst abstract = abs_cells(keys = {1}) maps {
+  cell = {1: c}
+}
+action z {
+  require c < 3
+  next { c' = c + 1 }
+}
+step {
+  choose {
+    z
+    next {}
+  }
+}
+spec main {
+  refines abstract
+}

@@ -1,0 +1,5 @@
+# No element makes p true: the error of an empty pick, at the pick, on every engine.
+state x: Int
+init { x = 0 }
+step { next {} }
+invariant p_none { pick {i in {1, 2} | i > x + 5} >= 0 }

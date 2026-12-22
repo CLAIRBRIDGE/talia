@@ -1,0 +1,10 @@
+# several initial states; bad state is an initial state late in the order
+state x: 0..9
+init { choose v in {0, 1, 2, 9} { x = v } }
+action up { require x < 3
+  next { x' = x + 1 } }
+step { up }
+invariant inv_small { x < 9 }
+temporal alw_small { always { x < 9 } }
+temporal alw_two { always { x != 2 } }
+spec main { allow Deadlock }

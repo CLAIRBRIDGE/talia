@@ -1,0 +1,10 @@
+state ready: Bool
+init { ready = False }
+step { next {} }
+
+temporal eventually_ready { eventually { ready } }
+
+spec main {
+  allow Stuttering
+  expect Counterexample for eventually_ready
+}

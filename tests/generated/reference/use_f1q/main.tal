@@ -1,0 +1,7 @@
+use mid
+
+inst a = mid()
+
+step { a.run }
+
+spec main { allow Deadlock }
