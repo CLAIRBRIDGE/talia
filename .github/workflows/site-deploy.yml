@@ -1,31 +1,31 @@
 name: Deploy the site
 run-name: Deploy talia.run / ${{ inputs.tag || github.event.release.tag_name }}
 
-# Publishes talia.run when a release is published. It deploys the files that the Release workflow built and checked
-# on the tag (the site's archive on the release) to Cloudflare Pages: the site is not built again here, so the deployed site is
-# the checked one, with the install script of the tag at /install. By hand, it deploys the site of a tag again;
-# start a hand run from the tag itself (the environment `site` admits only refs `v*`).
-# A published release that is not the newest by version deploys nothing: an older line does not replace the site.
-
+# Deploy the checked archive of the newest published stable release.
+# To roll back, run from the older stable tag and enter that tag as the input.
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: The release tag whose checked site is deployed, for example v0.7.0
+        description: The published stable tag whose checked site is deployed, for example v0.7.0
         required: true
         type: string
 
 permissions:
   contents: read
 
-concurrency:
-  group: site-deploy
-  cancel-in-progress: false
-
 jobs:
   deploy:
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') &&
+      ((github.event_name == 'workflow_dispatch' && inputs.tag == github.ref_name) ||
+       (github.event_name == 'release' && github.event.release.draft == false &&
+        github.event.release.prerelease == false && github.event.release.tag_name == github.ref_name))
+    concurrency:
+      group: site-deploy
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: site
@@ -55,20 +55,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ || "$GITHUB_REF" != "refs/tags/$TAG" ]]; then
-            echo "expected a release tag matching the workflow ref ($GITHUB_REF)"
-            exit 1
-          fi
-          gh release view "$TAG" --repo "$REPO" --json isDraft --jq '.isDraft' | grep -qx false ||
-            { echo "the release $TAG is not published"; exit 1; }
-          if [ "$EVENT" = release ]; then
-            newest=$(gh release list --repo "$REPO" --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName' |
-              bun scripts/release/newest_release.ts)
-            if [ "$newest" != "$TAG" ]; then
-              echo "$TAG is not the newest release ($newest is): the site is not deployed. A hand run deploys it."
-              echo "deploy=false" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
+          selected=$(gh api --paginate --slurp "repos/$REPO/releases?per_page=100" |
+            bun scripts/release/newest_release.ts)
+          if [ "$selected" != "$TAG" ]; then
+            echo "Skipping $TAG. The newest stable release is $selected."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           sha=$(git rev-parse HEAD)
           test "$sha" = "$GITHUB_SHA"

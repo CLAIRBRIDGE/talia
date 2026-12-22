@@ -132,7 +132,7 @@ Configure these options manually in the GitHub repository settings. Workflows le
   - that the deploy becomes production and not a preview;
   - the content type that is served for `/install`;
   - that `bunx --no-install` finds the locked wrangler on the runner;
-  - that the workflow selects the newest published version and downloads the site archive
+  - that the workflow selects the newest published stable version and downloads the site archive
     and `SHA256SUMS` from that release;
   - that the environment blocks a manually triggered deployment from `main`.
 
@@ -276,9 +276,12 @@ The signing command requires a strict ancestor of the commit you sign. CI also c
 
 #### Freeze the release
 
-Finalize the version in the manifests, installer, citation and changelogs
-before collecting evidence. Use the publication date recorded by GitHub
-Releases. Freeze the resulting source tree.
+Finalize the version in the manifests, installer, citation and changelogs.
+Update Talia's entry in `Cargo.lock`, `experiments/emitter/Cargo.lock` and
+`tools/talia-fuzz/Cargo.lock`. In `site/`, set `TALIA_BIN` to the new CLI and
+run `bun run talia:record`. Review the version in `engine.json` and the project
+minimum in `commands-data.json`. Commit the records before collecting evidence.
+Use the publication date recorded by GitHub Releases. Freeze the resulting source tree.
 Any change to those files requires fresh qualification. The Linux x64
 run and the two ARM64 runs can start together. Each platform runs the full
 release Nextest suite once, with Lean. The `release-supplement` profile
@@ -355,6 +358,17 @@ tagging or pushing. Even a one-line documentation edit changes the signed conten
 verification fails. CI runs its checks without the receipt and Release stops. A merge that
 preserves the tree keeps a release receipt valid.
 
+## Release candidates
+
+For a release candidate such as `v0.8.0-rc.1`, use `0.8.0-rc.1` throughout the
+[version update](#freeze-the-release). Follow [Publish](#publish) through draft review.
+Release builds the same native and site archives and marks the draft as a prerelease.
+If you publish it for testing, keep that box checked. Only stable releases publish
+images or deploy to production Pages. Manual deployment also excludes candidates.
+
+A stable release needs its own version, qualification, receipt, signed tag and draft.
+Leave the candidate tag and assets intact.
+
 ## Publish
 
 A human maintainer must carry out every publication step, including opening the pull request,
@@ -393,7 +407,8 @@ pushing, tagging and publishing. An agent may help with preparation only.
      checks internal links. It excludes examples typed directly into the documentation.
    - The archive contains the checked `out/` directory, including `talia.wasm`, and a
      `site-source` file. Its two lines must match the tag and the full commit ID, in that order.
-7. Once the checks in step 6 pass, publish the draft in the GitHub UI. Monitor the
+7. After final review, publish the approved draft in the GitHub UI. For a
+   [release candidate](#release-candidates), stop here. For a stable release, monitor
    [container publication](#verify-the-container-image) alongside the site deployment.
 8. Approve the `site` environment and monitor `site-deploy.yml` when you publish the release.
    It downloads the site archive and `SHA256SUMS` from the published release, verifies the
@@ -402,7 +417,7 @@ pushing, tagging and publishing. An agent may help with preparation only.
    - The site build copies `scripts/install.sh` of that commit to `site/out/install`, and
      `just site-check` fails when the two differ, so the site serves the install script at
      `https://talia.run/install`.
-   - Automatic deployment selects the highest published version, regardless of publication date.
+   - Automatic deployment selects the highest published stable version, regardless of publication date.
      For example, `v0.7.10` follows `v0.7.2`, and `v0.8.0` follows both. After
      deployment the workflow compares the unique build ID in `/index.txt` with the build and checks
      `/install` against the tagged script. Repeat the `/install` comparison manually on the tag.
@@ -413,7 +428,7 @@ pushing, tagging and publishing. An agent may help with preparation only.
      ```
 
    - If a served file differs, see [A deploy that went wrong](#a-deploy-that-went-wrong).
-   - A manual deployment serves the selected release even if a newer one exists. Set "Use workflow
+   - A manual deployment can restore a published stable release even if a newer one exists. Set "Use workflow
      from" and the workflow input to the same tag. The `site` environment accepts only `v*` tags,
      and the workflow checks out `refs/tags/<tag>`. Choose a published release that includes the
      checked site archive and its checksum. There is no need to rebuild the site or rerun Release.
@@ -469,6 +484,25 @@ Never upload different bytes under the same filename/version or rewrite the
 existing tag. Rotate credentials and signatures separately if compromise is
 suspected.
 
+### Restore a previous version
+
+Use the installer from the last verified checkout. Set `good_version` to its version
+without the `v` prefix and `index_digest` to its recorded `sha256:…` image index digest.
+Verify an existing installation before relinking it. The installer checks the archive
+on download only.
+
+```sh
+TALIA_VERSION="${good_version:?}" sh scripts/install.sh
+image="ghcr.io/clairbridge/talia@${index_digest:?}"
+docker pull "$image"
+docker run --rm --pull=never "$image" --version
+```
+
+Before the first release, record who can restore the previous Pages deployment and
+how to identify it. If no known good tag or image exists, stop distribution and
+withdraw the affected files. Restore the saved site if available, or disable the
+download links until a verified patch is ready.
+
 ### A deploy that went wrong
 
 After step 8, the deployment workflow compares the live copies of `/index.txt` and `/install`
@@ -477,7 +511,7 @@ with the build. The result determines which action to take.
 - If `/index.txt` differs, `talia.run` is serving a different build. Check the Pages project's
   production branch to see whether the deployment went to a preview.
 - If only `/install` differs, the new site is already live. To roll back, run the deployment
-  workflow manually from the previous release tag and supply that same tag as input.
+  workflow manually from the previous verified stable tag and supply that same tag as input.
 
 ## Patch release
 
