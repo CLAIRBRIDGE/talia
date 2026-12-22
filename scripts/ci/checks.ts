@@ -47,13 +47,26 @@ export function checks(task: string, env: Environment): Check[] {
   ];
 }
 
+async function fixtureChecks(base: string | undefined): Promise<Check[]> {
+  if (!base || !/^[a-f0-9]{40}$/.test(base)) throw Error("Invalid fixture BASE");
+  const { changedPaths, readRules, select, testCommands } = await import("../testing/select_tests.ts");
+  const { staticUnits } = await import("./plan.ts");
+  const units = select(changedPaths(base + "..HEAD"), readRules());
+  if (!units.every((unit) => staticUnits.has(unit))) throw Error("Unsupported standalone fixture");
+  const python = units.filter((unit) => unit.startsWith("python:"));
+  return testCommands(python, { ci: true }).map(([, cmd]) => ({ cmd }));
+}
+
 if (import.meta.main) {
+  const task = process.argv[2];
+  const actions = task === "fixtures" ? await fixtureChecks(process.env.BASE) : checks(task, process.env);
   for (const {
     cmd: [command, ...args],
     cwd,
     binary,
     fuzzBinary,
-  } of checks(process.argv[2], process.env)) {
+  } of actions) {
+    if (task === "fixtures") console.log("Running", ...args.slice(-1));
     const child = spawnSync(command, args, {
       stdio: "inherit",
       cwd,

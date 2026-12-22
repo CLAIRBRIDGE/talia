@@ -90,6 +90,7 @@ export function requiredJobs(jobs: Jobs, parallel: boolean) {
     !plan.lanes ||
     !booleanOutput(plan.proofs) ||
     !booleanOutput(plan.pages) ||
+    !booleanOutput(plan.static) ||
     !booleanOutput(plan.serve_ui) ||
     !booleanOutput(valid)
   ) {
@@ -103,7 +104,29 @@ export function requiredJobs(jobs: Jobs, parallel: boolean) {
     lanes.some((lane) => !supportedLanes.includes(lane))
   )
     throw Error("Invalid CI lanes");
-  if (plan.pages === "true") required.add("site");
+  if (plan.static === "true") {
+    if (
+      parallel ||
+      lanes.length ||
+      plan.mode !== "github" ||
+      !/^[a-f0-9]{40}$/.test(plan.base ?? "") ||
+      !["docs", "tooling", "workflow"].includes(plan.class) ||
+      (plan.class === "docs" && plan.pages !== "true") ||
+      [
+        plan.serve_ui,
+        plan.proofs,
+        plan.records,
+        plan.wasm,
+        plan.site,
+        plan.tools,
+        plan.lean,
+        plan.emitter,
+        plan.isolate,
+      ].some((value) => value !== "false")
+    )
+      throw Error("Invalid static CI plan");
+    if (plan.pages === "true") required.add("site");
+  } else if (plan.pages === "true") throw Error("Unexpected static pages");
   else if (plan.class !== "text") {
     if (valid === "true") {
       required.add("linux-checked");

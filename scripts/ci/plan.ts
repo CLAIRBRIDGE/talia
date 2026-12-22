@@ -1,6 +1,14 @@
 import { spawnSync } from "node:child_process";
-import { appendFileSync } from "node:fs";
-import { changedPaths, laneFor, readRules, select, testCommands } from "../testing/select_tests.ts";
+import { appendFileSync, lstatSync } from "node:fs";
+import {
+  changedPaths,
+  laneFor,
+  pathUnits,
+  type Rules,
+  readRules,
+  select,
+  testCommands,
+} from "../testing/select_tests.ts";
 import { checkScripts } from "./check_scripts.ts";
 import {
   type Change,
@@ -21,6 +29,7 @@ export type Plan = {
   base: string;
   class: Change;
   ci_scripts: boolean;
+  static: boolean;
   pages: boolean;
   records: boolean;
   site: boolean;
@@ -33,7 +42,10 @@ export type Plan = {
   wasm: boolean;
 };
 
-export function contracts(text: string) {
+export function contracts(text: string, release = false) {
+  // The release guide includes shell recipes and indented steps. Keep all model and report fences.
+  if (release && !/^[ \t]*(?:~~~|```(?!(?:sh|bash)?[ \t]*$))/m.test(text))
+    text = text.replace(/^```(?:sh|bash)\n(?:[^`\n]*\n)*```[ \t]*$/gm, "");
   const result = [];
   let fence: string | undefined;
   for (const line of text.split(/(?<=\n)/)) {
@@ -43,36 +55,70 @@ export function contracts(text: string) {
       if (content.startsWith(fence) && [...content.trim()].every((c) => c === content[0])) fence = undefined;
     } else {
       fence = content.match(/^(?:`{3,}|~{3,})/)?.[0];
-      if (fence || /^( {4}|\t)|[|<>{}]/.test(line) || /^(>|---)/.test(content)) result.push(line);
+      if (fence || (!release && /^( {4}|\t)/.test(line)) || /[|<>{}]/.test(line) || /^(>|---)/.test(content))
+        result.push(line);
     }
   }
   return result;
 }
 
 function proseOnly(base: string, path: string) {
-  if (!/^docs\/.*\.mdx?$/.test(path) || /\/(release-procedure|known-limits)\.md$/.test(path)) return false;
+  if (path !== "README.md" && (!/^docs\/.*\.mdx?$/.test(path) || /\/(cli|known-limits)\.md$/.test(path))) return false;
+  const release = path === "docs/reference/release-procedure.md";
   const read = (ref: string) => spawnSync("git", ["show", ref + ":" + path], { encoding: "utf8" });
   const before = read(base),
     after = read("HEAD");
   return (
     before.status === 0 &&
     after.status === 0 &&
-    JSON.stringify(contracts(before.stdout)) === JSON.stringify(contracts(after.stdout))
+    JSON.stringify(contracts(before.stdout, release)) === JSON.stringify(contracts(after.stdout, release))
   );
 }
 
-export function checks(paths: string[], base: string, mode: Provider, units: string[], isolate = false) {
+const fixtures = ["python:test_install", "python:test_z3_cmake"];
+export const staticUnits = new Set(["docs", "format", "site_check", "ci_scripts", ...fixtures]);
+
+function staticPath(path: string, base: string, changed: Set<string>, rules: Rules) {
+  if (classifyPath(path) === "text") return true;
+  if (/^site\/(app|components)\/.*\.(tsx|css)$/.test(path) || /^site\/public\/.*\.(png|svg|webp|woff2)$/.test(path))
+    return true;
   const mirror = "skills/talia/references/";
+  if (path.startsWith(mirror))
+    return changed.has(path.slice(mirror.length)) && proseOnly(base, path.slice(mirror.length));
+  if (path === "README.md" || path.startsWith("docs/")) return proseOnly(base, path);
+  const units = pathUnits(path, rules);
+  if (
+    !units ||
+    units.includes("docs") ||
+    units.includes("format") ||
+    !lstatSync(path, { throwIfNoEntry: false })?.isFile()
+  )
+    return false;
+  if (/^tests\/python\/test_\w+\.py$/.test(path)) return units.some((unit) => fixtures.includes(unit));
+  return (
+    units.includes("ci_scripts") &&
+    (/^\.github\/workflows\/[\w-]+\.yml$/.test(path) ||
+      /^(scripts\/(ci|testing|release)|tests\/workflows)\/.*\.ts$/.test(path) ||
+      path === "tests/test-units.conf")
+  );
+}
+
+export function checks(
+  paths: string[],
+  base: string,
+  mode: Provider,
+  units: string[],
+  isolate = false,
+  rules = readRules(),
+) {
   const changed = new Set(paths);
-  const pages =
+  const lightweight =
+    !!base &&
     paths.length > 0 &&
-    paths.every((path) => {
-      if (/^site\/(app|components)\/.*\.(tsx|css)$/.test(path) || /^site\/public\/.*\.(png|svg|webp|woff2)$/.test(path))
-        return true;
-      if (!path.startsWith(mirror)) return proseOnly(base, path);
-      const original = path.slice(mirror.length);
-      return changed.has(original) && proseOnly(base, original);
-    });
+    units.length > 0 &&
+    units.every((unit) => staticUnits.has(unit)) &&
+    paths.every((path) => staticPath(path, base, changed, rules));
+  const pages = lightweight && (units.includes("site_check") || changed.has("README.md"));
   const selected = new Set(testCommands(units, { ci: true }).map(([label]) => laneFor(label)));
   const broad = units.some((u) => u === "all" || /:tool_(tlc|apalache|z3|lean)$/.test(u));
   // Shortlist only areas that can select a current num-test-threads override.
@@ -98,6 +144,7 @@ export function checks(paths: string[], base: string, mode: Provider, units: str
         ["Cargo.toml", "Cargo.lock", "build.rs", "tool-stack.conf"].includes(p),
     );
   return {
+    static: lightweight,
     pages,
     records,
     site,
@@ -122,6 +169,7 @@ export function plan(env: Environment): Plan {
       base,
       class: "engine",
       ci_scripts: true,
+      static: false,
       pages: false,
       records: true,
       site: true,
@@ -137,14 +185,18 @@ export function plan(env: Environment): Plan {
   if (env.GITHUB_EVENT_NAME === "pull_request" && paths.some((path) => path.endsWith(".py"))) {
     checkScripts(base, "HEAD");
   }
-  const units = select(paths, readRules());
+  const rules = readRules();
+  const units = select(paths, rules);
+  const jobs = checks(paths, base, mode, units, isolate, rules);
+  const kind = classify(paths);
+  const hosted = jobs.static || kind === "text";
   return {
-    mode,
-    isolate,
+    mode: hosted ? "github" : mode,
+    isolate: !hosted && isolate,
     base,
-    class: classify(paths),
+    class: kind,
     ci_scripts: units.includes("ci_scripts") || units.includes("all"),
-    ...checks(paths, base, mode, units, isolate),
+    ...jobs,
   };
 }
 

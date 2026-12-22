@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { readRules, select } from "../testing/select_tests.ts";
 import { comparison, isolateTests, type Provider } from "./classify.ts";
 import { checks, contracts, plan } from "./plan.ts";
@@ -22,6 +22,11 @@ test("contracts retain embedded examples, tables, indented blocks and fence leng
     "---",
   ]) {
     expect(contracts(fragment)).not.toEqual([]);
+  }
+  expect(contracts("```sh\nversion=$tag\n```", true)).toEqual([]);
+  for (const fence of ["talia", "json", "text", "report", "talia fragment"]) {
+    const nested = "    ```" + fence + "\nmodel\n    ```";
+    expect(contracts(nested, true)).not.toEqual(contracts(nested.replace("model", "other"), true));
   }
   expect(contracts("Plain prose")).toEqual(contracts("Other prose"));
   expect(contracts("~~~~tal\n~~~\nstill code\n~~~~\nprose")).toHaveLength(4);
@@ -110,6 +115,78 @@ test("the CLI compares actual Git trees for PRs, rewinds, renames and deletions"
       lanes: ["default"],
       site: true,
     });
+
+    const workflow = ".github/workflows/ci.yml",
+      release = "docs/reference/release-procedure.md",
+      installer = "tests/python/test_install.py";
+    const save = (path: string, content: string) => {
+      mkdirSync(join(root, dirname(path)), { recursive: true });
+      writeFileSync(join(root, path), content);
+      git("add", path);
+    };
+    for (const path of [workflow, release, installer, "README.md", "docs/reference/cli.md"]) save(path, "before\n");
+    const snapshot = () => {
+      git("commit", "-qm", "fixture");
+      return git("rev-parse", "HEAD");
+    };
+    const start = snapshot();
+    const push = { GITHUB_EVENT_NAME: "push", PUSH_BEFORE: start, DEFAULT_MODE: "blacksmith" };
+    save(workflow, "CI\n");
+    save(installer, "installer\n");
+    snapshot();
+    const scripts = {
+      class: "workflow",
+      static: true,
+      ci_scripts: true,
+      pages: false,
+      mode: "github",
+      records: false,
+      lanes: [],
+    };
+    expect(cli(push)).toMatchObject(scripts);
+    save(release, "    Roll back\n```sh\ndocker pull image\n```\n");
+    save("README.md", "after\n");
+    snapshot();
+    for (const event of [push, { GITHUB_EVENT_NAME: "pull_request", PR_BASE: start }]) {
+      expect(cli(event)).toMatchObject({ ...scripts, pages: true });
+    }
+    const python = join(root, "python3");
+    writeFileSync(
+      python,
+      "#!" + process.execPath + "\nconsole.log(process.argv.at(-1));process.exit(Number(process.env.CODE));",
+      { mode: 0o755 },
+    );
+    const run = (BASE: string, CODE: string) =>
+      spawnSync(process.execPath, [resolve("scripts/ci/checks.ts"), "fixtures"], {
+        cwd: root,
+        encoding: "utf8",
+        env: { BASE, CODE, PATH: root + ":" + process.env.PATH, GIT_DIR: join(root, ".git"), GIT_WORK_TREE: root },
+      });
+    const ok = run(start, "0");
+    expect(ok.status, ok.stderr).toBe(0);
+    expect(
+      ok.stdout
+        .trim()
+        .split("\n")
+        .filter((line) => line.startsWith("test_")),
+    ).toEqual(["test_install.py", "test_z3_cmake.py"]);
+    expect(run(start, "7").status).toBe(7);
+    expect(run("", "0").status).not.toBe(0);
+    for (const [path, text] of [
+      [release, "```talia\nstate x: Int\n```"],
+      ["docs/reference/cli.md", "talia check --bogus"],
+      ["README.md", "```json\n{}\n```"],
+      [".github/unregistered", "other"],
+      ["tests/python/test_backend_faults.py", "other"],
+      ["src/check.rs", "changed"],
+    ]) {
+      const prior = git("rev-parse", "HEAD");
+      save(path, text);
+      snapshot();
+      expect(cli(push).static, path).toBe(false);
+      if (path.endsWith(".py")) expect(run(start, "0").status).not.toBe(0);
+      git("checkout", "-q", "--detach", prior);
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
