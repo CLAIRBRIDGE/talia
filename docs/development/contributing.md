@@ -2,8 +2,10 @@
 
 You can ask questions and talk through ideas on [Discord](https://discord.gg/4RF8W5gpVp).
 
-Before you start coding, describe your proposed change in a [GitHub issue](https://github.com/CLAIRBRIDGE/talia/issues)
-and wait for a maintainer to agree on the scope. If the issue already exists, leave a comment there.
+Maintainers can open a pull request without an issue.
+
+External contributors must describe the change in a [GitHub issue](https://github.com/CLAIRBRIDGE/talia/issues)
+and wait for a maintainer to agree on the scope before coding. If an issue already exists, comment there.
 
 Changing what a model means, which answers the checker can return, or what an optimization
 assumes? Read [When to update a Lean proof](lean-proofs.md) before you edit the implementation.
@@ -67,9 +69,7 @@ the pull request. See the [scripts guide](../../scripts/README.md) for examples.
 Include the checks you ran in your pull request description, and read
 [CONTRIBUTING.md](../../CONTRIBUTING.md) for the full policy.
 
-### Link the accepted issue
-
-Include the issue number in your pull request description so reviewers can see what you agreed to change.
+External contributors must link the accepted issue in the pull request description.
 
 ### File length
 

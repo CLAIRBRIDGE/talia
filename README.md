@@ -66,7 +66,7 @@ See [Known limits in Talia 0.7](https://talia.run/docs/reference/known-limits) f
 
 ## Contributing
 
-You can talk through an idea on [Discord](https://discord.gg/4RF8W5gpVp). Before you start coding, open a [GitHub issue](https://github.com/CLAIRBRIDGE/talia/issues) and wait for a maintainer to agree on the scope. Link the issue in your pull request. The [contributing guide](CONTRIBUTING.md) covers how to build Talia and test your changes.
+You can talk through an idea on [Discord](https://discord.gg/4RF8W5gpVp). External contributors must agree on the scope with a maintainer in a [GitHub issue](https://github.com/CLAIRBRIDGE/talia/issues) before coding and link it in their pull request. Maintainers can open a pull request without an issue. The [contributing guide](CONTRIBUTING.md) covers how to build Talia and test your changes.
 
 ## Citation
 
