@@ -1,5 +1,6 @@
 import hashlib
 import os
+import re
 from pathlib import Path
 import shlex
 import shutil
@@ -12,7 +13,9 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 INSTALLER = ROOT / "scripts/install.sh"
-FIXTURE_VERSION = "0.7.0"
+# Check the installer's default against the package version, without running Cargo.
+PACKAGE = (ROOT / "Cargo.toml").read_text(encoding="utf-8").split("[package]", 1)[1].split("\n[", 1)[0]
+FIXTURE_VERSION = re.search(r'^version = "([^"]+)"$', PACKAGE, re.MULTILINE).group(1)
 X86 = "x86_64-unknown-linux-gnu"
 ARM64 = "aarch64-unknown-linux-gnu"
 MAC = "aarch64-apple-darwin"

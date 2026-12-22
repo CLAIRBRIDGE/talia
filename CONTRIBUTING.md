@@ -4,9 +4,11 @@
 
 If you have a question or want to talk through an idea, join us on [Discord](https://discord.gg/4RF8W5gpVp).
 
-Open a [GitHub issue](https://github.com/CLAIRBRIDGE/talia/issues) describing the change you want to make.
-If an issue already exists, describe your approach there. Wait for a maintainer to agree on the scope,
-then link the accepted issue in your pull request. We close pull requests without an accepted issue.
+Maintainers can open a pull request without an issue.
+
+External contributors must describe the change in a [GitHub issue](https://github.com/CLAIRBRIDGE/talia/issues)
+and wait for a maintainer to agree on the scope before coding. If an issue already exists, comment there.
+Link the accepted issue in your pull request. We close external pull requests without an accepted issue.
 
 The repository can require a maintainer's approval before the checks of a pull request from a fork start. With that
 setting the checks show as waiting until a maintainer approves the run.

@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { evaluate } from "../../scripts/ci/expressions.ts";
 
 type Step = {
   name?: string;
@@ -20,7 +21,7 @@ type Step = {
   env?: Record<string, string>;
   with?: Record<string, unknown>;
 };
-type Workflow = { jobs: Record<string, { steps: Step[] }> };
+type Workflow = { jobs: Record<string, { if: string; steps: Step[] }> };
 const root = join(import.meta.dir, "../..");
 const read = (file: string) => readFileSync(file, "utf8");
 const workflow = (name: string) => Bun.YAML.parse(read(join(root, ".github/workflows", name))) as Workflow;
@@ -39,6 +40,28 @@ const pack = command(release.wasm.steps, "Package the checked site");
 const verify = command(release.draft.steps, "Verify the archives and make one SHA256SUMS");
 const start = verify.indexOf('gh run download "$GITHUB_RUN_ID" --repo "$REPO" --dir qualified/site');
 if (start < 0) throw new Error("Missing the checked site download in the draft step");
+
+const published = (tag_name: string) => ({
+  tag_name,
+  draft: false,
+  prerelease: false,
+  published_at: "2026-01-01T00:00:00Z",
+});
+const installer = (tag: string) => "version=${TALIA_VERSION:-" + tag.slice(1) + "}\n";
+
+test("prerelease events and manual RC tags skip the production job", () => {
+  const enabled = (tag: string, event: string, release = published(tag)) =>
+    evaluate(site.jobs.deploy.if, {
+      github: { event_name: event, event: { release }, ref_name: tag, ref: "refs/tags/" + tag },
+      inputs: { tag },
+    });
+  for (const event of ["release", "workflow_dispatch"]) {
+    expect(enabled("v0.7.0", event)).toBe("true");
+    expect(enabled("v0.8.0-rc.1", event)).toBe("false");
+  }
+  expect(enabled("v0.7.0", "release", { ...published("v0.7.0"), prerelease: true })).toBe("false");
+  expect(enabled("v0.7.0", "release", { ...published("v0.7.0"), draft: true })).toBe("false");
+});
 
 test("checkout uses the full tag ref and pinned Bun is available before release selection", () => {
   const checkout = steps.find((step) => step.uses?.startsWith("actions/checkout@"));
@@ -80,19 +103,30 @@ test("the final check distinguishes this build from a preview by its index and i
 describe("deploy the site packaged and verified by Release", () => {
   let dir: string;
   const path = (name: string) => join(dir, name);
-  const tag = "v1.0.0-beta.1";
-  const archive = "talia-site-1.0.0-beta.1.tar.gz";
+  const tag = "v0.7.0";
+  const archive = "talia-site-0.7.0.tar.gz";
   const sums = "assets/SHA256SUMS";
   const stub = `
     set -euo pipefail
     git() { echo "$HEAD_SHA"; }
+    bunx() {
+      [[ "$*" == *"wrangler pages deploy out"* ]] || return 1
+      cp out/index.txt out/install "$PRODUCTION/"
+    }
+    curl() {
+      [[ "$4" == -o && "$6" == https://talia.run/* ]] || return 1
+      cp "$PRODUCTION/$(basename "$6")" "$5"
+    }
+    sleep() { return 1; }
     gh() {
+      if [[ "$*" == "api --paginate --slurp repos/$REPO/releases?per_page=100" ]]; then
+        echo "$RELEASES"
+        return
+      fi
       case "$1 $2" in
         "run download") [[ "$*" == *"--name site-out-2" ]] || return 1
           cp talia-site-*.tar.gz qualified/site/ ;;
-        "release view") echo "$DRAFT" ;;
-        "release list") echo "$TAG"; echo "$OTHER_TAG" ;;
-        "release download") cp "assets/$archive" assets/SHA256SUMS "$RUNNER_TEMP/" ;;
+        "release download") touch downloaded; cp "assets/$archive" assets/SHA256SUMS "$RUNNER_TEMP/" ;;
         *) return 1 ;;
       esac
     }
@@ -105,7 +139,7 @@ describe("deploy the site packaged and verified by Release", () => {
         PATH: `${dirname(process.execPath)}:${process.env.PATH}`,
         HOME: dir,
         TAG: tag,
-        OTHER_TAG: "v1.0.0",
+        RELEASES: JSON.stringify([[published(tag)]]),
         GITHUB_REF_NAME: tag,
         GITHUB_REF: `refs/tags/${tag}`,
         GITHUB_SHA: "a".repeat(40),
@@ -116,7 +150,6 @@ describe("deploy the site packaged and verified by Release", () => {
         RUNNER_TEMP: path("tmp"),
         GITHUB_OUTPUT: path("output"),
         EVENT: "workflow_dispatch",
-        DRAFT: "false",
         ...overrides,
       },
       timeout: 5000,
@@ -124,39 +157,129 @@ describe("deploy the site packaged and verified by Release", () => {
     expect(result.success, result.stdout.toString() + result.stderr.toString()).toBe(success);
   }
 
-  beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "talia-site-deploy-"));
+  function prepare(version: string) {
+    const env = { TAG: version, GITHUB_REF_NAME: version };
     for (const name of ["tmp", "site/out", "scripts/release", "assets", "qualified/site"])
       mkdirSync(path(name), { recursive: true });
     const script = "scripts/release/newest_release.ts";
     copyFileSync(join(root, script), path(script));
-    writeFileSync(path("scripts/install.sh"), "installer");
+    writeFileSync(path("scripts/install.sh"), installer(version));
     for (const name of ["index.html", "index.txt", ".hidden", "install"]) {
-      writeFileSync(path(`site/out/${name}`), name === "install" ? "installer" : name);
+      writeFileSync(
+        path(`site/out/${name}`),
+        name === "install" ? installer(version) : name === "index.txt" ? "build-" + version : name,
+      );
     }
-    shell(pack);
+    shell(pack, env);
     rmSync(path("site/out"), { recursive: true });
-    shell(verify.slice(start));
+    shell(verify.slice(start), env);
     rmSync(path("qualified"), { recursive: true });
     rmSync(path("tmp/site-source"));
-    rmSync(path(archive));
+    rmSync(path("talia-site-" + version.slice(1) + ".tar.gz"));
+  }
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "talia-site-deploy-"));
+    prepare(tag);
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   test("manual rollback recovers the site solely from the release", () => {
-    shell(deploy);
+    shell(deploy, { RELEASES: JSON.stringify([[published(tag)], [published("v1.0.0")]]) });
     expect(read(path("output"))).toBe("deploy=true\n");
     expect(read(path("site/out/.hidden"))).toBe(".hidden");
     expect(existsSync(path("site/out/site-source"))).toBe(false);
   });
 
   test("automatic publication skips older releases and deploys the newest one", () => {
-    shell(deploy, { EVENT: "release" });
+    shell(deploy, { EVENT: "release", RELEASES: JSON.stringify([[published(tag)], [published("v1.0.0")]]) });
     expect(read(path("output"))).toBe("deploy=false\n");
     expect(existsSync(path("site/out"))).toBe(false);
     rmSync(path("output"));
-    shell(deploy, { EVENT: "release", OTHER_TAG: "v0.9.9" });
+    shell(deploy, { EVENT: "release", RELEASES: JSON.stringify([[published(tag)]]) });
     expect(read(path("output"))).toBe("deploy=true\n");
+  });
+
+  test("automatic selection ignores newer RC tags, drafts and releases flagged as prereleases", () => {
+    const releases = [
+      [published("v1.0.0-rc.1"), { ...published("v1.1.0"), prerelease: true }, { ...published("v2.0.0"), draft: true }],
+      [published(tag)],
+    ];
+    shell(deploy, { EVENT: "release", RELEASES: JSON.stringify(releases) });
+    expect(read(path("output"))).toBe("deploy=true\n");
+  });
+
+  test("manual and automatic deploy both reject nonstable targets before downloading", () => {
+    for (const EVENT of ["workflow_dispatch", "release"]) {
+      for (const record of [
+        { ...published(tag), prerelease: true },
+        { ...published(tag), draft: true },
+        { ...published(tag), published_at: null },
+        { ...published(tag), published_at: true },
+        { ...published(tag), published_at: "invalid" },
+        { ...published(tag), published_at: "2026-02-31T00:00:00Z" },
+        { ...published(tag), prerelease: undefined },
+        published("v0.8.0-rc.1"),
+        published("v01.0.0"),
+        published("v1.0"),
+        published("v1.0.0+build"),
+      ]) {
+        writeFileSync(path("scripts/install.sh"), installer(record.tag_name));
+        shell(
+          deploy,
+          {
+            EVENT,
+            TAG: record.tag_name,
+            GITHUB_REF: "refs/tags/" + record.tag_name,
+            RELEASES: JSON.stringify([[record]]),
+          },
+          false,
+        );
+        expect(existsSync(path("downloaded"))).toBe(false);
+      }
+    }
+    expect(existsSync(path("output"))).toBe(false);
+  });
+
+  test("a stable release cannot ship an RC installer", () => {
+    writeFileSync(path("scripts/install.sh"), installer("v0.8.0-rc.1"));
+    shell(deploy, {}, false);
+    expect(existsSync(path("downloaded"))).toBe(false);
+  });
+
+  test("automatic stable upgrades and manual rollback move the served index and installer together", () => {
+    const publish = command(steps, "Deploy to Cloudflare");
+    const check = command(steps, "talia.run serves this build, with the install script of the tag");
+    const next = "v0.7.1";
+    const production = path("production");
+    mkdirSync(production);
+    const simulate = (version: string, EVENT: string, tags: string[]) => {
+      const env = {
+        TAG: version,
+        GITHUB_REF: "refs/tags/" + version,
+        EVENT,
+        RELEASES: JSON.stringify([tags.map(published)]),
+        PROJECT: "fixture",
+        PRODUCTION: production,
+      };
+      shell(deploy, env);
+      expect(read(path("output"))).toBe("deploy=true\n");
+      shell("cd site\n" + publish, env);
+      shell(check, env);
+      expect(read(join(production, "index.txt"))).toBe("build-" + version);
+      expect(read(join(production, "install"))).toBe(installer(version));
+      rmSync(path("site/out"), { recursive: true });
+      rmSync(path("output"));
+    };
+    simulate(tag, "release", [tag]);
+    const previous = dir;
+    try {
+      dir = path("next");
+      prepare(next);
+      simulate(next, "release", [tag, next]);
+    } finally {
+      dir = previous;
+    }
+    simulate(tag, "workflow_dispatch", [tag, next]);
   });
 
   test("ambiguous checksums and corrupt or missing archives prevent extraction", () => {
@@ -177,7 +300,7 @@ describe("deploy the site packaged and verified by Release", () => {
     for (const overrides of [
       { GITHUB_SHA: other, HEAD_SHA: other },
       { HEAD_SHA: other },
-      { DRAFT: "true" },
+      { RELEASES: JSON.stringify([[published("v1.0.0")]]) },
       { GITHUB_REF: "refs/heads/main" },
     ]) {
       shell(deploy, overrides, false);
@@ -186,10 +309,15 @@ describe("deploy the site packaged and verified by Release", () => {
   });
 
   test("a correct checksum cannot hide the wrong embedded tag", () => {
+    writeFileSync(path("scripts/install.sh"), installer("v1.0.0"));
     const renamed = "talia-site-1.0.0.tar.gz";
     renameSync(path(`assets/${archive}`), path(`assets/${renamed}`));
     writeFileSync(path(sums), read(path(sums)).replace(archive, renamed));
-    shell(deploy, { TAG: "v1.0.0", GITHUB_REF: "refs/tags/v1.0.0" }, false);
+    shell(
+      deploy,
+      { TAG: "v1.0.0", GITHUB_REF: "refs/tags/v1.0.0", RELEASES: JSON.stringify([[published("v1.0.0")]]) },
+      false,
+    );
     expect(existsSync(path("site/out"))).toBe(false);
   });
 });

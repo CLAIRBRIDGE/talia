@@ -276,6 +276,15 @@ test("classifier publishes every decision and runs the script tests before a cos
       evaluate(required(check.if, "check condition"), { steps: { [stepId]: { outputs: { ci_scripts: flag } } } }),
     ).toBe(String(flag !== "false"));
   }
+  const fixtures = required(
+    jobs.classify.steps.find((s) => s.run === "bun scripts/ci/checks.ts fixtures"),
+    "fixtures",
+  );
+  for (const flag of ["true", "false"]) {
+    const context = { steps: { [stepId]: { outputs: { static: flag, base: "test-base" } } } };
+    expect(evaluate(required(fixtures.if, "fixture condition"), context)).toBe(flag);
+    expect(environment(fixtures, context)).toEqual({ BASE: "test-base" });
+  }
   const source = read("workflows/ci.yml");
   const local = localWorkflow(source, "/tmp/fixture").jobs.classify;
   expect(local.steps).toHaveLength(2);
@@ -288,9 +297,11 @@ test("job conditions and dependencies agree with the required result on each rou
   const all = Object.keys(jobs).filter((name) => name !== "result");
   expect([jobs.result.needs].flat().toSorted()).toEqual(all.toSorted());
   expect(jobs.result.if).toBe("always()");
-  for (const [kind, pages, proofs, lanes, parallel] of [
+  for (const [kind, pages, proofs, lanes, parallel, lightweight = false] of [
     ["text", false, false, [], false],
-    ["docs", true, false, [], false],
+    ["docs", true, false, [], false, true],
+    ["workflow", true, false, [], false, true],
+    ["workflow", false, false, [], false, true],
     ["docs", false, false, [], false],
     ["model", false, true, [], false],
     ["tooling", false, false, ["default", "tools"], false],
@@ -303,8 +314,17 @@ test("job conditions and dependencies agree with the required result on each rou
           result: "success",
           outputs: {
             class: kind,
-            serve_ui: String(kind === "workflow" || kind === "model"),
-            isolate: "true",
+            serve_ui: String(!lightweight && (kind === "workflow" || kind === "model")),
+            static: String(lightweight),
+            mode: "github",
+            base: "b".repeat(40),
+            records: "false",
+            wasm: "false",
+            site: "false",
+            tools: "false",
+            lean: "false",
+            emitter: "false",
+            isolate: String(!lightweight),
             pages: String(pages),
             proofs: String(proofs),
             lanes: JSON.stringify(lanes),
@@ -344,11 +364,34 @@ test("job conditions and dependencies agree with the required result on each rou
           total: String(rows.length),
         };
       }
+      if (lightweight) {
+        expect(verify(needs, parallel)).toEqual(
+          pages ? ["classify", "provenance", "site"] : ["classify", "provenance"],
+        );
+        for (const [key, value] of Object.entries({
+          class: "engine",
+          records: "true",
+          site: "true",
+          serve_ui: "true",
+          proofs: "true",
+          wasm: "true",
+          tools: "true",
+          lean: "true",
+          emitter: "true",
+          lanes: '["tools"]',
+          base: "",
+          mode: "blacksmith",
+        })) {
+          const classify = { ...needs.classify, outputs: { ...needs.classify.outputs, [key]: value } };
+          expect(() => verify({ ...needs, classify }, parallel)).toThrow();
+        }
+      }
       expect(verify(needs, parallel)).toContain("classify");
       for (const override of [
         { class: "typo" },
         { serve_ui: undefined },
         { pages: "" },
+        { static: undefined },
         { proofs: undefined },
         { lanes: "{}" },
         { lanes: '["unknown"]' },

@@ -56,6 +56,7 @@ test("the CI result command rejects a skipped lane, an incomplete shard pair and
         outputs: {
           class: "engine",
           serve_ui: "false",
+          static: "false",
           pages: "false",
           proofs: "false",
           isolate: "true",
@@ -87,6 +88,7 @@ test("successful Rust tests cannot mask a skipped or failed Workbench job", () =
       result: "success",
       outputs: {
         class: "tooling",
+        static: "false",
         pages: "false",
         proofs: "false",
         serve_ui: "true",
@@ -142,7 +144,15 @@ test("regular CI and release qualification require every ordinary shard and reje
   const fast = jobs("tools", "123");
   const classify = (isolate: string) => ({
     ...selected,
-    outputs: { class: "engine", serve_ui: "false", proofs: "false", pages: "false", lanes: '["tools"]', isolate },
+    outputs: {
+      class: "engine",
+      serve_ui: "false",
+      proofs: "false",
+      static: "false",
+      pages: "false",
+      lanes: '["tools"]',
+      isolate,
+    },
   });
   const current = {
     classify: classify("true"),

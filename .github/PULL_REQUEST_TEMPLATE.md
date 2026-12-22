@@ -1,8 +1,4 @@
-<!-- We close pull requests without an issue accepted by a maintainer. See CONTRIBUTING.md. -->
-
-## Accepted issue
-
-<!-- Link the GitHub issue where a maintainer agreed to this change. -->
+<!-- External contributors must link the issue a maintainer accepted. Maintainers can open a PR without an issue. -->
 
 ## What changes
 

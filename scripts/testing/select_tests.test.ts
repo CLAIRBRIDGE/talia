@@ -225,7 +225,7 @@ test("report models and mutations reuse the test profile", () => {
 test("seed replay is separate from all", () => {
   for (const path of ["src/symbolic/encode/temporal/jobs.rs", "vendor/z3"]) includes(selected(path), "symbolic_seeds");
   excludes(selected("proofs/Talia/Probe.lean"), "symbolic_seeds");
-  expect(selected("Cargo.toml")).toEqual(["all", "symbolic_seeds"]);
+  expect(selected("Cargo.toml")).toEqual(["all", "python:test_install", "symbolic_seeds"]);
   for (const path of ["tests/symbolic-seeds/probe.tsv", "tests/symbolic-seeds/run.py"]) {
     expect(selected(path)).toEqual(["python:test_symbolic_seeds", "symbolic_seeds"]);
     expect(nextestFilter(selected(path))).toBe("none()");

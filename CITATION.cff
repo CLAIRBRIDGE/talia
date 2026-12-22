@@ -3,7 +3,22 @@ message: "If you use Talia in research, please cite this software."
 type: software
 title: Talia
 authors:
-  - name: CLAIRBRIDGE LTD
+  - given-names: Amrest
+    family-names: Chinkamol
+    affiliation: CLAIRBRIDGE LTD
+  - given-names: Phitchawat
+    family-names: Lukkanathiti
+    affiliation: CLAIRBRIDGE LTD
+abstract: >-
+  Talia is a statically typed language and model checker for concurrent and
+  distributed systems. It uses the semantics of TLA+ to explore how a system
+  can reach a particular state or violate an invariant.
+keywords:
+  - model checking
+  - formal methods
+  - concurrent systems
+  - distributed systems
+  - TLA+
 version: 0.7.0
 repository-code: "https://github.com/CLAIRBRIDGE/talia"
 url: "https://talia.run"
