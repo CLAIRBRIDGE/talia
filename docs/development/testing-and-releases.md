@@ -22,6 +22,8 @@ memory, run the affected tests on Linux and macOS before relying on the result.
 
 ### CI
 
+[How pull requests work](pull-requests.md) shows how CI chooses a runner and when it can reuse Z3.
+
 CI runs on pull requests and pushes to `main`. It selects checks by changed path. To try
 the selection locally, run `just test-changed main`. For a manual CI run, supply
 the base commit’s full SHA or leave `base` empty for the default suite.

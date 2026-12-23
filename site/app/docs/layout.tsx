@@ -105,6 +105,7 @@ const NAV: Group[] = [
     defaultOpen: false,
     entries: [
       { label: 'Contributing', page: 'development/contributing' },
+      { label: 'Pull requests', page: 'development/pull-requests' },
       { label: 'Architecture', page: 'development/architecture' },
       { label: 'Testing and releases', page: 'development/testing-and-releases' },
       { label: 'Lean proofs', page: 'development/lean-proofs' },

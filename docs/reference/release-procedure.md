@@ -214,6 +214,11 @@ it into `scripts/z3/z3-pins.json`.
 The R2 cache accepts restores only on pushes and manual runs on the trusted branch.
 A missing pin, failed download or incompatible library leads to a source build.
 
+After verification, CI saves the reviewed ZIP in the Actions cache for
+maintainer PRs.
+Fork workflows can read default-branch caches. Keep credentials and private files out of the ZIP.
+Fork CI builds Z3 from source. Release packages also build from source.
+
 When Release qualification runs on Blacksmith in a private repository outside forks,
 the protected branch must match `TALIA_Z3_TRUSTED_REF` for the following reuse. If the release job
 builds Z3 from source, it sends the library and headers to the hooks job in a private

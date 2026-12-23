@@ -3,6 +3,7 @@
 You can ask questions and talk through ideas on [Discord](https://discord.gg/4RF8W5gpVp).
 
 Maintainers can open a pull request without an issue.
+See [How pull requests work](pull-requests.md) for CI, code review and merge requirements.
 
 External contributors must describe the change in a [GitHub issue](https://github.com/CLAIRBRIDGE/talia/issues)
 and wait for a maintainer to agree on the scope before coding. If an issue already exists, comment there.
