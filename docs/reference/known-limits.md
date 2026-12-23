@@ -6,7 +6,7 @@ describe particular models and runs. Each release archive includes this referenc
 
 ## Platforms and packaging
 
-[Prebuilt archives](install.md) support Apple Silicon Macs running macOS 13 or newer and Linux
+[Prebuilt archives](install.md) support Apple Silicon Macs running macOS 13.3 or newer and Linux
 on x86-64 or ARM64 with glibc 2.31 or newer. Build from source on Intel Macs. Talia has
 no native Windows release. [Docker](install.md#docker) runs the Linux build. WSL remains untested.
 

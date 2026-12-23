@@ -101,6 +101,46 @@ test("a binary with a hook never reaches staging", () => {
   expect(readdirSync(root)).toEqual(["release"]);
 });
 
+test("macOS packaging pins the target and checks the linked minimum before copying", () => {
+  const target = "aarch64-apple-darwin";
+  const destination = join(root, "release/talia");
+  mkdirSync(dirname(destination));
+  const build = (headers: string) => {
+    let binary = "";
+    stageBinary(target, destination, {
+      environment: { MACOSX_DEPLOYMENT_TARGET: "15.0", CMAKE_OSX_DEPLOYMENT_TARGET: "14.0" },
+      runCommand(command, options) {
+        if (command[0] === "rustc") return "/toolchain";
+        if (command[0] === "cargo") {
+          expect(options?.env?.MACOSX_DEPLOYMENT_TARGET).toBe("13.3");
+          expect(options?.env).not.toHaveProperty("CMAKE_OSX_DEPLOYMENT_TARGET");
+          binary = join(String(options?.env?.CARGO_TARGET_DIR), target, "release/talia");
+          mkdirSync(dirname(binary), { recursive: true });
+          writeFileSync(binary, "new");
+          return "";
+        }
+        expect(command).toEqual(["otool", "-arch", "arm64", "-l", binary]);
+        expect(options?.capture).toBe(true);
+        expect(existsSync(destination)).toBe(false);
+        return headers;
+      },
+    });
+  };
+  const valid = "Load command 9\n       cmd LC_BUILD_VERSION\n  platform 1\n       sdk 15.0\n     minos 13.3\n";
+  for (const bad of [
+    "",
+    valid.replace("13.3", "13.0"),
+    valid.replace("13.3", "14.0"),
+    valid.replace("platform 1", "platform 2"),
+    valid + valid,
+  ]) {
+    expect(() => build(bad)).toThrow("LC_BUILD_VERSION");
+    expect(existsSync(destination)).toBe(false);
+  }
+  build(valid);
+  expect(readFileSync(destination, "utf8")).toBe("new");
+});
+
 test("package builds ignore restored targets and check the GLIBC floor before staging", () => {
   const target = "x86_64-unknown-linux-gnu";
   const destination = join(root, "release/talia");
@@ -111,7 +151,12 @@ test("package builds ignore restored targets and check the GLIBC floor before st
   writeFileSync(old, "old");
   let checked: string | undefined;
   stageBinary(target, destination, {
-    environment: { CARGO_TARGET_DIR: cached, CARGO_BUILD_BUILD_DIR: cached },
+    environment: {
+      CARGO_TARGET_DIR: cached,
+      CARGO_BUILD_BUILD_DIR: cached,
+      MACOSX_DEPLOYMENT_TARGET: "15.0",
+      CMAKE_OSX_DEPLOYMENT_TARGET: "14.0",
+    },
     runCommand(command, options) {
       if (options?.capture) return "/toolchain";
       expect(command).toEqual([
@@ -125,6 +170,8 @@ test("package builds ignore restored targets and check the GLIBC floor before st
       ]);
       const fresh = String(options?.env?.CARGO_TARGET_DIR);
       expect(options?.env).not.toHaveProperty("CARGO_BUILD_BUILD_DIR");
+      expect(options?.env).not.toHaveProperty("MACOSX_DEPLOYMENT_TARGET");
+      expect(options?.env).not.toHaveProperty("CMAKE_OSX_DEPLOYMENT_TARGET");
       expect(readdirSync(fresh)).toEqual([]);
       const binary = join(fresh, target, "release/talia");
       mkdirSync(dirname(binary), { recursive: true });

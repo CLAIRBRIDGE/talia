@@ -25,7 +25,7 @@ In the trace below, A reaches `Established` at step 4 and B follows at step 5.
 
 ## Get started with Talia 0.7
 
-The installer uses [published releases](https://github.com/CLAIRBRIDGE/talia/releases). It supports Apple Silicon Macs (macOS 13+) and Linux (x86-64 or ARM64, glibc 2.31+). On Windows, see [Known limits](#known-limits).
+The installer uses [published releases](https://github.com/CLAIRBRIDGE/talia/releases). It supports Apple Silicon Macs (macOS 13.3+) and Linux (x86-64 or ARM64, glibc 2.31+). On Windows, see [Known limits](#known-limits).
 
 ```sh
 curl -fsSL https://talia.run/install | sh

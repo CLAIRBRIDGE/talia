@@ -4,7 +4,7 @@ The `talia` binary includes the native Rust checker and the Z3 symbolic solver. 
 first check without installing Java or TLC. The same binary provides the language and MCP
 servers, viewer, local workbench, formatter and TLA+ compiler.
 
-Use the installer on Apple Silicon Macs running macOS 13 or newer, or on x86-64 and ARM64 Linux
+Use the installer on Apple Silicon Macs running macOS 13.3 or newer, or on x86-64 and ARM64 Linux
 systems with glibc 2.31 or newer. On Intel Macs, build from source. On Windows, see
 [Docker](#docker) for the Linux container option.
 
@@ -70,7 +70,7 @@ mounted directory. The mount is read-only. The image omits Java, TLC, Apalache a
 
 | Target | Minimum |
 | --- | --- |
-| `aarch64-apple-darwin` | macOS 13 on Apple Silicon |
+| `aarch64-apple-darwin` | macOS 13.3 on Apple Silicon |
 | `x86_64-unknown-linux-gnu` | glibc 2.31 on x86-64 |
 | `aarch64-unknown-linux-gnu` | glibc 2.31 on ARM64 |
 
