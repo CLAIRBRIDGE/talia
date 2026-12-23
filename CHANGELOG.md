@@ -83,6 +83,7 @@ See the [compatibility policy](docs/reference/compatibility.md) and [known limit
 - Talia can emit TLA+ for TLC ([export to TLA+](docs/learn/export-to-tla.md)). TLA+ import is experimental and needs
   `--experimental tla-import` (see [TLA+ import](docs/reference/tla-import.md)).
 - The Linux x86-64 and ARM64 archives both target glibc 2.31 or newer. The memory watch reports when it is unavailable.
+- The Apple Silicon archive requires macOS 13.3 or newer.
 - Talia links Z3 5.1.0. Symbolic checks do not download or start a separate Z3
   program. Talia watches its own memory during a symbolic check.
 - The bundled example ports retain their upstream license and attribution notices.

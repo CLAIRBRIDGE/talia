@@ -44,5 +44,6 @@ See the [compatibility policy](../reference/compatibility.md) and
 
 - Release archives for Linux x86-64 (glibc 2.31+), Linux ARM64 (glibc 2.31+), and macOS ARM64 with
   statically linked Z3 5.1.0, remapped build paths, and full third-party license notices.
+- The Apple Silicon archive requires macOS 13.3 or newer.
 - `scripts/install.sh` verifies archive SHA-256 checksums, installs into versioned directories,
   and updates the `~/.local/bin/talia` symlink ([Install](../reference/install.md)).

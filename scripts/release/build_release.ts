@@ -25,6 +25,7 @@ const TLC_VERSION = "1.7.4";
 const TLC_JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const APALACHE_VERSION = "0.62.3";
 const MANIFEST_FORMAT = "talia-release-manifest-v1";
+const MACOS_TARGET = "13.3";
 
 interface CargoMetadata {
   workspace_members: string[];
@@ -177,11 +178,26 @@ export function stageBinary(
     });
     const env = releaseBuildEnvironment({ ...environment, CARGO_TARGET_DIR: fresh }, ROOT, sysroot);
     delete env.CARGO_BUILD_BUILD_DIR;
+    // CMake initializes its target from MACOSX_DEPLOYMENT_TARGET in a fresh build.
+    delete env.CMAKE_OSX_DEPLOYMENT_TARGET;
+    const mac = target === "aarch64-apple-darwin";
+    if (mac) env.MACOSX_DEPLOYMENT_TARGET = MACOS_TARGET;
+    else delete env.MACOSX_DEPLOYMENT_TARGET;
     runCommand(buildCommand(target), { env });
     const binary = join(fresh, target, "release", binaryName(target));
     const errors = checkBinary(binary);
     if (errors.length) throw new Error(`test-hooks: ${errors.join("\n")}`);
     if (isLinuxGnu(target)) checkGlibc(binary);
+    if (mac) {
+      const headers = runCommand(["otool", "-arch", "arm64", "-l", binary], { capture: true });
+      const builds = headers.split(/^Load command \d+$/m).filter((block) => /^\s*cmd LC_BUILD_VERSION$/m.test(block));
+      const minimum = builds[0]?.match(/^\s*minos\s+(\S+)/m)?.[1];
+      if (builds.length !== 1 || !/^\s*platform\s+(1|macos)$/im.test(builds[0]) || minimum !== MACOS_TARGET) {
+        throw new Error(
+          `Expected one macOS ${MACOS_TARGET} LC_BUILD_VERSION, found ${builds.length} with minos ${minimum ?? "missing"}`,
+        );
+      }
+    }
     copyFileSync(binary, destination);
     chmodSync(destination, 0o755);
   } finally {
