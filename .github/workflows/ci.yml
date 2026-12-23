@@ -179,7 +179,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-          submodules: true
+      - name: Fetch pinned Z3 without its history
+        timeout-minutes: 2
+        run: git submodule update --init --depth=1 -- vendor/z3
       - uses: ./.github/actions/setup-bun
       - uses: ./.github/actions/setup-talia
         with:
@@ -382,7 +384,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-          submodules: true
+      - name: Fetch pinned Z3 without its history
+        timeout-minutes: 2
+        run: git submodule update --init --depth=1 -- vendor/z3
       - uses: ./.github/actions/setup-bun
       - uses: ./.github/actions/setup-lean
       - uses: ./.github/actions/setup-jvm

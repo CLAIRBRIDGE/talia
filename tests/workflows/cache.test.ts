@@ -13,8 +13,69 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { YAML } from "bun";
 import { z3Summary } from "../../scripts/z3/summary.ts";
+
+test("CI keeps Talia history for the diff but fetches only shallow Z3 history", () => {
+  const workflow = YAML.parse(readFileSync(".github/workflows/ci.yml", "utf8")) as {
+    jobs: Record<
+      string,
+      { steps: { uses?: string; run?: string; with?: Record<string, unknown>; "timeout-minutes"?: number }[] }
+    >;
+  };
+  const commands = new Set<string>();
+  for (const [name, job] of Object.entries(workflow.jobs)) {
+    for (const step of job.steps) {
+      if (step.uses?.startsWith("actions/checkout@") && step.with?.["fetch-depth"] === 0)
+        expect(step.with.submodules, name).toBeFalsy();
+    }
+    if (!["fast", "proofs"].includes(name)) continue;
+    const [checkout, z3] = job.steps;
+    expect(checkout.with?.["fetch-depth"]).toBe(0);
+    expect(checkout.with?.["persist-credentials"]).toBe(false);
+    expect(z3["timeout-minutes"]).toBe(2);
+    if (!z3.run) throw Error("Missing Z3 fetch in " + name);
+    commands.add(z3.run);
+  }
+  expect(commands.size).toBe(1);
+  const root = mkdtempSync(join(tmpdir(), "talia-shallow-"));
+  const env = { PATH: process.env.PATH, HOME: root, GIT_CONFIG_NOSYSTEM: "1", GIT_ALLOW_PROTOCOL: "file" };
+  const git = (cwd: string, ...args: string[]) => {
+    const result = Bun.spawnSync(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org", ...args], {
+      cwd,
+      env,
+    });
+    if (!result.success) throw Error(result.stderr.toString());
+    return result.stdout.toString().trim();
+  };
+  try {
+    const source = join(root, "source");
+    const repo = join(root, "repo");
+    git(root, "init", "-q", source);
+    git(source, "commit", "--allow-empty", "-qm", "old");
+    git(source, "commit", "--allow-empty", "-qm", "pin");
+    const pin = git(source, "rev-parse", "HEAD");
+    git(source, "commit", "--allow-empty", "-qm", "newer than pin");
+    git(root, "init", "-q", repo);
+    writeFileSync(
+      join(repo, ".gitmodules"),
+      '[submodule "vendor/z3"]\n path = vendor/z3\n url = ' + pathToFileURL(source).href + "\n",
+    );
+    git(repo, "add", ".gitmodules");
+    git(repo, "update-index", "--add", "--cacheinfo", "160000", pin, "vendor/z3");
+    git(repo, "commit", "-qm", "pin a non-tip commit");
+    const fetch = Bun.spawnSync(["bash", "-ec", [...commands][0]], { cwd: repo, env });
+    expect(fetch.exitCode, fetch.stderr.toString()).toBe(0);
+    const sub = join(repo, "vendor/z3");
+    expect(git(sub, "rev-parse", "HEAD")).toBe(pin);
+    expect(git(sub, "rev-list", "--count", "HEAD")).toBe("1");
+    expect(git(sub, "rev-parse", "--is-shallow-repository")).toBe("true");
+    expect(git(repo, "status", "--porcelain")).toBe("");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 function executable(name: string) {
   const path = Bun.which(name);
