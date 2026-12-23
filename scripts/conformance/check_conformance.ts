@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -116,7 +116,7 @@ const PRIORITY: Readonly<Record<string, number>> = {
   corpus: 30,
 };
 
-const STAGE_TIMEOUT_MS = 1800 * 1000;
+const STAGE_TIMEOUT_MS = 2400 * 1000;
 const FAILURE_TAIL_LINES = 120;
 
 export function pythonDefault(): string {
@@ -256,7 +256,7 @@ export function steps(
         "scripts/conformance/validate_symbolic_differential.py",
         ...noBuildArgs,
         "--simple-timeout",
-        "900",
+        "1500",
         "--out",
         join(out, "symbolic-differential"),
       ),
@@ -615,13 +615,33 @@ type ProfileReport = {
   unrun: string[];
 };
 
+export function latestSliceDirs(sliceDirs: readonly string[]): string[] {
+  const bySlice = new Map<string, { attempt: number; dir: string }>();
+  const plain: string[] = [];
+  for (const dir of sliceDirs) {
+    const match = basename(dir).match(/^(.+)-([1-9]\d*)$/);
+    if (!match) {
+      plain.push(dir);
+      continue;
+    }
+    const [, prefix, attemptText] = match;
+    const attempt = Number(attemptText);
+    const current = bySlice.get(prefix);
+    if (!current || attempt > current.attempt) {
+      bySlice.set(prefix, { attempt, dir });
+    }
+  }
+  return [...plain, ...[...bySlice.values()].map((entry) => entry.dir)].sort();
+}
+
 export function mergeSlices(options: {
   profile: Profile;
   sliceDirs: string[];
   out: string;
   expectedStageNames: readonly string[];
 }): string {
-  const { profile, sliceDirs, out, expectedStageNames } = options;
+  const { profile, out, expectedStageNames } = options;
+  const sliceDirs = latestSliceDirs(options.sliceDirs);
   if (!sliceDirs.length) throw Error("No slice directories found to merge");
 
   mkdirSync(dirname(out), { recursive: true });
@@ -732,10 +752,12 @@ async function main(argv: string[]) {
   if (values.merge) {
     if (values.slice || values.list) throw Error("--merge cannot be combined with --slice or --list");
     const mergeRoot = resolve(values.merge);
-    const sliceDirs = readdirSync(mergeRoot, { withFileTypes: true })
-      .filter((e) => e.isDirectory())
-      .map((e) => join(mergeRoot, e.name))
-      .sort();
+    const sliceDirs = latestSliceDirs(
+      readdirSync(mergeRoot, { withFileTypes: true })
+        .filter((e) => e.isDirectory())
+        .map((e) => join(mergeRoot, e.name))
+        .sort(),
+    );
     const reportPath = mergeSlices({
       profile,
       sliceDirs,

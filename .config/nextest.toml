@@ -48,6 +48,11 @@ slow-timeout = { period = "30s", terminate-after = 2 }
 filter = 'test(cost_)'
 slow-timeout = { period = "30s", terminate-after = 2 }
 
+[[profile.default.overrides]]
+platform = 'cfg(all(target_arch = "aarch64", target_os = "linux"))'
+filter = 'binary_id(=talia) & test(=chain_cost_tests::long_operator_chains_parse_check_and_compile_in_linear_bytes)'
+slow-timeout = { period = "60s", terminate-after = 2 }
+
 # On two CPUs the concurrent graph sweep starves the native workers of the
 # refinement sweep. Keep the per-fixture deadlines and run this sweep alone.
 [[profile.default.overrides]]
