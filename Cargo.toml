@@ -88,17 +88,13 @@ libc = { version = "=0.2.191", optional = true }
 [build-dependencies]
 cranelift-isle = "=0.135.7"
 
-# Timings and shipped binaries. Tests keep the faster `release` link.
-# With the default 16 codegen units an unrelated edit moved the
-# instruction count of the native search by 1.5 to 2% (inlining across units), and one unit is
-# about 3% faster on the timing models. The cost is the build time of the crate.
+# Optimized builds for release qualification and local release checks.
+# Uses 16 codegen units so multi-core machines compile the crate in parallel.
 [profile.release]
-codegen-units = 1
+codegen-units = 16
 
-# Routine CI CLI verification without test-hooks: inherits `release` optimization and debug
-# settings with 16 codegen units for parallel LLVM compilation (56 s vs 228 s on 16 vCPU, +2.5 to
-# +3.3% native runtime, +11% binary size, identical model outcomes and Z3 CMake Release key).
-# Shipped binaries, release qualification, and benchmarks keep `release` (`codegen-units = 1`).
+# Routine CI CLI verification without test-hooks: keeps a separate target folder from `release`
+# with identical optimization and debug settings.
 [profile.ci-release]
 inherits = "release"
 codegen-units = 16

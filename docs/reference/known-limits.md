@@ -358,6 +358,11 @@ if the machine has memory to spare.
     model's type invariant took 57 to 101 s. Changing only the seed took one query from under 5 ms
     to over 12 s. Talia fixes the seed, but no known `--timeout` guarantees completion on every run. Use `--length 2`, native or TLC:
     `talia check model.tal --engine symbolic --length 2`.
+- **Upstream Z3 dependency:** Like Apalache, Talia's symbolic engine depends
+  directly on Z3 and inherits upstream Z3 bugs, incompleteness, and performance
+  regressions. Talia replays every proposed counterexample or witness to reject
+  spurious solver models (`ToolError`), but defects in Z3 itself must be fixed
+  upstream unless an encoding workaround is possible.
 - **Z3 5.1.0 filtered-set equality:** Linked Z3 5.1.0 can return a spurious
   model on some filtered-set equality queries. Talia replays every proposed
   trace and turns any rejected trace into `ToolError`. Talia stays on Z3 5.1.0

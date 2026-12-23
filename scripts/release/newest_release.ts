@@ -12,12 +12,19 @@ export function newest(tags: Iterable<string>) {
 }
 
 // gh api --paginate --slurp returns an array of pages. Manual rollback can
-// choose an older release, but has the same publication rules as automatic deployment.
+// choose an older release, and MODE=pin lets a protected main docs deploy pin a
+// published stable release's verified installer and browser binary.
 function siteTag(pages: unknown) {
-  const { EVENT, TAG, GITHUB_REF } = process.env;
-  if (!TAG || !stable.test(TAG) || GITHUB_REF !== `refs/tags/${TAG}`)
-    throw Error("Expected a stable tag matching the workflow ref");
-  if (EVENT !== "release" && EVENT !== "workflow_dispatch") throw Error("Unexpected site event");
+  const { EVENT, TAG, GITHUB_REF, MODE } = process.env;
+  const pin = MODE === "pin";
+  if (!TAG || !stable.test(TAG)) throw Error("Expected a stable release tag");
+  if (pin) {
+    if (EVENT !== "workflow_dispatch" || GITHUB_REF !== "refs/heads/main")
+      throw Error("Pinned docs deploy requires workflow_dispatch on refs/heads/main");
+  } else {
+    if (GITHUB_REF !== `refs/tags/${TAG}`) throw Error("Expected a stable tag matching the workflow ref");
+    if (EVENT !== "release" && EVENT !== "workflow_dispatch") throw Error("Unexpected site event");
+  }
   if (!Array.isArray(pages) || !pages.every(Array.isArray)) throw Error("Expected GitHub release pages");
   const tags = new Set<string>();
   for (const release of pages.flat()) {
@@ -38,11 +45,13 @@ function siteTag(pages: unknown) {
     tags.add(release.tag_name);
   }
   if (!tags.has(TAG)) throw Error(`${TAG} is not a published stable release`);
-  const installer = readFileSync("scripts/install.sh", "utf8");
-  const defaults = installer.split("\n").filter((line) => line.startsWith("version="));
-  if (defaults.length !== 1 || defaults[0] !== "version=${TALIA_VERSION:-" + TAG.slice(1) + "}")
-    throw Error("Installer default does not match the release tag");
-  return EVENT === "workflow_dispatch" ? TAG : newest(tags);
+  if (!pin) {
+    const installer = readFileSync("scripts/install.sh", "utf8");
+    const defaults = installer.split("\n").filter((line) => line.startsWith("version="));
+    if (defaults.length !== 1 || defaults[0] !== "version=${TALIA_VERSION:-" + TAG.slice(1) + "}")
+      throw Error("Installer default does not match the release tag");
+  }
+  return pin || EVENT === "workflow_dispatch" ? TAG : newest(tags);
 }
 
 if (import.meta.main) console.log(siteTag(JSON.parse(await Bun.stdin.text())));

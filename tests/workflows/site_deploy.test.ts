@@ -49,10 +49,16 @@ const published = (tag_name: string) => ({
 });
 const installer = (tag: string) => "version=${TALIA_VERSION:-" + tag.slice(1) + "}\n";
 
-test("prerelease events and manual RC tags skip the production job", () => {
+test("prerelease events, manual RC tags, and unprotected or fork main dispatches skip production", () => {
   const enabled = (tag: string, event: string, release = published(tag)) =>
     evaluate(site.jobs.deploy.if, {
-      github: { event_name: event, event: { release }, ref_name: tag, ref: "refs/tags/" + tag },
+      github: {
+        event_name: event,
+        event: { release, repository: { fork: false } },
+        ref_name: tag,
+        ref: "refs/tags/" + tag,
+        ref_protected: true,
+      },
       inputs: { tag },
     });
   for (const event of ["release", "workflow_dispatch"]) {
@@ -61,12 +67,38 @@ test("prerelease events and manual RC tags skip the production job", () => {
   }
   expect(enabled("v0.7.0", "release", { ...published("v0.7.0"), prerelease: true })).toBe("false");
   expect(enabled("v0.7.0", "release", { ...published("v0.7.0"), draft: true })).toBe("false");
+
+  const mainEnabled = (overrides: {
+    event?: string;
+    ref?: string;
+    protected?: boolean;
+    fork?: boolean;
+    tag?: string;
+  }) =>
+    evaluate(site.jobs.deploy.if, {
+      github: {
+        event_name: overrides.event ?? "workflow_dispatch",
+        event: { release: {}, repository: { fork: overrides.fork ?? false } },
+        ref_name: "main",
+        ref: overrides.ref ?? "refs/heads/main",
+        ref_protected: overrides.protected ?? true,
+      },
+      inputs: { tag: overrides.tag ?? "v0.7.0" },
+    });
+  expect(mainEnabled({})).toBe("true");
+  expect(mainEnabled({ tag: "v0.8.0-rc.1" })).toBe("false");
+  expect(mainEnabled({ protected: false })).toBe("false");
+  expect(mainEnabled({ fork: true })).toBe("false");
+  expect(mainEnabled({ ref: "refs/heads/other" })).toBe("false");
+  expect(mainEnabled({ event: "release" })).toBe("false");
 });
 
-test("checkout uses the full tag ref and pinned Bun is available before release selection", () => {
+test("checkout pins tag ref on tag deploys and commit SHA on main docs deploys", () => {
   const checkout = steps.find((step) => step.uses?.startsWith("actions/checkout@"));
   expect(steps.filter((step) => step.with?.ref)).toHaveLength(1);
-  expect(checkout?.with?.ref).toBe("refs/tags/$" + "{{ env.TAG }}");
+  expect(checkout?.with?.ref).toBe(
+    "$" + "{{ startsWith(github.ref, 'refs/tags/v') && format('refs/tags/{0}', env.TAG) || github.sha }}",
+  );
   expect(checkout?.with?.["persist-credentials"]).toBe(false);
   const setup = steps.findIndex((step) => step.name === "Bun 1.4.3");
   expect(setup).toBeGreaterThanOrEqual(0);
@@ -75,6 +107,11 @@ test("checkout uses the full tag ref and pinned Bun is available before release 
   expect(steps[setup].run).toContain("shasum -a 256 -c -");
   expect(steps[setup].run).toContain('"$GITHUB_PATH"');
   expect(deploy).toContain("bun scripts/release/newest_release.ts");
+  const mainBuild = command(steps, "Build site from main with pinned release binaries");
+  expect(mainBuild).toContain("bun scripts/release/newest_release.ts");
+  expect(mainBuild).toContain("out/install");
+  expect(mainBuild).toContain("out/talia/talia.wasm");
+  expect(mainBuild).toContain("bun run talia:verify-wasm");
 });
 
 test("only the production deployment gets Cloudflare secrets and it fetches no tools", () => {
@@ -84,20 +121,21 @@ test("only the production deployment gets Cloudflare secrets and it fetches no t
   expect(holder.name).toBe("Deploy to Cloudflare");
   expect(holder.env?.CLOUDFLARE_ACCOUNT_ID).toBe("$" + "{{ secrets.CLOUDFLARE_ACCOUNT_ID }}");
   expect(JSON.stringify(site).match(/secrets\./g)).toHaveLength(2);
-  expect(holder.if).toBe("steps.site.outputs.deploy == 'true'");
+  expect(holder.if).toBe("steps.site.outputs.deploy == 'true' || steps.main_site.outputs.deploy == 'true'");
   expect(holder.run).toContain("bunx --no-install wrangler pages deploy out ");
   expect(holder.run).toContain("--branch main");
   for (const word of ["curl", "bun install", "bun add", "npm", "gh "])
     expect(JSON.stringify(holder)).not.toContain(word);
 });
 
-test("the final check distinguishes this build from a preview by its index and installer", () => {
-  const check = command(steps, "talia.run serves this build, with the install script of the tag");
+test("the final check distinguishes this build from a preview by its index and pinned installer", () => {
+  const check = command(steps, "talia.run serves this build, with the pinned install script");
   expect(steps.at(-1)?.run).toBe(check);
   expect(check).toContain('https://talia.run/index.txt &&\n    cmp "$RUNNER_TEMP/served-index.txt" site/out/index.txt');
-  expect(check).toContain('https://talia.run/install &&\n    cmp "$RUNNER_TEMP/served-install.sh" scripts/install.sh');
+  expect(check).toContain('https://talia.run/install &&\n    cmp "$RUNNER_TEMP/served-install.sh" site/out/install');
   expect(check).toContain("talia.run does not serve this build: the deploy may have become a preview");
   expect(deploy).toContain("test -f site/out/index.txt");
+  expect(deploy).toContain("cmp scripts/install.sh site/out/install");
 });
 
 describe("deploy the site packaged and verified by Release", () => {
@@ -184,18 +222,26 @@ describe("deploy the site packaged and verified by Release", () => {
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
   test("manual rollback recovers the site solely from the release", () => {
-    shell(deploy, { RELEASES: JSON.stringify([[published(tag)], [published("v1.0.0")]]) });
+    shell(deploy, {
+      RELEASES: JSON.stringify([[published(tag)], [published("v1.0.0")]]),
+    });
     expect(read(path("output"))).toBe("deploy=true\n");
     expect(read(path("site/out/.hidden"))).toBe(".hidden");
     expect(existsSync(path("site/out/site-source"))).toBe(false);
   });
 
   test("automatic publication skips older releases and deploys the newest one", () => {
-    shell(deploy, { EVENT: "release", RELEASES: JSON.stringify([[published(tag)], [published("v1.0.0")]]) });
+    shell(deploy, {
+      EVENT: "release",
+      RELEASES: JSON.stringify([[published(tag)], [published("v1.0.0")]]),
+    });
     expect(read(path("output"))).toBe("deploy=false\n");
     expect(existsSync(path("site/out"))).toBe(false);
     rmSync(path("output"));
-    shell(deploy, { EVENT: "release", RELEASES: JSON.stringify([[published(tag)]]) });
+    shell(deploy, {
+      EVENT: "release",
+      RELEASES: JSON.stringify([[published(tag)]]),
+    });
     expect(read(path("output"))).toBe("deploy=true\n");
   });
 
@@ -248,7 +294,7 @@ describe("deploy the site packaged and verified by Release", () => {
 
   test("automatic stable upgrades and manual rollback move the served index and installer together", () => {
     const publish = command(steps, "Deploy to Cloudflare");
-    const check = command(steps, "talia.run serves this build, with the install script of the tag");
+    const check = command(steps, "talia.run serves this build, with the pinned install script");
     const next = "v0.7.1";
     const production = path("production");
     mkdirSync(production);
@@ -315,9 +361,41 @@ describe("deploy the site packaged and verified by Release", () => {
     writeFileSync(path(sums), read(path(sums)).replace(archive, renamed));
     shell(
       deploy,
-      { TAG: "v1.0.0", GITHUB_REF: "refs/tags/v1.0.0", RELEASES: JSON.stringify([[published("v1.0.0")]]) },
+      {
+        TAG: "v1.0.0",
+        GITHUB_REF: "refs/tags/v1.0.0",
+        RELEASES: JSON.stringify([[published("v1.0.0")]]),
+      },
       false,
     );
     expect(existsSync(path("site/out"))).toBe(false);
+  });
+
+  test("pinned docs mode validates published stable tags on main and ignores main installer version", () => {
+    writeFileSync(path("scripts/install.sh"), installer("v0.8.0-rc.1"));
+    shell('test "$(printf "%s" "$RELEASES" | MODE=pin bun scripts/release/newest_release.ts)" = "v0.7.0"', {
+      GITHUB_REF: "refs/heads/main",
+      EVENT: "workflow_dispatch",
+      TAG: "v0.7.0",
+    });
+    for (const bad of [
+      { TAG: "v0.8.0-rc.1" },
+      {
+        TAG: "v0.7.0",
+        RELEASES: JSON.stringify([[{ ...published("v0.7.0"), draft: true }]]),
+      },
+      { TAG: "v0.7.0", GITHUB_REF: "refs/heads/other" },
+      { TAG: "v0.7.0", EVENT: "release" },
+    ]) {
+      shell(
+        'printf "%s" "$RELEASES" | MODE=pin bun scripts/release/newest_release.ts',
+        {
+          GITHUB_REF: "refs/heads/main",
+          EVENT: "workflow_dispatch",
+          ...bad,
+        },
+        false,
+      );
+    }
   });
 });

@@ -118,10 +118,11 @@ Configure these options manually in the GitHub repository settings. Workflows le
   3. Create the GitHub `site` environment manually before the first workflow run. Otherwise GitHub
      creates an unrestricted environment on first use, so a job on any branch can name that
      environment and obtain the token.
-     - Under "Deployment branches and tags", choose "Selected branches and tags" and allow only the
-       tag pattern `v*`. Require the same reviewers as `release`. Add `CLOUDFLARE_API_TOKEN` and
-       `CLOUDFLARE_ACCOUNT_ID` as secrets and set `CLOUDFLARE_PAGES_PROJECT` to the Pages project
-       name.
+     - Under "Deployment branches and tags", choose "Selected branches and tags" and allow the
+       tag pattern `v*` plus protected branch `main` (so documentation updates can deploy from `main`
+       while pinning a published release's verified binaries). Require the same reviewers as `release`.
+       Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as secrets and set
+       `CLOUDFLARE_PAGES_PROJECT` to the Pages project name.
   4. Keep `CLOUDFLARE_API_TOKEN` in the environment only. An organization secret or a repository
      secret in any repository using these workflows would expose the token to jobs outside the
      environment.
@@ -134,7 +135,8 @@ Configure these options manually in the GitHub repository settings. Workflows le
   - that `bunx --no-install` finds the locked wrangler on the runner;
   - that the workflow selects the newest published stable version and downloads the site archive
     and `SHA256SUMS` from that release;
-  - that the environment blocks a manually triggered deployment from `main`.
+  - that a manual docs deploy from protected `main` pins the chosen published release's verified
+    `/install` script and `talia.wasm` binary without shipping unreleased binaries.
 
   Wrangler's version is pinned in `site/bun.lock`.
 - Branch protection on `main`.
