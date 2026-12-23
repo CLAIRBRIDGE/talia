@@ -61,10 +61,10 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-test("Cargo.toml keeps single-unit shipped profiles and adds a 16-unit ci-release profile", () => {
+test("Cargo.toml keeps single-unit shipped profiles and uses 16 codegen units for release and CI profiles", () => {
   const { profile } = Bun.TOML.parse(read("Cargo.toml")) as CargoManifest;
 
-  expect(profile.release).toEqual({ "codegen-units": 1 });
+  expect(profile.release).toEqual({ "codegen-units": 16 });
   expect(profile["release-hooks"]).toEqual({ inherits: "release" });
   expect(profile.dist).toEqual({ inherits: "release", lto: "fat", "codegen-units": 1 });
   expect(profile["wasm-release"]).toEqual({

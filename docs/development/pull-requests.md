@@ -42,21 +42,22 @@ To preview the selection without running the tests, use
 
 ## How PRs reuse Z3
 
-An approved PR from a fork, a maintainer PR and a push to `main` all use the same
-download. The build looks up its platform and compiler in
+An approved PR from a fork, a maintainer PR, a push to `main`, and **Release qualification** all use the same
+downloads. The build looks up its platform and compiler in
 [the list of reviewed Z3 archives](../../scripts/z3/z3-pins.json). It downloads the ZIP
 directly from `z3.talia.run` and checks its SHA-256 digest. CMake checks the build options
 before it links the library. No R2 key is needed.
 
 If the build has no matching pin, the download fails or the library is incompatible,
-CI compiles the pinned Z3 source. Workflows running inside a fork also build from source.
+CI compiles the pinned Z3 source. Workflows running inside a fork repository skip `z3.talia.run`
+for both the source pack and compiled libraries, fetching and compiling Z3 from upstream source.
 Opening a PR from that fork runs CI in the upstream repository once approved.
 
-CI also needs Z3’s source tree to check the build options. It reads the
-`vendor/z3` commit from Git and downloads the same source pack on all three
-platforms. It checks the pack’s SHA-256 digest and verifies the Git objects
+CI and qualification also need Z3’s source tree to check the build options. They read the
+`vendor/z3` commit from Git and download the same source pack on all three
+platforms. They check the pack’s SHA-256 digest and verify the Git objects
 before checkout. If the commit has no reviewed pack or the download fails
-verification, CI fetches just that commit from upstream.
+verification, the job shallow-fetches just that commit from upstream.
 
 Look for **Z3** in the job summary. Cargo can print `Compiling z3-sys` even when CMake
 installs a prebuilt library. The summary tells you whether CMake reused Z3 or built it.

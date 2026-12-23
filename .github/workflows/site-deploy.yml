@@ -1,15 +1,16 @@
 name: Deploy the site
 run-name: Deploy talia.run / ${{ inputs.tag || github.event.release.tag_name }}
 
-# Deploy the checked archive of the newest published stable release.
-# To roll back, run from the older stable tag and enter that tag as the input.
+# Deploy the checked archive of the newest published stable release, roll back from an older
+# stable tag, or deploy updated docs from protected main while pinning a published release's
+# verified /install script and browser talia.wasm binary.
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: The published stable tag whose checked site is deployed, for example v0.7.0
+        description: Published stable release tag for the site archive or pinned binaries, for example v0.7.0
         required: true
         type: string
 
@@ -19,15 +20,18 @@ permissions:
 jobs:
   deploy:
     if: >-
-      startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') &&
-      ((github.event_name == 'workflow_dispatch' && inputs.tag == github.ref_name) ||
-       (github.event_name == 'release' && github.event.release.draft == false &&
-        github.event.release.prerelease == false && github.event.release.tag_name == github.ref_name))
+      (startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') &&
+       ((github.event_name == 'workflow_dispatch' && inputs.tag == github.ref_name) ||
+        (github.event_name == 'release' && github.event.release.draft == false &&
+         github.event.release.prerelease == false && github.event.release.tag_name == github.ref_name))) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+       github.ref_protected && !github.event.repository.fork &&
+       startsWith(inputs.tag, 'v') && !contains(inputs.tag, '-'))
     concurrency:
       group: site-deploy
       cancel-in-progress: false
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     environment: site
     env:
       REPO: ${{ github.repository }}
@@ -36,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/tags/${{ env.TAG }}
+          ref: ${{ startsWith(github.ref, 'refs/tags/v') && format('refs/tags/{0}', env.TAG) || github.sha }}
           persist-credentials: false
       - name: Bun 1.4.3
         run: |
@@ -51,6 +55,7 @@ jobs:
           echo "$dir/bun-linux-x64" >> "$GITHUB_PATH"
       - name: The checked site of the tag
         id: site
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -78,13 +83,59 @@ jobs:
           test -f site/out/index.txt
           cmp scripts/install.sh site/out/install
           echo "deploy=true" >> "$GITHUB_OUTPUT"
+      - name: Build site from main with pinned release binaries
+        id: main_site
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: pin
+        run: |
+          set -euo pipefail
+          selected=$(gh api --paginate --slurp "repos/$REPO/releases?per_page=100" |
+            bun scripts/release/newest_release.ts)
+          test "$selected" = "$TAG"
+          sha=$(git rev-parse HEAD)
+          test "$sha" = "$GITHUB_SHA"
+          archive="talia-site-${TAG#v}.tar.gz"
+          gh release download "$TAG" --repo "$REPO" --dir "$RUNNER_TEMP" --pattern "$archive" --pattern SHA256SUMS
+          (
+            cd "$RUNNER_TEMP"
+            sha256sum -- "$archive" | diff - <(awk -v name="$archive" '$2 == name' SHA256SUMS)
+            tar -xOzf "$archive" out/install > "$RUNNER_TEMP/release-install.sh"
+            test "$(grep -c '^version=' "$RUNNER_TEMP/release-install.sh")" = 1
+            grep -qx "version=\${TALIA_VERSION:-${TAG#v}}" "$RUNNER_TEMP/release-install.sh"
+          )
+          if tar -tzf "$RUNNER_TEMP/$archive" out/talia/talia.wasm >/dev/null 2>&1; then
+            mkdir -p site/public/talia
+            tar -xOzf "$RUNNER_TEMP/$archive" out/talia/talia.wasm > site/public/talia/talia.wasm
+          fi
+          (
+            cd site
+            bun install --frozen-lockfile
+            bun run test:diagram-input
+            bun run test:diagram-version
+            bun run test:home-chart
+            bun run talia:check
+            bun run talia:verify-wasm
+            bun run build
+          )
+          cp "$RUNNER_TEMP/release-install.sh" site/out/install
+          cmp "$RUNNER_TEMP/release-install.sh" site/out/install
+          (
+            cd site
+            bun run check-docs-once
+            bun run check-links
+          )
+          test -f site/out/index.html
+          test -f site/out/index.txt
+          echo "deploy=true" >> "$GITHUB_OUTPUT"
       # Wrangler and all that it needs come from site/bun.lock, in a step that has no token.
       - name: Wrangler, as site/bun.lock pins it
         if: steps.site.outputs.deploy == 'true'
         working-directory: site
         run: bun install --frozen-lockfile
       - name: Deploy to Cloudflare
-        if: steps.site.outputs.deploy == 'true'
+        if: steps.site.outputs.deploy == 'true' || steps.main_site.outputs.deploy == 'true'
         working-directory: site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -99,8 +150,8 @@ jobs:
             --commit-hash "$(git rev-parse HEAD)" --commit-message "$TAG" --commit-dirty=true
       # index.txt holds the build id, which the site's framework makes anew for each build. The install script alone
       # does not show which build is served: it is the same in most releases.
-      - name: talia.run serves this build, with the install script of the tag
-        if: steps.site.outputs.deploy == 'true'
+      - name: talia.run serves this build, with the pinned install script
+        if: steps.site.outputs.deploy == 'true' || steps.main_site.outputs.deploy == 'true'
         run: |
           set -euo pipefail
           for attempt in 1 2 3 4 5 6; do
@@ -108,12 +159,12 @@ jobs:
             if curl -fsSL --max-time 60 -o "$RUNNER_TEMP/served-index.txt" https://talia.run/index.txt &&
               cmp "$RUNNER_TEMP/served-index.txt" site/out/index.txt &&
               curl -fsSL --max-time 60 -o "$RUNNER_TEMP/served-install.sh" https://talia.run/install &&
-              cmp "$RUNNER_TEMP/served-install.sh" scripts/install.sh; then
+              cmp "$RUNNER_TEMP/served-install.sh" site/out/install; then
               exit 0
             fi
             sleep 20
           done
           echo "talia.run does not serve this build: the deploy may have become a preview: check the project's production branch."
-          echo "If the build is served and only https://talia.run/install differs from scripts/install.sh of $TAG, the new site is live."
+          echo "If the build is served and only https://talia.run/install differs from site/out/install for $TAG, the new site is live."
           echo "Go back: run this workflow by hand from the previous tag, with that tag."
           exit 1

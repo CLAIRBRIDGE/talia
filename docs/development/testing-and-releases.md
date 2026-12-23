@@ -86,14 +86,13 @@ profiles in `.config/nextest.toml` control which tests run against that binary.
 
 | Cargo profile | Settings vs `release` | Intended use |
 | --- | --- | --- |
-| `release` | `codegen-units = 1` | Benchmarks, Release qualification (`gate.yml`), `just qualify-release`, `just provenance-join` and Release checks. |
+| `release` | `codegen-units = 16` | Release qualification (`gate.yml`), `just qualify-release`, `just provenance-join` and Release checks. |
 | `ci-release` | Inherits `release`, `codegen-units = 16` | Routine CI CLI builds, Clippy, hook checks, WASM parity, site record checks, and platform smoke checks without `test-hooks`. |
 | `test-fast` | Inherits `release`, `opt-level = 2`, `codegen-units = 16`, `incremental = true` | Local and CI selected test suites (`just test-changed`, `just test-unit`) with `--features test-hooks`. |
-| `release-hooks` | Inherits `release` (`codegen-units = 1`) | Hook-only release qualification (`just test-hooks-only`, `just test-release`, release `symbolic-seeds`). |
+| `release-hooks` | Inherits `release` (`codegen-units = 16`) | Hook-only release qualification (`just test-hooks-only`, `just test-release`, release `symbolic-seeds`). |
 | `dist` / `wasm-release` | Inherits `release`, LTO enabled, `codegen-units = 1` | Shipped distribution and browser `talia.wasm` builds. |
 
-Use `ci-release` locally when you want an optimized CLI binary without `test-hooks` and without
-paying for single-unit LLVM compilation. Pass `TALIA_BIN` to reuse that binary in `just wasm-check`
+Use `ci-release` locally when you want an optimized CLI binary in its own build directory without `test-hooks`. Pass `TALIA_BIN` to reuse that binary in `just wasm-check`
 or `just site-check` (leaving `TALIA_BIN` unset keeps the default `release` build in `just wasm-check`
 and `test-fast` in `just site-check`):
 
@@ -156,8 +155,9 @@ interactive engine.
 
 When the engine changes, CI uses the CLI it built for the Linux tests to compare the
 committed recordings and example reports. Changes to model blocks, demo data or the
-installer also run the full site check with WASM. Only the release workflow packages
-a checked export for deployment.
+installer also run the full site check with WASM. Release packages a checked site archive
+for each tag, and `site-deploy.yml` can also deploy updated docs from protected `main`
+while pinning a published stable release's verified `/install` script and `talia.wasm`.
 
 Run `just test-ci` to lint the workflows and exercise routing, receipt verification,
 packaging, recovery and cache tests locally. The **CI result** job checks whether

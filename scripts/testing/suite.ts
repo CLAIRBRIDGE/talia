@@ -62,7 +62,6 @@ function archive(suite: string, mode: "ci" | "release" | "hooks") {
     mode === "release"
       ? ["--release"]
       : ["--cargo-profile", mode === "ci" ? "test-fast" : "release-hooks", "--features", "test-hooks"];
-  if (mode === "hooks" && process.platform === "linux" && process.arch === "arm64") env.CARGO_BUILD_JOBS = "1";
   const path = join(required("RUNNER_TEMP"), "build.tar.zst");
   run("cargo", "nextest", "archive", ...profile, "--locked", "--archive-file", path);
   copy("cargo-nextest", suite);
