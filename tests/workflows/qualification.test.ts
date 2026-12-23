@@ -103,8 +103,19 @@ test("the ARM inputs reach both schedulers, the result verifier and the evidence
             evaluate(job.outputs.qualification, { steps: { schedule: { outputs: { qualification: flag } } } }),
           ).toBe(flag);
       }
+      for (const sliceJob of [jobs["conformance-core"], jobs["conformance-standalone"]]) {
+        expect(evaluate(sliceJob.if, child)).toBe(String(qualify));
+        expect(evaluate(sliceJob["runs-on"], child)).toBe(matrix.shard);
+      }
+      expect(evaluate(jobs["conformance-differential"].if, child)).toBe(String(qualify));
+      expect(evaluate(jobs["conformance-differential"]["runs-on"], { ...child, matrix: { narrow: false } })).toBe(
+        matrix.shard,
+      );
+      expect(evaluate(jobs["conformance-differential"]["runs-on"], { ...child, matrix: { narrow: true } })).toBe(
+        matrix.single,
+      );
       expect(evaluate(jobs.conformance.if, child)).toBe(String(qualify));
-      expect(evaluate(jobs.conformance["runs-on"], child)).toBe(matrix.burst);
+      expect(evaluate(jobs.conformance["runs-on"], child)).toBe(matrix.single);
       expect(
         evaluate(jobs.conformance.outputs.supplement, { steps: { evidence: { outputs: { "artifact-id": "733" } } } }),
       ).toBe("733");
@@ -123,23 +134,41 @@ test("the ARM inputs reach both schedulers, the result verifier and the evidence
     }
   }
 });
-test("supplemental checks prebuild both CLI profiles outside the per-check timeout and verify their own report", () => {
+test("supplemental slices reuse gate's verified release CLI without rebuilding and merge into a verified report", () => {
+  expect(jobs["conformance-differential"].needs).toBe("gate");
+  expect(jobs["conformance-core"].needs).toBe("gate");
+  expect(jobs["conformance-differential"].steps.some((s) => s.run?.includes("cargo build"))).toBe(false);
+  expect(jobs["conformance-differential"].steps.some((s) => s.run?.includes('--slice "$SLICE"'))).toBe(true);
+  expect(jobs["conformance-differential"].steps.some((s) => s.run?.includes("--no-build"))).toBe(true);
+
+  const coreSteps = jobs["conformance-core"].steps;
+  const runCore = coreSteps.findIndex((s) => s.run?.includes("--slice core"));
+  expect(runCore).toBeGreaterThan(0);
+  expect(coreSteps.slice(0, runCore).map((s) => s.run)).toContain("cargo build --locked --offline --bin talia");
+  expect(coreSteps.some((s) => s.run?.includes("cargo build --release"))).toBe(false);
+  expect(coreSteps[runCore].run).toContain("--no-build");
+
+  expect(jobs["conformance-standalone"].steps.some((s) => s.run?.includes("cargo build"))).toBe(false);
+  expect(jobs["conformance-standalone"].steps.some((s) => s.run?.includes("--slice"))).toBe(true);
+
   const { steps } = jobs.conformance;
-  const supplement = steps.findIndex((s) => s.run?.includes("--profile release-supplement"));
-  for (const expected of ["setup-lean", "setup-talia", "reuse-z3"]) {
-    const index = steps.findIndex((s) => s.uses === "./.github/actions/" + expected);
-    expect(index).toBeGreaterThan(0);
-    expect(index).toBeLessThan(supplement);
-  }
-  const earlier = steps.slice(0, supplement).map((s) => s.run);
-  expect(earlier).toContain("cargo build --locked --offline --bin talia");
-  expect(earlier).toContain("cargo build --release --locked --offline --bin talia");
-  expect(steps[supplement].run).toContain(
+  const merge = steps.findIndex((s) => s.run?.includes("--profile release-supplement --merge"));
+  expect(merge).toBeGreaterThan(0);
+  expect(steps[merge].run).toContain(
     'qualify.ts supplement --platform "$PLATFORM" --profile artifacts/conformance/profile.json',
   );
-  expect(steps[supplement + 1].id).toBe("evidence");
-  expect(steps[supplement + 1].with["if-no-files-found"]).toBe("error");
-  for (const job of [jobs.release, jobs.featured, jobs.result]) expect(JSON.stringify(job)).not.toContain("secrets.");
+  expect(steps[merge + 1].id).toBe("evidence");
+  expect(steps[merge + 1].with["if-no-files-found"]).toBe("error");
+  for (const job of [
+    jobs.release,
+    jobs.featured,
+    jobs.result,
+    jobs["conformance-differential"],
+    jobs["conformance-core"],
+    jobs["conformance-standalone"],
+    jobs.conformance,
+  ])
+    expect(JSON.stringify(job)).not.toContain("secrets.");
 });
 test("a release tag requires native evidence and packages without repeating qualification", () => {
   const tag = workflow("release");

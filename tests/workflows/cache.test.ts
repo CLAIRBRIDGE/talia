@@ -27,7 +27,7 @@ test("CI and qualification check the pin before fetching the submodule", () => {
     expect(consumers.map(([id]) => id)).toEqual(
       name === "ci"
         ? ["fast", "proofs", "linux-checked", "platforms", "glibc-floor"]
-        : ["gate", "hooks", "conformance"],
+        : ["gate", "hooks", "conformance-core", "conformance-standalone"],
     );
     for (const job of Object.values(jobs)) {
       for (const step of job.steps)

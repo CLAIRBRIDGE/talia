@@ -40,6 +40,10 @@ libc = "=0.2.191"
 serde_json = { version = "=1.0.154", features = ["arbitrary_precision", "raw_value"] }
 talia = { path = "../.." }
 
+[profile.dev.package.z3-sys]
+opt-level = 3
+debug = false
+
 [profile.fuzz]
 inherits = "release"
 codegen-units = 1

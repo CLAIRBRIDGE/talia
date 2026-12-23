@@ -7,7 +7,7 @@ const cases = (size: number) =>
 const response = (matches: Match[]) => ({ matches, inventory: { "rust-suites": {} } });
 
 test("large isolated selections share a bounded number of jobs", () => {
-  expect(partitionCount("release", 3610, true)).toBe(2);
+  expect(partitionCount("release", 3610, true)).toBe(4);
   expect(partitionCount("release", 3610, true, 3)).toBe(2);
   expect(partitionCount("tools", 565, true)).toBe(2);
   expect(partitionCount("default", 2959, true)).toBe(2);
@@ -28,26 +28,28 @@ test("a filtered release keeps exclusive jobs exact and checks the ordinary part
     if (expr === filter) return response(tests);
     expect(expr).toStartWith("(" + filter + ") - ");
     if (!shard) return response(ordinary);
-    expect(parts).toBe(2);
-    return response(ordinary.filter((_, i) => (i % 2) + 1 === shard));
+    expect(parts).toBe(4);
+    return response(ordinary.filter((_, i) => (i % 4) + 1 === shard));
   };
   const tasks = split(list, "release", filter, selected, false, true);
   expect(tasks.map(({ row }) => [row.count, row.shard, row.parts])).toEqual([
-    [1600, 1, 2],
-    [1600, 2, 2],
+    [800, 1, 4],
+    [800, 2, 4],
+    [800, 3, 4],
+    [800, 4, 4],
     [1, 0, undefined],
   ]);
   const rows = tasks.map(({ row }) => row);
   expect(verifyMatrix(JSON.stringify(rows), "3201", ["release"])).toEqual(rows);
-  expect(argsFor("release", tasks[1].filter, 2, 2)).toEqual([
+  expect(argsFor("release", tasks[1].filter, 2, 4)).toEqual([
     "--profile",
     "full",
     "-E",
     tasks[1].filter,
     "--partition",
-    "hash:2/2",
+    "hash:2/4",
   ]);
-  expect(argsFor("release", tasks[2].filter, 0)).toEqual(["--profile", "full", "-E", tasks[2].filter]);
+  expect(argsFor("release", tasks[4].filter, 0)).toEqual(["--profile", "full", "-E", tasks[4].filter]);
   for (const first of [ordinary.slice(0, 1), [solo], [ordinary[0], ordinary[0]]]) {
     const bad: List = (lane, expr, shard, parts) => (shard === 1 ? response(first) : list(lane, expr, shard, parts));
     expect(() => split(bad, "release", filter, selected, false, true)).toThrow();

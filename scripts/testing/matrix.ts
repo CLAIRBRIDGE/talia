@@ -86,9 +86,21 @@ export function validateInventory(value: unknown) {
 
 export function validateTask({ row, filter }: Task) {
   if (!row.single) return;
-  const [binary, name, ...rest] = row.name.split(" ");
-  if (!name || rest.length || filter !== exact({ binary, name }))
-    throw Error("Exclusive test does not match the planned filter");
+  if (row.count === 1) {
+    const [binary, name, ...rest] = row.name.split(" ");
+    if (!name || rest.length || filter !== exact({ binary, name }))
+      throw Error("Exclusive test does not match the planned filter");
+    return;
+  }
+  const parts = filter.split(" | ");
+  const seen = new Set<string>();
+  if (parts.length !== row.count) throw Error("Exclusive group does not match the planned count");
+  for (const part of parts) {
+    const match = /^\(binary_id\(=([\w:/.-]+)\) & test\(=([\w:]+)\)\)$/.exec(part);
+    if (!match || seen.has(`${match[1]} ${match[2]}`))
+      throw Error("Exclusive group contains an invalid or duplicate selector");
+    seen.add(`${match[1]} ${match[2]}`);
+  }
 }
 
 export function expressible(test: Match) {
@@ -112,22 +124,23 @@ export function schedule(
   exclusive: Set<string>,
   shard = 0,
   parts?: number,
+  groupExclusive = true,
 ): Task[] {
   const [readers] = toolReaders(ROOT);
   const tasks: Task[] = [];
   const normal = tests.filter((test) => !exclusive.has(key(test)));
   const alone = tests.filter((test) => exclusive.has(key(test)));
-  const add = (cases: Match[], expression: string, single: boolean) => {
-    const name = single ? key(cases[0]) : lane + (shard ? " " + shard + "/" + (parts ?? 2) : "");
+  const needsJvm = ({ name }: Match) =>
+    /(?:^|::)tool_(apalache|tlc)(_[a-z_]+)?::/.test(name) ||
+    readers.get(name)?.some((tool) => tool === "apalache" || tool === "tlc") === true;
+  const add = (cases: Match[], expression: string, single: boolean, customName?: string, customId?: string) => {
+    const name = customName ?? (single ? key(cases[0]) : lane + (shard ? " " + shard + "/" + (parts ?? 2) : ""));
     const id =
+      customId ??
       lane +
-      (shard ? "-" + shard + (parts ? "-of-" + parts : "") : "") +
-      (single ? "-" + Bun.hash(name).toString(16) : "");
-    const jvm = cases.some(
-      ({ name }) =>
-        /(?:^|::)tool_(apalache|tlc)(_[a-z_]+)?::/.test(name) ||
-        readers.get(name)?.some((tool) => tool === "apalache" || tool === "tlc"),
-    );
+        (shard ? "-" + shard + (parts ? "-of-" + parts : "") : "") +
+        (single ? "-" + Bun.hash(name).toString(16) : "");
+    const jvm = cases.some(needsJvm);
     const lean = cases.some(usesLean);
     tasks.push({
       row: { lane, id, name, single, count: cases.length, jvm, lean, shard, ...(parts === undefined ? {} : { parts }) },
@@ -140,7 +153,27 @@ export function schedule(
       alone.length ? "(" + filter + ") - (" + alone.map((test) => "(" + exact(test) + ")").join(" | ") + ")" : filter,
       false,
     );
-  for (const test of alone) add([test], exact(test), true);
+  if (!groupExclusive) {
+    for (const test of alone) add([test], exact(test), true);
+  } else {
+    const plain = alone.filter((test) => !needsJvm(test) && !usesLean(test));
+    const tool = alone.filter((test) => needsJvm(test) || usesLean(test));
+    for (const [suffix, bucket] of [
+      ["", plain],
+      ["-jvm", tool],
+    ] as const) {
+      if (!bucket.length) continue;
+      if (bucket.length === 1) {
+        add(bucket, exact(bucket[0]), true);
+      } else {
+        const ordered = bucket.toSorted((a, b) => (key(a) < key(b) ? -1 : 1));
+        const expr = ordered.map((test) => "(" + exact(test) + ")").join(" | ");
+        const groupName = lane + " exclusive" + (suffix ? " jvm" : "");
+        const groupId = lane + (shard ? "-" + shard : "") + "-exclusive" + suffix;
+        add(ordered, expr, true, groupName, groupId);
+      }
+    }
+  }
   return tasks;
 }
 
@@ -152,14 +185,15 @@ export function parallelism(value: string | undefined) {
 
 function validShard({ lane, name, shard, parts, single }: Record<string, unknown>) {
   if (parts === undefined) return shard === 0 || (lane === "default" && (shard === 1 || shard === 2));
+  const validParts = lane === "release" ? parts === 2 || parts === 4 : parts === 2;
   return (
     !single &&
     (lane === "release" || lane === "tools" || lane === "default") &&
-    parts === 2 &&
+    validParts &&
     typeof shard === "number" &&
     Number.isSafeInteger(shard) &&
     shard >= 1 &&
-    shard <= parts &&
+    shard <= (parts as number) &&
     name === lane + " " + shard + "/" + parts
   );
 }
@@ -187,7 +221,6 @@ export function rows(value: string | undefined, allowed: readonly string[]) {
       typeof row.count !== "number" ||
       !Number.isSafeInteger(row.count) ||
       row.count < 1 ||
-      (row.single && row.count !== 1) ||
       !validShard(row)
     )
       throw Error("Invalid test matrix row");

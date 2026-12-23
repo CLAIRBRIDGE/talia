@@ -127,7 +127,7 @@ their logs along with a `profile.json` that records input SHA-256 hashes. Previe
 with `--list` and use a fresh output directory for the run.
 
 ```sh
-python3 -B scripts/conformance/check_conformance.py --profile fast --list
+bun scripts/conformance/check_conformance.ts --profile fast --list
 just conformance fast artifacts/fast
 ```
 

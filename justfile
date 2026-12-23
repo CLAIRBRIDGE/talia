@@ -110,7 +110,7 @@ conformance PROFILE="release" OUT="":
     if [ -z "$out" ]; then
         out="artifacts/conformance-$profile-$(date +%Y%m%d-%H%M%S)"
     fi
-    python3 -B scripts/conformance/check_conformance.py --profile {{quote(PROFILE)}} --java "${TALIA_JAVA:-java}" --lean "${TALIA_LEAN:-lean}" --out "$out"
+    bun scripts/conformance/check_conformance.ts --profile {{quote(PROFILE)}} --java "${TALIA_JAVA:-java}" --lean "${TALIA_LEAN:-lean}" --out "$out"
 
 # Run the join provenance tier locally (check, test-join, wasm-check, check-release-hooks). Sign separately with `just provenance-sign join --base BASE`.
 provenance-join BASE:

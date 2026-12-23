@@ -9,8 +9,13 @@ export function argsFor(lane: Profile, filter: string, shard: number, parts = 2)
 }
 
 export function partitionCount(lane: Profile, count: number, isolate: boolean, cap = 8) {
+  if (!isolate) return 1;
+  if (lane === "release" && count >= 1600) {
+    if (cap >= 4) return 4;
+    return cap >= 2 ? 2 : 1;
+  }
   const minimum = { release: 1600, default: 1024, tools: 256, hooks: Infinity };
-  return isolate && cap >= 2 && count >= minimum[lane] ? 2 : 1;
+  return cap >= 2 && count >= minimum[lane] ? 2 : 1;
 }
 
 function toolsFilter(tests: Match[]) {
@@ -72,11 +77,12 @@ export function split(
   for (const shard of partition ? [1, 2] : [0]) {
     const tests = shard ? list(lane, filter, shard).matches : selected;
     for (const task of schedule(lane, filter, tests, alone, shard)) {
-      const assigned = task.row.single
-        ? tests.filter((test) => key(test) === task.row.name)
-        : task.filter === filter
-          ? tests
-          : list(lane, task.filter, shard).matches;
+      const assigned =
+        task.row.single && task.row.count === 1
+          ? tests.filter((test) => key(test) === task.row.name)
+          : task.filter === filter
+            ? tests
+            : list(lane, task.filter, shard).matches;
       if (assigned.length !== task.row.count) throw Error("Unexpected count for " + task.row.name);
       for (const test of assigned) if (!pending.delete(key(test))) throw Error("Duplicate or unexpected " + key(test));
       const parts = partitionCount(lane, assigned.length, isolate && !partition && !task.row.single, cap);

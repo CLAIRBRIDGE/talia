@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Conformance gate for the scalar backend and its direct Lean JSON loader."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -38,15 +39,22 @@ MUTATIONS = [
 ]
 
 
-def run(command, log, timeout=180, **kwargs):
+def run(command, log, timeout=360, **kwargs):
     result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, **kwargs, encoding='utf-8')
     log.write_text(result.stdout + result.stderr, encoding='utf-8')
     return result
 
 
+def dev_cargo_env():
+    env = os.environ.copy()
+    env.setdefault('CARGO_PROFILE_DEV_DEBUG', '0')
+    env['CARGO_INCREMENTAL'] = '1'
+    return env
+
+
 def build(project, target, log):
     result = run(['cargo', 'build', '--manifest-path', str(project / 'Cargo.toml'),
-                  '--target-dir', str(target), '--locked', '--offline'], log, cwd=ROOT)
+                  '--target-dir', str(target), '--locked', '--offline'], log, cwd=ROOT, env=dev_cargo_env())
     if result.returncode:
         raise ValueError(f'compiler build failed: {log}')
     return cargo_binary(project, 'talia-emitter-eval', target=target)
@@ -54,7 +62,8 @@ def build(project, target, log):
 
 def build_main(project, target, log):
     result = run(['cargo', 'build', '--manifest-path', str(project / 'Cargo.toml'),
-                  '--target-dir', str(target), '--locked', '--offline'], log, timeout=360, cwd=project)
+                  '--target-dir', str(target), '--locked', '--offline', '--bin', 'talia'],
+                 log, timeout=360, cwd=project, env=dev_cargo_env())
     if result.returncode:
         raise ValueError(f'main compiler build failed: {log}')
     return cargo_binary(project, 'talia', target=target)
@@ -122,8 +131,9 @@ def check_main(binary, exporter, source, destination, lean, should_accept):
 
 
 def corrupt_ir(binary, original, out, lean):
-    cases = []
-    for name in ['format_boolean', 'missing_state', 'undeclared_read', 'invalid_identifier', 'unknown_constructor', 'malformed_json']:
+    names = ['format_boolean', 'missing_state', 'undeclared_read', 'invalid_identifier', 'unknown_constructor', 'malformed_json']
+
+    def run_case(name):
         data = json.loads(json.dumps(original))
         if name == 'format_boolean':
             data['format'] = True
@@ -140,8 +150,10 @@ def corrupt_ir(binary, original, out, lean):
         destination = out / f'wire-{name}-certificate'
         result = run([str(binary), 'certify-ir', str(path), str(destination), '--lean', str(lean)],
                      out / f'wire-{name}.log', cwd=ROOT)
-        cases.append({'name': name, 'rejected_without_output': result.returncode == 2 and not destination.exists()})
-    return cases
+        return {'name': name, 'rejected_without_output': result.returncode == 2 and not destination.exists()}
+
+    with ThreadPoolExecutor(max_workers=min(len(names), os.cpu_count() or 1)) as pool:
+        return list(pool.map(run_case, names))
 
 
 def verify_fixtures():
@@ -228,13 +240,17 @@ def main():
     stage_isolated_project(ROOT, project)
     mutant_target = out / 'main-target'
     main_binary = build_main(project, mutant_target, out / 'main-build.log')
-    exporter = build(project / 'experiments/emitter', mutant_target, out / 'exporter-build.log')
-    records = [check(binary, source, out / name, lean, True) for name, source in CASES]
-    # The integer IR no longer narrows through the comparison library's i64 AST.
-    large = check(binary, LARGE_INTEGER, out / 'large_integer', lean, True)
-    records.append(check_main(main_binary, binary, CASES[0][1], out / 'main_cli', lean, True))
+    workers = min(8, os.cpu_count() or 1)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        case_futures = [pool.submit(check, binary, source, out / name, lean, True) for name, source in CASES]
+        # The integer IR no longer narrows through the comparison library's i64 AST.
+        large_future = pool.submit(check, binary, LARGE_INTEGER, out / 'large_integer', lean, True)
+        main_future = pool.submit(check_main, main_binary, binary, CASES[0][1], out / 'main_cli', lean, True)
+        records = [future.result() for future in case_futures]
+        large = large_future.result()
+        records.append(main_future.result())
     records.extend(run_main_mutations(
-        ROOT, project, mutant_target, main_binary, exporter, CASES[0][1], out, lean))
+        ROOT, project, mutant_target, main_binary, binary, CASES[0][1], out, lean))
     unsupported_checks = check_unsupported(binary, out)
     original = json.loads((out / 'swap_preserve/actual-ir.json').read_text(encoding='utf-8'))
     wire_checks = corrupt_ir(binary, original, out, lean)

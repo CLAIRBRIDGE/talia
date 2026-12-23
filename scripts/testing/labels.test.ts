@@ -44,6 +44,12 @@ test("ordinary shard labels, test counts and model checks distinguish CI and rel
   expect(label({ ...row, shard: 2, parts: 4 })).toBe("Release · 2/4");
   expect(label(row)).toBe("Release · 6 tests");
   expect(label({ ...row, count: 3610 })).toBe("Release · 3,610 tests");
+  expect(label({ ...row, single: true, count: 17, name: "release exclusive", jvm: false })).toBe(
+    "Release · Exclusive · 17 tests",
+  );
+  expect(label({ ...row, single: true, count: 6, name: "release exclusive jvm", jvm: true })).toBe(
+    "Release · Exclusive · JVM · 6 tests",
+  );
   expect(label({ ...row, lane: "hooks", count: 1 })).toBe("Hooks · 1 test");
   expect(label({ ...row, lane: "seeds" })).toBe("Symbolic seeds");
   expect(label({ ...row, lane: "reports" })).toBe("Report checks");

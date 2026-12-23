@@ -54,10 +54,9 @@ function cargoPackage(
 
 test("the supplement removes exactly the full Nextest invocation from the standalone release profile", () => {
   const plan = (profile: string) => {
-    const listed = Bun.spawnSync(
-      ["python3", "-B", "scripts/conformance/check_conformance.py", "--profile", profile, "--list"],
-      { cwd: ROOT },
-    );
+    const listed = Bun.spawnSync(["bun", "scripts/conformance/check_conformance.ts", "--profile", profile, "--list"], {
+      cwd: ROOT,
+    });
     expect(listed.exitCode, listed.stderr.toString()).toBe(0);
     return listed.stdout.toString().trim().split("\n");
   };

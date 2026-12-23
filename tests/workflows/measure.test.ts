@@ -76,7 +76,7 @@ test("the resource report follows the build steps and runs even when they fail",
     ["ci", ["fast", "proofs", "site", "linux-checked", "platforms", "glibc-floor"]],
     ["release", ["wasm", "qualify"]],
     ["z3-publish", ["publish"]],
-    ["gate-platform", ["gate", "hooks", "conformance"]],
+    ["gate-platform", ["gate", "hooks", "conformance-differential", "conformance-core", "conformance-standalone"]],
   ] as const) {
     for (const id of jobs) {
       const steps = workflow(name).jobs[id].steps ?? [];

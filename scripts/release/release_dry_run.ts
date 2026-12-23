@@ -184,8 +184,8 @@ export async function dryRun(options: Options, run = runCommand) {
   try {
     if (!options["skip-conformance"]) {
       const command = [
-        "python3",
-        "scripts/conformance/check_conformance.py",
+        "bun",
+        "scripts/conformance/check_conformance.ts",
         "--profile",
         "release",
         "--out",

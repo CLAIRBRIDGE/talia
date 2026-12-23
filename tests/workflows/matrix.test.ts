@@ -200,7 +200,16 @@ test("each native platform dispatches independently, retaining protected secrets
   expect(gate.release.needs).toBe("gate");
   expect(gate.hooks.needs).toBe("gate");
   expect(gate.featured.needs).toBe("hooks");
-  expect(gate.result.needs).toEqual(["gate", "release", "hooks", "featured", "conformance"]);
+  expect(gate.result.needs).toEqual([
+    "gate",
+    "release",
+    "hooks",
+    "featured",
+    "conformance-differential",
+    "conformance-core",
+    "conformance-standalone",
+    "conformance",
+  ]);
   expect(gate.result.if).toBe("always()");
   expect(gate.result.steps.map((step) => step.run)).toContain("bun scripts/ci/result.ts gate");
   expect(gate.gate.steps.some((s) => s.run?.startsWith("cargo build --release --locked"))).toBe(true);

@@ -101,8 +101,13 @@ export function label(row: DisplayRow): string {
   const profile = row.lane[0].toUpperCase() + row.lane.slice(1);
   let description = row.count.toLocaleString("en-US") + (row.count === 1 ? " test" : " tests");
   if (row.single) {
-    known ??= inventory();
-    description = known.get(row.name) ?? fallback(row.name);
+    if (row.count === 1) {
+      known ??= inventory();
+      description = known.get(row.name) ?? fallback(row.name);
+    } else {
+      const tools = row.jvm ? " · JVM" : "";
+      description = `Exclusive${tools} · ${row.count.toLocaleString("en-US")} tests`;
+    }
   } else if (row.shard) description = `${row.shard}/${row.parts ?? 2}`;
   return `${profile} · ${description}`;
 }

@@ -14,6 +14,9 @@ on:
       single:
         required: true
         type: string
+      shard:
+        required: true
+        type: string
       burst:
         required: true
         type: string
@@ -49,6 +52,8 @@ jobs:
       parallelism: ${{ steps.schedule.outputs.parallelism }}
       suite: ${{ steps.archive.outputs.artifact-id }}
       inventory: ${{ steps.inventory.outputs.artifact-id }}
+      cli: ${{ steps.cli.outputs.artifact-id }}
+      cli_sha256: ${{ steps.cli_hash.outputs.sha256 }}
       z3_mode: ${{ steps.handoff.outputs.mode }}
       z3_receipt: ${{ steps.handoff.outputs.receipt }}
       z3_artifact: ${{ steps.z3.outputs.artifact-id }}
@@ -104,6 +109,20 @@ jobs:
           retention-days: 7
       - name: No test hook in the shipped build
         run: bun scripts/ci/check_test_hooks.ts --binary target/release/talia
+      - id: cli_hash
+        name: Hash release CLI for conformance reuse
+        if: inputs.qualify
+        run: echo "sha256=$(shasum -a 256 target/release/talia | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+      - id: cli
+        name: Share release CLI with conformance slices
+        if: inputs.qualify
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate-cli-${{ inputs.platform }}-${{ github.run_attempt }}
+          path: target/release/talia
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
       - id: schedule
         name: Build and schedule release tests
         env:
@@ -150,7 +169,7 @@ jobs:
         include: ${{ fromJSON(needs.gate.outputs.matrix) }}
     runs-on: >-
       ${{ inputs.mode == 'vm' && inputs.platform == 'linux-x64' && format('{0}-kvm-x64', github.event.repository.name)
-          || inputs.mode == 'blacksmith' && ((matrix.single || (inputs.focus && matrix.count == 1)) && inputs.single || inputs.burst)
+          || inputs.mode == 'blacksmith' && ((matrix.single || (inputs.focus && matrix.count == 1)) && inputs.single || (matrix.parts > 1 && inputs.shard) || inputs.burst)
           || inputs.hosted }}
     timeout-minutes: ${{ (matrix.single || (inputs.focus && matrix.count == 1)) && 30 || 360 }}
     steps:
@@ -275,7 +294,7 @@ jobs:
         include: ${{ fromJSON(needs.hooks.outputs.matrix) }}
     runs-on: >-
       ${{ inputs.mode == 'vm' && inputs.platform == 'linux-x64' && format('{0}-kvm-x64', github.event.repository.name)
-          || inputs.mode == 'blacksmith' && ((matrix.single || (inputs.focus && matrix.count == 1)) && inputs.single || inputs.burst)
+          || inputs.mode == 'blacksmith' && ((matrix.single || (inputs.focus && matrix.count == 1)) && inputs.single || (matrix.parts > 1 && inputs.shard) || inputs.burst)
           || inputs.hosted }}
     timeout-minutes: ${{ (matrix.single || (inputs.focus && matrix.count == 1)) && 30 || 360 }}
     steps:
@@ -301,13 +320,69 @@ jobs:
           lean: ${{ matrix.lean }}
           budgets: ${{ vars.TALIA_STEP_BUDGETS }}
 
-  conformance:
-    name: Supplemental conformance
+  conformance-differential:
+    name: Supplemental · ${{ matrix.slice }}
+    needs: gate
     if: inputs.qualify
-    outputs:
-      supplement: ${{ steps.evidence.outputs.artifact-id }}
-    runs-on: ${{ inputs.mode == 'blacksmith' && inputs.burst || inputs.hosted }}
-    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slice: native-differential
+            narrow: false
+          - slice: symbolic-differential
+            narrow: true
+    runs-on: >-
+      ${{ inputs.mode == 'blacksmith' && (matrix.narrow && inputs.single || inputs.shard)
+          || inputs.hosted }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - uses: ./.github/actions/setup-jvm
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.gate.outputs.cli }}
+          merge-multiple: true
+          path: target/release
+      - name: Verify shared release CLI
+        env:
+          CLI_SHA256: ${{ needs.gate.outputs.cli_sha256 }}
+        run: |
+          set -euo pipefail
+          chmod +x target/release/talia
+          echo "$CLI_SHA256  target/release/talia" | shasum -a 256 -c -
+      - name: Run differential conformance slice
+        shell: bun scripts/ci/measure.ts conformance "{0}"
+        env:
+          TALIA_REQUIRE_TOOLS: '1'
+          SLICE: ${{ matrix.slice }}
+        run: >-
+          bun scripts/conformance/check_conformance.ts --profile release-supplement --slice "$SLICE"
+          --no-build --out artifacts/conformance-"$SLICE" --java "$TALIA_JAVA"
+      - name: Save conformance slice reports and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conformance-slice-${{ matrix.slice }}-${{ inputs.platform }}-${{ github.run_attempt }}
+          path: artifacts/conformance-${{ matrix.slice }}/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Report step times and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+        run: bun scripts/ci/measure.ts report
+
+  conformance-core:
+    name: Supplemental · core
+    needs: gate
+    if: inputs.qualify
+    runs-on: ${{ inputs.mode == 'blacksmith' && inputs.shard || inputs.hosted }}
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -329,46 +404,49 @@ jobs:
         if: ${{ !github.event.repository.fork }}
         run: python3 -B scripts/z3/z3_r2.py restore-public release
       - uses: ./.github/actions/setup-lean
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.gate.outputs.cli }}
+          merge-multiple: true
+          path: target/release
+      - name: Verify shared release CLI
+        env:
+          CLI_SHA256: ${{ needs.gate.outputs.cli_sha256 }}
+        run: |
+          set -euo pipefail
+          chmod +x target/release/talia
+          echo "$CLI_SHA256  target/release/talia" | shasum -a 256 -c -
       - name: Fetch dependencies for offline checks
         run: |
           cargo fetch --locked
           cargo fetch --locked --manifest-path experiments/emitter/Cargo.toml
           cargo fetch --locked --manifest-path tools/talia-fuzz/Cargo.toml
-      # The conformance driver limits each check to 30 minutes. Keep cold Z3 builds outside that window.
-      - name: Prepare the release CLI for conformance
-        shell: bun scripts/ci/measure.ts release-cli "{0}"
-        run: cargo build --release --locked --offline --bin talia
+      # Build debug CLI once outside the per-check timeout for compiler comparisons and debug/release parity.
       - name: Prepare the debug CLI for compiler comparisons
         shell: bun scripts/ci/measure.ts debug-cli "{0}"
+        env:
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_INCREMENTAL: '1'
         run: cargo build --locked --offline --bin talia
-      - uses: ./.github/actions/reuse-z3
-      - name: Run supplemental conformance
+      - name: Report Z3 installation for core conformance
+        uses: ./.github/actions/reuse-z3
+      - name: Run core conformance slice
         shell: bun scripts/ci/measure.ts conformance "{0}"
         env:
           TALIA_REQUIRE_TOOLS: '1'
-          TALIA_PRUNE_MUTATION_ARTIFACTS: '1'
-          PLATFORM: ${{ inputs.platform }}
-        run: |
-          python3 -B scripts/conformance/check_conformance.py --profile release-supplement --out artifacts/conformance --java "$TALIA_JAVA" --lean "$TALIA_LEAN"
-          bun scripts/release/qualify.ts supplement --platform "$PLATFORM" --profile artifacts/conformance/profile.json
-      - id: evidence
-        name: Save conformance reports and logs
+        run: >-
+          bun scripts/conformance/check_conformance.ts --profile release-supplement --slice core
+          --no-build --out artifacts/conformance-core --java "$TALIA_JAVA" --lean "$TALIA_LEAN"
+      - name: Save conformance slice reports and logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: conformance-${{ inputs.platform }}-${{ github.run_attempt }}
+          name: conformance-slice-core-${{ inputs.platform }}-${{ github.run_attempt }}
           path: |
-            artifacts/conformance/
-            !artifacts/conformance/backend-faults/cargo-target/**
-            !artifacts/conformance/backend-faults/mutant-project/**
-            !artifacts/conformance/backend-faults/*-compiler*
-            !artifacts/conformance/scalar-certification/main-target/**
-            !artifacts/conformance/scalar-certification/mutant-project/**
-            !artifacts/conformance/scalar-certification/*/talia*
-            !artifacts/conformance/scalar-certification/*/compiler*
-            !artifacts/conformance/binary/relocated compiler/**
+            artifacts/conformance-core/
+            !artifacts/conformance-core/binary/relocated compiler/**
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
       - name: Report step times and resource use
         if: always()
         continue-on-error: true
@@ -376,10 +454,113 @@ jobs:
           TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
         run: bun scripts/ci/measure.ts report
 
+  conformance-standalone:
+    name: Supplemental · ${{ matrix.slice }}
+    if: inputs.qualify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slice: faults
+            lean: false
+          - slice: emitter
+            lean: true
+    runs-on: ${{ inputs.mode == 'blacksmith' && inputs.shard || inputs.hosted }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - name: Check out pinned Z3 source
+        timeout-minutes: 3
+        uses: ./.github/actions/z3-source
+      - uses: ./.github/actions/setup-talia
+        with:
+          tools: 'true'
+          z3-cache: "true"
+          nextest-asset: ${{ inputs.nextest-asset }}
+          nextest-sha256: ${{ inputs.nextest-sha256 }}
+      - name: Download and verify Z3 from z3.talia.run
+        if: ${{ !github.event.repository.fork }}
+        run: python3 -B scripts/z3/z3_r2.py restore-public release
+      - uses: ./.github/actions/setup-lean
+        if: ${{ matrix.lean }}
+      - name: Fetch dependencies for offline checks
+        run: |
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path experiments/emitter/Cargo.toml
+          cargo fetch --locked --manifest-path tools/talia-fuzz/Cargo.toml
+      - name: Run supplemental conformance slice
+        shell: bun scripts/ci/measure.ts conformance "{0}"
+        env:
+          TALIA_REQUIRE_TOOLS: '1'
+          TALIA_PRUNE_MUTATION_ARTIFACTS: '1'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_INCREMENTAL: '1'
+          SLICE: ${{ matrix.slice }}
+        run: |
+          bun scripts/conformance/check_conformance.ts --profile release-supplement --slice "$SLICE" --out artifacts/conformance-"$SLICE" --java "$TALIA_JAVA" --lean "${TALIA_LEAN:-lean}"
+      - name: Save conformance slice reports and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conformance-slice-${{ matrix.slice }}-${{ inputs.platform }}-${{ github.run_attempt }}
+          path: |
+            artifacts/conformance-${{ matrix.slice }}/
+            !artifacts/conformance-${{ matrix.slice }}/backend-faults/cargo-target/**
+            !artifacts/conformance-${{ matrix.slice }}/backend-faults/mutant-project/**
+            !artifacts/conformance-${{ matrix.slice }}/backend-faults/*-compiler*
+            !artifacts/conformance-${{ matrix.slice }}/scalar-certification/main-target/**
+            !artifacts/conformance-${{ matrix.slice }}/scalar-certification/mutant-project/**
+            !artifacts/conformance-${{ matrix.slice }}/scalar-certification/*/talia*
+            !artifacts/conformance-${{ matrix.slice }}/scalar-certification/*/compiler*
+          if-no-files-found: error
+          retention-days: 7
+      - name: Report step times and resource use
+        if: always()
+        continue-on-error: true
+        env:
+          TALIA_STEP_BUDGETS: ${{ vars.TALIA_STEP_BUDGETS }}
+        run: bun scripts/ci/measure.ts report
+
+  conformance:
+    name: Supplemental conformance
+    needs: [conformance-differential, conformance-core, conformance-standalone]
+    if: inputs.qualify
+    outputs:
+      supplement: ${{ steps.evidence.outputs.artifact-id }}
+    runs-on: ${{ inputs.mode == 'blacksmith' && inputs.single || inputs.hosted }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: conformance-slice-*-${{ inputs.platform }}-${{ github.run_attempt }}
+          path: artifacts/conformance-slices
+      - name: Merge and verify supplemental conformance
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          bun scripts/conformance/check_conformance.ts --profile release-supplement --merge artifacts/conformance-slices --out artifacts/conformance
+          bun scripts/release/qualify.ts supplement --platform "$PLATFORM" --profile artifacts/conformance/profile.json
+      - id: evidence
+        name: Save conformance reports and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conformance-${{ inputs.platform }}-${{ github.run_attempt }}
+          path: artifacts/conformance/
+          if-no-files-found: error
+          retention-days: 30
+
   result:
     name: ${{ inputs.focus && 'Diagnostic result' || inputs.filter && 'Filtered result' || 'Release qualification result' }}
     if: always()
-    needs: [gate, release, hooks, featured, conformance]
+    needs: [gate, release, hooks, featured, conformance-differential, conformance-core, conformance-standalone, conformance]
     runs-on: ${{ inputs.qualify && (inputs.mode == 'blacksmith' && inputs.single || inputs.hosted) || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:

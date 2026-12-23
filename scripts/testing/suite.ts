@@ -244,7 +244,7 @@ export function gateRows(
   const selected = list(mode, filter);
   verifyFailures(expected, selected.matches);
   console.log("Exact diagnostic selection", JSON.stringify(expected));
-  const tasks = schedule(mode, failureFilter(expected), selected.matches, alone);
+  const tasks = schedule(mode, failureFilter(expected), selected.matches, alone, 0, undefined, false);
   const normal = expected.filter((test) => !alone.has(key(test)));
   for (const task of tasks) {
     if (task.row.lean) throw Error("Lean tests are excluded from release qualification");

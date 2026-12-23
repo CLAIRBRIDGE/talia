@@ -29,7 +29,7 @@ The check covers the repository root, `scripts/` directories, `.github/`, `tools
 | --- | --- |
 | [build](build/) | Compiler builds, native tool discovery and the WebAssembly smoke test |
 | [ci](ci/) | Workflow planning, job results, repository checks, test hook filters, baselines and the offline documentation sync |
-| [conformance](conformance/) | [Conformance profiles](conformance/check_conformance.py), model comparisons and compiler checks |
+| [conformance](conformance/) | [Conformance profiles](conformance/check_conformance.ts), model comparisons and compiler checks |
 | [lean](lean/) | The Lean reference build, proofs and dependency checks |
 | [release](release/) | Release archives, provenance, platform compatibility and dry runs |
 | [testing](testing/) | Test selection, generated tests and constant evaluation comparisons |

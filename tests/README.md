@@ -331,11 +331,11 @@ python3 -B -m unittest discover -s tests/python
 Choose a profile to save logs and input hashes. Each run needs a fresh output directory.
 
 ```sh
-python3 scripts/conformance/check_conformance.py \
+bun scripts/conformance/check_conformance.ts \
   --profile fast --out artifacts/fast
-python3 scripts/conformance/check_conformance.py \
+bun scripts/conformance/check_conformance.ts \
   --profile expanded --out artifacts/expanded
-python3 scripts/conformance/check_conformance.py \
+bun scripts/conformance/check_conformance.ts \
   --profile release --out artifacts/release
 ```
 
