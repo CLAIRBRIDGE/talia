@@ -180,8 +180,9 @@ The release's ARM64 jobs use GitHub when the provider is `vm`.
 
 ### Optional Z3 cache
 
-CI and Release qualification can reuse a private copy of the static library.
-Release packaging always builds Z3 from the pinned source. The following steps enable the cache.
+Fork and maintainer PRs reuse the same verified Z3 ZIP from the Actions cache.
+A protected CI build fills that cache from private R2. Release qualification can read R2
+directly. Release packaging always compiles Z3 from the pinned source.
 
 1. Create the private R2 bucket `talia-z3-cache`. Set the repository variables
    `Z3_R2_ACCOUNT_ID` and `TALIA_Z3_TRUSTED_REF`. Use one account ID for all runners
@@ -212,10 +213,8 @@ it into `scripts/z3/z3-pins.json`.
 The R2 cache accepts restores only on pushes and manual runs on the trusted branch.
 A missing pin, failed download or incompatible library leads to a source build.
 
-After verification, CI saves only the reviewed ZIP in the Actions cache. All PRs,
-including forks, can read it. Keep credentials and private files out of the ZIP.
-Each PR verifies the ZIP against the pin and builds Z3 from source if the cache
-is missing or incompatible. Release packages always build Z3 from source.
+Keep credentials and private files out of the ZIP. Each PR verifies the cached ZIP
+against the pin and builds Z3 from source if the ZIP is missing or incompatible.
 
 When Release qualification runs on Blacksmith in a private repository outside forks,
 the protected branch must match `TALIA_Z3_TRUSTED_REF` for the following reuse. If the release job

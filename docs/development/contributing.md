@@ -20,8 +20,8 @@ Review [mise.toml](../../mise.toml) before running `mise trust`. It pins Rust 1.
 `rustfmt`, `clippy` and `wasm32-unknown-unknown`), Just 1.43.0 and Bun 1.4.3.
 
 Run the following commands from the repository root to install the pinned tools, fetch the Z3
-submodule and build `talia`. The first build compiles Z3 from source and links it statically.
-Incremental builds can reuse the library.
+submodule and build `talia`. The first local build compiles Z3 from source and links it statically.
+Incremental builds can reuse the library. In CI, [fork and maintainer PRs share the Z3 cache](pull-requests.md#how-prs-reuse-z3).
 
 ```sh
 mise trust

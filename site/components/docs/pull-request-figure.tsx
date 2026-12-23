@@ -7,15 +7,13 @@ const routes = [
     name: 'Fork PR',
     start: 'Run approved',
     z3: 'Actions cache',
-    detail:
-      'A maintainer approves the outside contributor’s run before any job starts. The build verifies the cached ZIP without R2 keys.',
+    detail: 'After approval, the fork builds on Blacksmith and reuses the same verified Z3 ZIP as a maintainer PR.',
   },
   {
     name: 'Maintainer PR',
     start: 'PR opened',
     z3: 'Actions cache',
-    detail:
-      'CI starts automatically. As with a fork PR, the build compiles Z3 if the ZIP is missing or fails verification.',
+    detail: 'CI starts automatically. The build uses the same cached Z3 library as an approved fork PR.',
   },
   {
     name: 'Push to main',
@@ -78,7 +76,8 @@ export function PullRequestFigure() {
         </p>
       </div>
       <figcaption className="mt-3 text-sm text-[var(--ink-2)]">
-        This example assumes Blacksmith is enabled, Z3 is cached and the change has no signed test receipt.
+        This example uses Blacksmith. Both PRs compile Z3 from source only if the cached ZIP is missing or fails
+        verification.
       </figcaption>
     </figure>
   );
