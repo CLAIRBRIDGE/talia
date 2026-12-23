@@ -5,29 +5,28 @@ import { useState } from 'react';
 const routes = [
   {
     name: 'Fork PR',
-    start: 'Accepted issue',
-    runner: 'GitHub',
-    z3: 'Build from source',
-    detail: 'A maintainer may need to approve the run before it starts.',
+    start: 'Run approved',
+    z3: 'Actions cache',
+    detail:
+      'A maintainer approves the outside contributor’s run before any job starts. The build verifies the cached ZIP without R2 keys.',
   },
   {
     name: 'Maintainer PR',
-    start: 'Signed commits',
-    runner: 'Blacksmith',
+    start: 'PR opened',
     z3: 'Actions cache',
-    detail: 'The PR checks the ZIP against the reviewed pin. A miss triggers a source build.',
+    detail:
+      'CI starts automatically. As with a fork PR, the build compiles Z3 if the ZIP is missing or fails verification.',
   },
   {
     name: 'Push to main',
-    start: 'Merged PR',
-    runner: 'Blacksmith',
+    start: 'PR merged',
     z3: 'Private R2',
-    detail: 'The protected build saves the verified ZIP for future maintainer PRs.',
+    detail: 'The protected build verifies the R2 download and saves the ZIP for all pull requests.',
   },
 ];
 
 export function PullRequestFigure() {
-  const [selected, setSelected] = useState(1);
+  const [selected, setSelected] = useState(0);
   const route = routes[selected];
   return (
     <figure className="not-prose @container my-7 border-y border-[var(--rule-strong)] py-5 text-[var(--ink)]">
@@ -45,12 +44,13 @@ export function PullRequestFigure() {
         ))}
       </fieldset>
       <div aria-live="polite" aria-atomic="true">
-        <ol className="my-5 grid gap-0 font-sans text-[15px] @lg:grid-cols-4 @lg:text-center">
+        <ol className="my-5 grid gap-0 font-sans text-[15px] @lg:grid-cols-5 @lg:text-center">
           {[
             ['01', 'Start', route.start],
-            ['02', 'Linux runner', route.runner],
-            ['03', 'Z3 library', route.z3],
-            ['04', 'Required check', 'CI result'],
+            ['02', 'Plan on', 'GitHub'],
+            ['03', 'Linux runner', 'Blacksmith'],
+            ['04', 'Z3 library', route.z3],
+            ['05', 'Required check', 'CI result'],
           ].map(([number, label, value], i) => (
             <li
               className="relative grid grid-cols-[2rem_1fr] items-center gap-x-3 py-2 @lg:flex @lg:flex-col @lg:gap-1 @lg:py-0"

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { gateMatrix, provider, trustedPR } from "./runners.ts";
+import { gateMatrix, provider } from "./runners.ts";
 
 test("Release qualification keeps the native platform order, cost class and pinned nextest artifacts", () => {
   const platforms = gateMatrix("all").include;
@@ -24,27 +24,20 @@ test("Release qualification keeps the native platform order, cost class and pinn
   }
 });
 
-test("only CI may elect a maintainer's PR for the alternate provider", () => {
-  const env = {
-    REQUEST: "blacksmith",
-    GITHUB_EVENT_NAME: "pull_request",
-    SAME_REPOSITORY: "true",
-    MAINTAINERS: "1",
-    PR_AUTHOR_ID: "1",
-    GITHUB_ACTOR_ID: "1",
-    GITHUB_ACTOR: "a",
-    GITHUB_TRIGGERING_ACTOR: "a",
-  };
-  expect(trustedPR(env)).toBe(true);
-  for (const change of [
-    { SAME_REPOSITORY: "false" },
-    { PR_AUTHOR_ID: "2" },
-    { GITHUB_ACTOR_ID: "2" },
-    { GITHUB_TRIGGERING_ACTOR: "other" },
-    { GITHUB_EVENT_NAME: "pull_request_target" },
-    { MAINTAINERS: "" },
-  ])
-    expect(trustedPR({ ...env, ...change })).toBe(false);
+test("only ordinary PR CI can request Blacksmith, never the private VM", () => {
+  const env = { GITHUB_EVENT_NAME: "pull_request", DEFAULT_MODE: "blacksmith" };
   expect(provider(env)).toBe("blacksmith");
   expect(provider(env, "gate")).toBe("github");
+  expect(provider({ ...env, GITHUB_EVENT_NAME: "pull_request_target" })).toBe("github");
+  expect(
+    provider({
+      ...env,
+      DEFAULT_MODE: "vm",
+      PRIVATE: "true",
+      PROTECTED: "true",
+      GITHUB_REF: "refs/heads/main",
+      VM_REPO: "org/repo",
+      GITHUB_REPOSITORY: "org/repo",
+    }),
+  ).toBe("github");
 });

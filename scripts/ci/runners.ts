@@ -4,23 +4,12 @@ import { checkGateInputs, parseFocused } from "../testing/gate_failures.ts";
 export type Provider = "github" | "blacksmith" | "vm";
 export type Environment = Readonly<Record<string, string | undefined>>;
 
-export function trustedPR(env: Environment) {
-  const ids = new Set((env.MAINTAINERS ?? "").split(","));
-  const listed = (id: string | undefined) => id !== undefined && /^[0-9]+$/.test(id) && ids.has(id);
-  return (
-    env.GITHUB_EVENT_NAME === "pull_request" &&
-    env.SAME_REPOSITORY === "true" &&
-    !!env.GITHUB_ACTOR &&
-    env.GITHUB_TRIGGERING_ACTOR === env.GITHUB_ACTOR &&
-    listed(env.PR_AUTHOR_ID) &&
-    listed(env.GITHUB_ACTOR_ID)
-  );
-}
-
 export function isolateTests(env: Environment, mode: Provider) {
   return (
     mode !== "vm" &&
-    (env.GITHUB_EVENT_NAME === "push" || env.GITHUB_EVENT_NAME === "workflow_dispatch" || trustedPR(env))
+    (env.GITHUB_EVENT_NAME === "push" ||
+      env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
+      env.GITHUB_EVENT_NAME === "pull_request")
   );
 }
 
@@ -28,7 +17,8 @@ export function provider(env: Environment, workflow: "ci" | "gate" = "ci"): Prov
   const mode = !env.REQUEST || env.REQUEST === "auto" ? env.DEFAULT_MODE || "github" : env.REQUEST;
   if (mode !== "github" && mode !== "blacksmith" && mode !== "vm") throw new Error("Invalid runner mode");
   if (env.GITHUB_EVENT_NAME?.startsWith("pull_request")) {
-    return workflow === "ci" && trustedPR(env) && mode === "blacksmith" ? mode : "github";
+    // GitHub applies fork approval before CI starts. PRs never run on the private VM.
+    return workflow === "ci" && env.GITHUB_EVENT_NAME === "pull_request" && mode === "blacksmith" ? mode : "github";
   }
   if (mode !== "vm") return mode;
   const allowed =

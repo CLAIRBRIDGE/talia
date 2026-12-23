@@ -10,11 +10,13 @@ optimization, explain [which Lean proofs apply](lean-proofs.md).
 ## Follow an engine change
 
 Suppose you edit the native search. The changed files determine which checks run.
-The branch and the people involved determine where CI runs them and how it gets Z3.
+For a fork PR from an outside contributor, a maintainer first reviews the diff and selects
+**Approve workflows to run**. GitHub holds the entire run until then, including classification.
+A maintainer opening a PR from this repository skips that step.
 
 <!-- figure:PullRequestFigure -->
 
-The **classify** job reads the changed paths and selects checks. In parallel, **provenance**
+Two jobs start on GitHub runners. **classify** reads the changed paths and selects checks. **provenance**
 looks for a signed test receipt covering the source. Fork PRs always run without a receipt.
 Open the run summary to see which checks CI selected. A grey job can be an expected skip.
 
@@ -35,23 +37,25 @@ just test-changed main
 To preview the selection without running the tests, use
 `bun scripts/testing/select_tests.ts --changed main`.
 
-## Why a build compiles Z3
+## Where builds run
 
-| Run | Linux builder | Where Z3 comes from |
+With `TALIA_CI_RUNNER=blacksmith`, both fork and maintainer PRs use Blacksmith for the
+Linux build, test jobs, Workbench and Lean proofs. Page checks and the final **CI result**
+run on GitHub. Rerunning a job uses the same rules.
+
+## When CI compiles Z3
+
+| Run | First place CI looks for Z3 | If the ZIP is missing or fails verification |
 | --- | --- | --- |
-| Fork or other contributor PR | GitHub | Pinned source |
-| Maintainer PR in this repository | Blacksmith when configured | Actions cache |
-| Protected push to `main` | Configured runner | Private R2 |
+| Any pull request | Actions cache on the base branch | Build from pinned source |
+| Protected push to `main` | Private R2 bucket | Build from pinned source |
 
-CI treats a PR as a maintainer PR only when its branch is in this repository, both the author
-and the actor are on the maintainer list, and the same actor starts the run or rerun.
-Approving a fork run lets it start. It still uses the fork settings.
+A protected build verifies the R2 download and saves only that ZIP in the Actions cache.
+Every PR can reuse it without R2 credentials. CI checks the archive against the pin for
+the platform and toolchain. CMake checks that the library matches the build settings.
 
-A trusted build checks the R2 archive and saves only the verified ZIP for later PRs.
-PRs receive no R2 keys. The PR checks the archive against the pin for its platform and toolchain.
-CMake checks the build settings before it installs the library. If either check fails or the archive is
-missing, CI builds Z3 from source. A new pin or cache eviction can trigger a source build
-until a trusted build saves the ZIP again.
+The first PR after a pin change may compile Z3. The next protected build can populate
+the cache for later PRs. Cache eviction can also cause a rebuild.
 
 Look for **Z3** in the job summary. Cargo can print `Compiling z3-sys` even when CMake
 installs a prebuilt library. The summary tells you whether CMake reused Z3 or built it.
@@ -74,9 +78,13 @@ protected branch and can refresh the Z3 cache. Merging does not publish a releas
 
 ## Maintainer settings
 
-Set `TALIA_CI_RUNNER` to choose the default runner provider. List numeric GitHub user IDs
-in `TALIA_CI_MAINTAINER_IDS`, separated by commas without spaces. If a maintainer PR uses
-GitHub unexpectedly, check both IDs and who requested the rerun.
+In a public repository, open **Settings → Actions → General** and select
+**Require approval for all external contributors**. GitHub enforces this before CI starts.
+See [GitHub’s fork approval guide](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/approve-runs-from-forks).
+
+Set `TALIA_CI_RUNNER` to `blacksmith` to use Blacksmith for builds and tests.
+With `github` or an unset variable, they run on GitHub. Pull requests never use the
+private VM. If the setting is `vm`, PRs use GitHub.
 
 For [Z3 cache setup](../reference/release-procedure.md#optional-z3-cache), point
 `TALIA_Z3_TRUSTED_REF` at the protected branch. Only a build that verifies an R2 download

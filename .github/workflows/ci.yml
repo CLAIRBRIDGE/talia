@@ -43,7 +43,6 @@ jobs:
       emitter: ${{ steps.plan.outputs.emitter }}
       proofs: ${{ steps.plan.outputs.proofs }}
       isolate: ${{ steps.plan.outputs.isolate }}
-      pr_z3: ${{ steps.plan.outputs.pr_z3 }}
       lanes: ${{ steps.plan.outputs.lanes }}
       mode: ${{ steps.plan.outputs.mode }}
       class: ${{ steps.plan.outputs.class }}
@@ -67,9 +66,6 @@ jobs:
       - id: plan
         name: Select runner and checks
         env:
-          MAINTAINERS: ${{ vars.TALIA_CI_MAINTAINER_IDS }}
-          SAME_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
-          PR_AUTHOR_ID: ${{ github.event.pull_request.user.id }}
           REQUEST: ${{ inputs.provider }}
           DEFAULT_MODE: ${{ vars.TALIA_CI_RUNNER }}
           PRIVATE: ${{ github.event.repository.private }}
@@ -208,8 +204,8 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
         run: python3 -B scripts/z3/z3_r2.py restore release
-      - name: Share the verified Z3 ZIP with maintainer PRs
-        if: steps.r2.outputs.verified == 'true' || needs.classify.outputs.pr_z3 == 'true'
+      - name: Share the verified Z3 ZIP with pull requests
+        if: steps.r2.outputs.verified == 'true' || github.event_name == 'pull_request'
         uses: ./.github/actions/pr-z3
         with:
           seed: ${{ steps.r2.outputs.verified == 'true' }}
@@ -540,8 +536,8 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
         run: python3 -B scripts/z3/z3_r2.py restore release
-      - name: Share the verified Z3 ZIP with maintainer PRs
-        if: steps.r2.outputs.verified == 'true' || needs.classify.outputs.pr_z3 == 'true'
+      - name: Share the verified Z3 ZIP with pull requests
+        if: steps.r2.outputs.verified == 'true' || github.event_name == 'pull_request'
         uses: ./.github/actions/pr-z3
         with:
           seed: ${{ steps.r2.outputs.verified == 'true' }}
@@ -636,8 +632,8 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
         run: python3 -B scripts/z3/z3_r2.py restore release
-      - name: Share the verified Z3 ZIP with maintainer PRs
-        if: steps.r2.outputs.verified == 'true' || needs.classify.outputs.pr_z3 == 'true'
+      - name: Share the verified Z3 ZIP with pull requests
+        if: steps.r2.outputs.verified == 'true' || github.event_name == 'pull_request'
         uses: ./.github/actions/pr-z3
         with:
           seed: ${{ steps.r2.outputs.verified == 'true' }}

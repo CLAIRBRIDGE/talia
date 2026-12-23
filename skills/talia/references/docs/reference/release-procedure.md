@@ -162,16 +162,14 @@ Leave `TALIA_CI_RUNNER`, `TALIA_GATE_RUNNER` and `TALIA_RELEASE_RUNNER` unset to
 runners. Each workflow reads its own repository variable when the provider is `auto`.
 Set it to `github` or `blacksmith` to select a provider.
 
-To use Blacksmith for maintainer pull requests, set `TALIA_CI_RUNNER` to `blacksmith`
-and list the maintainers’ numeric GitHub user IDs in `TALIA_CI_MAINTAINER_IDS`, separated
-by commas without spaces. Update the list when maintainers change. CI checks both the
-author and the person starting the run. Forks, unlisted users and reruns started by a
-different user use GitHub runners. Pull requests never use the private Z3 bucket.
+With `TALIA_CI_RUNNER=blacksmith`, builds and tests use Blacksmith for both fork and
+same-repository pull requests. Classification, receipt verification, page checks and
+the final CI result use GitHub runners. PRs never use the private VM or R2 credentials.
 
-These defaults live in the workflow, so someone who can edit it can change them.
-For public repositories, require approval for all outside contributors in the Actions
-settings. Review workflow changes before approving a fork run. GitHub waits for approval
-before starting any job, including classification.
+For public repositories, require approval for all external contributors in
+[Actions settings](#repository-settings). GitHub waits for approval before starting
+any job, including classification. Review workflow changes before approving a run.
+The PR can change which jobs run and which runners they request.
 
 The `vm` option is for Linux x64 work in a private repository. Set `TALIA_VM_REPO` to
 `owner/repository`. CI and Release qualification accept the protected default branch
@@ -214,10 +212,10 @@ it into `scripts/z3/z3-pins.json`.
 The R2 cache accepts restores only on pushes and manual runs on the trusted branch.
 A missing pin, failed download or incompatible library leads to a source build.
 
-After verification, CI saves the reviewed ZIP in the Actions cache for
-maintainer PRs.
-Fork workflows can read default-branch caches. Keep credentials and private files out of the ZIP.
-Fork CI builds Z3 from source. Release packages also build from source.
+After verification, CI saves only the reviewed ZIP in the Actions cache. All PRs,
+including forks, can read it. Keep credentials and private files out of the ZIP.
+Each PR verifies the ZIP against the pin and builds Z3 from source if the cache
+is missing or incompatible. Release packages always build Z3 from source.
 
 When Release qualification runs on Blacksmith in a private repository outside forks,
 the protected branch must match `TALIA_Z3_TRUSTED_REF` for the following reuse. If the release job

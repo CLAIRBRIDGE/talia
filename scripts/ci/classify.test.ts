@@ -105,28 +105,19 @@ test("runner routing honors overrides and isolates VM references", () => {
   expect(() => provider({ DEFAULT_MODE: "unknown" })).toThrow("Invalid runner");
 });
 
-test("PR runs require exact author and actor IDs, same repository and original actor", () => {
-  const pr = {
-    GITHUB_EVENT_NAME: "pull_request",
-    DEFAULT_MODE: "blacksmith",
-    SAME_REPOSITORY: "true",
-    PR_AUTHOR_ID: "12",
-    GITHUB_ACTOR_ID: "234",
-    MAINTAINERS: "12,234",
-    GITHUB_ACTOR: "owner",
-    GITHUB_TRIGGERING_ACTOR: "owner",
-  };
-  for (const PRIVATE of ["true", "false"]) expect(provider({ ...pr, PRIVATE })).toBe("blacksmith");
-  for (const field of [
-    { PR_AUTHOR_ID: "2" },
-    { GITHUB_ACTOR_ID: "23" },
-    { MAINTAINERS: "" },
-    { PR_AUTHOR_ID: "" },
-    { GITHUB_TRIGGERING_ACTOR: "other" },
-    { SAME_REPOSITORY: "false" },
-    { GITHUB_EVENT_NAME: "pull_request_target" },
-    { DEFAULT_MODE: "vm" },
-    { DEFAULT_MODE: "github" },
-  ])
-    expect(provider({ ...pr, ...field })).toBe("github");
+test("forks, same-repository PRs and reruns follow the configured CI provider", () => {
+  for (const SAME_REPOSITORY of ["true", "false"]) {
+    for (const GITHUB_TRIGGERING_ACTOR of ["author", "reviewer"]) {
+      const pr = {
+        GITHUB_EVENT_NAME: "pull_request",
+        SAME_REPOSITORY,
+        GITHUB_ACTOR: "author",
+        GITHUB_TRIGGERING_ACTOR,
+      };
+      expect(provider(pr)).toBe("github");
+      for (const DEFAULT_MODE of ["blacksmith", "github"] as const) {
+        expect(provider({ ...pr, DEFAULT_MODE })).toBe(DEFAULT_MODE);
+      }
+    }
+  }
 });

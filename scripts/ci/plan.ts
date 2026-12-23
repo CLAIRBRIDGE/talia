@@ -21,13 +21,11 @@ import {
   provider,
 } from "./classify.ts";
 import { ciOverview } from "./overview.ts";
-import { trustedPR } from "./runners.ts";
 
 export const lanes = ["default", "reports", "seeds", "tools"] as const;
 export type Plan = {
   mode: Provider;
   isolate: boolean;
-  pr_z3: boolean;
   base: string;
   class: Change;
   ci_scripts: boolean;
@@ -168,7 +166,6 @@ export function plan(env: Environment): Plan {
     return {
       mode,
       isolate,
-      pr_z3: trustedPR(env),
       base,
       class: "engine",
       ci_scripts: true,
@@ -196,7 +193,6 @@ export function plan(env: Environment): Plan {
   return {
     mode: hosted ? "github" : mode,
     isolate: !hosted && isolate,
-    pr_z3: trustedPR(env),
     base,
     class: kind,
     ci_scripts: units.includes("ci_scripts") || units.includes("all"),

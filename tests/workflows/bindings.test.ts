@@ -75,6 +75,45 @@ test("the uploaded suite ID reaches each download by job and step output", () =>
   }
 });
 
+test("fork PRs use GitHub for planning and the configured provider for builds, without R2", () => {
+  const step = required(
+    jobs.classify.steps.find((s) => s.id === "plan"),
+    "plan",
+  );
+  const github = {
+    event_name: "pull_request",
+    repository: "org/talia",
+    event: {
+      repository: { private: false, default_branch: "main" },
+      pull_request: {
+        head: { repo: { full_name: "contributor/talia" } },
+        base: { sha: "" },
+      },
+    },
+  };
+  for (const name of ["classify", "provenance", "site", "result"]) expect(jobs[name]["runs-on"]).toBe("ubuntu-24.04");
+  for (const mode of ["blacksmith", "github"]) {
+    const env = environment(step, { github, vars: { TALIA_CI_RUNNER: mode }, inputs: {} });
+    const decision = plan({ ...env, GITHUB_EVENT_NAME: github.event_name });
+    expect(decision).toMatchObject({ mode, isolate: true, lanes: ["default"] });
+    const outputs = { mode: evaluate(jobs.classify.outputs.mode, { steps: { plan: { outputs: decision } } }) };
+    const ctx = { github, needs: { classify: { outputs } }, matrix: { lane: "default" }, vars: {}, steps: {} };
+    for (const name of ["fast", "proofs", "selected", "workbench"]) {
+      const size = name === "workbench" ? 4 : 16;
+      expect(evaluate(jobs[name]["runs-on"], ctx)).toBe(
+        mode === "github" ? "ubuntu-24.04" : "blacksmith-" + size + "vcpu-ubuntu-2404",
+      );
+    }
+    expect(evaluate(required(jobs.fast.environment?.name, "environment"), ctx)).toBe("z3-local");
+    const share = required(
+      jobs.fast.steps.find((s) => s.uses === "./.github/actions/pr-z3"),
+      "Z3 ZIP",
+    );
+    expect(evaluate(required(share.if, "restore ZIP"), ctx)).toBe("true");
+    expect(evaluate(required(share.with?.seed, "seed"), ctx)).toBe("false");
+  }
+});
+
 test("each selected lane runs on its intended provider and machine", () => {
   const sizes = { default: 16, reports: 16, tools: 32, seeds: 32 };
   for (const mode of ["github", "blacksmith"]) {
@@ -250,7 +289,7 @@ test("a PR cannot select a private Z3 restore even with the trusted ref", () => 
   }
 });
 
-test("only a verified R2 download can seed the ZIP, and only maintainer PRs restore it", () => {
+test("only a verified R2 download can seed the ZIP, and all PRs can restore it", () => {
   const [lookup, save, verify] = action("pr-z3");
   expect(lookup.uses).toStartWith("actions/cache/restore@");
   expect(save.uses).toStartWith("actions/cache/save@");
@@ -263,12 +302,13 @@ test("only a verified R2 download can seed the ZIP, and only maintainer PRs rest
     expect(index).toBeGreaterThan(0);
     const share = job.steps[index + 1];
     expect(share.uses).toBe("./.github/actions/pr-z3");
-    for (const [event_name, maintainer, verified, active] of [
-      ["pull_request", true, false, true],
-      ["pull_request", false, false, false],
-      ["push", false, true, true],
-      ["push", false, false, false],
-      ["workflow_dispatch", false, true, true],
+    for (const [event_name, verified, active] of [
+      ["pull_request", false, true],
+      ["pull_request_target", false, false],
+      ["push", true, true],
+      ["push", false, false],
+      ["workflow_dispatch", true, true],
+      ["workflow_dispatch", false, false],
     ] as const) {
       for (const hit of ["true", "false", ""]) {
         const ctx = {
@@ -278,7 +318,6 @@ test("only a verified R2 download can seed the ZIP, and only maintainer PRs rest
             r2: { outputs: { verified: String(verified) } },
             archive: { outputs: { "cache-hit": hit, "cache-primary-key": "key" } },
           },
-          needs: { classify: { outputs: { pr_z3: String(maintainer) } } },
         };
         expect(evaluate(required(share.if, "route"), ctx)).toBe(String(active));
         if (!active) continue;
