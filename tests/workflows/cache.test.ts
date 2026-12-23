@@ -261,7 +261,15 @@ platform.libc_ver = lambda: ("glibc", "2.39")
       expect(invalid + summarySource + readFileSync(env.GITHUB_ENV, "utf8")).not.toContain(value);
     expect(existsSync(transfers)).toBe(false);
     expect(cli("restore", "release", { R2_SECRET_ACCESS_KEY: "" })).toContain("invalid R2 credentials");
-    expect(cli("restore", "release")).toContain("Z3 verified " + key);
+    const zip = join(dir, "reviewed.zip");
+    const output = join(dir, "step-output");
+    const seed = { TALIA_Z3_EXPORT_ZIP: zip, GITHUB_OUTPUT: output };
+    expect(cli("restore", "release", { ...seed, FAIL: "true" })).toContain("Restore failed");
+    expect(existsSync(zip)).toBe(false);
+    expect(existsSync(output)).toBe(false);
+    rmSync(transfers, { force: true });
+    expect(cli("restore", "release", seed)).toContain("Z3 verified " + key);
+    expect(readFileSync(output, "utf8")).toBe("verified=true\n");
     const hit = z3Summary([{ mode: "release", status: "hit", key }], lookup());
     expect(hit).not.toContain("R2_SECRET_ACCESS_KEY");
     expect(hit.split("<details>")[0]).not.toContain(checksum);
@@ -270,6 +278,25 @@ platform.libc_ver = lambda: ("glibc", "2.39")
       `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/talia-z3-cache/${name}/${checksum}.zip\n`,
     );
     expect(readFileSync(join(restored, "lib/libz3.a"), "utf8")).toBe("library");
+    rmSync(transfers);
+    const prCache = join(dir, "pr-cache");
+    const local = {
+      TALIA_Z3_LOCAL_ZIP: zip,
+      TALIA_PREBUILT_Z3_DIR: prCache,
+      R2_ACCOUNT_ID: "",
+      R2_ACCESS_KEY_ID: "",
+      R2_SECRET_ACCESS_KEY: "",
+    };
+    expect(cli("restore", "release", { ...local, CXX_VERSION: "13.4" })).toContain("Identity mismatch");
+    expect(existsSync(prCache)).toBe(false);
+    expect(cli("restore", "release", local)).toContain("Verified cached ZIP");
+    expect(readFileSync(join(prCache, key, "lib/libz3.a"), "utf8")).toBe("library");
+    expect(z3Summary([{ mode: "ci-release", status: "hit", key }], lookup())).toContain("verified Actions cache ZIP");
+    writeFileSync(zip, "tampered");
+    expect(cli("restore", "release", local)).toContain("checksum mismatch");
+    rmSync(zip);
+    expect(cli("restore", "release", local)).toContain("Building from source");
+    expect(existsSync(transfers)).toBe(false);
     expect(cli("preflight", "release", { TALIA_PREBUILT_Z3_DIR: checked })).toContain("Verified reviewed archive");
     const wrapper = (args: string[]) => runPython(["z3_cmake.py", ...args], { TALIA_PREBUILT_Z3_DIR: checked });
     expect(wrapper([...configure, "-DCMAKE_CXX_FLAGS=-DPRIVATE"])).toContain("differs in -DCMAKE_CXX_FLAGS");
@@ -310,7 +337,7 @@ platform.libc_ver = lambda: ("glibc", "2.39")
     writeFileSync(pinsFile, "{");
     expect(cli("restore", "release")).toContain("JSONDecodeError");
   } finally {
-    for (const root of [cache, publisher, checked]) {
+    for (const root of [cache, publisher, checked, join(dir, "pr-cache")]) {
       if (!existsSync(root)) continue;
       for (const key of readdirSync(root)) {
         for (const sub of ["", "lib", "include"]) {

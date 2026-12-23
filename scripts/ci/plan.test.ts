@@ -100,7 +100,20 @@ test("the CLI compares actual Git trees for PRs, rewinds, renames and deletions"
       return result;
     };
     expect(cli(manual)).toMatchObject({ class: "engine", records: true, base });
-    expect(cli({ GITHUB_EVENT_NAME: "pull_request", PR_BASE: base })).toMatchObject({ class: "engine", base });
+    const pr = {
+      GITHUB_EVENT_NAME: "pull_request",
+      PR_BASE: base,
+      SAME_REPOSITORY: "true",
+      GITHUB_ACTOR: "a",
+      GITHUB_TRIGGERING_ACTOR: "a",
+      GITHUB_ACTOR_ID: "1",
+      PR_AUTHOR_ID: "1",
+      MAINTAINERS: "1",
+    };
+    expect(cli(pr)).toMatchObject({ class: "engine", base, pr_z3: true });
+    expect(cli({ ...pr, SAME_REPOSITORY: "false" }).pr_z3).toBe(false);
+    expect(cli({ ...pr, PR_AUTHOR_ID: "2" }).pr_z3).toBe(false);
+    expect(cli(manual).pr_z3).toBe(false);
     for (const MANUAL_BASE of ["HEAD~1", "0".repeat(40), head, base + "\nclass=text"]) {
       expect(() => comparison({ ...manual, MANUAL_BASE }, "github", root)).toThrow("ancestor");
     }

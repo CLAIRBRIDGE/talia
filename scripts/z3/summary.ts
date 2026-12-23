@@ -67,7 +67,15 @@ export function z3Summary(builds: Build[], raw?: string, handoff?: string) {
   }
   if (source.size) lines.push(`**Built Z3 from source for ${[...source].join(", ")}.** ${reason(info)}`.trimEnd(), "");
   if (reused) lines.push("**Reused the release library for hooks.** CMake verified the library from this run.", "");
-  if (hits.size) lines.push(`**CMake installed the prebuilt library for ${[...hits].join(", ")}.**`, "");
+  if (hits.size) {
+    const origin =
+      info.origin === "actions"
+        ? " from the verified Actions cache ZIP"
+        : info.status === "verified"
+          ? " from private R2"
+          : "";
+    lines.push(`**CMake installed the prebuilt library for ${[...hits].join(", ")}${origin}.**`, "");
+  }
   if (
     typeof info.archive === "string" &&
     /^(linux|darwin)\/(x86_64|arm64|aarch64)\/(release|debug)\/[0-9a-f]{64}$/.test(info.archive)

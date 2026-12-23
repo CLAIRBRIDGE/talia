@@ -43,6 +43,7 @@ jobs:
       emitter: ${{ steps.plan.outputs.emitter }}
       proofs: ${{ steps.plan.outputs.proofs }}
       isolate: ${{ steps.plan.outputs.isolate }}
+      pr_z3: ${{ steps.plan.outputs.pr_z3 }}
       lanes: ${{ steps.plan.outputs.lanes }}
       mode: ${{ steps.plan.outputs.mode }}
       class: ${{ steps.plan.outputs.class }}
@@ -200,11 +201,18 @@ jobs:
         run: bun scripts/ci/checks.ts ui-tlc
       - name: Restore pinned Z3 from private R2
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
+        id: r2
         env:
+          TALIA_Z3_EXPORT_ZIP: ${{ format('{0}/talia-reviewed-z3.zip', runner.temp) }}
           R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
         run: python3 -B scripts/z3/z3_r2.py restore release
+      - name: Share the verified Z3 ZIP with maintainer PRs
+        if: steps.r2.outputs.verified == 'true' || needs.classify.outputs.pr_z3 == 'true'
+        uses: ./.github/actions/pr-z3
+        with:
+          seed: ${{ steps.r2.outputs.verified == 'true' }}
       - name: Format
         run: cargo fmt --check
       - name: Just 1.43.0
@@ -525,11 +533,18 @@ jobs:
           nextest-sha256: b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f
       - name: Restore pinned Z3 from private R2
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
+        id: r2
         env:
+          TALIA_Z3_EXPORT_ZIP: ${{ format('{0}/talia-reviewed-z3.zip', runner.temp) }}
           R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
         run: python3 -B scripts/z3/z3_r2.py restore release
+      - name: Share the verified Z3 ZIP with maintainer PRs
+        if: steps.r2.outputs.verified == 'true' || needs.classify.outputs.pr_z3 == 'true'
+        uses: ./.github/actions/pr-z3
+        with:
+          seed: ${{ steps.r2.outputs.verified == 'true' }}
       - name: Just 1.43.0
         run: |
           set -euo pipefail
@@ -614,11 +629,18 @@ jobs:
           nextest-sha256: ${{ matrix.nextest-sha256 }}
       - name: Restore pinned Z3 from private R2
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
+        id: r2
         env:
+          TALIA_Z3_EXPORT_ZIP: ${{ format('{0}/talia-reviewed-z3.zip', runner.temp) }}
           R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
         run: python3 -B scripts/z3/z3_r2.py restore release
+      - name: Share the verified Z3 ZIP with maintainer PRs
+        if: steps.r2.outputs.verified == 'true' || needs.classify.outputs.pr_z3 == 'true'
+        uses: ./.github/actions/pr-z3
+        with:
+          seed: ${{ steps.r2.outputs.verified == 'true' }}
       - name: Build CI release CLI
         shell: bun scripts/ci/measure.ts ci-release-cli "{0}"
         run: cargo build --profile ci-release --locked --bin talia

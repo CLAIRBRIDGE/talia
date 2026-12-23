@@ -4,7 +4,7 @@ import { checkGateInputs, parseFocused } from "../testing/gate_failures.ts";
 export type Provider = "github" | "blacksmith" | "vm";
 export type Environment = Readonly<Record<string, string | undefined>>;
 
-function trustedPR(env: Environment) {
+export function trustedPR(env: Environment) {
   const ids = new Set((env.MAINTAINERS ?? "").split(","));
   const listed = (id: string | undefined) => id !== undefined && /^[0-9]+$/.test(id) && ids.has(id);
   return (

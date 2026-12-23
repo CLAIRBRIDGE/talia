@@ -174,10 +174,17 @@ def unpack(source, profile, cache):
 
 
 def download(name, checksum, cache):
+    if local := os.environ.get("TALIA_Z3_LOCAL_ZIP"):
+        install(Path(local), checksum, cache)
+        return
     with tempfile.TemporaryDirectory() as temp:
         archive = Path(temp) / "z3.zip"
         transfer(name, checksum, archive)
         install(archive, checksum, cache)
+        if export := os.environ.get("TALIA_Z3_EXPORT_ZIP"):
+            shutil.copyfile(archive, export)
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+                print("verified=true", file=output)
 
 
 def preflight(source, profile, cache, lookup=None):
@@ -214,6 +221,9 @@ def restore(source, profile, cache, lookup=None):
         checksum = pins[name]
         download(name, checksum, cache)
         lookup.update(status="verified", checksum=checksum)
+        if os.environ.get("TALIA_Z3_LOCAL_ZIP"):
+            lookup["origin"] = "actions"
+            return f"Verified cached ZIP `{checksum}`. CMake still checks compatibility."
         return f"Verified download `{checksum}`. CMake still checks compatibility."
     except (OSError, ValueError, KeyError, subprocess.SubprocessError, zipfile.BadZipFile) as e:
         reason = error_reason(e)

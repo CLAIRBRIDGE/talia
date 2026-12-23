@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { gateMatrix, provider } from "./runners.ts";
+import { gateMatrix, provider, trustedPR } from "./runners.ts";
 
 test("Release qualification keeps the native platform order, cost class and pinned nextest artifacts", () => {
   const platforms = gateMatrix("all").include;
@@ -35,6 +35,16 @@ test("only CI may elect a maintainer's PR for the alternate provider", () => {
     GITHUB_ACTOR: "a",
     GITHUB_TRIGGERING_ACTOR: "a",
   };
+  expect(trustedPR(env)).toBe(true);
+  for (const change of [
+    { SAME_REPOSITORY: "false" },
+    { PR_AUTHOR_ID: "2" },
+    { GITHUB_ACTOR_ID: "2" },
+    { GITHUB_TRIGGERING_ACTOR: "other" },
+    { GITHUB_EVENT_NAME: "pull_request_target" },
+    { MAINTAINERS: "" },
+  ])
+    expect(trustedPR({ ...env, ...change })).toBe(false);
   expect(provider(env)).toBe("blacksmith");
   expect(provider(env, "gate")).toBe("github");
 });

@@ -1,0 +1,28 @@
+name: Reviewed Z3 archive
+description: Cache one verified ZIP on protected CI and recheck it on maintainer PRs
+inputs:
+  seed:
+    description: Save the ZIP after the protected R2 step verified it
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Look up the reviewed Z3 ZIP
+      id: archive
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key: talia-z3-zip-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/z3/z3-pins.json') }}
+        path: ${{ runner.temp }}/talia-reviewed-z3.zip
+        lookup-only: ${{ inputs.seed == 'true' }}
+    - name: Save the verified R2 ZIP for maintainer PRs
+      if: inputs.seed == 'true' && github.event_name != 'pull_request' && steps.archive.outputs.cache-hit != 'true' && steps.archive.outputs.cache-primary-key != ''
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        key: ${{ steps.archive.outputs.cache-primary-key }}
+        path: ${{ runner.temp }}/talia-reviewed-z3.zip
+    - name: Check the cached ZIP against the reviewed pin
+      if: inputs.seed == 'false' && steps.archive.outputs.cache-hit == 'true'
+      shell: bash
+      env:
+        TALIA_Z3_LOCAL_ZIP: ${{ runner.temp }}/talia-reviewed-z3.zip
+      run: python3 -B scripts/z3/z3_r2.py restore release

@@ -96,7 +96,7 @@ jobs:
           cp scripts/ci/runners.ts "$RUNNER_TEMP/policy/ci/"
           cp scripts/testing/gate_failures.ts "$RUNNER_TEMP/policy/testing/"
           cd "$RUNNER_TEMP/policy"
-          echo "f9214fdfe4196fdb5202813bb5e7ec99b04cad353f3a42ba495acbb5019e311f  ci/runners.ts" | shasum -a 256 -c -
+          echo "d2ff2557b346ee9da6f0c4bc21b4d22a79d6ac777b63c1d1efe1bc47e130ab53  ci/runners.ts" | shasum -a 256 -c -
           echo "f6d245ebe72fde8ec1d74ff5c4bf11ebce9b7a703b28dc5c412477ee190b8d12  testing/gate_failures.ts" | shasum -a 256 -c -
           bun --no-env-file ./ci/runners.ts
 
