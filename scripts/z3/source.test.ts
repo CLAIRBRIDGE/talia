@@ -59,6 +59,22 @@ test("verify a source pack offline and fetch the exact pin on a miss", () => {
     ).toBe("restored");
     expect(url).toBe(`https://z3.talia.run/${digest}.pack`);
     const sub = join(warm, "vendor/z3");
+    expect(git(sub, "remote", "get-url", "origin")).toBe(pathToFileURL(source).href);
+    expect(
+      git(
+        warm,
+        "submodule",
+        "foreach",
+        "--recursive",
+        "git",
+        "config",
+        "--local",
+        "--show-origin",
+        "--name-only",
+        "--get-regexp",
+        "remote.origin.url",
+      ),
+    ).toContain("remote.origin.url");
     expect(git(sub, "rev-parse", "HEAD")).toBe(pin);
     expect(git(sub, "rev-list", "--count", "HEAD")).toBe("1");
     expect(git(warm, "status", "--porcelain", "--ignore-submodules=none")).toBe("");

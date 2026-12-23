@@ -37,6 +37,9 @@ function restore(root: string, pin: string, digest: string, bytes: Uint8Array) {
   const dir = mkdtempSync(join(root, "vendor/.z3-"));
   try {
     git(dir, "init", "-q");
+    // actions/checkout reads each submodule origin when it removes credentials.
+    const origin = git(root, "config", "--file", ".gitmodules", "--get", "submodule.vendor/z3.url");
+    git(dir, "remote", "add", "origin", origin);
     // The pack contains just the pinned commit and its tree. Its parents are deliberately absent.
     writeFileSync(join(dir, ".git/shallow"), pin + "\n");
     execFileSync("git", ["index-pack", "--strict", "--stdin", "--max-input-size=67108864"], {
