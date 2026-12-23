@@ -24,17 +24,20 @@ test("Release qualification keeps the native platform order, cost class and pinn
   }
 });
 
-test("only CI may elect a maintainer's PR for the alternate provider", () => {
-  const env = {
-    REQUEST: "blacksmith",
-    GITHUB_EVENT_NAME: "pull_request",
-    SAME_REPOSITORY: "true",
-    MAINTAINERS: "1",
-    PR_AUTHOR_ID: "1",
-    GITHUB_ACTOR_ID: "1",
-    GITHUB_ACTOR: "a",
-    GITHUB_TRIGGERING_ACTOR: "a",
-  };
+test("only ordinary PR CI can request Blacksmith, never the private VM", () => {
+  const env = { GITHUB_EVENT_NAME: "pull_request", DEFAULT_MODE: "blacksmith" };
   expect(provider(env)).toBe("blacksmith");
   expect(provider(env, "gate")).toBe("github");
+  expect(provider({ ...env, GITHUB_EVENT_NAME: "pull_request_target" })).toBe("github");
+  expect(
+    provider({
+      ...env,
+      DEFAULT_MODE: "vm",
+      PRIVATE: "true",
+      PROTECTED: "true",
+      GITHUB_REF: "refs/heads/main",
+      VM_REPO: "org/repo",
+      GITHUB_REPOSITORY: "org/repo",
+    }),
+  ).toBe("github");
 });

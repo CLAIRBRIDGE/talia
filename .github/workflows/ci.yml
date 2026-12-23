@@ -66,9 +66,6 @@ jobs:
       - id: plan
         name: Select runner and checks
         env:
-          MAINTAINERS: ${{ vars.TALIA_CI_MAINTAINER_IDS }}
-          SAME_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
-          PR_AUTHOR_ID: ${{ github.event.pull_request.user.id }}
           REQUEST: ${{ inputs.provider }}
           DEFAULT_MODE: ${{ vars.TALIA_CI_RUNNER }}
           PRIVATE: ${{ github.event.repository.private }}
@@ -160,9 +157,6 @@ jobs:
 
   fast:
     name: Build and check Linux x64
-    environment:
-      name: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF && 'z3-read' || 'z3-local' }}
-      deployment: false
     needs: [classify, provenance]
     if: needs.classify.outputs.class != 'text' && needs.classify.outputs.static != 'true' && needs.provenance.outputs.valid != 'true'
     runs-on: >-
@@ -182,7 +176,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-          submodules: true
+      - name: Fetch pinned Z3 without its history
+        timeout-minutes: 2
+        run: git submodule update --init --depth=1 -- vendor/z3
       - uses: ./.github/actions/setup-bun
       - uses: ./.github/actions/setup-talia
         with:
@@ -198,13 +194,9 @@ jobs:
       - name: Check Java and TLC before building for workbench tests
         if: needs.classify.outputs.serve_ui == 'true'
         run: bun scripts/ci/checks.ts ui-tlc
-      - name: Restore pinned Z3 from private R2
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
-        env:
-          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
-        run: python3 -B scripts/z3/z3_r2.py restore release
+      - name: Download and verify Z3 from z3.talia.run
+        if: ${{ !github.event.repository.fork }}
+        run: python3 -B scripts/z3/z3_r2.py restore-public release
       - name: Format
         run: cargo fmt --check
       - name: Just 1.43.0
@@ -378,7 +370,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-          submodules: true
+      - name: Fetch pinned Z3 without its history
+        timeout-minutes: 2
+        run: git submodule update --init --depth=1 -- vendor/z3
       - uses: ./.github/actions/setup-bun
       - uses: ./.github/actions/setup-lean
       - uses: ./.github/actions/setup-jvm
@@ -501,9 +495,6 @@ jobs:
         run: bun scripts/ci/measure.ts report
 
   linux-checked:
-    environment:
-      name: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF && 'z3-read' || 'z3-local' }}
-      deployment: false
     needs: [classify, provenance]
     if: needs.classify.outputs.class != 'text' && needs.classify.outputs.static != 'true' && needs.provenance.outputs.valid == 'true'
     name: linux-x64 with a valid receipt
@@ -523,13 +514,9 @@ jobs:
           z3-cache: "true"
           nextest-asset: cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz
           nextest-sha256: b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f
-      - name: Restore pinned Z3 from private R2
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
-        env:
-          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
-        run: python3 -B scripts/z3/z3_r2.py restore release
+      - name: Download and verify Z3 from z3.talia.run
+        if: ${{ !github.event.repository.fork }}
+        run: python3 -B scripts/z3/z3_r2.py restore-public release
       - name: Just 1.43.0
         run: |
           set -euo pipefail
@@ -576,9 +563,6 @@ jobs:
         run: bun scripts/ci/measure.ts report
 
   platforms:
-    environment:
-      name: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF && 'z3-read' || 'z3-local' }}
-      deployment: false
     needs: [classify, provenance]
     if: needs.classify.outputs.static != 'true' && contains(fromJSON('["workflow", "engine"]'), needs.classify.outputs.class) && needs.provenance.outputs.valid == 'true'
     name: smoke ${{ matrix.platform }}
@@ -612,13 +596,9 @@ jobs:
           z3-cache: "true"
           nextest-asset: ${{ matrix.nextest-asset }}
           nextest-sha256: ${{ matrix.nextest-sha256 }}
-      - name: Restore pinned Z3 from private R2
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
-        env:
-          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
-        run: python3 -B scripts/z3/z3_r2.py restore release
+      - name: Download and verify Z3 from z3.talia.run
+        if: ${{ !github.event.repository.fork }}
+        run: python3 -B scripts/z3/z3_r2.py restore-public release
       - name: Build CI release CLI
         shell: bun scripts/ci/measure.ts ci-release-cli "{0}"
         run: cargo build --profile ci-release --locked --bin talia

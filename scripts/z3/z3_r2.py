@@ -1,4 +1,4 @@
-"""Private Z3 archives. R2 requires a reviewed pin. Release qualification can also pass a verified same-run build."""
+"""Z3 archives. Public and private downloads require a reviewed pin. Release qualification can also pass a verified same-run build."""
 import hashlib
 import json
 import os
@@ -173,10 +173,22 @@ def unpack(source, profile, cache):
     return "Verified the release library from this run. CMake will check compatibility."
 
 
-def download(name, checksum, cache):
+def download(name, checksum, cache, *, public=False):
     with tempfile.TemporaryDirectory() as temp:
         archive = Path(temp) / "z3.zip"
-        transfer(name, checksum, archive)
+        if public:
+            if not isinstance(checksum, str) or not re.fullmatch(r"[0-9a-f]{64}", checksum):
+                raise ValueError("invalid Z3 pin")
+            cmd = ["curl", "-q", "--proto", "=https", "--proto-redir", "=https",
+                   "--fail", "--silent", "--show-error", "--connect-timeout", "5",
+                   "--retry", "2", "--retry-connrefused", "--retry-max-time", "15",
+                   "--max-time", "90", "--max-filesize", str(LIMIT), "--output", str(archive),
+                   f"https://z3.talia.run/{checksum}.zip"]
+            result = subprocess.run(cmd, stdin=subprocess.DEVNULL)
+            if result.returncode:
+                raise ValueError(f"public transfer failed (curl {result.returncode})")
+        else:
+            transfer(name, checksum, archive)
         install(archive, checksum, cache)
 
 
@@ -195,7 +207,7 @@ def preflight(source, profile, cache, lookup=None):
     return "No published archive. Building from source."
 
 
-def restore(source, profile, cache, lookup=None):
+def restore(source, profile, cache, lookup=None, *, public=False):
     if lookup is None:
         lookup = {}
     try:
@@ -212,8 +224,11 @@ def restore(source, profile, cache, lookup=None):
             lookup["status"] = "mismatch" if same else "unreviewed"
             return f"No Z3 pin for `{name}`. {reason}. Building from source."
         checksum = pins[name]
-        download(name, checksum, cache)
+        download(name, checksum, cache, public=public)
         lookup.update(status="verified", checksum=checksum)
+        if public:
+            lookup["origin"] = "public"
+            return f"Verified public R2 download `{checksum}`. CMake still checks compatibility."
         return f"Verified download `{checksum}`. CMake still checks compatibility."
     except (OSError, ValueError, KeyError, subprocess.SubprocessError, zipfile.BadZipFile) as e:
         reason = error_reason(e)
@@ -222,7 +237,7 @@ def restore(source, profile, cache, lookup=None):
             lookup.update(status="credentials", fields=invalid_fields())
         elif reason == "Z3 archive checksum mismatch":
             lookup["status"] = "checksum"
-        elif match := re.fullmatch(r"private transfer failed \((HTTP [1-5][0-9]{2}|curl [0-9]{1,3})\)", reason):
+        elif match := re.fullmatch(r"(?:public|private) transfer failed \((HTTP [1-5][0-9]{2}|curl [0-9]{1,3})\)", reason):
             lookup["transfer"] = match[1]
         print(f"Z3 unavailable ({reason}). Building from source.", file=sys.stderr)
         if os.environ.get("GITHUB_ACTIONS") == "true":
@@ -257,8 +272,13 @@ def publish(source, profile, cache):
 
 if __name__ == "__main__":
     op, profile = sys.argv[1:]
+    public = op == "restore-public"
+    if public:
+        op = "restore"
     lookup = {}
     options = {"lookup": lookup} if op in ("restore", "preflight") else {}
+    if public:
+        options["public"] = True
     try:
         result = {"restore": restore, "publish": publish, "preflight": preflight, "pack": pack, "unpack": unpack}[op](
             Path("vendor/z3-build"), profile, Path(os.environ["TALIA_PREBUILT_Z3_DIR"]), **options)

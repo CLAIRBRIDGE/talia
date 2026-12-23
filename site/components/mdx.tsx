@@ -37,6 +37,7 @@ import {
   MemorySpillFigure,
   NativeEngineFigure,
 } from '@/components/docs/native-engine-figure';
+import { PullRequestFigure } from '@/components/docs/pull-request-figure';
 import {
   CertificationPipelineFigure,
   GraphEncodingFigure,
@@ -101,6 +102,7 @@ export function getMDXComponents(components?: MDXComponents) {
     GraphEncodingFigure,
     GraphTreeDirectionFigure,
     ReleaseFlowFigure,
+    PullRequestFigure,
     // Two languages side by side (docs/learn/migrate.mdx).
     Compare,
     // A Talia model drawn live by the site's wasm (lib/docs-models/).

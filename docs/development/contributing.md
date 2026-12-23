@@ -3,6 +3,7 @@
 You can ask questions and talk through ideas on [Discord](https://discord.gg/4RF8W5gpVp).
 
 Maintainers can open a pull request without an issue.
+See [How pull requests work](pull-requests.md) for CI, code review and merge requirements.
 
 External contributors must describe the change in a [GitHub issue](https://github.com/CLAIRBRIDGE/talia/issues)
 and wait for a maintainer to agree on the scope before coding. If an issue already exists, comment there.
@@ -19,8 +20,8 @@ Review [mise.toml](../../mise.toml) before running `mise trust`. It pins Rust 1.
 `rustfmt`, `clippy` and `wasm32-unknown-unknown`), Just 1.43.0 and Bun 1.4.3.
 
 Run the following commands from the repository root to install the pinned tools, fetch the Z3
-submodule and build `talia`. The first build compiles Z3 from source and links it statically.
-Incremental builds can reuse the library.
+submodule and build `talia`. The first local build compiles Z3 from source and links it statically.
+Incremental builds can reuse the library. In CI, [all incoming PRs use the same reviewed Z3 download](pull-requests.md#how-prs-reuse-z3).
 
 ```sh
 mise trust

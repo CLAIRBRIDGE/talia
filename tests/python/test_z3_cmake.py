@@ -255,6 +255,11 @@ class Z3CmakeTests(unittest.TestCase):
         self.assertNotIn("actions/cache/save", REUSE_ACTION.read_text())
         for name in ["ci", "gate-platform"]:
             text = (ROOT / f".github/workflows/{name}.yml").read_text()
+            self.assertNotIn("z3_r2.py publish", text)
+            if name == "ci":
+                self.assertNotIn("Z3_R2_", text)
+                self.assertEqual(text.count("z3_r2.py restore-public release"), text.count('z3-cache: "true"'))
+                continue
             steps = text.split("- name: Restore pinned Z3 from private R2")[1:]
             self.assertEqual(len(steps), text.count('z3-cache: "true"'))
             self.assertTrue(steps)
@@ -265,7 +270,6 @@ class Z3CmakeTests(unittest.TestCase):
                 self.assertNotIn("pull_request", guard)
                 self.assertIn("github.event_name == 'push'", guard)
                 self.assertIn("github.event_name == 'workflow_dispatch'", guard)
-            self.assertNotIn("z3_r2.py publish", text)
         publisher = (ROOT / ".github/workflows/z3-publish.yml").read_text()
         self.assertIn("z3-publish", publisher)
         self.assertIn("github.ref_protected", publisher)

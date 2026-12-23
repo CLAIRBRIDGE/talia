@@ -16,7 +16,12 @@ type Step = {
   env?: Record<string, string>;
   if?: string;
   "working-directory"?: string;
-  with?: { "z3-cache"?: string; "artifact-ids": string; "merge-multiple": boolean; path: string };
+  with?: {
+    "z3-cache"?: string;
+    "artifact-ids": string;
+    "merge-multiple": boolean;
+    path: string;
+  };
 };
 type Job = {
   steps: Step[];
@@ -65,6 +70,61 @@ test("the uploaded suite ID reaches each download by job and step output", () =>
     expect(inputs["merge-multiple"]).toBe(true);
     expect(evaluate(inputs.path.replace("/suite", ""), { runner: { temp: "/tmp" } })).toBe("/tmp");
     expect(inputs.path.endsWith("/suite")).toBe(true);
+  }
+});
+
+test("fork PRs use GitHub for planning and the configured provider for builds, without R2", () => {
+  const step = required(
+    jobs.classify.steps.find((s) => s.id === "plan"),
+    "plan",
+  );
+  const github = {
+    event_name: "pull_request",
+    repository: "org/talia",
+    event: {
+      repository: { private: false, default_branch: "main", fork: false },
+      pull_request: {
+        head: { repo: { full_name: "contributor/talia" } },
+        base: { sha: "" },
+      },
+    },
+  };
+  for (const name of ["classify", "provenance", "site", "result"]) expect(jobs[name]["runs-on"]).toBe("ubuntu-24.04");
+  for (const mode of ["blacksmith", "github"]) {
+    const env = environment(step, { github, vars: { TALIA_CI_RUNNER: mode }, inputs: {} });
+    const decision = plan({ ...env, GITHUB_EVENT_NAME: github.event_name });
+    expect(decision).toMatchObject({ mode, isolate: true, lanes: ["default"] });
+    const outputs = { mode: evaluate(jobs.classify.outputs.mode, { steps: { plan: { outputs: decision } } }) };
+    const ctx = { github, needs: { classify: { outputs } }, matrix: { lane: "default" } };
+    for (const name of ["fast", "proofs", "selected", "workbench"]) {
+      const size = name === "workbench" ? 4 : 16;
+      expect(evaluate(jobs[name]["runs-on"], ctx)).toBe(
+        mode === "github" ? "ubuntu-24.04" : "blacksmith-" + size + "vcpu-ubuntu-2404",
+      );
+    }
+    expect(jobs.fast.environment).toBeUndefined();
+  }
+});
+
+test("all incoming PRs and main download Z3 anonymously, runs inside forks use source", () => {
+  expect(read("workflows/ci.yml")).not.toMatch(/Z3_R2_|pr-z3|pull_request_target/);
+  for (const name of ["fast", "linux-checked", "platforms"]) {
+    const job = jobs[name];
+    expect(job.environment).toBeUndefined();
+    expect(job.steps.find((s) => s.uses === "./.github/actions/setup-talia")?.with?.["z3-cache"]).toBe("true");
+    const restore = required(
+      job.steps.find((s) => s.run === "python3 -B scripts/z3/z3_r2.py restore-public release"),
+      name,
+    );
+    expect(restore.env).toBeUndefined();
+    for (const fork of [false, true]) {
+      for (const event_name of ["pull_request", "push", "workflow_dispatch"]) {
+        for (const external of [false, true]) {
+          const event = { repository: { fork }, pull_request: { head: { repo: { fork: external } } } };
+          expect(evaluate(required(restore.if, name), { github: { event_name, event } })).toBe(String(!fork));
+        }
+      }
+    }
   }
 });
 
@@ -198,9 +258,7 @@ test("publisher secrets stay on the selected protected runner and outside the bu
 test("a PR cannot select a private Z3 restore even with the trusted ref", () => {
   for (const workflow of [jobs, load("workflows/gate-platform.yml").jobs]) {
     const readers = Object.keys(workflow).filter((name) => workflow[name].environment?.name?.includes("z3-read"));
-    expect(readers.sort()).toEqual(
-      workflow === jobs ? ["fast", "linux-checked", "platforms"] : ["conformance", "gate", "hooks"],
-    );
+    expect(readers.sort()).toEqual(workflow === jobs ? [] : ["conformance", "gate", "hooks"]);
     for (const name of readers) {
       const job = workflow[name];
       const setup = job.steps.find((s) => s.uses === "./.github/actions/setup-talia");
@@ -211,10 +269,15 @@ test("a PR cannot select a private Z3 restore even with the trusted ref", () => 
       );
       expect(
         environment(restore, {
+          runner: { temp: "/tmp" },
           vars: { Z3_R2_ACCOUNT_ID: "account" },
           secrets: { Z3_R2_ACCESS_KEY_ID: "access", Z3_R2_SECRET_ACCESS_KEY: "secret" },
         }),
-      ).toEqual({ R2_ACCOUNT_ID: "account", R2_ACCESS_KEY_ID: "access", R2_SECRET_ACCESS_KEY: "secret" });
+      ).toEqual({
+        R2_ACCOUNT_ID: "account",
+        R2_ACCESS_KEY_ID: "access",
+        R2_SECRET_ACCESS_KEY: "secret",
+      });
       for (const [event_name, ref, ref_protected, allowed] of [
         ["pull_request", "refs/heads/main", true, false],
         ["pull_request_target", "refs/heads/main", true, false],

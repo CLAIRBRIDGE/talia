@@ -100,7 +100,13 @@ test("the CLI compares actual Git trees for PRs, rewinds, renames and deletions"
       return result;
     };
     expect(cli(manual)).toMatchObject({ class: "engine", records: true, base });
-    expect(cli({ GITHUB_EVENT_NAME: "pull_request", PR_BASE: base })).toMatchObject({ class: "engine", base });
+    const pr = {
+      GITHUB_EVENT_NAME: "pull_request",
+      PR_BASE: base,
+      DEFAULT_MODE: "blacksmith",
+    };
+    expect(cli(pr)).toMatchObject({ class: "engine", base, mode: "blacksmith", isolate: true });
+    expect(cli({ ...pr, DEFAULT_MODE: "github" })).toMatchObject({ mode: "github", isolate: true });
     for (const MANUAL_BASE of ["HEAD~1", "0".repeat(40), head, base + "\nclass=text"]) {
       expect(() => comparison({ ...manual, MANUAL_BASE }, "github", root)).toThrow("ancestor");
     }
@@ -217,27 +223,11 @@ test("new tooling modules and tests select the Bun suite outside the CI director
   }
 });
 
-test("trusted hosted changes isolate only areas that can select exclusive tests", () => {
-  const pr = {
-    GITHUB_EVENT_NAME: "pull_request",
-    SAME_REPOSITORY: "true",
-    MAINTAINERS: "12,23",
-    PR_AUTHOR_ID: "12",
-    GITHUB_ACTOR_ID: "23",
-    GITHUB_ACTOR: "name",
-    GITHUB_TRIGGERING_ACTOR: "name",
-  };
+test("hosted CI isolates only areas that can select exclusive tests", () => {
   for (const mode of ["github", "blacksmith"] as const) {
-    for (const event of [pr, { GITHUB_EVENT_NAME: "workflow_dispatch" }, { GITHUB_EVENT_NAME: "push" }])
-      expect(isolateTests(event, mode)).toBe(true);
-    for (const patch of [
-      { SAME_REPOSITORY: "false" },
-      { GITHUB_ACTOR_ID: "3" },
-      { GITHUB_TRIGGERING_ACTOR: "other" },
-      { MAINTAINERS: "" },
-      { GITHUB_EVENT_NAME: "pull_request_target" },
-    ])
-      expect(isolateTests({ ...pr, ...patch }, mode)).toBe(false);
+    for (const GITHUB_EVENT_NAME of ["pull_request", "workflow_dispatch", "push"])
+      expect(isolateTests({ GITHUB_EVENT_NAME }, mode)).toBe(true);
+    expect(isolateTests({ GITHUB_EVENT_NAME: "pull_request_target" }, mode)).toBe(false);
     for (const path of ["src/serve/new.rs", "src/cli/new.rs", "src/explore/new.rs", "Cargo.toml"]) {
       const units = select([path], rules);
       expect(checks([path], "base", mode, units, true).lanes).toContain("default");

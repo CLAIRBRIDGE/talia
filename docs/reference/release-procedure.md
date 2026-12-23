@@ -162,16 +162,14 @@ Leave `TALIA_CI_RUNNER`, `TALIA_GATE_RUNNER` and `TALIA_RELEASE_RUNNER` unset to
 runners. Each workflow reads its own repository variable when the provider is `auto`.
 Set it to `github` or `blacksmith` to select a provider.
 
-To use Blacksmith for maintainer pull requests, set `TALIA_CI_RUNNER` to `blacksmith`
-and list the maintainers’ numeric GitHub user IDs in `TALIA_CI_MAINTAINER_IDS`, separated
-by commas without spaces. Update the list when maintainers change. CI checks both the
-author and the person starting the run. Forks, unlisted users and reruns started by a
-different user use GitHub runners. Pull requests never use the private Z3 bucket.
+With `TALIA_CI_RUNNER=blacksmith`, builds and tests use Blacksmith for both fork and
+same-repository pull requests. Classification, receipt verification, page checks and
+the final CI result use GitHub runners. PRs never use the private VM or R2 credentials.
 
-These defaults live in the workflow, so someone who can edit it can change them.
-For public repositories, require approval for all outside contributors in the Actions
-settings. Review workflow changes before approving a fork run. GitHub waits for approval
-before starting any job, including classification.
+For public repositories, require approval for all external contributors in
+[Actions settings](#repository-settings). GitHub waits for approval before starting
+any job, including classification. Review workflow changes before approving a run.
+The PR can change which jobs run and which runners they request.
 
 The `vm` option is for Linux x64 work in a private repository. Set `TALIA_VM_REPO` to
 `owner/repository`. CI and Release qualification accept the protected default branch
@@ -182,8 +180,10 @@ The release's ARM64 jobs use GitHub when the provider is `vm`.
 
 ### Optional Z3 cache
 
-CI and Release qualification can reuse a private copy of the static library.
-Release packaging always builds Z3 from the pinned source. The following steps enable the cache.
+All incoming PRs and pushes to `main` download reviewed archives directly from
+`https://z3.talia.run/<sha256>.zip`. Runs inside forks compile Z3 from source.
+Release qualification reads from private R2. Release packaging always compiles
+the pinned Z3 source.
 
 1. Create the private R2 bucket `talia-z3-cache`. Set the repository variables
    `Z3_R2_ACCOUNT_ID` and `TALIA_Z3_TRUSTED_REF`. Use one account ID for all runners
@@ -198,7 +198,7 @@ Release packaging always builds Z3 from the pinned source. The following steps e
    `Z3_BLACKSMITH_R2_ACCESS_KEY_ID` and `Z3_BLACKSMITH_R2_SECRET_ACCESS_KEY`. Then set
    the repository variable `TALIA_Z3_BLACKSMITH_ENABLED` to `true`.
 
-Limit every key to `talia-z3-cache`. CI and Release qualification only download reviewed
+Limit every key to `talia-z3-cache`. Release qualification only downloads reviewed
 R2 archives (`GetObject`). Both publishers need `GetObject` and `PutObject` to upload and verify
 archives. For an identity without a reviewed pin, the publisher also calls
 `ListObjectsV2` (`s3:ListBucket`) to check for an archive awaiting review. If listing
@@ -208,11 +208,21 @@ Run `z3-publish.yml` manually on the trusted branch. Choose the consumer runner 
 profile. GitHub is the default provider. A matching verified installation skips
 publication. If an unreviewed archive exists, review it before requesting another
 build. Select `rebuild` only for a deliberate source rebuild. New archives use a
-conditional upload and read-back check. Review the printed checksum before merging
-it into `scripts/z3/z3-pins.json`.
+conditional upload and read-back check.
 
-The R2 cache accepts restores only on pushes and manual runs on the trusted branch.
-A missing pin, failed download or incompatible library leads to a source build.
+Before updating `scripts/z3/z3-pins.json`, download the private archive and check its
+SHA-256 digest against the publisher’s output. Inspect the license, headers, build key,
+static library and checksum. Check the compiled strings for private build paths.
+Rebuild with relative paths if needed.
+
+Only copy reviewed ZIPs to the separate public bucket behind `z3.talia.run`. Use the
+full lowercase SHA-256 digest as the filename followed by `.zip`. Never overwrite an
+existing object. Download the public copy without credentials, verify its digest and
+link a test program on the target platform before merging the pin. Keep the private
+bucket and its credentials separate from the public downloads.
+
+CI falls back to a source build if the pin is missing, the download fails or the
+library is incompatible.
 
 When Release qualification runs on Blacksmith in a private repository outside forks,
 the protected branch must match `TALIA_Z3_TRUSTED_REF` for the following reuse. If the release job
