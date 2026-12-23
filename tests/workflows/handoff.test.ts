@@ -78,7 +78,7 @@ test("only a protected private non-fork Blacksmith dispatch can hand off Z3", ()
   expect(Object.keys(download.with).sort()).toEqual(["artifact-ids", "merge-multiple", "path"]);
 });
 
-test("the hooks job takes only its release artifact ID and disables R2 and persistent caches only on a miss", () => {
+test("hooks skip the public download and persistent caches when using the release artifact", () => {
   const caches = setup.filter((s) => s.uses?.startsWith("actions/cache@"));
   expect(caches).toHaveLength(2);
   for (const source of [false, true]) {
@@ -101,7 +101,7 @@ test("the hooks job takes only its release artifact ID and disables R2 and persi
     expect(evaluate(unpack.if, checked)).toBe(String(source));
     expect(evaluate(download.with["artifact-ids"], checked)).toBe(id);
     expect(evaluate(restore.if, context)).toBe(String(!source));
-    expect(evaluate(hooks.environment.name, context)).toBe(source ? "z3-local" : "z3-read");
+    expect(hooks.environment).toBeUndefined();
     const skip = evaluate(prepare.with["skip-cache"], checked);
     for (const mode of ["true", "false"]) {
       const inputs = { "skip-cache": skip, "z3-cache": mode };

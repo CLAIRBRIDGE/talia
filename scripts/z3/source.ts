@@ -8,11 +8,36 @@ const reviewed: Record<string, string> = {
 };
 
 function download(url: string) {
-  return execFileSync("curl", ["-q", "--fail", "--silent", "--show-error", "--max-time", "15", url], {
-    maxBuffer: 64 * 1024 ** 2,
-    timeout: 20000,
-    stdio: "pipe",
-  });
+  return execFileSync(
+    "curl",
+    [
+      "-q",
+      "--proto",
+      "=https",
+      "--proto-redir",
+      "=https",
+      "--fail",
+      "--silent",
+      "--show-error",
+      "--connect-timeout",
+      "5",
+      "--retry",
+      "2",
+      "--retry-connrefused",
+      "--retry-max-time",
+      "15",
+      "--max-time",
+      "20",
+      "--max-filesize",
+      "67108864",
+      url,
+    ],
+    {
+      maxBuffer: 64 * 1024 ** 2,
+      timeout: 25000,
+      stdio: "pipe",
+    },
+  );
 }
 
 function git(cwd: string, ...args: string[]) {
@@ -61,10 +86,16 @@ export function checkout(root: string, pins = reviewed, getPack = download) {
   const pin = git(root, "ls-tree", "HEAD", "--", source).match(/^160000 commit ([a-f0-9]{40})\tvendor\/z3$/)?.[1];
   if (!pin) throw Error("Expected a pinned vendor/z3 submodule");
   const destination = join(root, source);
-  if (existsSync(destination) && readdirSync(destination).length)
-    throw Error("Refusing to replace a populated vendor/z3");
+  if (existsSync(destination) && readdirSync(destination).length) {
+    try {
+      verify(destination, pin);
+      return "existing";
+    } catch {
+      throw Error("Refusing to replace a populated vendor/z3");
+    }
+  }
   git(root, "submodule", "init", "--", source);
-  const digest = pins[pin];
+  const digest = process.env.Z3_SOURCE_MIRROR === "false" ? undefined : pins[pin];
   if (digest && /^[a-f0-9]{64}$/.test(digest)) {
     try {
       restore(root, pin, digest, getPack(`https://z3.talia.run/${digest}.pack`));

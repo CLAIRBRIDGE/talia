@@ -180,26 +180,24 @@ The release's ARM64 jobs use GitHub when the provider is `vm`.
 
 ### Optional Z3 cache
 
-All incoming PRs and pushes to `main` download reviewed archives directly from
+CI and release qualification download reviewed archives directly from
 `https://z3.talia.run/<sha256>.zip`. Runs inside forks compile Z3 from source.
-Release qualification reads from private R2. Release packaging always compiles
-the pinned Z3 source.
+Release packaging always compiles the pinned Z3 source. Only the archive
+publisher needs access to the private bucket.
 
 1. Create the private R2 bucket `talia-z3-cache`. Set the repository variables
    `Z3_R2_ACCOUNT_ID` and `TALIA_Z3_TRUSTED_REF`. Use one account ID for all runners
    and a protected branch ref such as `refs/heads/main`. Leave the account ID unset
    at the environment level so no environment overrides it.
-2. Restrict `z3-read` and `z3-publish` to that branch. Give each environment its own
-   `Z3_R2_ACCESS_KEY_ID` and `Z3_R2_SECRET_ACCESS_KEY` secrets. Put the read credentials
-   in `z3-read` so that Release qualification can access them. Leave `z3-local`
-   without credentials.
+2. Restrict `z3-publish` to that branch. Set `Z3_R2_ACCESS_KEY_ID` and
+   `Z3_R2_SECRET_ACCESS_KEY` in that environment.
 3. For optional Blacksmith publication, first restrict `z3-publish-blacksmith` to the
    same branch and configure its required reviewers. Give it separate secrets named
    `Z3_BLACKSMITH_R2_ACCESS_KEY_ID` and `Z3_BLACKSMITH_R2_SECRET_ACCESS_KEY`. Then set
    the repository variable `TALIA_Z3_BLACKSMITH_ENABLED` to `true`.
 
-Limit every key to `talia-z3-cache`. Release qualification only downloads reviewed
-R2 archives (`GetObject`). Both publishers need `GetObject` and `PutObject` to upload and verify
+Limit every key to `talia-z3-cache`. Both publishers need `GetObject` and
+`PutObject` to upload and verify
 archives. For an identity without a reviewed pin, the publisher also calls
 `ListObjectsV2` (`s3:ListBucket`) to check for an archive awaiting review. If listing
 fails, publishing stops before compilation. Check the publisher's bucket permissions.

@@ -151,7 +151,7 @@ def pack(source, profile, cache):
     if profile != "release" or not re.fullmatch("target/release/build/z3-sys-[a-zA-Z0-9]+", str(folder)):
         raise ValueError("expected a release Z3 build")
     recorded, prefix, defines, key = cm.recorded_install(folder)
-    if (recorded.resolve() != source.resolve() or prefix.resolve() != (folder / "out").absolute()
+    if (recorded.resolve() != source.resolve() or prefix.resolve() != (folder / "out").resolve()
             or "-DCMAKE_BUILD_TYPE=Release" not in defines):
         raise ValueError("wrong Z3 handoff source, install directory or profile")
     entry = cache.resolve() / hashlib.sha256(key.encode()).hexdigest()

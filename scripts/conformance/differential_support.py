@@ -19,6 +19,7 @@ def identity(job):
 
 def verify_job_inventory(report, root, entry, model, expected, engines):
     """Check a complete, source-bound job inventory specified outside the report."""
+    root = root.resolve()
     source_files = {}
     for source in report['sources']:
         path = (root / source['file']).resolve()

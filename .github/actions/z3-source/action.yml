@@ -9,5 +9,7 @@ runs:
   steps:
     - id: source
       name: Verify the reviewed Z3 source or fetch the pinned commit
+      env:
+        Z3_SOURCE_MIRROR: ${{ !github.event.repository.fork }}
       shell: bash
       run: bun --no-env-file scripts/z3/source.ts

@@ -306,11 +306,12 @@ a release builder that compiled Z3 from source can pass the library and
 headers to its hooks builder. It uploads a one-day artifact. The hooks job
 checks the artifact from that run and attempt against the repository,
 commit, platform and release builder's digest, then checks the CMake key.
-A mismatch fails the job. During that transfer the hooks builder uses
-neither R2 credentials nor persistent Cargo caches.
+A mismatch fails the job. During that transfer the hooks builder skips
+the public download and persistent Cargo caches.
 
-Other runs use the existing restore and local build paths. To restore a
-reviewed archive, configure the read credentials in the `z3-read` environment.
+Otherwise, qualification downloads the reviewed library from `z3.talia.run`
+without credentials. If the library is unavailable or incompatible, the job
+builds Z3 from source. Runs inside forks always build from source.
 
 Set the repository variable `TALIA_EXCLUSIVE_MAX_PARALLEL` to 1 through 16
 to limit simultaneous jobs in each matrix. The default is 8. This limit
