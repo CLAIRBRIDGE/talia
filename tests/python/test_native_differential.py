@@ -130,7 +130,10 @@ class NativeDifferentialTests(unittest.TestCase):
 
     def test_simple_requires_source_bytes_and_all_scheduled_controls(self):
         with TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp) / 'alias'
+            checkout = Path(temp) / 'checkout'
+            checkout.mkdir()
+            root.symlink_to(checkout, target_is_directory=True)
             sources = []
             for file in (SIMPLE_MODEL, SIMPLE_UNFAIR):
                 path = root / file

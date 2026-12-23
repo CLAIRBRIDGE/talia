@@ -52,9 +52,6 @@ jobs:
       z3_mode: ${{ steps.handoff.outputs.mode }}
       z3_receipt: ${{ steps.handoff.outputs.receipt }}
       z3_artifact: ${{ steps.z3.outputs.artifact-id }}
-    environment:
-      name: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF && 'z3-read' || 'z3-local' }}
-      deployment: false
     runs-on: >-
       ${{ inputs.mode == 'vm' && inputs.platform == 'linux-x64' && format('{0}-kvm-x64', github.event.repository.name)
           || inputs.mode == 'blacksmith' && inputs.burst
@@ -73,13 +70,9 @@ jobs:
           z3-cache: "true"
           nextest-asset: ${{ inputs.nextest-asset }}
           nextest-sha256: ${{ inputs.nextest-sha256 }}
-      - name: Restore pinned Z3 from private R2
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
-        env:
-          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
-        run: python3 -B scripts/z3/z3_r2.py restore release
+      - name: Download and verify Z3 from z3.talia.run
+        if: ${{ !github.event.repository.fork }}
+        run: python3 -B scripts/z3/z3_r2.py restore-public release
       - name: Build release CLI
         shell: bun scripts/ci/measure.ts release-cli "{0}"
         run: cargo build --release --locked --timings --bin talia
@@ -201,9 +194,6 @@ jobs:
       qualification: ${{ steps.schedule.outputs.qualification }}
       parallelism: ${{ steps.schedule.outputs.parallelism }}
       suite: ${{ steps.archive.outputs.artifact-id }}
-    environment:
-      name: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF && needs.gate.outputs.z3_mode != 'source' && 'z3-read' || 'z3-local' }}
-      deployment: false
     runs-on: >-
       ${{ inputs.mode == 'vm' && inputs.platform == 'linux-x64' && format('{0}-kvm-x64', github.event.repository.name)
           || inputs.mode == 'blacksmith' && inputs.burst
@@ -236,13 +226,9 @@ jobs:
       - name: Verify the release job's Z3 archive
         if: steps.handoff.outputs.id != ''
         run: bun scripts/z3/handoff.ts unpack
-      - name: Restore pinned Z3 from private R2
-        if: needs.gate.outputs.z3_mode != 'source' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
-        env:
-          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
-        run: python3 -B scripts/z3/z3_r2.py restore release
+      - name: Download and verify Z3 from z3.talia.run
+        if: ${{ !github.event.repository.fork && needs.gate.outputs.z3_mode != 'source' }}
+        run: python3 -B scripts/z3/z3_r2.py restore-public release
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.gate.outputs.inventory != ''
         with:
@@ -318,9 +304,6 @@ jobs:
   conformance:
     name: Supplemental conformance
     if: inputs.qualify
-    environment:
-      name: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF && 'z3-read' || 'z3-local' }}
-      deployment: false
     outputs:
       supplement: ${{ steps.evidence.outputs.artifact-id }}
     runs-on: ${{ inputs.mode == 'blacksmith' && inputs.burst || inputs.hosted }}
@@ -342,13 +325,9 @@ jobs:
           z3-cache: "true"
           nextest-asset: ${{ inputs.nextest-asset }}
           nextest-sha256: ${{ inputs.nextest-sha256 }}
-      - name: Restore pinned Z3 from private R2
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_protected && github.ref == vars.TALIA_Z3_TRUSTED_REF
-        env:
-          R2_ACCOUNT_ID: ${{ vars.Z3_R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.Z3_R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.Z3_R2_SECRET_ACCESS_KEY }}
-        run: python3 -B scripts/z3/z3_r2.py restore release
+      - name: Download and verify Z3 from z3.talia.run
+        if: ${{ !github.event.repository.fork }}
+        run: python3 -B scripts/z3/z3_r2.py restore-public release
       - uses: ./.github/actions/setup-lean
       - name: Fetch dependencies for offline checks
         run: |

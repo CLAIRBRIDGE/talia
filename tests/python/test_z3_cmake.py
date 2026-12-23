@@ -129,7 +129,11 @@ class Z3CmakeTests(unittest.TestCase):
         self.assertIn("z3-build/CMakeLists.txt", keys[0])
 
     def test_an_unpacked_z3_cannot_use_the_enclosing_repository_commit(self):
-        source = self.temp / "vendor/z3-build"
+        root = self.temp / "alias"
+        checkout = self.temp / "checkout"
+        checkout.mkdir()
+        root.symlink_to(checkout, target_is_directory=True)
+        source = root / "vendor/z3-build"
         source.mkdir(parents=True)
         (source / "CMakeLists.txt").write_text("add_subdirectory(../z3 z3)")
         z3 = source.parent / "z3"
@@ -139,7 +143,7 @@ class Z3CmakeTests(unittest.TestCase):
             run.return_value.stdout = "vendor/z3/\nabc\n"
             self.assertIsNone(z3_cmake.key_of(source, [], None))
             run.assert_called_once_with(
-                ["git", "-C", str(z3), "rev-parse", "--show-prefix", "HEAD"],
+                ["git", "-C", str(z3.resolve()), "rev-parse", "--show-prefix", "HEAD"],
                 capture_output=True, text=True, check=True,
             )
 
@@ -256,20 +260,9 @@ class Z3CmakeTests(unittest.TestCase):
         for name in ["ci", "gate-platform"]:
             text = (ROOT / f".github/workflows/{name}.yml").read_text()
             self.assertNotIn("z3_r2.py publish", text)
-            if name == "ci":
-                self.assertNotIn("Z3_R2_", text)
-                self.assertEqual(text.count("z3_r2.py restore-public release"), text.count('z3-cache: "true"'))
-                continue
-            steps = text.split("- name: Restore pinned Z3 from private R2")[1:]
-            self.assertEqual(len(steps), text.count('z3-cache: "true"'))
-            self.assertTrue(steps)
-            for step in steps:
-                guard = step.splitlines()[1]
-                self.assertIn("github.ref_protected", guard)
-                self.assertIn("vars.TALIA_Z3_TRUSTED_REF", guard)
-                self.assertNotIn("pull_request", guard)
-                self.assertIn("github.event_name == 'push'", guard)
-                self.assertIn("github.event_name == 'workflow_dispatch'", guard)
+            self.assertNotIn("Z3_R2_", text)
+            self.assertNotIn("z3_r2.py restore release", text)
+            self.assertEqual(text.count("z3_r2.py restore-public release"), text.count('z3-cache: "true"'))
         publisher = (ROOT / ".github/workflows/z3-publish.yml").read_text()
         self.assertIn("z3-publish", publisher)
         self.assertIn("github.ref_protected", publisher)

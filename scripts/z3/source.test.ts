@@ -79,10 +79,28 @@ test("verify a source pack offline and fetch the exact pin on a miss", () => {
     expect(git(sub, "rev-list", "--count", "HEAD")).toBe("1");
     expect(git(warm, "status", "--porcelain", "--ignore-submodules=none")).toBe("");
     expect(readFileSync(join(sub, "CMakeLists.txt"), "utf8")).toBe("expected");
+    expect(checkout(warm, pins)).toBe("existing");
     writeFileSync(join(sub, "local"), "preserve");
     expect(() => checkout(warm)).toThrow("populated");
     expect(readFileSync(join(sub, "local"), "utf8")).toBe("preserve");
     renameSync(source + ".offline", source);
+    let mirrorCalls = 0;
+    const forkRepo = fixture("fork", pin);
+    const oldMirror = process.env.Z3_SOURCE_MIRROR;
+    try {
+      process.env.Z3_SOURCE_MIRROR = "false";
+      expect(
+        checkout(forkRepo, pins, () => {
+          mirrorCalls++;
+          return pack;
+        }),
+      ).toBe("fetched");
+    } finally {
+      if (oldMirror === undefined) delete process.env.Z3_SOURCE_MIRROR;
+      else process.env.Z3_SOURCE_MIRROR = oldMirror;
+    }
+    expect(mirrorCalls).toBe(0);
+    expect(git(join(forkRepo, "vendor/z3"), "rev-parse", "HEAD")).toBe(pin);
     let calls = 0;
     const cold = fixture("cold", next);
     expect(

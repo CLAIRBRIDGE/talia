@@ -255,48 +255,33 @@ test("publisher secrets stay on the selected protected runner and outside the bu
   }
 });
 
-test("a PR cannot select a private Z3 restore even with the trusted ref", () => {
-  for (const workflow of [jobs, load("workflows/gate-platform.yml").jobs]) {
-    const readers = Object.keys(workflow).filter((name) => workflow[name].environment?.name?.includes("z3-read"));
-    expect(readers.sort()).toEqual(workflow === jobs ? [] : ["conformance", "gate", "hooks"]);
-    for (const name of readers) {
-      const job = workflow[name];
-      const setup = job.steps.find((s) => s.uses === "./.github/actions/setup-talia");
-      expect(setup?.with?.["z3-cache"], name).toBe("true");
-      const restore = required(
-        job.steps.find((s) => s.run?.includes("z3_r2.py restore")),
-        "restore",
-      );
-      expect(
-        environment(restore, {
-          runner: { temp: "/tmp" },
-          vars: { Z3_R2_ACCOUNT_ID: "account" },
-          secrets: { Z3_R2_ACCESS_KEY_ID: "access", Z3_R2_SECRET_ACCESS_KEY: "secret" },
-        }),
-      ).toEqual({
-        R2_ACCOUNT_ID: "account",
-        R2_ACCESS_KEY_ID: "access",
-        R2_SECRET_ACCESS_KEY: "secret",
-      });
-      for (const [event_name, ref, ref_protected, allowed] of [
-        ["pull_request", "refs/heads/main", true, false],
-        ["pull_request_target", "refs/heads/main", true, false],
-        ["push", "refs/heads/main", false, false],
-        ["push", "other", true, false],
-        ["push", "refs/heads/main", true, true],
-        ["workflow_dispatch", "refs/heads/main", true, true],
-      ]) {
+test("qualification uses the same verified public Z3 download as CI, without credentials", () => {
+  const path = "workflows/gate-platform.yml";
+  expect(read(path)).not.toMatch(/Z3_R2_|z3-read|z3-local|secrets\./);
+  const workflow = load(path).jobs;
+  const readers = Object.keys(workflow).filter((name) =>
+    workflow[name].steps.some((step) => step.with?.["z3-cache"] === "true"),
+  );
+  expect(readers.sort()).toEqual(["conformance", "gate", "hooks"]);
+  const command = required(jobs.fast.steps.find((step) => step.run?.includes("restore-public"))?.run, "CI download");
+  for (const name of readers) {
+    const job = workflow[name];
+    expect(job.environment).toBeUndefined();
+    const downloads = job.steps.filter((s) => s.run?.includes("z3_r2.py restore"));
+    expect(downloads).toHaveLength(1);
+    const step = downloads[0];
+    expect(step.run).toBe(command);
+    expect(step.env).toBeUndefined();
+    for (const fork of [false, true])
+      for (const mode of ["normal", "source"]) {
         const context = {
-          github: { event_name, ref, ref_protected, ref_type: "branch" },
-          needs: { gate: { outputs: {} } },
-          vars: { TALIA_Z3_TRUSTED_REF: "refs/heads/main" },
+          github: { event: { repository: { fork } } },
+          needs: { gate: { outputs: { z3_mode: mode } } },
         };
-        expect(evaluate(required(restore.if, "restore condition"), context)).toBe(String(allowed));
-        expect(evaluate(required(job.environment?.name, "environment name"), context)).toBe(
-          allowed ? "z3-read" : "z3-local",
+        expect(evaluate(required(step.if, name), context)).toBe(
+          String(!fork && !(name === "hooks" && mode === "source")),
         );
       }
-    }
   }
 });
 
