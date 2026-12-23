@@ -258,7 +258,7 @@ fn a_hub_at_a_real_memory_limit_stays_under_it() {
         200
     };
     let limit = limit_mb.to_string();
-    let mut settings = vec![("--memory-limit", limit.as_str())];
+    let mut settings = vec![("--memory-limit", limit.as_str()), ("--timeout", "110")];
     if cfg!(target_os = "macos") {
         settings.push(("--eviction-threshold", "0.25"));
     }

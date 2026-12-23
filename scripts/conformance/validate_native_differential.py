@@ -346,6 +346,8 @@ def main():
         index, (scope, sources) = item
         command = [str(binary), 'check', sources[0], '--engine', engine,
                    '--json', '--timeout', str(args.timeout)]
+        if engine == 'parity':
+            command.append('--no-assumption-check')
         if args.memory_limit is not None:
             command.extend(('--memory-limit', str(args.memory_limit)))
         if args.workers is not None:

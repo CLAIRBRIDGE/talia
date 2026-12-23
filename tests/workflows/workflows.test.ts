@@ -256,10 +256,14 @@ test("release requires trusted main and all platform attestations even with a le
   expect(steps[0].id).toBe("route");
   const verify = command(workflow("release").provenance, (step) => step.id === "verify");
   verifierFixture("release");
-  writeFileSync(join(dir, "Cargo.toml"), '[package]\nversion = "1.2.3"\n');
   writeFileSync(join(dir, "scripts/install.sh"), `version=\${TALIA_VERSION:-1.2.3}\n`);
   writeFileSync(join(dir, "CHANGELOG.md"), "## 1.2.3\n");
   const env = { DEFAULT_BRANCH: "main", GITHUB_REF: "refs/tags/v1.2.3", GITHUB_SHA: "tagged" };
+  writeFileSync(join(dir, "Cargo.toml"), '[package]\nversion = "1.2.2"\n[other]\nversion = "1.2.3"\n');
+  const mismatch = shell(verify.run, env);
+  expect(mismatch.code).toBe(1);
+  expect(mismatch.out).toContain("Cargo.toml version (1.2.2) does not match tag (1.2.3)");
+  writeFileSync(join(dir, "Cargo.toml"), '[package]\nversion = "1.2.3"\n');
   expect(shell(verify.run, { ...env, DEFAULT_BRANCH: "other" }).code).not.toBe(0);
   for (const suite of ["true", "false"]) {
     const result = shell(verify.run, { ...env, LINUX_SUITE: suite });

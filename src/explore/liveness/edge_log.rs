@@ -109,6 +109,7 @@ pub(super) struct EdgeLog {
     segments: Vec<Segment>,
     active: Option<ActiveSegment>,
     levels: Vec<Level>,
+    level_bytes: usize,
     next_source: usize,
     edges: usize,
     stutters: Option<Stutters>,
@@ -153,6 +154,7 @@ impl EdgeLog {
             segments: Vec::new(),
             active: None,
             levels: Vec::new(),
+            level_bytes: 0,
             next_source: 0,
             edges: 0,
             stutters: None,
@@ -168,14 +170,7 @@ impl EdgeLog {
 
     pub(super) fn memory_bytes(&self) -> usize {
         self.pending.capacity() * std::mem::size_of::<Pending>()
-            + self
-                .levels
-                .iter()
-                .map(|level| {
-                    std::mem::size_of::<Level>()
-                        + level.fences.capacity() * std::mem::size_of::<(u64, u64)>()
-                })
-                .sum::<usize>()
+            + self.level_bytes
             + self.segments.capacity() * std::mem::size_of::<Segment>()
             + self
                 .stutters
@@ -419,6 +414,8 @@ impl EdgeLog {
         for path in self.runs.drain(..) {
             let _ = fs::remove_file(path);
         }
+        self.level_bytes +=
+            std::mem::size_of::<Level>() + fences.capacity() * std::mem::size_of::<(u64, u64)>();
         self.levels.push(Level {
             segment,
             first,

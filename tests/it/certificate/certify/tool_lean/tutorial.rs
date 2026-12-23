@@ -46,7 +46,7 @@ fn tutorial_model(folder: &Path, broken: bool) -> PathBuf {
         ),
     )
     .unwrap();
-    entry
+    entry.canonicalize().unwrap()
 }
 
 fn orders_span(file: &Path, model: &str, line: usize, keyword: &str) -> Span {
@@ -204,7 +204,7 @@ fn checked_tutorial(bin: &Path, entry: &Path, broken: bool) {
         std::fs::write(entry.with_file_name("native.json"), &output.stdout).unwrap();
         assert_eq!(certificate["report_sha256"], checked_hash(&output.stdout));
     }
-    let file = entry.with_file_name("orders.tal").canonicalize().unwrap();
+    let file = entry.with_file_name("orders.tal");
     let model = std::fs::read_to_string(&file).unwrap();
     assert_eq!(
         output.status.code(),
@@ -403,7 +403,7 @@ fn tutorial_changed_map_traces_are_rejected() {
     };
     let folder = out_folder("tutorial-changed-maps");
     let entry = tutorial_model(&folder, true);
-    let file = folder.join("orders.tal").canonicalize().unwrap();
+    let file = entry.with_file_name("orders.tal");
     let model = std::fs::read_to_string(&file).unwrap();
     let documented = broken_trace(&file, &model, 1);
     assert_documented_rows(&documented);

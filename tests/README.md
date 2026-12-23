@@ -122,6 +122,12 @@ Cargo writes both builds to the same path if you use the same profile.
 The hook tests use `release-hooks` to keep `target/release/talia` available for
 `just fuzz-diff` and the other fuzz tests.
 
+On macOS, `memory_charge_pin` runs with test hooks. It gives the hash table
+704 MiB to plan a sweep and checks that the rebuild fits. The process keeps
+the usual macOS resident memory threshold because RSS includes reusable
+pages. The test must complete a sweep and reach 1,400,000 states. Linux
+runs the same model with the release binary and a 250 MiB limit.
+
 The `test_hook!` macro in `src/test_hook.rs` returns `None` without the feature.
 `just check` rejects new uses of `TALIA_TEST_*` outside the macro.
 
@@ -241,8 +247,8 @@ two disjoint groups of equal size, keeping the Lean reference in one group.
 A Lean majority, a name that cannot be filtered exactly or an oversized filter
 keeps the original job. Each split JVM group uses 16 cores on Blacksmith.
 The planner checks that every selected test appears exactly once. Exclusive
-tests keep their own jobs. With all 39 exclusive tests, two tool groups, one
-default group, symbolic seeds and report checks, CI can have 44 replay jobs.
+tests keep their own jobs. With all 42 exclusive tests, two tool groups, one
+default group, symbolic seeds and report checks, CI can have 47 replay jobs.
 The build summary lists the actual jobs and the download volume before upload
 compression. Each Nextest job downloads the same one-day runtime archive by
 artifact ID. Seeds and reports use a separate bundle of prepared executables.
@@ -274,7 +280,7 @@ If only one profile matches, only its matrix runs. An empty combined selection
 fails. At 1,600 ordinary release tests, isolated runners can replay the same
 archive in two hash partitions. The long TLC comparison starts early in its group.
 The hooks profile and exact diagnostics keep their original groups. With all
-39 exclusive cases, a platform can have 42 replay jobs plus two builds and one
+42 exclusive cases, a platform can have 45 replay jobs plus two builds and one
 result job. The single private Linux x64 VM keeps the
 exclusive tests inside the two ordinary profiles. Its hosted ARM jobs still
 use separate rows. Blacksmith uses 4 vCPUs on Linux and 6 on macOS for each
@@ -351,7 +357,11 @@ Open the two reports under `artifacts/expanded/`.
 
 - `native-differential/results.json` compares Talia and TLC on each property.
   It also compares state counts when both searches finish and count states
-  the same way. Check `skipped_port_entries` and `tlc_cannot_check` for gaps.
+  the same way. Both engines apply the model’s fairness conditions. The
+  comparison uses `--no-assumption-check` to skip the extra runs that remove
+  one condition at a time to explain a verdict. The CLI and liveness tests
+  check these explanations separately. See `skipped_port_entries` and
+  `tlc_cannot_check` for gaps.
 - `symbolic-differential/results.json` compares Z3 and Apalache up to the
   number of steps in `bound`. For a witness or counterexample, the shortest
   traces must have the same length. Each bundle lists unsupported checks

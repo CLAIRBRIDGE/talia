@@ -7,11 +7,30 @@ fn options(folder: &std::path::Path) -> Options {
     }
 }
 
+fn check_memory_charge(log: &EdgeLog) {
+    let levels: usize = log
+        .levels
+        .iter()
+        .map(|level| {
+            std::mem::size_of::<Level>()
+                + level.fences.capacity() * std::mem::size_of::<(u64, u64)>()
+        })
+        .sum();
+    let pending = log.pending.capacity() * std::mem::size_of::<Pending>();
+    let segments = log.segments.capacity() * std::mem::size_of::<Segment>();
+    let stopped = log
+        .stutters
+        .as_ref()
+        .map_or(0, |s| s.stopped.capacity() * 4);
+    assert_eq!(log.memory_bytes(), levels + pending + segments + stopped);
+}
+
 #[test]
 fn the_log_gives_each_source_its_edges_in_publication_order() {
     let folder = std::env::temp_dir().join(format!("talia-edge-log-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let mut log = EdgeLog::with_buffer(&options(&folder), 64 * 20).unwrap();
+    check_memory_charge(&log);
     log.fan_in = 4;
     let mut expected: Vec<Vec<(u32, u32, u64)>> = vec![Vec::new(); 2003];
     let mut edge = 0usize;
@@ -25,6 +44,7 @@ fn the_log_gives_each_source_its_edges_in_publication_order() {
         publish(&mut log, source, target);
     }
     assert!(!log.end_level(3, &|| false));
+    check_memory_charge(&log);
     for round in 0..3 {
         for source in (3..2003).rev().step_by(1 + round) {
             publish(&mut log, source, (source * 7 + round) % 2003);
@@ -35,6 +55,7 @@ fn the_log_gives_each_source_its_edges_in_publication_order() {
     assert!(!log.finish(2003, authored, &stopped, &|| false));
     assert!(log.error.is_none(), "{:?}", log.error);
     assert_eq!(log.levels.len(), 2);
+    check_memory_charge(&log);
     assert!(
         log.levels[1].fences.len() > 1,
         "level 1 spans several blocks"
@@ -222,6 +243,7 @@ fn a_level_end_stops_inside_the_empty_groups() {
         reads.get() >= at
     };
     assert!(log.end_level(10_000, &stop));
+    check_memory_charge(&log);
     assert_eq!(reads.get(), 5);
     assert!(log.levels.is_empty());
     assert_eq!(log.error.as_deref(), Some(CUT));

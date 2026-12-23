@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { YAML } from "bun";
@@ -93,10 +93,11 @@ test("the Lean setup writes a usable executable to the next step", () => {
       const actual = environment(step, context);
       expect(actual).toEqual({ LEAN_PLATFORM: platform, LEAN_SHA256: sha });
       const env = { ...actual, RUNNER_TEMP: dir, GITHUB_ENV: join(dir, "env") };
+      writeFileSync(join(dir, "lean"), '#!/bin/sh\n[ "$1" = "--version" ]\n', { mode: 0o755 });
       const stub = [
         "curl() { :; }",
         "shasum() { cat >/dev/null; }",
-        'unzip() { mkdir -p "$RUNNER_TEMP/$bundle/bin"; ln -s /bin/true "$RUNNER_TEMP/$bundle/bin/lean"; }',
+        'unzip() { mkdir -p "$RUNNER_TEMP/$bundle/bin"; ln -s "$RUNNER_TEMP/lean" "$RUNNER_TEMP/$bundle/bin/lean"; }',
       ].join("\n");
       const run = shell(stub + "\n" + required(step.run, "Lean setup"), env);
       expect(run.status, run.stderr).toBe(0);
