@@ -12,6 +12,7 @@ function bun(args: string[], cwd = root) {
 
 if (import.meta.main) {
   bun(["scripts/ci/check_scripts.ts"]);
+  bun(["scripts/ci/sync_skill_docs.ts", "--check"]);
   bun(["install", "--frozen-lockfile", "--ignore-scripts"], join(root, "scripts"));
   bun(["run", "--cwd", "scripts", "check"]);
 }

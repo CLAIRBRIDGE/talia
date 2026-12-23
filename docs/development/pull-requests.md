@@ -52,6 +52,12 @@ If the build has no matching pin, the download fails or the library is incompati
 CI compiles the pinned Z3 source. Workflows running inside a fork also build from source.
 Opening a PR from that fork runs CI in the upstream repository once approved.
 
+CI also needs Z3’s source tree to check the build options. It reads the
+`vendor/z3` commit from Git and downloads the same source pack on all three
+platforms. It checks the pack’s SHA-256 digest and verifies the Git objects
+before checkout. If the commit has no reviewed pack or the download fails
+verification, CI fetches just that commit from upstream.
+
 Look for **Z3** in the job summary. Cargo can print `Compiling z3-sys` even when CMake
 installs a prebuilt library. The summary tells you whether CMake reused Z3 or built it.
 

@@ -21,6 +21,7 @@ test("the local recipe delegates to the same entry point as conformance", () => 
 
 const commands = [
   "scripts/ci/check_scripts.ts",
+  "scripts/ci/sync_skill_docs.ts --check",
   "install --frozen-lockfile --ignore-scripts",
   "run --cwd scripts check",
 ];
@@ -48,7 +49,7 @@ if (args === process.env.FAIL) process.exit(19);
       env: { PATH: root, LOG: log, FAIL: fail },
     });
     expect(result.exitCode).toBe(fail ? 19 : 0);
-    const calls = commands.map((args, i) => `${i === 1 ? join(root, "scripts") : root}|${args}`);
+    const calls = commands.map((args) => `${args.startsWith("install ") ? join(root, "scripts") : root}|${args}`);
     expect(readFileSync(log, "utf8").trimEnd().split("\n")).toEqual(
       fail ? calls.slice(0, commands.indexOf(fail) + 1) : calls,
     );

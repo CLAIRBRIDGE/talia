@@ -1,6 +1,9 @@
 name: Replay archived Nextest checks
 description: Use the producer's exact archive and run one scheduled row on the same native platform.
 inputs:
+  z3-source:
+    required: true
+    description: Check out the pinned source for rows that need it
   mode:
     required: true
     description: ci, release or hooks
@@ -30,6 +33,8 @@ runs:
       run: |
         chmod +x "$RUNNER_TEMP/suite/bun"
         echo "$RUNNER_TEMP/suite" >> "$GITHUB_PATH"
+    - uses: ./.github/actions/z3-source
+      if: inputs.z3-source == 'true'
     - uses: ./.github/actions/setup-jvm
       if: inputs.jvm == 'true'
     - uses: ./.github/actions/setup-lean

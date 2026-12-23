@@ -1,0 +1,13 @@
+name: Check out pinned Z3 source
+description: Restore a shallow Git checkout from a verified pack or fetch the pinned commit.
+outputs:
+  result:
+    description: Whether the source was restored or fetched.
+    value: ${{ steps.source.outputs.result }}
+runs:
+  using: composite
+  steps:
+    - id: source
+      name: Verify the reviewed Z3 source or fetch the pinned commit
+      shell: bash
+      run: bun --no-env-file scripts/z3/source.ts
