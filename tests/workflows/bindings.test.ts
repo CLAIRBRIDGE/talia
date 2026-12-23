@@ -262,7 +262,7 @@ test("qualification uses the same verified public Z3 download as CI, without cre
   const readers = Object.keys(workflow).filter((name) =>
     workflow[name].steps.some((step) => step.with?.["z3-cache"] === "true"),
   );
-  expect(readers.sort()).toEqual(["conformance", "gate", "hooks"]);
+  expect(readers.sort()).toEqual(["conformance-core", "conformance-standalone", "gate", "hooks"]);
   const command = required(jobs.fast.steps.find((step) => step.run?.includes("restore-public"))?.run, "CI download");
   for (const name of readers) {
     const job = workflow[name];

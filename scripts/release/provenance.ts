@@ -14,7 +14,7 @@ export const COMMANDS = {
     "just test-default",
     "just test-hooks-only",
     "just test-storage",
-    "python3 -B scripts/conformance/check_conformance.py --profile release-supplement --out OUT",
+    "bun scripts/conformance/check_conformance.ts --profile release-supplement --out OUT",
     "just test-unit lean_talia",
     "python3 -B tests/symbolic-seeds/run.py --cargo-profile release-hooks --features test-hooks",
     "just fuzz-replay",

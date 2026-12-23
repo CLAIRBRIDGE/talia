@@ -163,8 +163,8 @@ test.each(["skipped", "passed"])("qualification when release conformance is %s",
   });
   if (!skip)
     expect(commands.shift()).toEqual([
-      "python3",
-      "scripts/conformance/check_conformance.py",
+      "bun",
+      "scripts/conformance/check_conformance.ts",
       "--profile",
       "release",
       "--out",

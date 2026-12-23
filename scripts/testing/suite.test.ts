@@ -25,11 +25,11 @@ test("qualification distributes one full release inventory, including Lean, JVM 
   ordinary[0].name = "example::tool_lean::proof";
   ordinary[1].name = "example::tool_tlc::trace";
   const tasks = gateRows(
-    (mode, filter, shard) => {
+    (mode, filter, shard, parts = 2) => {
       expect(mode).toBe("release");
       if (filter === "all()") return response([...ordinary, solo]);
       expect(filter).toStartWith("(all()) - ");
-      return response(shard ? ordinary.filter((_, i) => i % 2 === shard - 1) : ordinary);
+      return response(shard ? ordinary.filter((_, i) => i % parts === shard - 1) : ordinary);
     },
     "release",
     alone,
@@ -37,8 +37,10 @@ test("qualification distributes one full release inventory, including Lean, JVM 
     { QUALIFY: "true", GATE_PLATFORM: "linux-arm64", ISOLATE: "true" },
   );
   expect(tasks.map(({ row: r }) => [r.count, r.single, r.lean, r.jvm])).toEqual([
-    [800, false, true, false],
-    [800, false, false, true],
+    [400, false, true, false],
+    [400, false, false, true],
+    [400, false, false, false],
+    [400, false, false, false],
     [1, true, false, false],
   ]);
   for (const { row, filter } of tasks)

@@ -14,6 +14,7 @@ type CargoProfile = {
   lto?: boolean | string;
   panic?: string;
   debug?: boolean | number | string;
+  package?: Record<string, CargoProfile>;
 };
 
 type CargoManifest = {
@@ -84,6 +85,13 @@ test("Cargo.toml keeps single-unit shipped profiles and uses 16 codegen units fo
     inherits: "release",
     "codegen-units": 16,
   });
+  for (const manifest of ["Cargo.toml", "experiments/emitter/Cargo.toml", "tools/talia-fuzz/Cargo.toml"]) {
+    const parsed = Bun.TOML.parse(read(manifest)) as CargoManifest;
+    expect(parsed.profile?.dev?.package?.["z3-sys"], manifest).toEqual({
+      "opt-level": 3,
+      debug: false,
+    });
+  }
 });
 
 test("release qualification, packaging, and glibc-floor never use ci-release", () => {

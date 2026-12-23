@@ -13,6 +13,11 @@ test("Release qualification keeps the native platform order, cost class and pinn
     "blacksmith-4vcpu-ubuntu-2404-arm",
     "blacksmith-6vcpu-macos-15",
   ]);
+  expect(platforms.map(({ shard }) => shard)).toEqual([
+    "blacksmith-8vcpu-ubuntu-2404",
+    "blacksmith-8vcpu-ubuntu-2404-arm",
+    "blacksmith-6vcpu-macos-15",
+  ]);
   expect(gateMatrix("non-local").include).toEqual(platforms.slice(1));
   for (const item of platforms) {
     expect(gateMatrix(item.platform).include).toEqual([item]);

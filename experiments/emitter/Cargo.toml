@@ -18,6 +18,10 @@ sha2 = "=0.10.9"
 [build-dependencies]
 cranelift-isle = "=0.135.7"
 
+[profile.dev.package.z3-sys]
+opt-level = 3
+debug = false
+
 [workspace]
 
 [dev-dependencies]

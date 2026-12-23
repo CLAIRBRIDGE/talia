@@ -62,7 +62,7 @@ export TALIA_REF_BIN
 bun scripts/release/release_dry_run.ts --out artifacts/release-dry-run-linux-x86_64
 ```
 
-The dry run starts with the full `check_conformance.py --profile release` suite and stops at the
+The dry run starts with the full `check_conformance.ts --profile release` suite and stops at the
 first failure. It builds the executable and its linked Z3 from source in an empty Cargo target
 directory, offline from the lockfile. It checks Linux binaries
 against the glibc 2.31 minimum and verifies `SHA256SUMS` before safely unpacking the archive.
@@ -287,7 +287,7 @@ A test compares this table with the authoritative command lists in `scripts/rele
 | Tier | Commands that passed | Used by |
 |---|---|---|
 | `join` | `just check`, `just test-join BASE`, `just wasm-check`, `just check-release-hooks` | `ci.yml`: a `land/*` pull request, a push to `main` |
-| `release` | `just test-default`, `just test-hooks-only`, `just test-storage`, `python3 -B scripts/conformance/check_conformance.py --profile release-supplement --out OUT`, `just test-unit lean_talia`, `python3 -B tests/symbolic-seeds/run.py --cargo-profile release-hooks --features test-hooks`, `just fuzz-replay` | Linux x64 evidence for `release.yml` |
+| `release` | `just test-default`, `just test-hooks-only`, `just test-storage`, `bun scripts/conformance/check_conformance.ts --profile release-supplement --out OUT`, `just test-unit lean_talia`, `python3 -B tests/symbolic-seeds/run.py --cargo-profile release-hooks --features test-hooks`, `just fuzz-replay` | Linux x64 evidence for `release.yml` |
 
 The release receipt also requires a report for each ARM64 platform.
 

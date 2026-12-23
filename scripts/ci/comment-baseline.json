@@ -111,7 +111,6 @@
 "proofs/translation/ScalarCertificate.lean": 4,
 "proofs/translation/ScalarNext.lean": 5,
 "scripts/conformance/check_compiled.py": 6,
-"scripts/conformance/check_conformance.py": 1,
 "scripts/lean/check_lean_conformance.py": 4,
 "scripts/lean/check_lean_emitter_rules.py": 9,
 "scripts/lean/check_lean_fairness.py": 4,

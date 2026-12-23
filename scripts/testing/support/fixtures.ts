@@ -1,20 +1,6 @@
 export const READER_EXCEPTIONS: Record<string, string> = {
   "tests/python/test_backend_faults.py::vendor":
     "The test creates a temporary vendor folder to verify symlink staging.",
-  "scripts/conformance/check_conformance.py::scripts":
-    "The conformance runner hashes sources or constructs command names.",
-  "scripts/conformance/check_conformance.py::tests":
-    "The conformance runner hashes sources or sets unittest's discovery root.",
-  "scripts/conformance/check_conformance.py::proofs":
-    "The conformance runner hashes selected source extensions, not proof documentation.",
-  "scripts/conformance/check_conformance.py::examples":
-    "The separate conformance command hashes sources for its receipt.",
-  "scripts/conformance/check_conformance.py::.gitattributes":
-    "The separate conformance command hashes file attributes for its receipt.",
-  "scripts/conformance/check_conformance.py::scripts/build/build_compiler.py":
-    "The release conformance command runs the build; its Python test only probes commands with options.",
-  "scripts/conformance/check_conformance.py::experiments/emitter/Cargo.toml":
-    "The Python profile test skips Cargo commands.",
   "scripts/lean/check_lean.py::proofs":
     "The standalone Lean gate builds named proof modules and does not test the README.",
   "scripts/lean/check_lean_conformance.py::proofs":
@@ -34,9 +20,6 @@ export const READER_EXCEPTIONS: Record<string, string> = {
     "The differential tests use this name for entries or temporary files.",
   "scripts/conformance/differential_support.py::examples/public/drafts/simple-fair.tal":
     "The differential tests check this entry name, not the repository file's bytes.",
-  "tests/python/test_conformance_profiles.py::tests/python": "The assertion checks the command arguments only.",
-  "scripts/conformance/check_conformance.py::tests/python":
-    "The profile test checks the discovery command without running it.",
   "tests/python/test_z3_cmake.py::vendor/z3": "The test makes this folder under a temporary folder.",
   "tests/python/test_z3_cmake.py::vendor/z3-build": "The test makes this folder under a temporary folder.",
   "tests/python/test_z3_cmake.py::vendor/z3-build/CMakeLists.txt":
@@ -148,20 +131,6 @@ export const READER_SCOPES: Record<string, string[]> = {
   "tests/it/backend_tla/observe.rs::tests/fixtures": ["*.tal"],
   "tests/it/certificate/reference/tool_lean.rs::tests": ["*.tal"],
   "tests/it/certificate/reference/tool_lean.rs::examples": ["*.tal"],
-  "scripts/conformance/check_conformance.py::src": [
-    "*.rs",
-    "*.isle",
-    "*.pest",
-    "*.py",
-    "*.ts",
-    "*.json",
-    "*.tal",
-    "*.tla",
-    "*.cfg",
-    "*.lean",
-    "*.toml",
-  ],
-  "scripts/conformance/check_conformance.py::grammar": ["*.pest"],
   "scripts/lean/check_lean_conformance.py::src": ["*.rs"],
   "tests/it/cli/agent_skill.rs::skills/talia": ["skills/talia/SKILL.md", "skills/talia/models/*"],
   "tests/it/cli/agent_skill.rs::skills/talia/references": [

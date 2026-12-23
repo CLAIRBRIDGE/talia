@@ -8,9 +8,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import queue
 import shutil
 import subprocess
 import sys
+import threading
 import time
 
 if __package__ in (None, ''):
@@ -314,10 +316,21 @@ def cleanup_backend_target(target, out, *, prune=False):
         remove_owned_dir(target, out)
 
 
+def copy_dir_fast(src, dst):
+    if sys.platform == 'darwin':
+        result = subprocess.run(['cp', '-Rc', str(src), str(dst)], capture_output=True)
+        if result.returncode == 0:
+            return
+    shutil.copytree(src, dst, symlinks=True)
+
+
 def build_compiler(project, target, out, name):
     command = ['cargo', 'build', '--manifest-path', str(project / 'Cargo.toml'),
-               '--target-dir', str(target), '--locked', '--offline']
-    result = subprocess.run(command, cwd=ROOT, capture_output=True, timeout=240)
+               '--target-dir', str(target), '--locked', '--offline', '--bin', 'talia']
+    env = os.environ.copy()
+    env.setdefault('CARGO_PROFILE_DEV_DEBUG', '0')
+    env['CARGO_INCREMENTAL'] = '1'
+    result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, timeout=240)
     (out / (name + '-build.log')).write_bytes(result.stdout + result.stderr)
     if result.returncode:
         raise ValueError(f'compiler build failed; this is not semantic detection: {name}')
@@ -420,9 +433,11 @@ def main():
     parser.add_argument('--mutation', action='append', help='run only named mutations; repeat to select several')
     parser.add_argument('--jobs', type=int, default=min(8, os.cpu_count() or 1),
                         help='parallel TLC mutant checks to run concurrently')
+    parser.add_argument('--build-jobs', type=int, default=min(4, max(1, (os.cpu_count() or 1) // 12)),
+                        help='parallel isolated Cargo slots for building mutants')
     args = parser.parse_args()
-    if args.jobs < 1:
-        parser.error('--jobs must be positive')
+    if args.jobs < 1 or args.build_jobs < 1:
+        parser.error('--jobs and --build-jobs must be positive')
     verify_jar(args.jar)
     out = create_fresh_out_dir(args.out)
     target = out / 'cargo-target'
@@ -436,8 +451,9 @@ def main():
     for mutation in selected:
         if (ROOT / mutation.path).read_text(encoding='utf-8').count(mutation.before) != 1:
             raise ValueError(f'mutation no longer matches exactly once: {mutation.name}')
-    project = out / 'mutant-project'
-    project.mkdir()
+    project_root = out / 'mutant-project'
+    project = project_root / 'slot-0'
+    project.mkdir(parents=True)
     for file in ('Cargo.toml', 'Cargo.lock', 'build.rs', 'tool-stack.conf'):
         shutil.copy2(ROOT / file, project / file)
     shutil.copytree(ROOT / 'src', project / 'src')
@@ -445,20 +461,35 @@ def main():
     shutil.copytree(ROOT / 'libraries', project / 'libraries')
     shutil.copytree(ROOT / 'proofs/translation', project / 'proofs/translation')
     (project / 'vendor').symlink_to(ROOT / 'vendor')
-    control_binary = build_compiler(project, target, out, 'control')
-    built_target_binary = cargo_binary(project, 'talia', target=target)
-    floor_ns = latest_build_mtime_ns(target, built_target_binary)
+    base_target = target / 'slot-0'
+    control_binary = build_compiler(project, base_target, out, 'control')
+    built_target_binary = cargo_binary(project, 'talia', target=base_target)
+    base_floor_ns = latest_build_mtime_ns(base_target, built_target_binary)
     seen_binaries = {hashlib.sha256(control_binary.read_bytes()).hexdigest(): 'control'}
-    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        control_futures = {
-            mutation.name: pool.submit(verify_control, mutation, control_binary, out, args)
-            for mutation in selected if mutation.control_outcome is not None
-        }
-        submitted = []
-        for mutation in selected:
-            name = mutation.name
-            mutated = project / mutation.path
-            pristine = (ROOT / mutation.path).read_bytes()
+    seen_lock = threading.Lock()
+    slot_count = min(args.build_jobs, max(1, len(selected)))
+    slots = queue.Queue()
+    slots.put((project, base_target, built_target_binary, base_floor_ns))
+
+    def prepare_slot(index):
+        slot_project = project_root / f'slot-{index}'
+        slot_target = target / f'slot-{index}'
+        copy_dir_fast(project, slot_project)
+        copy_dir_fast(base_target, slot_target)
+        slot_bin = cargo_binary(slot_project, 'talia', target=slot_target)
+        return (slot_project, slot_target, slot_bin, latest_build_mtime_ns(slot_target, slot_bin))
+
+    if slot_count > 1:
+        with ThreadPoolExecutor(max_workers=slot_count - 1) as prep_pool:
+            for slot in prep_pool.map(prepare_slot, range(1, slot_count)):
+                slots.put(slot)
+
+    def build_mutant(mutation):
+        slot_project, slot_target, slot_bin, floor_ns = slots.get()
+        name = mutation.name
+        mutated = slot_project / mutation.path
+        pristine = (ROOT / mutation.path).read_bytes()
+        try:
             if mutated.read_bytes() != pristine:
                 raise ValueError(f'isolated project drifted before mutation: {name}')
             original = pristine.decode('utf-8')
@@ -468,16 +499,30 @@ def main():
                 mutated_bytes = original.replace(mutation.before, mutation.after).encode('utf-8')
                 floor_ns = write_fresh_source(mutated, mutated_bytes, floor_ns)
                 mutated_sha256 = hashlib.sha256(mutated.read_bytes()).hexdigest()
-                binary = build_compiler(project, target, out, name)
-                floor_ns = max(floor_ns, latest_build_mtime_ns(target, built_target_binary))
+                binary = build_compiler(slot_project, slot_target, out, name)
+                floor_ns = max(floor_ns, latest_build_mtime_ns(slot_target, slot_bin))
                 binary_sha256 = hashlib.sha256(binary.read_bytes()).hexdigest()
-                require_unique_binary(name, binary_sha256, seen_binaries)
+                with seen_lock:
+                    require_unique_binary(name, binary_sha256, seen_binaries)
             finally:
-                floor_ns = max(floor_ns, latest_build_mtime_ns(target, built_target_binary))
+                floor_ns = max(floor_ns, latest_build_mtime_ns(slot_target, slot_bin))
                 floor_ns = write_fresh_source(mutated, pristine, floor_ns)
-            control_future = control_futures.get(name)
+            return binary, mutated_sha256
+        finally:
+            slots.put((slot_project, slot_target, slot_bin, floor_ns))
+
+    with ThreadPoolExecutor(max_workers=args.jobs) as eval_pool, ThreadPoolExecutor(max_workers=slot_count) as build_pool:
+        control_futures = {
+            mutation.name: eval_pool.submit(verify_control, mutation, control_binary, out, args)
+            for mutation in selected if mutation.control_outcome is not None
+        }
+        build_futures = [(mutation, build_pool.submit(build_mutant, mutation)) for mutation in selected]
+        submitted = []
+        for mutation, bf in build_futures:
+            binary, mutated_sha256 = bf.result()
+            control_future = control_futures.get(mutation.name)
             submitted.append(
-                pool.submit(
+                eval_pool.submit(
                     lambda m=mutation, b=binary, cf=control_future, s=mutated_sha256: evaluate_mutant(
                         m, b, cf.result() if cf is not None else None, s, out, args, prune_binary=prune
                     )
@@ -488,6 +533,8 @@ def main():
               'scope': 'Actual compiled compilers; isolated source copies; specific behavioral, planner, provenance, or IR failures, not arbitrary tool crashes'}
     (out / 'faults.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     cleanup_backend_target(target, out, prune=prune)
+    if prune:
+        remove_owned_dir(project_root, out)
     return 0 if report['passed'] else 1
 
 

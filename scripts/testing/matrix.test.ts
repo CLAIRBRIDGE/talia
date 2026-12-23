@@ -33,7 +33,7 @@ test("exclusive overrides cover the sweep, clocks and two external checkers", ()
     expect(() => exclusiveFilter(bad)).toThrow();
 });
 
-test("wide disk sweeps, the hub and the fairness collection get separate hooks jobs", () => {
+test("wide disk sweeps, the hub and the fairness collection run in an exclusive hooks group", () => {
   const cases = [
     "native::seen_disk::default_ceiling::a_default_run_whose_sweep_needs_more_than_the_budget_still_moves",
     "native::seen_disk::default_ceiling::with_the_switch_off_the_ceiling_is_the_budget_and_a_stop_has_the_old_text",
@@ -43,8 +43,12 @@ test("wide disk sweeps, the hub and the fairness collection get separate hooks j
   const filter = exclusiveFilter();
   const alone = new Set(cases.filter(({ name }) => filter.includes(`test(=${name})`)).map(key));
   const jobs = schedule("hooks", "all()", [sample, ...cases], alone);
-  expect(jobs.filter(({ row }) => row.single).map(({ row }) => row.name)).toEqual(cases.map(key));
+  expect(jobs.filter(({ row }) => row.single).map(({ row }) => [row.name, row.count])).toEqual([
+    ["hooks exclusive", 4],
+  ]);
   expect(jobs.filter(({ row }) => !row.single).map(({ row }) => row.count)).toEqual([1]);
+  const ungrouped = schedule("hooks", "all()", [sample, ...cases], alone, 0, undefined, false);
+  expect(ungrouped.filter(({ row }) => row.single).map(({ row }) => row.name)).toEqual(cases.map(key));
 });
 
 test("only runnable matches count; hook inventory retains filtered and ignored cases", () => {
@@ -88,7 +92,7 @@ test("matrix bounds, totals and row identity fail closed", () => {
     null,
     {},
     [row, row],
-    [{ ...row, count: 2 }],
+    [{ ...row, count: 0 }],
     [{ ...row, jvm: "true" }],
     [{ ...row, lane: "default" }],
     [{ ...row, id: "../bad" }],
@@ -106,6 +110,11 @@ test("an exclusive task must keep its exact binary and test, and an incomplete r
   validateTask(task);
   expect(() => validateTask({ ...task, filter: "all()" })).toThrow();
   expect(() => validateTask({ ...task, filter: task.filter.replace("talia::it", "talia") })).toThrow();
+  const second = { binary: "talia::it", name: "cli::clock_note::other" };
+  const [grouped] = schedule("hooks", "all()", [sample, second], new Set([key(sample), key(second)]));
+  validateTask(grouped);
+  expect(() => validateTask({ ...grouped, row: { ...grouped.row, count: 3 } })).toThrow();
+  expect(() => validateTask({ ...grouped, filter: "(all()) | (all())" })).toThrow();
   const { inventory } = listing(data({ [testName]: caseOf("matches") }));
   expect(validateInventory({ inventory, count: 1 })).toEqual(inventory);
   for (const invalid of [
@@ -122,6 +131,10 @@ test("new ordinary partition rows must be complete and consistent within each la
     const group = [1, 2].map((shard) => schedule(lane, "all()", [sample], new Set(), shard, 2)[0].row);
     const verify = (matrix: typeof group) => verifyMatrix(JSON.stringify(matrix), String(matrix.length), [lane]);
     expect(verify(group)).toEqual(group);
+    if (lane === "release") {
+      const quad = [1, 2, 3, 4].map((shard) => schedule(lane, "all()", [sample], new Set(), shard, 4)[0].row);
+      expect(verify(quad)).toEqual(quad);
+    }
     const [a, b] = group;
     for (const bad of [
       [a],

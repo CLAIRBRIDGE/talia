@@ -1,6 +1,7 @@
 """Native Rust/Pest compiler commands shared by validation runners."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
 from scripts.build.native_tools import cargo_binary
@@ -9,7 +10,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def prepare():
-    subprocess.run(['cargo', 'build', '--locked', '--offline'], cwd=ROOT, check=True)
+    env = os.environ.copy()
+    env.setdefault('CARGO_PROFILE_DEV_DEBUG', '0')
+    env['CARGO_INCREMENTAL'] = '1'
+    subprocess.run(['cargo', 'build', '--locked', '--offline', '--bin', 'talia'], cwd=ROOT, env=env, check=True)
 
 
 def command():
