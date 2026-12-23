@@ -34,7 +34,7 @@ test("profiles isolate rust tests and discover all python modules", () => {
   }
   const supplement = new Map(steps("release-supplement", "out", "java", "lean", "jar", "python3"));
   expect(supplement.has("rust")).toBe(false);
-  expect(supplement.get("symbolic-differential")).toContain("900");
+  expect(supplement.get("symbolic-differential")).toContain("1500");
   const noBuild = new Map(steps("release-supplement", "out", "java", "lean", "jar", "python3", true));
   expect(noBuild.get("native-differential")).toContain("--no-build");
   expect(noBuild.get("symbolic-differential")).toContain("--no-build");
@@ -241,6 +241,68 @@ test("supplement slices partition release-supplement cleanly and merge into a pr
         expectedStageNames: allNames,
       }),
     ).toThrow("source input hashes differ");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("mergeSlices selects the highest attempt per slice so rerun-failed merges cleanly", async () => {
+  const all = steps("release-supplement", "out", "java", "lean", "jar", "python3");
+  const allNames = all.map(([name]) => name);
+  const dir = mkdtempSync(join(tmpdir(), "talia-conformance-rerun-"));
+  try {
+    const slicesRoot = join(dir, "slices");
+    const dirs: string[] = [];
+    for (const sliceName of Object.keys(SUPPLEMENT_SLICES)) {
+      const attempt1 = join(slicesRoot, `conformance-slice-${sliceName}-linux-arm64-1`);
+      dirs.push(attempt1);
+      const isRetried = sliceName === "symbolic-differential";
+      await runStages({
+        profile: "release-supplement",
+        selected: selectSlice(all, sliceName),
+        out: attempt1,
+        java: "java",
+        jar: "jar",
+        jobs: 1,
+        hashSource: () => ({ "src/lib.rs": "abc" }),
+        host: { system: "Linux", machine: "aarch64" },
+        logOut: () => {},
+        logErr: () => {},
+        runner: async (name, _cmd, logPath) => {
+          writeFileSync(logPath, isRetried ? `${name} timed out\n` : `${name} ok\n`);
+          return { returncode: isRetried ? 1 : 0, reason: null, seconds: 0.1 };
+        },
+      });
+      if (isRetried) {
+        const attempt2 = join(slicesRoot, `conformance-slice-${sliceName}-linux-arm64-2`);
+        dirs.push(attempt2);
+        await runStages({
+          profile: "release-supplement",
+          selected: selectSlice(all, sliceName),
+          out: attempt2,
+          java: "java",
+          jar: "jar",
+          jobs: 1,
+          hashSource: () => ({ "src/lib.rs": "abc" }),
+          host: { system: "Linux", machine: "aarch64" },
+          logOut: () => {},
+          logErr: () => {},
+          runner: async (name, _cmd, logPath) => {
+            writeFileSync(logPath, `${name} passed on attempt 2\n`);
+            return { returncode: 0, reason: null, seconds: 0.1 };
+          },
+        });
+      }
+    }
+    const mergedOut = join(dir, "merged");
+    const mergedReport = mergeSlices({
+      profile: "release-supplement",
+      sliceDirs: dirs,
+      out: mergedOut,
+      expectedStageNames: allNames,
+    });
+    expect(checkSupplement(mergedReport, "linux-arm64")).toMatch(/^[a-f0-9]{64}$/);
+    expect(readFileSync(join(mergedOut, "symbolic-differential.log"), "utf8")).toContain("passed on attempt 2");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

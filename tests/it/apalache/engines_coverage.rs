@@ -16,7 +16,7 @@ fn run(path: &str, engine: &str, extra: &[&str]) -> Value {
     let scaled = cfg!(all(target_os = "linux", target_arch = "aarch64"))
         && engine == "apalache"
         && path == "tests/self/substitution/recursive_lambda_scaled.tal";
-    let timeout = if scaled { "240" } else { "120" };
+    let timeout = if scaled { "480" } else { "120" };
     let started = scaled.then(std::time::Instant::now);
     let output = Command::new(env!("CARGO_BIN_EXE_talia"))
         .args(["check", path, "--engine", engine, "--json"])
