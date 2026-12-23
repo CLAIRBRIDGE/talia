@@ -1,3 +1,5 @@
+#![cfg(any(not(target_os = "macos"), feature = "test-hooks"))]
+
 use serde_json::Value;
 use std::process::Command;
 
@@ -18,6 +20,10 @@ fn the_charge_of_the_hash_tables_keeps_the_room_of_the_seen_sweep() {
         std::env::temp_dir().join(format!("talia-memory-charge-{}.jsonl", std::process::id()));
     if cfg!(target_os = "macos") {
         command
+            .env(
+                "TALIA_TEST_MEMORY_WATCH_LIMIT_MB",
+                talia::memory::default_stop_mb().unwrap().to_string(),
+            )
             .args(["--eviction-threshold", "0.15", "--engine-log"])
             .arg(&log);
     }
@@ -45,11 +51,13 @@ fn the_charge_of_the_hash_tables_keeps_the_room_of_the_seen_sweep() {
             String::from_utf8_lossy(&output.stderr)
         )
     });
-    for job in report["jobs"].as_array().unwrap() {
+    let jobs = report["jobs"].as_array().unwrap();
+    assert!(!jobs.is_empty(), "no jobs in {report}");
+    for job in jobs {
         let error = job["error"].as_str().unwrap_or("");
         assert!(
             !error.contains("memory limit"),
-            "the run stopped at its memory limit (the charge no longer keeps the room of the sweep): {error}"
+            "memory stop before the state target: {error}"
         );
         assert_ne!(job["actual"], "ToolError", "{job}");
         assert_eq!(
@@ -61,11 +69,28 @@ fn the_charge_of_the_hash_tables_keeps_the_room_of_the_seen_sweep() {
     if cfg!(target_os = "macos") {
         let events = std::fs::read_to_string(&log).unwrap();
         std::fs::remove_file(log).unwrap();
-        assert!(
-            events
-                .lines()
-                .any(|line| serde_json::from_str::<Value>(line).unwrap()["event"] == "seen_sweep"),
-            "the larger macOS budget skipped the sweep"
-        );
+        let budget = limit.parse::<u64>().unwrap() * 1024 * 1024;
+        let mut reserved = false;
+        let mut swept = false;
+        for line in events.lines() {
+            let event: Value = serde_json::from_str(line).unwrap();
+            match event["event"].as_str() {
+                Some("seen_sweep_reserve") => {
+                    assert_eq!(event["ceiling"], budget, "{event}");
+                    let current = event["current"].as_u64().unwrap();
+                    let extra = event["extra"].as_u64().unwrap();
+                    assert!(event["rebuild_charge"].as_u64().unwrap() > 0, "{event}");
+                    assert!(current.saturating_add(extra) <= budget, "{event}");
+                    reserved = true;
+                }
+                Some("seen_sweep") => {
+                    assert!(reserved, "sweep without a reservation: {event}");
+                    reserved = false;
+                    swept = true;
+                }
+                _ => {}
+            }
+        }
+        assert!(swept, "the search skipped the sweep");
     }
 }

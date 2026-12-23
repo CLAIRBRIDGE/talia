@@ -94,23 +94,24 @@ fn a_graph_folder_run_stops_under_the_hard_limit_with_a_report() {
     let root = TempRoot::new();
     let dir = root.0.join("graph");
     let dir = dir.to_str().unwrap();
+    let limit_mb = 128;
     let (code, report, peak_kb) = run_with_peak(
         WIDE,
         &[
             "--workers",
             "1",
             "--memory-limit",
-            "192",
+            &limit_mb.to_string(),
             "--graph-dir",
             dir,
         ],
     );
     assert_eq!(code, Some(1), "{report}");
-    assert_stopped(&report, 192);
+    assert_stopped(&report, limit_mb);
     assert!(
-        peak_kb <= hard_limit_kb(192),
+        peak_kb <= hard_limit_kb(limit_mb),
         "peak {peak_kb} kB over the hard limit of {} kB",
-        hard_limit_kb(192)
+        hard_limit_kb(limit_mb)
     );
     assert!(
         !std::path::Path::new(dir).exists(),

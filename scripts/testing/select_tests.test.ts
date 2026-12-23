@@ -50,7 +50,7 @@ test("combining changed paths keeps tool tests and rejects unknown paths", () =>
 });
 
 test("storage tests follow storage code and clock tests", () => {
-  expect(clockTests()).toHaveLength(36);
+  expect(clockTests()).toHaveLength(39);
   for (const path of ["src/check/builtins.rs", "src/backend/lower.rs", "src/symbolic/encode.rs", "src/emit.rs"]) {
     const units = selected(path);
     excludes(units, "native_storage");

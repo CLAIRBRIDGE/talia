@@ -21,7 +21,7 @@ const data = (testcases: Record<string, unknown>) => ({
 
 test("exclusive overrides cover the sweep, clocks and two external checkers", () => {
   const filter = exclusiveFilter();
-  expect([...filter.matchAll(/test\(=/g)]).toHaveLength(39);
+  expect([...filter.matchAll(/test\(=/g)]).toHaveLength(42);
   expect(filter).toContain("binary_id(talia::it)");
   expect(filter).toContain("binary_id(talia)");
   expect(filter).not.toContain("test(dag_)");
@@ -32,6 +32,21 @@ test("exclusive overrides cover the sweep, clocks and two external checkers", ()
   ])
     expect(() => exclusiveFilter(bad)).toThrow();
 });
+
+test("wide disk sweeps, the hub and the fairness collection get separate hooks jobs", () => {
+  const cases = [
+    "native::seen_disk::default_ceiling::a_default_run_whose_sweep_needs_more_than_the_budget_still_moves",
+    "native::seen_disk::default_ceiling::with_the_switch_off_the_ceiling_is_the_budget_and_a_stop_has_the_old_text",
+    "native::seen_disk::oid_after_move::a_hub_at_a_real_memory_limit_stays_under_it",
+    "native::value_gc_fairness::a_computed_fair_argument_survives_a_collection_at_every_level",
+  ].map((name) => ({ binary: "talia::it", name }));
+  const filter = exclusiveFilter();
+  const alone = new Set(cases.filter(({ name }) => filter.includes(`test(=${name})`)).map(key));
+  const jobs = schedule("hooks", "all()", [sample, ...cases], alone);
+  expect(jobs.filter(({ row }) => row.single).map(({ row }) => row.name)).toEqual(cases.map(key));
+  expect(jobs.filter(({ row }) => !row.single).map(({ row }) => row.count)).toEqual([1]);
+});
+
 test("only runnable matches count; hook inventory retains filtered and ignored cases", () => {
   const cases = { [testName]: caseOf("matches"), skip: caseOf("mismatch", true), filtered: caseOf("mismatch") };
   const { inventory, matches } = listing(data(cases));

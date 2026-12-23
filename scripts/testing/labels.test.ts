@@ -20,7 +20,7 @@ function isolated(name: string) {
 
 test("all isolated Nextest overrides have unique compact titles and retain their full identities", () => {
   const names = [...exclusiveFilter().matchAll(/test\(=([\w:]+)\)/g)].map(([, name]) => name);
-  expect(names.length).toBeGreaterThanOrEqual(39);
+  expect(names.length).toBeGreaterThanOrEqual(42);
   const rows = names.map((name) => isolated((name.startsWith("serve::") ? "talia " : "talia::it ") + name));
   const titled = withLabels(rows);
   expect(titled.map(({ label: _, ...item }) => item)).toEqual(rows);
@@ -28,6 +28,10 @@ test("all isolated Nextest overrides have unique compact titles and retain their
   const labels = titled.map((item) => item.label);
   expect(labels).toContain("Release · Clock · Timeout note");
   expect(labels).toContain("Release · Apalache · Recursive call");
+  expect(labels).toContain("Release · Disk · Sweep move");
+  expect(labels).toContain("Release · Disk · Large hub");
+  expect(labels).toContain("Release · Fairness · Collection");
+  expect(labels).toContain("Release · Disk · Ceiling");
   for (const title of labels) {
     expect(title.length).toBeLessThanOrEqual(40);
     expect(title).not.toMatch(/::|_|[a-f0-9]{8}$/);
