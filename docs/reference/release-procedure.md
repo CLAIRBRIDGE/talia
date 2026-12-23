@@ -215,11 +215,33 @@ SHA-256 digest against the publisher’s output. Inspect the license, headers, b
 static library and checksum. Check the compiled strings for private build paths.
 Rebuild with relative paths if needed.
 
-Only copy reviewed ZIPs to the separate public bucket behind `z3.talia.run`. Use the
+Copy each reviewed library ZIP to the separate public bucket behind `z3.talia.run`. Use the
 full lowercase SHA-256 digest as the filename followed by `.zip`. Never overwrite an
 existing object. Download the public copy without credentials, verify its digest and
 link a test program on the target platform before merging the pin. Keep the private
 bucket and its credentials separate from the public downloads.
+
+#### Updating the Z3 source pack
+
+CI and release qualification share a Git pack across all platforms. When
+`vendor/z3` changes, make a new pack from a clean upstream checkout. Run these
+commands from the Talia root.
+
+```sh
+pin=$(git rev-parse HEAD:vendor/z3)
+git -C vendor/z3 rev-list --objects --no-object-names --max-count=1 "$pin" > objects.txt
+git -C vendor/z3 pack-objects --stdout < objects.txt > source.pack
+sha256sum source.pack
+```
+
+Verify that the pack contains only that commit and its tree, including
+`LICENSE.txt`. Upload it as `<sha256>.pack` to the same public bucket. Record
+the commit and digest in [source.ts](../../scripts/z3/source.ts). Test all
+three platforms on staging with the Git remote disabled. Without a matching
+pack, CI shallow-fetches the submodule. Release packaging and the library
+publisher always fetch upstream.
+
+#### Library fallback
 
 CI falls back to a source build if the pin is missing, the download fails or the
 library is incompatible.

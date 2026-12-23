@@ -147,7 +147,7 @@ test("Release qualification keeps case names out of titles, passes input as data
       };
       expect(evaluate(job["runs-on"], route)).toBe(count === 1 ? "small" : "large");
       expect(evaluate(job["timeout-minutes"], route)).toBe(count === 1 ? "30" : "360");
-      expect(evaluate(job.steps[0].with?.submodules ?? "", route)).toBe(String(count !== 1));
+      expect(evaluate(job.steps.at(-1)?.with?.["z3-source"] ?? "", route)).toBe(String(count !== 1));
     }
   for (const matrix of gateMatrix("non-local", focus).include) {
     const caller = { inputs: { ...inputs, filter: "none()" }, matrix };
