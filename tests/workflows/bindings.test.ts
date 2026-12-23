@@ -17,8 +17,6 @@ type Step = {
   if?: string;
   "working-directory"?: string;
   with?: {
-    seed?: string;
-    "lookup-only"?: string;
     "z3-cache"?: string;
     "artifact-ids": string;
     "merge-multiple": boolean;
@@ -84,7 +82,7 @@ test("fork PRs use GitHub for planning and the configured provider for builds, w
     event_name: "pull_request",
     repository: "org/talia",
     event: {
-      repository: { private: false, default_branch: "main" },
+      repository: { private: false, default_branch: "main", fork: false },
       pull_request: {
         head: { repo: { full_name: "contributor/talia" } },
         base: { sha: "" },
@@ -97,20 +95,36 @@ test("fork PRs use GitHub for planning and the configured provider for builds, w
     const decision = plan({ ...env, GITHUB_EVENT_NAME: github.event_name });
     expect(decision).toMatchObject({ mode, isolate: true, lanes: ["default"] });
     const outputs = { mode: evaluate(jobs.classify.outputs.mode, { steps: { plan: { outputs: decision } } }) };
-    const ctx = { github, needs: { classify: { outputs } }, matrix: { lane: "default" }, vars: {}, steps: {} };
+    const ctx = { github, needs: { classify: { outputs } }, matrix: { lane: "default" } };
     for (const name of ["fast", "proofs", "selected", "workbench"]) {
       const size = name === "workbench" ? 4 : 16;
       expect(evaluate(jobs[name]["runs-on"], ctx)).toBe(
         mode === "github" ? "ubuntu-24.04" : "blacksmith-" + size + "vcpu-ubuntu-2404",
       );
     }
-    expect(evaluate(required(jobs.fast.environment?.name, "environment"), ctx)).toBe("z3-local");
-    const share = required(
-      jobs.fast.steps.find((s) => s.uses === "./.github/actions/pr-z3"),
-      "Z3 ZIP",
+    expect(jobs.fast.environment).toBeUndefined();
+  }
+});
+
+test("all incoming PRs and main download Z3 anonymously, runs inside forks use source", () => {
+  expect(read("workflows/ci.yml")).not.toMatch(/Z3_R2_|pr-z3|pull_request_target/);
+  for (const name of ["fast", "linux-checked", "platforms"]) {
+    const job = jobs[name];
+    expect(job.environment).toBeUndefined();
+    expect(job.steps.find((s) => s.uses === "./.github/actions/setup-talia")?.with?.["z3-cache"]).toBe("true");
+    const restore = required(
+      job.steps.find((s) => s.run === "python3 -B scripts/z3/z3_r2.py restore-public release"),
+      name,
     );
-    expect(evaluate(required(share.if, "restore ZIP"), ctx)).toBe("true");
-    expect(evaluate(required(share.with?.seed, "seed"), ctx)).toBe("false");
+    expect(restore.env).toBeUndefined();
+    for (const fork of [false, true]) {
+      for (const event_name of ["pull_request", "push", "workflow_dispatch"]) {
+        for (const external of [false, true]) {
+          const event = { repository: { fork }, pull_request: { head: { repo: { fork: external } } } };
+          expect(evaluate(required(restore.if, name), { github: { event_name, event } })).toBe(String(!fork));
+        }
+      }
+    }
   }
 });
 
@@ -244,9 +258,7 @@ test("publisher secrets stay on the selected protected runner and outside the bu
 test("a PR cannot select a private Z3 restore even with the trusted ref", () => {
   for (const workflow of [jobs, load("workflows/gate-platform.yml").jobs]) {
     const readers = Object.keys(workflow).filter((name) => workflow[name].environment?.name?.includes("z3-read"));
-    expect(readers.sort()).toEqual(
-      workflow === jobs ? ["fast", "linux-checked", "platforms"] : ["conformance", "gate", "hooks"],
-    );
+    expect(readers.sort()).toEqual(workflow === jobs ? [] : ["conformance", "gate", "hooks"]);
     for (const name of readers) {
       const job = workflow[name];
       const setup = job.steps.find((s) => s.uses === "./.github/actions/setup-talia");
@@ -265,7 +277,6 @@ test("a PR cannot select a private Z3 restore even with the trusted ref", () => 
         R2_ACCOUNT_ID: "account",
         R2_ACCESS_KEY_ID: "access",
         R2_SECRET_ACCESS_KEY: "secret",
-        ...(workflow === jobs ? { TALIA_Z3_EXPORT_ZIP: "/tmp/talia-reviewed-z3.zip" } : {}),
       });
       for (const [event_name, ref, ref_protected, allowed] of [
         ["pull_request", "refs/heads/main", true, false],
@@ -284,48 +295,6 @@ test("a PR cannot select a private Z3 restore even with the trusted ref", () => 
         expect(evaluate(required(job.environment?.name, "environment name"), context)).toBe(
           allowed ? "z3-read" : "z3-local",
         );
-      }
-    }
-  }
-});
-
-test("only a verified R2 download can seed the ZIP, and all PRs can restore it", () => {
-  const [lookup, save, verify] = action("pr-z3");
-  expect(lookup.uses).toStartWith("actions/cache/restore@");
-  expect(save.uses).toStartWith("actions/cache/save@");
-  expect(lookup.with?.path).toBe("$" + "{{ runner.temp }}/talia-reviewed-z3.zip");
-  expect(save.with?.path).toBe(lookup.with?.path);
-  expect(verify.env?.TALIA_Z3_LOCAL_ZIP).toBe(lookup.with?.path);
-  expect(JSON.stringify(action("pr-z3"))).not.toMatch(/secrets\.|R2_ACCESS|restore-keys/);
-  for (const job of [jobs.fast, jobs["linux-checked"], jobs.platforms]) {
-    const index = job.steps.findIndex((s) => s.id === "r2");
-    expect(index).toBeGreaterThan(0);
-    const share = job.steps[index + 1];
-    expect(share.uses).toBe("./.github/actions/pr-z3");
-    for (const [event_name, verified, active] of [
-      ["pull_request", false, true],
-      ["pull_request_target", false, false],
-      ["push", true, true],
-      ["push", false, false],
-      ["workflow_dispatch", true, true],
-      ["workflow_dispatch", false, false],
-    ] as const) {
-      for (const hit of ["true", "false", ""]) {
-        const ctx = {
-          github: { event_name },
-          inputs: { seed: String(verified) },
-          steps: {
-            r2: { outputs: { verified: String(verified) } },
-            archive: { outputs: { "cache-hit": hit, "cache-primary-key": "key" } },
-          },
-        };
-        expect(evaluate(required(share.if, "route"), ctx)).toBe(String(active));
-        if (!active) continue;
-        expect(evaluate(required(share.with?.seed, "seed argument"), ctx)).toBe(String(verified));
-        const pr = event_name === "pull_request";
-        expect(evaluate(required(lookup.with?.["lookup-only"], "lookup"), ctx)).toBe(String(!pr));
-        expect(evaluate(required(save.if, "seed"), ctx)).toBe(String(!pr && hit !== "true"));
-        expect(evaluate(required(verify.if, "install"), ctx)).toBe(String(pr && hit === "true"));
       }
     }
   }

@@ -69,11 +69,7 @@ export function z3Summary(builds: Build[], raw?: string, handoff?: string) {
   if (reused) lines.push("**Reused the release library for hooks.** CMake verified the library from this run.", "");
   if (hits.size) {
     const origin =
-      info.origin === "actions"
-        ? " from the verified Actions cache ZIP"
-        : info.status === "verified"
-          ? " from private R2"
-          : "";
+      info.origin === "public" ? " from z3.talia.run" : info.status === "verified" ? " from private R2" : "";
     lines.push(`**CMake installed the prebuilt library for ${[...hits].join(", ")}${origin}.**`, "");
   }
   if (

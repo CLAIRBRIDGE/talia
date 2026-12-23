@@ -21,7 +21,7 @@ Review [mise.toml](../../mise.toml) before running `mise trust`. It pins Rust 1.
 
 Run the following commands from the repository root to install the pinned tools, fetch the Z3
 submodule and build `talia`. The first local build compiles Z3 from source and links it statically.
-Incremental builds can reuse the library. In CI, [fork and maintainer PRs share the Z3 cache](pull-requests.md#how-prs-reuse-z3).
+Incremental builds can reuse the library. In CI, [all incoming PRs use the same reviewed Z3 download](pull-requests.md#how-prs-reuse-z3).
 
 ```sh
 mise trust

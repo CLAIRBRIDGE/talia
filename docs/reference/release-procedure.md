@@ -180,9 +180,10 @@ The release's ARM64 jobs use GitHub when the provider is `vm`.
 
 ### Optional Z3 cache
 
-Fork and maintainer PRs reuse the same verified Z3 ZIP from the Actions cache.
-A protected CI build fills that cache from private R2. Release qualification can read R2
-directly. Release packaging always compiles Z3 from the pinned source.
+All incoming PRs and pushes to `main` download reviewed archives directly from
+`https://z3.talia.run/<sha256>.zip`. Runs inside forks compile Z3 from source.
+Release qualification reads from private R2. Release packaging always compiles
+the pinned Z3 source.
 
 1. Create the private R2 bucket `talia-z3-cache`. Set the repository variables
    `Z3_R2_ACCOUNT_ID` and `TALIA_Z3_TRUSTED_REF`. Use one account ID for all runners
@@ -197,7 +198,7 @@ directly. Release packaging always compiles Z3 from the pinned source.
    `Z3_BLACKSMITH_R2_ACCESS_KEY_ID` and `Z3_BLACKSMITH_R2_SECRET_ACCESS_KEY`. Then set
    the repository variable `TALIA_Z3_BLACKSMITH_ENABLED` to `true`.
 
-Limit every key to `talia-z3-cache`. CI and Release qualification only download reviewed
+Limit every key to `talia-z3-cache`. Release qualification only downloads reviewed
 R2 archives (`GetObject`). Both publishers need `GetObject` and `PutObject` to upload and verify
 archives. For an identity without a reviewed pin, the publisher also calls
 `ListObjectsV2` (`s3:ListBucket`) to check for an archive awaiting review. If listing
@@ -207,14 +208,21 @@ Run `z3-publish.yml` manually on the trusted branch. Choose the consumer runner 
 profile. GitHub is the default provider. A matching verified installation skips
 publication. If an unreviewed archive exists, review it before requesting another
 build. Select `rebuild` only for a deliberate source rebuild. New archives use a
-conditional upload and read-back check. Review the printed checksum before merging
-it into `scripts/z3/z3-pins.json`.
+conditional upload and read-back check.
 
-The R2 cache accepts restores only on pushes and manual runs on the trusted branch.
-A missing pin, failed download or incompatible library leads to a source build.
+Before updating `scripts/z3/z3-pins.json`, download the private archive and check its
+SHA-256 digest against the publisher’s output. Inspect the license, headers, build key,
+static library and checksum. Check the compiled strings for private build paths.
+Rebuild with relative paths if needed.
 
-Keep credentials and private files out of the ZIP. Each PR verifies the cached ZIP
-against the pin and builds Z3 from source if the ZIP is missing or incompatible.
+Only copy reviewed ZIPs to the separate public bucket behind `z3.talia.run`. Use the
+full lowercase SHA-256 digest as the filename followed by `.zip`. Never overwrite an
+existing object. Download the public copy without credentials, verify its digest and
+link a test program on the target platform before merging the pin. Keep the private
+bucket and its credentials separate from the public downloads.
+
+CI falls back to a source build if the pin is missing, the download fails or the
+library is incompatible.
 
 When Release qualification runs on Blacksmith in a private repository outside forks,
 the protected branch must match `TALIA_Z3_TRUSTED_REF` for the following reuse. If the release job

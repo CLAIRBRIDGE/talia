@@ -182,7 +182,7 @@ Release verification uses the tip of the default branch.
 
 A valid receipt lets CI skip duplicate Linux tests while retaining Linux build checks. CI
 ignores receipts on fork pull requests and manual CI runs. Forks can still
-[reuse the cached Z3 library](pull-requests.md#how-prs-reuse-z3). Every release tag needs a valid
+[download the reviewed Z3 library](pull-requests.md#how-prs-reuse-z3). Every release tag needs a valid
 release receipt covering all three platforms.
 
 The [release procedure](../reference/release-procedure.md#provenance-receipt) lists the signing

@@ -182,7 +182,7 @@ test("ARM64 restore requests the published pin only for the same toolchain and p
     return output;
   }
   function cli(
-    op: "publish" | "restore" | "preflight",
+    op: "publish" | "restore" | "restore-public" | "preflight",
     profile: "release" | "debug",
     overrides: NodeJS.ProcessEnv = {},
     ok = true,
@@ -210,6 +210,14 @@ platform.libc_ver = lambda: ("glibc", "2.39")
     tool(
       "curl",
       `
+      case "$*" in
+        *https://z3.talia.run/*)
+          case "$*" in
+            *--aws-sigv4*|*--config*|*--location*) exit 10 ;;
+            *"--proto =https --proto-redir =https"*"--retry 2 --retry-connrefused --retry-max-time 15"*) ;;
+            *) exit 11 ;;
+          esac ;;
+      esac
       if [ -n "\${R2_ACCESS_KEY_ID:-}\${R2_SECRET_ACCESS_KEY:-}\${R2_ACCOUNT_ID:-}" ]; then exit 9; fi
       if [ "\${FAIL:-}" = true ]; then /bin/cat >&2; echo "$*" >&2; printf "%s" "\${STATUS:-}"; exit 22; fi
       while [ "$#" -gt 1 ]; do
@@ -322,15 +330,7 @@ platform.libc_ver = lambda: ("glibc", "2.39")
       expect(invalid + summarySource + readFileSync(env.GITHUB_ENV, "utf8")).not.toContain(value);
     expect(existsSync(transfers)).toBe(false);
     expect(cli("restore", "release", { R2_SECRET_ACCESS_KEY: "" })).toContain("invalid R2 credentials");
-    const zip = join(dir, "reviewed.zip");
-    const output = join(dir, "step-output");
-    const seed = { TALIA_Z3_EXPORT_ZIP: zip, GITHUB_OUTPUT: output };
-    expect(cli("restore", "release", { ...seed, FAIL: "true" })).toContain("Restore failed");
-    expect(existsSync(zip)).toBe(false);
-    expect(existsSync(output)).toBe(false);
-    rmSync(transfers, { force: true });
-    expect(cli("restore", "release", seed)).toContain("Z3 verified " + key);
-    expect(readFileSync(output, "utf8")).toBe("verified=true\n");
+    expect(cli("restore", "release")).toContain("Z3 verified " + key);
     const hit = z3Summary([{ mode: "release", status: "hit", key }], lookup());
     expect(hit).not.toContain("R2_SECRET_ACCESS_KEY");
     expect(hit.split("<details>")[0]).not.toContain(checksum);
@@ -342,22 +342,29 @@ platform.libc_ver = lambda: ("glibc", "2.39")
     rmSync(transfers);
     const prCache = join(dir, "pr-cache");
     const local = {
-      TALIA_Z3_LOCAL_ZIP: zip,
       TALIA_PREBUILT_Z3_DIR: prCache,
       R2_ACCOUNT_ID: "",
       R2_ACCESS_KEY_ID: "",
       R2_SECRET_ACCESS_KEY: "",
     };
-    expect(cli("restore", "release", { ...local, CXX_VERSION: "13.4" })).toContain("Identity mismatch");
-    expect(existsSync(prCache)).toBe(false);
-    expect(cli("restore", "release", local)).toContain("Verified cached ZIP");
-    expect(readFileSync(join(prCache, key, "lib/libz3.a"), "utf8")).toBe("library");
-    expect(z3Summary([{ mode: "ci-release", status: "hit", key }], lookup())).toContain("verified Actions cache ZIP");
-    writeFileSync(zip, "tampered");
-    expect(cli("restore", "release", local)).toContain("checksum mismatch");
-    rmSync(zip);
-    expect(cli("restore", "release", local)).toContain("Building from source");
+    writeFileSync(pinsFile, JSON.stringify({ [name]: "../../unreviewed" }));
+    expect(cli("restore-public", "release", local)).toContain("invalid Z3 pin");
+    writeFileSync(pinsFile, JSON.stringify(pins));
+    expect(cli("restore-public", "release", { ...local, CXX_VERSION: "13.4" })).toContain("Identity mismatch");
     expect(existsSync(transfers)).toBe(false);
+    expect(cli("restore-public", "release", { ...local, FAIL: "true" })).toContain("public transfer failed (curl 22)");
+    expect(JSON.parse(lookup()).transfer).toBe("curl 22");
+    expect(existsSync(prCache)).toBe(false);
+    expect(cli("restore-public", "release", local)).toContain("Verified public R2 download");
+    expect(readFileSync(transfers, "utf8")).toBe("https://z3.talia.run/" + checksum + ".zip\n");
+    expect(readFileSync(join(prCache, key, "lib/libz3.a"), "utf8")).toBe("library");
+    expect(z3Summary([{ mode: "ci-release", status: "hit", key }], lookup())).toContain("from z3.talia.run");
+    const archive = join(dir, "archive.zip");
+    const original = readFileSync(archive);
+    writeFileSync(archive, "tampered");
+    expect(cli("restore-public", "release", local)).toContain("checksum mismatch");
+    writeFileSync(archive, original);
+    rmSync(transfers);
     expect(cli("preflight", "release", { TALIA_PREBUILT_Z3_DIR: checked })).toContain("Verified reviewed archive");
     const wrapper = (args: string[]) => runPython(["z3_cmake.py", ...args], { TALIA_PREBUILT_Z3_DIR: checked });
     expect(wrapper([...configure, "-DCMAKE_CXX_FLAGS=-DPRIVATE"])).toContain("differs in -DCMAKE_CXX_FLAGS");

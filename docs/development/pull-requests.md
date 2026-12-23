@@ -9,7 +9,7 @@ optimization, explain [which Lean proofs apply](lean-proofs.md).
 
 ## Follow an engine change
 
-**Fork PRs and maintainer PRs use the same Z3 cache.** With Blacksmith configured,
+**All incoming PRs download Z3 from `z3.talia.run`.** With Blacksmith configured,
 both run the Linux build and tests on Blacksmith.
 
 For a fork PR from an external contributor, a maintainer reviews the diff and selects
@@ -42,20 +42,15 @@ To preview the selection without running the tests, use
 
 ## How PRs reuse Z3
 
-With `TALIA_CI_RUNNER=blacksmith`, CI uses these runners and caches.
+An approved PR from a fork, a maintainer PR and a push to `main` all use the same
+download. The build looks up its platform and compiler in
+[the list of reviewed Z3 archives](../../scripts/z3/z3-pins.json). It downloads the ZIP
+directly from `z3.talia.run` and checks its SHA-256 digest. CMake checks the build options
+before it links the library. No R2 key is needed.
 
-| Run | Linux build | Z3 cache |
-| --- | --- | --- |
-| Approved fork PR | Blacksmith | Actions cache |
-| Maintainer PR | Blacksmith | Actions cache |
-| Protected push to `main` | Blacksmith | Private R2 |
-
-A protected build downloads the ZIP from R2, verifies it and saves it in the Actions cache.
-Every PR checks the ZIP against the pinned checksum before using it. No PR needs an R2 key.
-
-CI builds Z3 from pinned source if it can’t find a matching ZIP or the library fails
-verification. This can happen after a pin change or cache eviction. The next protected
-build can refill the cache.
+If the build has no matching pin, the download fails or the library is incompatible,
+CI compiles the pinned Z3 source. Workflows running inside a fork also build from source.
+Opening a PR from that fork runs CI in the upstream repository once approved.
 
 Look for **Z3** in the job summary. Cargo can print `Compiling z3-sys` even when CMake
 installs a prebuilt library. The summary tells you whether CMake reused Z3 or built it.
@@ -73,7 +68,7 @@ If the PR edits a workflow, review that diff before you approve the run. GitHub 
 copy of the workflow. Check any changes to test selection, signing keys and the receipt verifier.
 
 After merge, CI checks the push against the previous `main`. It tests what landed on the
-protected branch and can refresh the Z3 cache. Merging does not publish a release.
+protected branch. Merging does not publish a release.
 [Release qualification](testing-and-releases.md#release-qualification) is a separate run.
 
 ## Maintainer settings
@@ -87,7 +82,5 @@ Classification, receipt verification, page checks and **CI result** run on GitHu
 With `github` or an unset variable, they run on GitHub. Pull requests never use the
 private VM. If the setting is `vm`, PRs use GitHub.
 
-For [Z3 cache setup](../reference/release-procedure.md#optional-z3-cache), point
-`TALIA_Z3_TRUSTED_REF` at the protected branch. Only a build that verifies an R2 download
-can supply the ZIP. GitHub lets fork workflows read base-branch caches, so treat the
-ZIP as public. Keep the R2 credentials in the protected environment.
+See [Z3 cache setup](../reference/release-procedure.md#optional-z3-cache) for how
+maintainers review new libraries and make them available to CI.

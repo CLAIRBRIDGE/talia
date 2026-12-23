@@ -6,20 +6,17 @@ const routes = [
   {
     name: 'Fork PR',
     start: 'Run approved',
-    z3: 'Actions cache',
-    detail: 'After approval, the fork builds on Blacksmith and reuses the same verified Z3 ZIP as a maintainer PR.',
+    detail: 'Once approved, the PR runs on Blacksmith and downloads the same Z3 library as a maintainer PR.',
   },
   {
     name: 'Maintainer PR',
     start: 'PR opened',
-    z3: 'Actions cache',
-    detail: 'CI starts automatically. The build uses the same cached Z3 library as an approved fork PR.',
+    detail: 'CI starts automatically. The build verifies the Z3 download before using it.',
   },
   {
     name: 'Push to main',
     start: 'PR merged',
-    z3: 'Private R2',
-    detail: 'The protected build verifies the R2 download and saves the ZIP for all pull requests.',
+    detail: 'After a merge, CI tests the new main branch with the same verified Z3 download.',
   },
 ];
 
@@ -47,7 +44,7 @@ export function PullRequestFigure() {
             ['01', 'Start', route.start],
             ['02', 'Plan on', 'GitHub'],
             ['03', 'Linux runner', 'Blacksmith'],
-            ['04', 'Z3 library', route.z3],
+            ['04', 'Z3 library', 'z3.talia.run'],
             ['05', 'Required check', 'CI result'],
           ].map(([number, label, value], i) => (
             <li
@@ -76,8 +73,7 @@ export function PullRequestFigure() {
         </p>
       </div>
       <figcaption className="mt-3 text-sm text-[var(--ink-2)]">
-        This example uses Blacksmith. Both PRs compile Z3 from source only if the cached ZIP is missing or fails
-        verification.
+        This example uses Blacksmith. CI compiles Z3 from source if it cannot download and verify a compatible library.
       </figcaption>
     </figure>
   );
