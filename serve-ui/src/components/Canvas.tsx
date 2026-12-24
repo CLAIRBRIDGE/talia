@@ -532,7 +532,10 @@ export function Canvas({
     const gridControl = (target: Element) => {
       const action = target.closest<SVGElement>('[data-pick-action]');
       if (action) {
-        select({ kind: 'action', name: action.dataset.pickAction as string }, action);
+        select(
+          { kind: 'action', name: action.dataset.pickAction as string },
+          getState().views.some((v) => v.kind === 'overview') ? undefined : action,
+        );
         return true;
       }
       const job = target.closest<SVGElement>('[data-pick-job]');
@@ -567,6 +570,7 @@ export function Canvas({
         return;
       }
       if (gridControl(event.target as Element)) return;
+      if ((event.target as Element).closest('.overview')) return;
       const step = (event.target as Element).closest<SVGElement>('[data-step]');
       if (step) {
         void goToStep(Number(step.dataset.step));

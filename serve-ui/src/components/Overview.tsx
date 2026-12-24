@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
+import type { Box } from '../camera';
 import { wrap } from '../diagram-route';
 import { base } from '../grid';
 import { actionLink, varLink } from '../hover';
-import { overviewVariables } from '../overview';
-import { type CanvasFields, currentIndex, currentPath, type PathStep, viewId } from '../store';
+import { dependencies, positionDependencies } from '../dependencies';
+import { inspect, subjectLink, subjectOf, checkLink } from '../inspection';
+import { DependenciesView, OverviewButton } from './Dependencies';
+import { opensOverview, overviewVariables } from '../overview';
+import { type CanvasFields, currentIndex, currentPath, currentRun, type PathStep, viewId } from '../store';
 import type { Model } from '../types';
 import type { CanvasContent } from './Machines';
 
@@ -30,7 +34,7 @@ type Item = {
 };
 type Link = { from: Item; to: Item; check: boolean };
 const identity = (kind: Kind, name: string) =>
-  kind === 'action' ? actionLink(name) : kind === 'property' ? `check:${name}` : varLink(name);
+  kind === 'action' ? actionLink(name) : kind === 'property' ? checkLink(name) : varLink(name);
 
 /** Reads and writes mirror one another. A variable appearing on both sides has one
     identity, but distinct ports so a read-modify-write is visible in both directions. */
@@ -123,21 +127,19 @@ function layout(model: Model) {
 
 type Diagram = ReturnType<typeof layout>;
 
-function Overview({ diagram, step, selected }: { diagram: Diagram; step?: PathStep; selected?: string }) {
+function Overview({
+  diagram,
+  step,
+  selected,
+  focused,
+}: {
+  diagram: Diagram;
+  step?: PathStep;
+  selected?: string;
+  focused: boolean;
+}) {
   const [hover, setHover] = useState<string | null>(null);
-  const [pinned, setPinned] = useState<string | null>(null);
-  useEffect(() => {
-    if (!pinned) return;
-    const clear = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setPinned(null);
-        setHover(null);
-      }
-    };
-    document.addEventListener('keydown', clear);
-    return () => document.removeEventListener('keydown', clear);
-  }, [pinned]);
-  const focus = hover ?? pinned ?? selected;
+  const focus = hover ?? selected;
   const { items, headings, links } = diagram;
   const changed = new Set(step?.action ? step.changes.map((c) => base(c.path)) : []);
   const related = new Set<Item>();
@@ -166,13 +168,9 @@ function Overview({ diagram, step, selected }: { diagram: Diagram; step?: PathSt
   });
   const hint = focus?.startsWith('var:')
     ? `${readers} reader${readers === 1 ? '' : 's'} · ${writers} writer${writers === 1 ? '' : 's'} · ${guards} check${guards === 1 ? '' : 's'}`
-    : pinned
+    : selected
       ? 'Click again or press Esc to release'
       : 'Hover to follow connections · Click to pin';
-  const toggle = (id: string) => {
-    setPinned(pinned === id ? null : id);
-    setHover(null);
-  };
   return (
     <g className="overview">
       <text className="ov-title" y={17}>
@@ -181,6 +179,7 @@ function Overview({ diagram, step, selected }: { diagram: Diagram; step?: PathSt
       <text className="ov-hint" x={166} y={16}>
         {hint}
       </text>
+      {focused && <OverviewButton x={diagram.box.w - 142} label="Focus" />}
       <g className={`ov-links${focus ? ' focused' : ''}`}>{paths}</g>
       {headings.map(({ label, count, x, y }) => (
         <text key={label} x={x + 8} y={y} className="ov-heading">
@@ -197,6 +196,10 @@ function Overview({ diagram, step, selected }: { diagram: Diagram; step?: PathSt
         const { kind, name, id, x, y, w, meta } = item;
         const action = kind === 'action';
         const property = kind === 'property';
+        const toggle = () => {
+          setHover(null);
+          inspect({ kind: action ? 'action' : property ? 'property' : 'variable', name });
+        };
         const live = action ? step?.action === name : kind === 'write' && changed.has(name);
         const muted = focus && focus !== id && !related.has(item);
         const h = action ? ACTION - 8 : item.h;
@@ -214,7 +217,7 @@ function Overview({ diagram, step, selected }: { diagram: Diagram; step?: PathSt
             data-focus={focus === id || undefined}
             role="button"
             tabIndex={0}
-            aria-pressed={pinned === id}
+            aria-pressed={selected === id}
             aria-label={`${role} ${name}`}
             onPointerEnter={(e) => {
               if (e.pointerType !== 'touch' && !e.buttons) setHover(id);
@@ -224,11 +227,11 @@ function Overview({ diagram, step, selected }: { diagram: Diagram; step?: PathSt
               if (e.target.matches(':focus-visible')) setHover(id);
             }}
             onBlur={() => setHover(null)}
-            onClick={() => toggle(id)}
+            onClick={() => toggle()}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                toggle(id);
+                toggle();
               }
             }}
           >
@@ -266,19 +269,53 @@ function Overview({ diagram, step, selected }: { diagram: Diagram; step?: PathSt
 export function overviewContent(s: CanvasFields): CanvasContent {
   const id = viewId(s, 'overview');
   if (!id || !s.model) return { box: null };
-  const diagram = layout(s.model);
   const path = currentPath(s);
-  const step = path[currentIndex(s, path)];
-  const selected = s.selection?.kind === 'action' ? actionLink(s.selection.name) : undefined;
+  const index = currentIndex(s, path);
+  const run = currentRun(s);
+  const step = !s.walk && run && run.gen !== s.gen ? undefined : path[index];
+  const subject = subjectOf(s);
+  const view = s.views[id - 1];
+  const focused =
+    opensOverview(s.model) &&
+    s.model.properties.length + s.model.actions.length + overviewVariables(s.model).writes.length > 12;
+  let box: Box;
+  let content: ReactNode;
+  if (focused && view?.kind === 'overview' && !view.full) {
+    const data = dependencies(s.model, subject, step, path[index - 1]?.flat);
+    const positions = positionDependencies(data);
+    box = positions.box;
+    const selected = subject && subjectLink(subject);
+    content = (
+      <DependenciesView
+        key={selected ?? 'system'}
+        data={data}
+        layout={positions}
+        selected={selected}
+        step={step ? index : -1}
+      />
+    );
+  } else {
+    const diagram = layout(s.model);
+    box = diagram.box;
+    content = (
+      <Overview
+        key={s.gen}
+        diagram={diagram}
+        step={step}
+        selected={s.selection && subject ? subjectLink(subject) : undefined}
+        focused={focused}
+      />
+    );
+  }
   return {
-    box: diagram.box,
+    box,
     body: (
       <>
-        <Overview key={s.gen} diagram={diagram} step={step} selected={selected} />
+        {content}
         {/* biome-ignore lint/a11y/useSemanticElements: an SVG group cannot be an HTML button */}
         <g
           className="sg-pick"
-          transform={`translate(${diagram.box.w - 28} 0)`}
+          transform={`translate(${box.w - 28} 0)`}
           data-remove-view={id}
           tabIndex={0}
           role="button"

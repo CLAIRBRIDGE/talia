@@ -555,3 +555,6 @@
   width: calc(100% - 12px);
   margin: 14px 6px 0;
 }
+.row.related {
+  box-shadow: inset 2px 0 var(--code-type);
+}

@@ -1,5 +1,6 @@
 import { Collapsible } from '@base-ui/react/collapsible';
 import { type ReactNode, type PointerEvent as ReactPointerEvent, useRef, useState } from 'react';
+import { currentReport, useApp } from '../store';
 import { Details } from './Details';
 import { Trace, TraceTitle } from './Panel';
 
@@ -73,18 +74,23 @@ function Card({
 
 /** The trace and the details, as two cards. The canvas puts them at its right edge. */
 export function Cards() {
+  const showDetails = useApp(
+    (s) => !s.views.some((v) => v.kind === 'overview') || Boolean(s.selection || s.walk || currentReport(s)),
+  );
   return (
     <>
       <Card name="trace card" title={<TraceTitle />} className="inspector trace-card">
         <Trace />
       </Card>
-      <Card
-        name="details card"
-        title={<p className="result-line">Details</p>}
-        className="inspector details-card"
-      >
-        <Details />
-      </Card>
+      {showDetails && (
+        <Card
+          name="details card"
+          title={<p className="result-line">Details</p>}
+          className="inspector details-card"
+        >
+          <Details />
+        </Card>
+      )}
     </>
   );
 }

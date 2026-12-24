@@ -173,3 +173,55 @@ test('Inspector toggles and unwritten enums stay available beside a tutorial', a
   if (!note || !first) throw new Error('Expected the machine and its disclosure');
   expect(note.y + note.height).toBeLessThanOrEqual(first.y);
 });
+
+test('The focused overview follows a check, a variable, and its writer without losing the trace', async ({
+  open,
+}) => {
+  const kept = Promise.withResolvers<void>();
+  const page = await open('large_fails', { reducedMotion: 'reduce' }, async (page) => {
+    await page.route('**/api/model', async (route) => {
+      const payload = JSON.parse(await readFile('fixtures/large_fails.model.json', 'utf8'));
+      payload.model.properties.push(
+        ...Array.from({ length: 5 }, (_, i) => ({
+          name: `checks_flag_${i}`,
+          kind: 'invariant',
+          reads: ['flag'],
+        })),
+      );
+      await route.fulfill({ json: payload });
+    });
+    await page.route('**/api/check', async (route) => {
+      await kept.promise;
+      await route.continue();
+    });
+  });
+  const graph = page.locator('.dependencies');
+  const details = page.locator('#inspector');
+  const check = page.locator('#checks .row').filter({ hasText: 'not_bad' });
+  await check.click();
+  await expect(graph.locator('.property')).toContainText('not_bad');
+  await expect(graph.locator('.variable')).toHaveCount(1);
+  await expect(graph.locator('.action')).toHaveCount(3);
+  await expect(details.locator('h4').first()).toHaveText('not_bad');
+  kept.resolve();
+  await expect(graph.locator('.action[data-live]')).toContainText('fail');
+  await page.keyboard.press('ArrowLeft');
+  await expect(graph.locator('.action[data-live]')).toContainText('finish');
+  await graph.getByRole('button', { name: 'variable stage' }).click();
+  await expect(details.locator('h4').first()).toContainText('stage');
+  await expect(details).toContainText('Last changed at step');
+  await expect(check).toHaveClass(/related/);
+  await expect(graph.locator('.property')).toContainText('not_bad');
+  await graph.getByRole('button', { name: 'action finish' }).first().press('Enter');
+  await expect(page.locator('#actions .row[aria-current]')).toHaveText('finish');
+  await expect(details.locator('h4').first()).toHaveText('finish');
+  await expect(graph.locator('.variable[data-live]')).toHaveCount(2);
+  await expect(page.locator('#popover')).toHaveCount(0);
+  await graph.getByRole('button', { name: 'Full map' }).click();
+  await expect(page.locator('.ov-item.property')).toHaveCount(6);
+  await page.getByRole('button', { name: 'Focus', exact: true }).click();
+  await expect(graph.locator('.action[data-live]')).toContainText('finish');
+  await page.keyboard.press('Escape');
+  await expect(graph.locator('.property')).toContainText('not_bad');
+  await expect(graph.locator('.action[data-live]')).toContainText('finish');
+});

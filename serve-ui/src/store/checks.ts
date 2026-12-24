@@ -17,7 +17,17 @@ export function selectReport(id: ReportId): void {
 }
 
 export function selectJob(jobIndex: number | null): void {
-  update({ walk: null, jobIndex, step: null, selection: null });
+  const s = getState();
+  const name = jobIndex == null ? null : currentReport(s)?.jobs[jobIndex]?.property;
+  const inspect =
+    name && s.views.some((v) => v.kind === 'overview') && s.model?.properties.some((p) => p.name === name);
+  update({
+    walk: null,
+    jobIndex,
+    step: null,
+    anchor: null,
+    selection: name && inspect ? { kind: 'property', name } : null,
+  });
 }
 
 /** A graph request adds up the graphs of every scenario it runs, so the grid asks for one scenario at a time. The

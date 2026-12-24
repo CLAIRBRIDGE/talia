@@ -1,11 +1,15 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { edgeTarget, keptEdges, keyLabel } from '../diagram';
 import { actionName, basename, count } from '../format';
 import { base, type Flat } from '../grid';
+import { inspect, type Subject, subjectOf, subjectLink } from '../inspection';
 import { varLink } from '../hover';
 import { copyText } from '../secure';
 import {
   currentFacets,
+  goToStep,
+  type PathStep,
   currentGrid,
   currentJob,
   currentPath,
@@ -77,6 +81,7 @@ export function KeyValues({
   bad,
   pinned,
   onPin,
+  onInspect,
   style,
   hover,
 }: {
@@ -86,6 +91,7 @@ export function KeyValues({
   bad?: boolean;
   pinned?: Set<string>;
   onPin?: (key: string) => void;
+  onInspect?: (name: string) => void;
   style?: CSSProperties;
   /** The hover tokens of a row, from its key. */
   hover?: (key: string) => string | undefined;
@@ -122,7 +128,13 @@ export function KeyValues({
                 </svg>
               </button>
             )}
-            <span>{item.key}</span>
+            {onInspect ? (
+              <button type="button" className="inspect-name" onClick={() => onInspect(base(item.key))}>
+                {item.key}
+              </button>
+            ) : (
+              <span>{item.key}</span>
+            )}
           </dt>,
           <dd
             key={`v:${item.key}`}
@@ -166,7 +178,7 @@ function CloseButton() {
   );
 }
 
-function ActionBlock({ name }: { name: string }) {
+function ActionBlock({ name, inline = false }: { name: string; inline?: boolean }) {
   const action = useApp((s) => s.model?.actions?.find((item) => item.name === name));
   const notTaken = useApp((s) => Boolean(s.walk?.step_takes && s.walk.step_takes[name] === false));
   const blocked = useApp((s) =>
@@ -225,18 +237,20 @@ function ActionBlock({ name }: { name: string }) {
         </ul>
       )}
       {action && <BranchCode items={action.card} bound={bound} />}
-      {action && <KeyValues rows={rows} style={{ marginTop: 8 }} />}
-      <div className="popover-tools">
-        <button
-          type="button"
-          className={`btn${isolate ? ' on' : ''}`}
-          aria-pressed={isolate}
-          onClick={() => setIsolate(!isolate)}
-        >
-          {isolate ? 'Showing isolated arrows' : 'Isolate arrows'}
-          <kbd aria-hidden="true">I</kbd>
-        </button>
-      </div>
+      {!inline && action && <KeyValues rows={rows} style={{ marginTop: 8 }} />}
+      {!inline && (
+        <div className="popover-tools">
+          <button
+            type="button"
+            className={`btn${isolate ? ' on' : ''}`}
+            aria-pressed={isolate}
+            onClick={() => setIsolate(!isolate)}
+          >
+            {isolate ? 'Showing isolated arrows' : 'Isolate arrows'}
+            <kbd aria-hidden="true">I</kbd>
+          </button>
+        </div>
+      )}
       {action && <SourceRef source={action.source} />}
     </Section>
   );
@@ -630,6 +644,94 @@ function StepActionBlock({ name, label }: { name: string; label: string }) {
   );
 }
 
+function Follow({ kind, name }: Subject) {
+  return (
+    <button
+      type="button"
+      data-links={subjectLink({ kind, name })}
+      className="inspect-name"
+      onClick={() => inspect({ kind, name })}
+    >
+      {name}
+    </button>
+  );
+}
+
+function SubjectDetails({ subject, path, active }: { subject: Subject; path: PathStep[]; active: number }) {
+  const model = useApp((s) => s.model);
+  const { name, kind } = subject;
+  if (!model) return null;
+  if (kind === 'action') return <ActionBlock name={name} inline />;
+  if (kind === 'variable') {
+    const type = model.state?.find((v) => v.name === name)?.type;
+    const writers = model.actions.filter((a) => a.writes.includes(name));
+    const readers = model.actions.filter((a) => a.reads.includes(name));
+    const checks = model.properties.filter((p) => p.reads.includes(name));
+    const changed = path
+      .slice(0, active + 1)
+      .findLastIndex((s) => s.action && s.changes.some((c) => base(c.path) === name));
+    return (
+      <Section title={writers.length ? 'State variable' : 'Initial input'}>
+        <CloseButton />
+        <h4>
+          {name}
+          {type && <span className="inspect-type"> {type}</span>}
+        </h4>
+        {changed > 0 && (
+          <button type="button" className="source-ref" onClick={() => void goToStep(changed)}>
+            Last changed at step {changed} · {path[changed]?.label}
+          </button>
+        )}
+        {writers.length > 0 && (
+          <p>
+            Written by{' '}
+            {writers.map((a) => (
+              <Follow key={a.name} kind="action" name={a.name} />
+            ))}
+          </p>
+        )}
+        {readers.length > 0 && (
+          <p>
+            Read by{' '}
+            {readers.map((a) => (
+              <Follow key={a.name} kind="action" name={a.name} />
+            ))}
+          </p>
+        )}
+        {checks.length > 0 && (
+          <p>
+            Checks{' '}
+            {checks.map((p) => (
+              <Follow key={p.name} kind="property" name={p.name} />
+            ))}
+          </p>
+        )}
+      </Section>
+    );
+  }
+  const check = model.properties.find((p) => p.name === name);
+  if (!check) return null;
+  return (
+    <Section title={check.kind}>
+      <h4>{name}</h4>
+      {check.body && (
+        <div className="code inspect-rule">
+          <TaliaCode text={check.body.source} />
+        </div>
+      )}
+      {active < 0 && check.reads.length > 0 && (
+        <p>
+          Reads{' '}
+          {check.reads.map((v) => (
+            <Follow key={v} kind="variable" name={v} />
+          ))}
+        </p>
+      )}
+      <SourceRef source={check.source} />
+    </Section>
+  );
+}
+
 export function Details() {
   const path = useApp(currentPath);
   const active = useApp(stepIndex);
@@ -639,7 +741,25 @@ export function Details() {
   const walking = useApp((s) => Boolean(s.walk));
   const failing = useApp((s) => stepFails(s, stepIndex(s)));
   const grid = useApp(currentGrid);
-  const hasModel = useApp((s) => Boolean(s.model));
+  const model = useApp((s) => s.model);
+  const overview = useApp((s) => s.views.some((v) => v.kind === 'overview'));
+  const gen = useApp((s) => s.gen);
+  const subject = useApp(
+    useShallow((s) => (overview && !(s.selection && s.anchor) ? subjectOf(s) : undefined)),
+  );
+  const inspector = useRef<HTMLDivElement>(null);
+  const focus = subject && subjectLink(subject);
+  useEffect(() => {
+    if (focus && inspector.current?.parentElement) inspector.current.parentElement.scrollTop = 0;
+  }, [focus]);
+  const check =
+    subject?.kind === 'property' ? model?.properties.find((p) => p.name === subject.name) : undefined;
+  const action = subject?.kind === 'action' ? model?.actions.find((a) => a.name === subject.name) : undefined;
+  const relevant = new Set(
+    subject?.kind === 'variable'
+      ? [subject.name]
+      : (check?.reads ?? [...(action?.writes ?? []), ...(action?.reads ?? [])]),
+  );
   const [changedOnly, setChangedOnly] = useState(false);
   const [pinned, setPinned] = useState<Set<string>>(() => new Set());
   const here = path[active];
@@ -657,7 +777,7 @@ export function Details() {
   const sortedRows = [...diff.rows].sort((a, b) => {
     const pa = pinned.has(a.key) ? 0 : 1;
     const pb = pinned.has(b.key) ? 0 : 1;
-    return pa - pb;
+    return pa - pb || Number(relevant.has(base(b.key))) - Number(relevant.has(base(a.key)));
   });
   const canFilterChanged = active > 0 && diff.changedCount > 0;
   const visibleRows =
@@ -666,7 +786,14 @@ export function Details() {
       : sortedRows;
   const compare = run && !walking ? <CompareBlock run={run} /> : null;
   return (
-    <div id="inspector">
+    <div id="inspector" ref={inspector}>
+      {subject && (
+        <SubjectDetails
+          subject={subject}
+          path={path}
+          active={run && run.gen !== gen && !walking ? -1 : active}
+        />
+      )}
       {here && (
         <section>
           <div className="state-head">
@@ -700,11 +827,14 @@ export function Details() {
             bad={failing}
             pinned={pinned}
             onPin={togglePin}
+            onInspect={overview ? (name) => inspect({ kind: 'variable', name }) : undefined}
             hover={variableLink}
           />
         </section>
       )}
-      {here && active > 0 && here.action && <StepActionBlock name={here.action} label={here.label} />}
+      {here && active > 0 && here.action && here.action !== action?.name && (
+        <StepActionBlock name={here.action} label={here.label} />
+      )}
       {job && !walking && <JobBlock job={job} />}
       {warnings.length > 0 && !walking && (
         <Section title="Warnings">
@@ -721,7 +851,7 @@ export function Details() {
           </p>
         </Section>
       )}
-      {!here && hasModel && (
+      {!here && model && !subject && (
         <Section>
           <p className="hint">Select a state, an arrow or a cell on the canvas, or a check in the rail.</p>
         </Section>

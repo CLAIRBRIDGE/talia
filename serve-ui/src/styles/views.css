@@ -183,3 +183,61 @@
   stroke: var(--ink);
   stroke-width: 1.6;
 }
+.ov-control {
+  cursor: pointer;
+  font: 500 13px var(--sans);
+  fill: var(--ink-2);
+}
+.ov-control-bg {
+  fill: var(--surface);
+  stroke: var(--rule-strong);
+}
+.ov-control:focus-visible .ov-control-bg {
+  stroke: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ov-control:hover .ov-control-bg {
+    fill: var(--rule);
+  }
+}
+.dependencies .ov-title {
+  font-size: 20px;
+}
+.dependencies .ov-hint {
+  font-size: 13px;
+}
+.dependencies .ov-heading {
+  font-size: 13px;
+}
+.dependencies .ov-item.property .ov-band {
+  fill: var(--surface);
+  stroke: var(--rule-strong);
+}
+.dependencies .ov-item[aria-pressed="true"] .ov-band {
+  fill: color-mix(in oklab, var(--code-type) 10%, var(--paper));
+  stroke: var(--code-type);
+  stroke-width: 1.2;
+}
+.dependencies .ov-item[data-live] .ov-band {
+  fill: var(--mark);
+}
+.dependencies .ov-item[data-focus] .ov-band {
+  stroke: var(--ink-2);
+}
+.dependencies .ov-links path {
+  stroke: var(--muted);
+  stroke-opacity: 0.72;
+}
+.dependencies .ov-links [data-live] {
+  stroke: var(--mark-ink);
+  stroke-width: 1.6;
+  stroke-opacity: 1;
+}
+.dependencies .ov-links[data-hover] path {
+  stroke-opacity: 0.15;
+}
+.dependencies .ov-links[data-hover] [data-related] {
+  stroke: var(--code-type);
+  stroke-width: 1.6;
+  stroke-opacity: 1;
+}

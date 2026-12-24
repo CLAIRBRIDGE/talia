@@ -2,6 +2,7 @@ import { type MouseEvent, useEffect, useLayoutEffect, useRef, useState } from 'r
 import { openAction } from '../focus';
 import { count } from '../format';
 import { actionLink } from '../hover';
+import { checkLink, inspect } from '../inspection';
 import {
   currentReport,
   currentRun,
@@ -267,6 +268,10 @@ function Checks({
   const gen = useApp((s) => s.gen);
   const runs = useApp((s) => s.runs);
   const properties = useApp((s) => s.model?.properties);
+  const overview = useApp((s) => s.views.some((v) => v.kind === 'overview'));
+  const selection = useApp((s) => s.selection);
+  const variable = overview && selection?.kind === 'variable' ? selection.name : null;
+  const kindLabel = (kind?: string) => (overview && kind === 'invariant' ? undefined : kind);
   const reportId = useApp((s) => s.reportId);
   const jobIndex = useApp((s) => s.jobIndex);
   const acceptViews = useApp((s) => s.acceptViews);
@@ -282,7 +287,16 @@ function Checks({
     return (
       <div id="checks" className="rail-pane" hidden={hidden} role="tabpanel">
         {(properties || []).map((item) => (
-          <Row key={item.name} label={item.name} small={item.kind} extra=" plain" disabled />
+          <Row
+            key={item.name}
+            label={item.name}
+            small={kindLabel(item.kind)}
+            extra={variable && item.reads.includes(variable) ? ' plain related' : ' plain'}
+            disabled={!overview}
+            hover={checkLink(item.name)}
+            current={selection?.kind === 'property' && selection.name === item.name}
+            onClick={() => inspect({ kind: 'property', name: item.name })}
+          />
         ))}
         {!properties?.length && <p className="hint">No checks in this model.</p>}
       </div>
@@ -314,6 +328,7 @@ function Checks({
       )}
       {entries.map(({ job, index }) => {
         const { mark, ok, none } = checkRowMark(job, reportId, acceptViews);
+        const expandable = !overview || !kindOf(job.property) || kindOf(job.property) === 'temporal' || stale;
         const flip = flipped.get(`${job.property}:${job.scenario}`);
         return (
           <div key={checkRowKey(job, index)} className="check">
@@ -321,10 +336,20 @@ function Checks({
               mark={stale ? '·' : mark}
               markClass={stale || none ? 'mark-none' : ok ? 'mark-ok' : 'mark-bad'}
               label={jobName(job)}
-              small={[several ? job.scenario : kindOf(job.property), job.view?.conditional && 'conditional']
+              hover={checkLink(job.property)}
+              small={[
+                several ? job.scenario : kindLabel(kindOf(job.property)),
+                job.view?.conditional && 'conditional',
+              ]
                 .filter(Boolean)
                 .join(', ')}
-              extra={stale ? ' stale' : ''}
+              extra={
+                stale
+                  ? ' stale'
+                  : variable && properties?.some((p) => p.name === job.property && p.reads.includes(variable))
+                    ? ' related'
+                    : ''
+              }
               badge={
                 flip === 'fixed'
                   ? { text: 'fixed', tone: 'ok' }
@@ -333,11 +358,15 @@ function Checks({
                     : undefined
               }
               ariaLabel={`${jobName(job)}, ${stale ? 'model changed since last check' : job.actual}`}
-              expandable
+              expandable={expandable}
               current={index === jobIndex}
-              onClick={() => selectJob(index === jobIndex ? null : index)}
+              onClick={() => {
+                if (overview && index === jobIndex && selection && selection.kind !== 'property')
+                  select(null);
+                else selectJob(index === jobIndex ? null : index);
+              }}
             />
-            {index === jobIndex && (
+            {index === jobIndex && expandable && (
               <div className="check-text">
                 <CheckText job={job} />
               </div>
@@ -424,6 +453,18 @@ export function Rail() {
   const [actionsFilter, setActionsFilter] = useState('');
   const checksFilterRef = useRef<HTMLInputElement>(null);
   const actionsFilterRef = useRef<HTMLInputElement>(null);
+  const subject = useApp((s) =>
+    s.views.some((v) => v.kind === 'overview') && !s.anchor ? s.selection : null,
+  );
+  useLayoutEffect(() => {
+    if (subject?.kind === 'property') {
+      setTab('checks');
+      setChecksFilter((q) => (subject.name.toLowerCase().includes(q.trim().toLowerCase()) ? q : ''));
+    } else if (subject?.kind === 'action') {
+      setTab('actions');
+      setActionsFilter((q) => (subject.name.toLowerCase().includes(q.trim().toLowerCase()) ? q : ''));
+    }
+  }, [subject]);
 
   useEffect(() => {
     tabSetter = setTab;

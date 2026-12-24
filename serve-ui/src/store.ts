@@ -19,6 +19,7 @@ export {
   setIsolate,
   setOutput,
   tidyDrawings,
+  toggleOverviewMap,
   togglePanel,
   viewId,
 } from './store/canvas';

@@ -572,3 +572,30 @@ html[data-input="key"] .popover {
   white-space: pre-wrap;
   font: 12px var(--mono);
 }
+.inspect-name {
+  display: inline;
+  margin: 0 4px 0 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--code-type);
+  text-align: left;
+  font: 12px / 1.65 var(--mono);
+  overflow-wrap: anywhere;
+}
+.kv .inspect-name {
+  color: inherit;
+}
+.inspect-name:is(:hover, :focus-visible, [data-hot]) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.inspect-rule {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.inspect-type {
+  color: var(--code-type);
+  font-weight: 400;
+}

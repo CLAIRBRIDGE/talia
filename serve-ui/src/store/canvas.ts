@@ -130,6 +130,12 @@ export function togglePanel(): void {
   update({ panel: !getState().panel });
 }
 
+export function toggleOverviewMap(): void {
+  update({
+    views: getState().views.map((v) => (v.kind === 'overview' ? { ...v, full: !v.full } : v)),
+  });
+}
+
 /** Lets the canvas arrange every drawing again. */
 export function tidyDrawings(): void {
   update({ placed: {}, moved: null });

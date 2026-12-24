@@ -21,6 +21,7 @@ import type {
 export type Selection =
   /** `arrow` is the one arrow clicked, as `diagram|from>to`. Without it, every arrow of the action is selected. */
   | { kind: 'action'; name: string; arrow?: string }
+  | { kind: 'variable' | 'property'; name: string }
   | { kind: 'node'; diagram: string; name: string }
   | { kind: 'cell'; facet: number; key: string; values: Record<string, string> };
 
@@ -32,7 +33,8 @@ export type View =
   | { kind: 'grid'; axes: Axes }
   | { kind: 'refinement'; instance: string }
   | { kind: 'machine'; state: string }
-  | { kind: 'graph' | 'sequence' | 'timeline' | 'overview' | 'matrix' | 'claims' };
+  | { kind: 'overview'; full?: boolean }
+  | { kind: 'graph' | 'sequence' | 'timeline' | 'matrix' | 'claims' };
 
 export type Run = { id: number; gen: number; scope: string; report: Report };
 export type HistoryEntry = {
