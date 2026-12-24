@@ -36,6 +36,7 @@ fn run(cli: Cli) -> Result<i32, String> {
         Some(Command::Add(args)) => run_add(args)?,
         Some(Command::Tidy) => run_tidy()?,
         Some(Command::Doctor) => run_doctor(),
+        Some(Command::Upgrade(args)) => run_upgrade(args)?,
         Some(Command::Serve(args)) => run_serve(args)?,
         Some(Command::Mcp(args)) => run_mcp(args)?,
         Some(Command::Lsp) => {
@@ -240,3 +241,7 @@ use tla_command::*;
 #[path = "cli/observe_args.rs"]
 mod observe_args;
 use observe_args::*;
+
+#[path = "cli/upgrade.rs"]
+mod upgrade;
+use upgrade::*;

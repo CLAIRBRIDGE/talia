@@ -1,23 +1,50 @@
 // Selecting a report or a job, and running a check.
+import { decisionFor, pipeline } from '../decision';
 import type { Report } from '../types';
 import { setDiagnostics } from './model';
 import { currentReport, pickJobIndex, runSummary } from './reports';
 import { getState, type ReportId } from './state';
 import { update } from './update';
 
+// Leave the inspector idle while a successful run is showing its paths.
+function viewsForRun(s: ReturnType<typeof getState>, report: Report | null, current = true) {
+  const flow = current && decisionFor(s.model, report);
+  const views =
+    flow &&
+    !s.decisionDismissed &&
+    s.views.some((v) => v.kind === 'overview') &&
+    !s.views.some((v) => v.kind === 'decision')
+      ? [...s.views, { kind: 'decision' as const }]
+      : s.views;
+  const idle = flow && views.some((v) => v.kind === 'decision') && report?.jobs.every((j) => j.matched);
+  return { views, jobIndex: idle ? null : pickJobIndex(report) };
+}
+
 export function selectReport(id: ReportId): void {
   const next = { ...getState(), reportId: id };
+  const report = currentReport(next);
+
   update({
     reportId: id,
     walk: null,
-    jobIndex: pickJobIndex(currentReport(next)),
+    ...viewsForRun(next, report, next.runs.find((r) => r.id === id)?.gen === next.gen),
     step: null,
     selection: null,
   });
 }
 
-export function selectJob(jobIndex: number): void {
-  update({ walk: null, jobIndex, step: null, selection: null });
+export function selectJob(jobIndex: number | null): void {
+  const s = getState();
+  const name = jobIndex == null ? null : currentReport(s)?.jobs[jobIndex]?.property;
+  const inspect =
+    name && s.views.some((v) => v.kind === 'overview') && s.model?.properties.some((p) => p.name === name);
+  update({
+    walk: null,
+    jobIndex,
+    step: null,
+    anchor: null,
+    selection: name && inspect ? { kind: 'property', name } : null,
+  });
 }
 
 /** A graph request adds up the graphs of every scenario it runs, so the grid asks for one scenario at a time. The
@@ -27,10 +54,13 @@ export function checkRequest(options?: { property?: string[]; scenario?: string[
   property?: string[];
   graph?: boolean;
   graph_on_server?: boolean;
+  decision_flow?: boolean;
   human: boolean;
 } {
   const s = getState();
-  const graph = { graph: true, graph_on_server: true };
+  const graph = pipeline(s.model)
+    ? { graph: true, graph_on_server: false, decision_flow: true }
+    : { graph: true, graph_on_server: true };
   const prop = options?.property?.length ? { property: options.property } : {};
   if (options?.scenario?.length) {
     return { scenario: options.scenario, ...prop, ...graph, human: true };
@@ -54,7 +84,7 @@ function addRun(report: Report, scope: string): void {
     diagnostics: report.diagnostics || [],
     reportId: id,
     walk: null,
-    jobIndex: pickJobIndex(report),
+    ...viewsForRun(s, report),
     step: null,
     selection: null,
     status: `Run ${id}: ${summary}${kept}.`,
@@ -63,6 +93,22 @@ function addRun(report: Report, scope: string): void {
 
 /** Puts the report of an agent's check in the run list and on show, with the job the agent chose. */
 export function showAgentRun(report: Report, jobIndex: number): void {
+  // An agent check omits its graph. Keep the active report and filters when
+  // it selects the exact witness already on the page.
+  const s = getState();
+  const job = report.jobs[jobIndex];
+  const run = s.runs.find((r) => r.id === s.reportId && r.gen === s.gen);
+  const index = run?.report.jobs.findIndex(
+    (j) =>
+      j.property === job.property &&
+      j.scenario === job.scenario &&
+      j.actual === job.actual &&
+      JSON.stringify(j.trace) === JSON.stringify(job.trace),
+  );
+  if (job?.trace && index !== undefined && index >= 0 && run && decisionFor(s.model, run.report)) {
+    selectJob(index);
+    return;
+  }
   addRun(report, "the agent's check");
   update({ jobIndex, step: null, selection: null });
 }
@@ -77,7 +123,7 @@ export async function loadKept(): Promise<void> {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         kept: true,
-        graph_on_server: true,
+        graph_on_server: !pipeline(before.model),
         human: true,
       }),
     });

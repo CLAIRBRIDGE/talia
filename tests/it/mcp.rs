@@ -332,10 +332,10 @@ fn a_session_on_a_model_gives_the_old_answers_or_skips_when_binding_is_denied() 
     client.send(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
     let tools = client.read()["result"]["tools"].as_array().unwrap().clone();
     assert_eq!(
-        tools[..9],
+        tools[..10],
         fixture("tools-before-open.json").as_array().unwrap()[..]
     );
-    let names: Vec<&str> = tools[9..]
+    let names: Vec<&str> = tools[10..]
         .iter()
         .map(|tool| tool["name"].as_str().unwrap())
         .collect();
@@ -479,6 +479,162 @@ fn serves_the_page_on_the_address_of_host_or_skips_without_ipv6() {
         "{stderr}"
     );
     assert!(!stderr.contains("warning"), "{stderr}");
+}
+
+#[test]
+fn serves_mcp_over_http_on_talia_serve_or_skips_when_binding_is_denied() {
+    let Some(port) =
+        free_port("serves_mcp_over_http_on_talia_serve_or_skips_when_binding_is_denied")
+    else {
+        return;
+    };
+    let mut child = Command::new(env!("CARGO_BIN_EXE_talia"))
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .args(["serve", ENTRY, "--port", &port.to_string()])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut line = String::new();
+    BufReader::new(child.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    assert_eq!(line, format!("Serving http://127.0.0.1:{port}/\n"));
+
+    let mut events = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+    events
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    events
+        .write_all(b"GET /api/events HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        .unwrap();
+    let mut events = BufReader::new(events);
+    let mut event_line = String::new();
+    while !event_line.starts_with("event: page") {
+        event_line.clear();
+        events.read_line(&mut event_line).unwrap();
+        assert!(!event_line.is_empty(), "the event stream closed");
+    }
+    event_line.clear();
+    events.read_line(&mut event_line).unwrap();
+    assert_eq!(event_line.trim_end(), r#"data: {"agent":false,"id":1}"#);
+
+    let get_mcp = http(port, "GET /mcp HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    assert!(
+        get_mcp.starts_with("HTTP/1.1 405 Method Not Allowed"),
+        "{get_mcp}"
+    );
+    assert!(get_mcp.contains("Allow: POST\r\n"), "{get_mcp}");
+
+    let bad_origin = http(
+        port,
+        "POST /mcp HTTP/1.1\r\nHost: localhost\r\nOrigin: http://evil.example\r\nContent-Length: 2\r\n\r\n{}",
+    );
+    assert!(
+        bad_origin.starts_with("HTTP/1.1 403 Forbidden"),
+        "{bad_origin}"
+    );
+
+    let post_mcp = |body: &str| {
+        http(
+            port,
+            &format!(
+                "POST /mcp HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            ),
+        )
+    };
+
+    let init = post_mcp(
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"http-test","version":"0"}}}"#,
+    );
+    assert!(init.starts_with("HTTP/1.1 200 OK"), "{init}");
+    let init_json: serde_json::Value =
+        serde_json::from_str(init.split_once("\r\n\r\n").unwrap().1).unwrap();
+    assert_eq!(init_json["jsonrpc"], "2.0");
+    assert_eq!(init_json["id"], 1);
+    assert_eq!(init_json["result"]["protocolVersion"], "2025-06-18");
+    assert!(
+        init_json["result"]["instructions"]
+            .as_str()
+            .unwrap()
+            .contains(&format!("http://127.0.0.1:{port}/"))
+    );
+
+    loop {
+        event_line.clear();
+        events.read_line(&mut event_line).unwrap();
+        assert!(!event_line.is_empty(), "the event stream closed");
+        if event_line.trim_end() == r#"data: {"agent":true,"id":1}"# {
+            break;
+        }
+    }
+
+    let notify = post_mcp(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#);
+    assert!(notify.starts_with("HTTP/1.1 202 Accepted"), "{notify}");
+    assert_eq!(notify.split_once("\r\n\r\n").unwrap().1, "");
+
+    let listed = post_mcp(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#);
+    assert!(listed.starts_with("HTTP/1.1 200 OK"), "{listed}");
+    let listed_json: serde_json::Value =
+        serde_json::from_str(listed.split_once("\r\n\r\n").unwrap().1).unwrap();
+    assert_eq!(listed_json["result"]["tools"][0]["name"], "model");
+    assert_eq!(listed_json["result"]["tools"][1]["name"], "check");
+
+    let checked = post_mcp(
+        r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"check","arguments":{"scenario":["two_workers"]}}}"#,
+    );
+    assert!(checked.starts_with("HTTP/1.1 200 OK"), "{checked}");
+    let checked_json: serde_json::Value =
+        serde_json::from_str(checked.split_once("\r\n\r\n").unwrap().1).unwrap();
+    assert_eq!(checked_json["result"]["isError"], false, "{checked_json}");
+    let report: serde_json::Value = serde_json::from_str(
+        checked_json["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(report["format"], "talia-check-v1");
+
+    let show_thread = thread::spawn(move || {
+        let body = r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"show_view","arguments":{"kind":"sequence"}}}"#;
+        http(
+            port,
+            &format!(
+                "POST /mcp HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            ),
+        )
+    });
+    while !event_line.starts_with("event: view") {
+        event_line.clear();
+        events.read_line(&mut event_line).unwrap();
+        assert!(!event_line.is_empty(), "the event stream closed");
+    }
+    event_line.clear();
+    events.read_line(&mut event_line).unwrap();
+    assert_eq!(
+        event_line.trim_end(),
+        r#"data: {"action":"show","view":{"kind":"sequence"}}"#
+    );
+    let view_body = r#"{"page":1,"shown":[{"id":1,"kind":"sequence"}]}"#;
+    let posted = http(
+        port,
+        &format!(
+            "POST /api/views HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\n\r\n{view_body}",
+            view_body.len()
+        ),
+    );
+    assert!(posted.starts_with("HTTP/1.1 200 OK"), "{posted}");
+    let shown = show_thread.join().unwrap();
+    assert!(shown.starts_with("HTTP/1.1 200 OK"), "{shown}");
+    let shown_json: serde_json::Value =
+        serde_json::from_str(shown.split_once("\r\n\r\n").unwrap().1).unwrap();
+    assert_eq!(shown_json["result"]["isError"], false, "{shown_json}");
+    assert_eq!(shown_json["result"]["content"][0]["text"], view_body);
+
+    let _ = child.kill();
+    let _ = child.wait();
 }
 
 mod limits;

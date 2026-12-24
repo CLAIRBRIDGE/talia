@@ -7,7 +7,7 @@ import { SelectionDetails } from './Details';
 const GAP = 8;
 
 /** Beside the thing that was clicked: to its right, else its left, else under it. It stays over the canvas. */
-function place(box: HTMLElement, at: Anchor): void {
+export function placePopover(box: HTMLElement, at: Anchor): void {
   const area = document.getElementById('canvas')?.getBoundingClientRect();
   const min = (area?.left ?? 0) + GAP;
   const max = (area?.right ?? innerWidth) - GAP - box.offsetWidth;
@@ -35,15 +35,14 @@ export function Popover() {
   const anchor = useApp((s) => s.anchor);
   // While open, the popover renders again whenever its content can change size, so that it is placed again.
   useApp(useShallow(popoverFields));
-  const active = Boolean(selection);
   const open = Boolean(selection && anchor);
 
   useLayoutEffect(() => {
-    if (box.current && anchor) place(box.current, anchor);
+    if (box.current && anchor) placePopover(box.current, anchor);
   });
 
   useEffect(() => {
-    if (!active) {
+    if (!open) {
       restoreCamera();
       return;
     }
@@ -52,7 +51,12 @@ export function Popover() {
     const opened = performance.now();
     const onClick = (event: MouseEvent) => {
       if (event.timeStamp <= opened) return;
-      if (!(event.target as Element).closest?.('.popover, [data-sel], #actions')) close();
+      if (
+        !(event.target as Element).closest?.(
+          '.popover, [data-sel], #actions, .overview, #checks, .machines-note',
+        )
+      )
+        close();
     };
     // Scrolling the page or the rail moves what it points at. The step list scrolls by itself during a walk.
     const onScroll = (event: Event) => {
@@ -73,7 +77,7 @@ export function Popover() {
       window.removeEventListener('resize', close);
       if (keyboard && document.activeElement === document.body) before?.focus({ preventScroll: true });
     };
-  }, [active]);
+  }, [open]);
 
   if (!open) return null;
   return (

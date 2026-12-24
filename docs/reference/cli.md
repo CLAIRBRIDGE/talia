@@ -65,6 +65,39 @@ lines that apply to your command.
   Lean version of `talia-ref`. Talia finds that checker beside `talia` or through
   `TALIA_REF_BIN`.
 
+## Upgrade
+
+```sh
+talia upgrade [OPTIONS]
+```
+
+`talia upgrade` checks for or installs a published release using the same side-by-side directory
+layout and SHA-256 verification rules as the installer. Each version lives in its own directory
+under `$HOME/.local/opt/talia` (`TALIA_INSTALL_ROOT`), and `$HOME/.local/bin/talia`
+(`TALIA_BIN_DIR`) is updated atomically to point to the selected executable.
+
+| Flag | Meaning |
+| --- | --- |
+| `--check` | Query the latest published stable release (or `--version`), compare it with the running `talia` version, print whether an update is available, and exit 0 without modifying disk. |
+| `--version <VERSION>` | Target a specific published version, with or without a leading `v` (for example `0.7.1` or `v0.7.1`). Allows pinning or switching to an older version. |
+| `--json` | Write one JSON object with `current_version`, `target_version`, `status` (`"up_to_date"`, `"update_available"`, `"upgraded"`, or `"switched"`), `install_path`, `link_path`, and `previous_target`. |
+
+Safety checks before modifying disk:
+
+- Supported platforms are `aarch64-apple-darwin`, `x86_64-unknown-linux-gnu`, and
+  `aarch64-unknown-linux-gnu`. On Linux, `upgrade` checks for glibc 2.31 or newer via
+  `getconf GNU_LIBC_VERSION` before downloading.
+- `upgrade` refuses to replace a regular file or a symlink to a directory at `$TALIA_BIN_DIR/talia`.
+- Unless `TALIA_INSTALL_ROOT` is set explicitly, `upgrade` refuses to modify `$TALIA_BIN_DIR/talia`
+  when the running binary is outside `$HOME/.local/opt/talia` (for example a Homebrew, Cargo, or
+  container-managed binary).
+- Downloaded archives are verified against the unique 64-character hex entry in `SHA256SUMS` and
+  checked for safe paths and symlinks before atomic publication.
+- If the target version directory already exists with a valid `talia` executable owned by you and
+  not writable by group or others, `upgrade` reuses it without downloading again. If you are already
+  running that version and the symlink already points to it, `upgrade` reports `up_to_date` and
+  exits 0.
+
 ## Compile
 
 ```sh
@@ -1022,8 +1055,9 @@ talia serve [OPTIONS] <ENTRY>
 names. Its full checks use the native engine unless `--engine tlc` runs them on TLC,
 but previews on save always use the native engine. `--port <N>` selects a
 port from 1 through 65535, with the default 4870. The server listens on one address
-only and reloads every transitive imported file. Use `--` before an entry
-path beginning with `-`.
+only, reloads every transitive imported file, and also accepts MCP JSON-RPC 2.0
+requests at `POST /mcp` so an agent can attach to an already-running workbench.
+Use `--` before an entry path beginning with `-`.
 
 | Flag | Meaning |
 | --- | --- |
@@ -1123,7 +1157,9 @@ talia mcp [OPTIONS] [ENTRY]
 
 `talia mcp` lets an agent inspect models and run checks over the Model Context Protocol. To
 start with a specific model, pass a `.tal` entry file. Otherwise the session starts empty and
-the agent loads a model with the `open` tool.
+the agent loads a model with the `open` tool. An already-running `talia serve` process exposes
+the same MCP tools over Streamable HTTP at `POST /mcp` (for example `http://127.0.0.1:4870/mcp`)
+with the same `Host` and `Origin` checks.
 
 Each JSON-RPC 2.0 message occupies one line. The server reads standard input until it closes and
 reserves standard output for protocol messages. Everything else goes to stderr, including the
@@ -1162,7 +1198,7 @@ The tools:
 | `model` | The index of the model: files, scenarios, checks, state variables, actions and diagram states, each with its file and line. |
 | `check` | Runs the checks and gives the `talia-check-v1` report. Arguments `scenario`, `property` and `timeout_seconds` (default 60). Native checks also take `exact`, `max_states` (positive integer, unlimited by default) and `deterministic` (Boolean, default `false`). The state budget covers all selected searches. A budget stop sets `stopped` to `"the state budget"`. With `deterministic: true`, state numbers and traces repeat unless the clock stops the search. |
 | `page` | The address of the workbench page. |
-| `views`, `show_view`, `arrange_views`, `focus_view`, `tidy_views`, `hide_view` | Read and change the views on the page that the person used last. |
+| `views`, `show_view`, `arrange_views`, `focus_view`, `tidy_views`, `hide_view`, `control_view` | Read, add, arrange and drive the views on the page that the person used last. |
 | `open` | Opens a `.tal` file as the model of the session, in place of the model open now, and gives its index. The page reloads to show it. |
 | `select_trace` | Puts the counterexample trace of one job of the last `check` on the page (`job`, and `scenario` when the check runs in several). |
 | `focus_step` | Moves the page to one step of that trace (`step`, 0 for the initial state). |
@@ -1225,7 +1261,11 @@ The exit codes of `lsp`:
 | `TALIA_APALACHE` | `check --engine apalache`, `doctor` | Apalache executable path or command name. Without it, Talia searches `PATH` for `apalache-mc`. |
 | `TALIA_Z3` | `check --engine symbolic`, `doctor` | Optional beta fallback naming an external `z3` executable instead of the linked Z3 library. See [known limits](known-limits.md#symbolic-engine-z3). |
 | `XDG_CACHE_HOME` | `setup`, jar discovery, native spill | On Unix, Talia creates temporary spill directories for the native state table under the `talia` subdirectory of this cache root. |
-| `HOME` | `setup`, jar discovery, native spill | Unix fallback used for `~/.cache/talia`. Native state-table spill directories are temporary children there. |
+| `HOME` | `setup`, `upgrade`, jar discovery, native spill | Unix fallback used for `~/.cache/talia`, `~/.local/opt/talia`, and `~/.local/bin`. Native state-table spill directories are temporary children under `~/.cache/talia`. |
+| `TALIA_INSTALL_ROOT` | `upgrade` | Absolute path to the parent install directory (default `$HOME/.local/opt/talia`). |
+| `TALIA_BIN_DIR` | `upgrade` | Absolute path to the directory holding the `talia` symlink (default `$HOME/.local/bin`). |
+| `TALIA_RELEASE_BASE_URL` | `upgrade` | `https://` or `file://` mirror containing `v<version>/` release directories (default `https://github.com/CLAIRBRIDGE/talia/releases/download`). |
+| `TALIA_LATEST_RELEASE_URL` | `upgrade` | `https://` or `file://` JSON endpoint returning `tag_name` for the latest stable release (default `https://api.github.com/repos/CLAIRBRIDGE/talia/releases/latest`). |
 | `LOCALAPPDATA` | `setup`, jar discovery, native spill | On Windows, Talia creates temporary spill directories for the native state table under this cache root's `talia` subdirectory. The beta excludes Windows. |
 | `PATH` | Tool discovery and downloads | Finds `java`, `apalache-mc`, `lean`, and `curl` on Unix. Talia also searches `PATH` for command names supplied in tool variables. The Windows branch of `setup` invokes PowerShell (Windows is not part of this beta). |
 | `PATHEXT` | Tool discovery on Windows (not part of this beta) | The file extensions that Talia tries for an executable name when it searches `PATH`. |

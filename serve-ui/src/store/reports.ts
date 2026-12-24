@@ -1,4 +1,5 @@
 // What a report, a run and a job mean: which one is on show, and how its results count.
+import { decisionFor } from '../decision';
 import type { Job, Report } from '../types';
 import type { AppState, JobFields, ReportFields, Run } from './state';
 
@@ -9,6 +10,11 @@ export function currentReport(s: ReportFields): Report | null {
 
 export function currentRun(s: ReportFields): Run | null {
   return s.runs.find((run) => run.id === s.reportId) || null;
+}
+
+export function currentDecision(s: ReportFields & Pick<AppState, 'gen' | 'model'>) {
+  const run = currentRun(s);
+  return run && run.gen === s.gen ? decisionFor(s.model, run.report) : undefined;
 }
 
 export function currentJob(s: JobFields): Job | null {

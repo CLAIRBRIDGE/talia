@@ -1,16 +1,14 @@
 import { type ReactNode, useEffect, useState } from 'react';
+import { machineGrid } from '../arrange';
 import type { Box } from '../camera';
 import {
-  autoVisibleMachines,
   computedOnlyFallbackMachines,
   edgeRuns,
   edgeTarget,
-  isFallbackMachine,
   keyLabel,
+  machineGroups,
   machineKind,
   machineNodeOf,
-  overflowFallbackMachines,
-  unwrittenFallbackMachines,
 } from '../diagram';
 import { base, type Flat, flatten } from '../grid';
 import { actionLink, joinLinks, nodeLink, varLink } from '../hover';
@@ -32,6 +30,7 @@ import {
 import { type AppState, currentIndex, currentPath, type StepFields, stepFails } from '../store';
 import type { DiagramEdge, Instances, Machine, Model } from '../types';
 import type { MenuOption } from './Menu';
+import { placePopover } from './Popover';
 
 /** One action's edge on a drawn arrow, with the arrow's key. */
 type ArrowEdge = { edge: DiagramEdge; key: string };
@@ -609,8 +608,6 @@ export type CanvasContent = {
 };
 
 const TITLE_H = 24;
-const MACHINE_GAP = 36;
-const COLUMN_GAP = 64;
 
 /** Disclosure shown near the first machine (enum, tags, or bool): static code extraction is not an observed run. */
 export function machinesDisclosure(
@@ -635,37 +632,7 @@ export function machinesDisclosure(
   return parts.join(' ');
 }
 
-function wrapNote(text: string, maxChars: number): string[] {
-  const words = text.split(' ');
-  const lines: string[] = [];
-  let line = '';
-  for (const word of words) {
-    const next = line ? `${line} ${word}` : word;
-    if (line && next.length > maxChars) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = next;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-
-/** The room the machines take: one under another when drawn left to right, side by side when drawn top to bottom. */
-function stackBox(drawn: Drawn[], down: boolean): Box {
-  const widths = drawn.map((item) => item.layout.width);
-  const heights = drawn.map((item) => TITLE_H + item.layout.height);
-  return down
-    ? {
-        w: widths.reduce((sum, w) => sum + w, 0) + COLUMN_GAP * (drawn.length - 1),
-        h: Math.max(...heights),
-      }
-    : {
-        w: Math.max(...widths),
-        h: heights.reduce((sum, h) => sum + h, 0) + MACHINE_GAP * (drawn.length - 1),
-      };
-}
+type Cell = { diagram: Machine; drawn: Drawn; subtitle: string; header: number; w: number; h: number };
 
 /** The page's own choice of direction, made once for each model, from the first canvas size it is drawn in. */
 const chosen = new WeakMap<Model, boolean>();
@@ -674,7 +641,7 @@ const chosen = new WeakMap<Model, boolean>();
 function drawsDown(
   s: Pick<AppState, 'flow'>,
   model: Model,
-  drawn: (down: boolean) => Drawn[],
+  cells: (down: boolean) => Cell[],
   room: Box,
 ): boolean {
   if (s.flow !== 'auto') return s.flow === 'down';
@@ -683,7 +650,7 @@ function drawsDown(
   // Before the canvas has its size, nothing can be measured, so nothing is decided.
   if (room.w < 100 || room.h < 100) return false;
   const scale = (box: Box) => Math.min(1.3, room.w / box.w, room.h / box.h);
-  const down = scale(stackBox(drawn(true), true)) > scale(stackBox(drawn(false), false));
+  const down = scale(machineGrid(cells(true), true)) > scale(machineGrid(cells(false), false));
   chosen.set(model, down);
   return down;
 }
@@ -722,17 +689,14 @@ export function machinesContent(
       message: s.diagnostics.length ? null : 'Loading the model…',
     };
   }
-  const auto = autoVisibleMachines(model.machines);
-  const overflow = overflowFallbackMachines(model.machines);
-  const unwritten = unwrittenFallbackMachines(model.machines);
+  const { auto, extra, inputs: unwritten, closed } = machineGroups(model, s.hiddenMachines);
   const computedOnly = computedOnlyFallbackMachines(model.machines);
-  const hidden = new Set(s.hiddenMachines);
   const addedViewByState = new Map<string, number>();
   s.views.forEach((v, i) => {
     if (v.kind === 'machine') addedViewByState.set(v.state, i + 1);
   });
-  const visibleAuto = auto.filter((m) => !(isFallbackMachine(m) && hidden.has(m.state)));
-  const machines = [...visibleAuto, ...overflow.filter((m) => addedViewByState.has(m.state))];
+  const visibleAuto = auto.filter((m) => !closed.includes(m));
+  const machines = [...visibleAuto, ...extra.filter((m) => addedViewByState.has(m.state))];
   if (!machines.length) {
     if (auto.length > 0) {
       return {
@@ -755,67 +719,78 @@ export function machinesContent(
         : 'No state variable here has an enum, sum or Bool type to draw as a machine. Press Run check to draw reachable states.',
     };
   }
-  const drawnAll = (down: boolean) =>
-    machines.map((diagram) => drawingOf(diagram, down)).filter((item): item is Drawn => !!item);
-  if (!drawnAll(false).length) return { box: null, message: 'The diagrams could not be drawn.' };
-  const down = drawsDown(s, model, drawnAll, room);
+  const cells = (down: boolean): Cell[] =>
+    machines.flatMap((diagram) => {
+      const drawn = drawingOf(diagram, down);
+      if (!drawn) return [];
+      const display = instancesOf(s, diagram);
+      const parts: string[] = [];
+      if (machineKind(diagram) === 'tags') parts.push('by tag');
+      if (diagram.map && !display.generic && display.total > 0)
+        parts.push(phone ? `${display.total} keys` : `one for each of ${display.total} keys`);
+      const subtitle = parts.length ? (diagram.enum ? ', ' : '') + parts.join(', ') : '';
+      const header =
+        drawn.machine.label.length * 8 + 10 + (diagram.enum?.length ?? 0) * 7.3 + subtitle.length * 7;
+      return [
+        {
+          diagram,
+          drawn,
+          subtitle,
+          header,
+          w: Math.max(drawn.layout.width, header + 36),
+          h: TITLE_H + drawn.layout.height,
+        },
+      ];
+    });
+  const down = drawsDown(s, model, cells, room);
+  const drawnNow = cells(down);
+  if (!drawnNow.length) return { box: null, message: 'The diagrams could not be drawn.' };
   const mark = marks(s, machines);
-  const drawnNow = drawnAll(down);
-  const rawBox = stackBox(drawnNow, down);
-  const hiddenOverflow =
-    auto.filter((m) => isFallbackMachine(m) && hidden.has(m.state)).length +
-    overflow.filter((m) => !addedViewByState.has(m.state)).length;
+  const rawBox = machineGrid(drawnNow, down);
+  const hiddenOverflow = closed.length + extra.filter((m) => !addedViewByState.has(m.state)).length;
   const note = machinesDisclosure(machines, hiddenOverflow, unwritten, computedOnly);
-  // Size the static-code disclosure for the diagram's first-fit scale so it renders at >= 10 px even on large models.
-  // On phones (<= 760 px) the camera never zooms below 1, and we wrap inside the viewport width so text is never clipped.
+  // Only the source label scales with the drawing. The explanation opens at reading size.
   const noteFontSize = disclosureNoteFontSize(rawBox, room, phone, scaleHint);
-  const noteCharW = noteFontSize * 0.56;
-  const noteLineH = Math.ceil(noteFontSize * 1.36);
-  const wrapWidth = phone ? Math.max(200, Math.min(rawBox.w, room.w - 16)) : Math.max(rawBox.w, 220);
-  const noteMaxChars = Math.max(phone ? 28 : 40, Math.floor(wrapWidth / noteCharW));
-  const noteLines = wrapNote(note, noteMaxChars);
-  const noteW = Math.max(...noteLines.map((line) => Math.ceil(line.length * noteCharW)));
-  const noteBlockH = noteLines.length * noteLineH + Math.ceil(noteFontSize * 0.9);
-  let headerMaxRight = rawBox.w;
-  let at = 0;
+  const maxScale = phone ? 1 : Math.min(1.4, Math.max(1, 10.8 / ((scaleHint ?? 1) * noteFontSize)));
+  const noteW = noteFontSize * 8;
+  const noteH = Math.max(24, noteFontSize * 1.7);
+  const noteBlockH = Math.ceil(noteH * maxScale) + 4;
   const machineAnchors: { key: string; label: string; x: number; y: number }[] = [];
   const body = (
     <>
-      <g data-machines-note="1" data-base-fs={noteFontSize}>
-        <text
-          className="machines-note"
-          x={0}
-          y={noteFontSize}
-          fontSize={noteFontSize}
-          fontFamily="var(--sans)"
-          fill="var(--muted)"
-        >
-          {noteLines.map((line, i) => (
-            <tspan key={line} x={0} dy={i === 0 ? 0 : noteLineH}>
-              {i < noteLines.length - 1 ? `${line} ` : line}
-            </tspan>
-          ))}
-        </text>
+      <g data-machines-note="1" data-base-fs={noteFontSize} data-max-scale={maxScale}>
+        <foreignObject width={noteW} height={noteH}>
+          <div className="machines-note" style={{ fontSize: noteFontSize }}>
+            <button type="button" popoverTarget="machine-source">
+              From source
+              <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
+                <circle cx="8" cy="8" r="6.5" />
+                <path d="M8 7v4.5M8 4.5v1" />
+              </svg>
+            </button>
+            <div
+              id="machine-source"
+              popover="auto"
+              className="popover"
+              onToggle={(event) => {
+                const popup = event.currentTarget;
+                const trigger = popup.previousElementSibling;
+                if (trigger && popup.matches(':popover-open'))
+                  placePopover(popup, trigger.getBoundingClientRect());
+              }}
+            >
+              {note}
+            </div>
+          </div>
+        </foreignObject>
       </g>
-      {machines.map((diagram, machineIndex) => {
-        const drawn = drawingOf(diagram, down);
-        if (!drawn) return null;
-        const display = instancesOf(s, diagram);
+      {drawnNow.map(({ diagram, drawn, subtitle, header }, machineIndex) => {
         const label = drawn.machine.label;
-        const keys = diagram.map && !display.generic && display.total > 0;
-        const byTag = machineKind(diagram) === 'tags';
         const removeId = addedViewByState.get(diagram.state);
-        const x = down ? at : 0;
-        const top = noteBlockH + (down ? 0 : at);
+        const { x, y } = rawBox.positions[machineIndex];
+        const top = noteBlockH + y;
         machineAnchors.push({ key: diagram.state, label, x, y: machineIndex === 0 ? 0 : top });
-        at += down ? drawn.layout.width + COLUMN_GAP : TITLE_H + drawn.layout.height + MACHINE_GAP;
-        const subParts: string[] = [];
-        if (byTag) subParts.push('by tag');
-        if (keys) subParts.push(`one for each of ${display.total} keys`);
-        const subText = `${diagram.enum ?? ''}${subParts.length > 0 ? `${diagram.enum ? ', ' : ''}${subParts.join(', ')}` : ''}`;
-        const headerEnd = label.length * 8.2 + 10 + Math.ceil(subText.length * 6.6);
-        const closeX = Math.max(x + drawn.layout.width - 28, x + headerEnd + 8);
-        if (isFallbackMachine(diagram)) headerMaxRight = Math.max(headerMaxRight, closeX + 28);
+        const closeX = x + header + 8;
         return (
           <g key={diagram.state}>
             <text x={x} y={top + 14} className="m-title" data-links={varLink(diagram.state)}>
@@ -823,23 +798,21 @@ export function machinesContent(
             </text>
             <text x={x + label.length * 7.9 + 10} y={top + 14} className="m-sub">
               {diagram.enum && <tspan className="m-enum">{diagram.enum}</tspan>}
-              {subParts.length > 0 && `${diagram.enum ? ', ' : ''}${subParts.join(', ')}`}
+              {subtitle}
             </text>
-            {isFallbackMachine(diagram) && (
-              // biome-ignore lint/a11y/useSemanticElements: SVG close button inside canvas machine
-              <g
-                className="sg-pick"
-                data-remove-view={removeId ?? undefined}
-                data-hide-machine={removeId == null ? diagram.state : undefined}
-                tabIndex={0}
-                role="button"
-                aria-label={`Remove machine ${label}`}
-              >
-                <title>{`Remove machine ${label}`}</title>
-                <rect x={closeX} y={top - 4} width={28} height={28} rx={5} />
-                <path d={`M${closeX + 9.5},${top + 5.5}l9,9m0,-9l-9,9`} className="sg-caret" />
-              </g>
-            )}
+            {/* biome-ignore lint/a11y/useSemanticElements: SVG close button inside canvas machine */}
+            <g
+              className="sg-pick"
+              data-remove-view={removeId ?? undefined}
+              data-hide-machine={removeId == null ? diagram.state : undefined}
+              tabIndex={0}
+              role="button"
+              aria-label={`Remove machine ${label}`}
+            >
+              <title>{`Remove machine ${label}`}</title>
+              <rect x={closeX} y={top - 4} width={28} height={28} rx={5} />
+              <path d={`M${closeX + 9.5},${top + 5.5}l9,9m0,-9l-9,9`} className="sg-caret" />
+            </g>
             <Diagram
               diagram={diagram}
               drawn={drawn}
@@ -856,7 +829,7 @@ export function machinesContent(
     </>
   );
   const box: Box = {
-    w: Math.max(rawBox.w, noteW, headerMaxRight),
+    w: Math.max(rawBox.w, Math.ceil(noteW * maxScale)),
     h: noteBlockH + rawBox.h,
   };
   return {

@@ -35,6 +35,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--binary', type=Path, default=ROOT / 'dist' / executable_name('talia'))
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--skip-debug-compare', action='store_true')
     args = parser.parse_args()
     binary, out = args.binary.resolve(), args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
@@ -85,19 +86,27 @@ def main():
     if any(declaration['source']['file'] != str(unicode_source) for declaration in metadata['declarations']):
         raise ValueError('Unicode/CRLF source lost its authored filename')
 
-    # Debug/release agreement checks packaging; semantic oracles live in the TLC runners.
-    prepare()
-    baseline = compile_sources(sources, out / 'debug-build')
-    reference = {path.name: path.read_bytes() for path in baseline.iterdir()}
-    if original.keys() != reference.keys():
-        raise ValueError('binary artifact file lists differ from the debug build')
-    for name in original:
-        equal = json.loads(original[name]) == json.loads(reference[name]) if name.endswith('.json') else original[name] == reference[name]
-        if not equal:
-            raise ValueError(f'binary artifact differs from debug build: {name}')
+    if args.skip_debug_compare:
+        comparison = 'skipped (--skip-debug-compare)'
+    else:
+        # Debug/release agreement checks packaging; semantic oracles live in the TLC runners.
+        prepare()
+        baseline = compile_sources(sources, out / 'debug-build')
+        reference = {path.name: path.read_bytes() for path in baseline.iterdir()}
+        if original.keys() != reference.keys():
+            raise ValueError('binary artifact file lists differ from the debug build')
+        for name in original:
+            equal = json.loads(original[name]) == json.loads(reference[name]) if name.endswith('.json') else original[name] == reference[name]
+            if not equal:
+                raise ValueError(f'binary artifact differs from debug build: {name}')
+        comparison = 'native debug/release packaging consistency'
     report = {'binary': str(original_binary), 'relocated_binary': str(binary), 'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest(),
               'size_bytes': binary.stat().st_size, 'runtime_path': environment['PATH'],
-              'comparison': 'native debug/release packaging consistency', 'checks': records, 'tla_configs_byte_identical': True, 'manifest_values_identical': True, 'passed': True}
+              'comparison': comparison, 'checks': records}
+    if not args.skip_debug_compare:
+        report['tla_configs_byte_identical'] = True
+        report['manifest_values_identical'] = True
+    report['passed'] = True
     (out / 'binary.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print(f'Standalone binary smoke checks PASS: {out / "binary.json"}')
 

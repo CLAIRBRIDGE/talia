@@ -5,8 +5,9 @@ import { fitCamera, focusRegion, zoomBy } from './camera';
 import { Canvas } from './components/Canvas';
 import { Cards } from './components/Cards';
 import { Popover } from './components/Popover';
-import { focusRailFilter, Rail } from './components/Rail';
+import { focusRailFilter } from './components/Rail';
 import { Toolbar } from './components/Toolbar';
+import { Playback, setPlayback } from './playback';
 import { installHover } from './hover';
 import {
   connectEvents,
@@ -36,11 +37,13 @@ import './styles/toolbar.css';
 import './styles/canvas.css';
 import './styles/sequence.css';
 import './styles/views.css';
+import './styles/decision.css';
 import './styles/cards.css';
 import './styles/panel.css';
 import './styles/responsive.css';
 
 function onKey(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && document.querySelector('#machine-source:popover-open')) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return;
   const s = getState();
@@ -62,6 +65,8 @@ function onKey(event: KeyboardEvent): void {
     3: () => focusRegion('sequence'),
     4: () => focusRegion('timeline'),
     5: () => focusRegion('matrix'),
+    6: () => focusRegion('overview'),
+    7: () => focusRegion('decision'),
     f: fitCamera,
     '[': togglePanel,
     '/': focusRailFilter,
@@ -82,7 +87,8 @@ function onKey(event: KeyboardEvent): void {
     ArrowUp: back,
     ArrowDown: forward,
     Escape: () => {
-      if (s.output) setOutput(false);
+      if (s.playing || s.loadingExample) void setPlayback(false);
+      else if (s.output) setOutput(false);
       else if (s.selection) select(null);
     },
   };
@@ -149,9 +155,10 @@ function App() {
   }, []);
   return (
     <>
+      <Playback />
       <Bench>
         <main className="main">
-          <Canvas left={<Rail />} cards={<Cards />}>
+          <Canvas cards={<Cards />}>
             <Toolbar />
             <Diagnostics />
           </Canvas>

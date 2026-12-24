@@ -4,7 +4,7 @@ use std::path::Path;
 
 pub(super) const MAX_BYTES: u64 = 4 << 20;
 
-pub(super) fn root(root: Option<&Path>, entry: Option<&Path>) -> Result<PathBuf, String> {
+pub(crate) fn root(root: Option<&Path>, entry: Option<&Path>) -> Result<PathBuf, String> {
     let folder = match (root, entry) {
         (Some(root), _) => root.to_path_buf(),
         (None, Some(entry)) => entry

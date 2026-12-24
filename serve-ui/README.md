@@ -7,6 +7,11 @@ file: the build overwrites it.
     bun run dev      # http://localhost:3200/?m=tickets, rebuilt and reloaded on every save
     bun run build    # writes ../src/serve/ui.html
 
+For hot reload on a real model, start `talia serve --port 14871 path/to/model.tal` in a separate terminal.
+Run `TALIA_DEV_PORT=14871 PORT=4911 bun run dev` here to serve the UI and forward API calls to that local
+process. The preview binds to loopback by default. Set `TALIA_DEV_HOST` to a specific trusted network
+address to share it. Anyone who can reach that address and port can read the model and run checks.
+
 The build needs Bun 1.4.3 (`BUN_VERSION` in `build.ts`) and stops with another version, because each version
 minifies differently and the committed page must be the build of this source byte for byte. `just test-serve-ui`
 runs `build.test.ts`, which checks that. Change `BUN_VERSION` only together with a rebuild of the page.
@@ -73,3 +78,50 @@ The diagrams need `POST /api/layout`, which is the engine in `talia.wasm`. `bun 
 `../target/wasm32-unknown-unknown/wasm-release/talia.wasm`, or the file that `TALIA_WASM` names.
 
 The protocol is in `src/serve/PROTOCOL.md`, and `src/types.ts` holds the fields this page reads.
+
+## Exploring a pipeline with an agent
+
+System overview shows source dependencies. Decision flow shows paths from a single checked scenario.
+Both drawings can stay on the canvas. Use **6** and **7** to zoom to each drawing and **F** to fit
+everything. The Talia wordmark opens the checks. On a flow, hover to preview a value, click to pin it,
+then select **Play example** to follow one matching initial state through the live model.
+Manual stepping pauses playback. **End** leaves the example and keeps the filters.
+
+The flow requires a complete graph with one deterministic sequence of distinct actions from every
+initial state. Each path counts once, regardless of how many paths share an output. A line connects
+values observed together in adjacent columns. Pinning values intersects whole paths. The flow picks
+a small set of single-writer outputs and groups related Boolean flags by prefix. Use the overview
+for fields that the flow omits. Branching and cyclic models keep their existing views.
+
+To drive the same page, launch the rebuilt `talia mcp --port 14871 path/to/model.tal` as the agent's
+stdio server and open the URL from its `page` tool. For hot reload, point the dev server at that
+same port and open the dev URL. The agent can read `views`, target a page by id, and use these calls.
+
+| Tool | Example arguments |
+| --- | --- |
+| `control_view` | `{"action":"run"}` |
+| `show_view` | `{"kind":"decision"}` |
+| `arrange_views` | `{"rows":[["decision","overview"],["states"]]}` |
+| `control_view` | `{"action":"filter","filters":{"origin":"Remote"}}` |
+| `control_view` | `{"action":"play"}` |
+| `control_view` | `{"action":"step","index":1}` |
+| `control_view` | `{"action":"select","kind":"variable","name":"queue"}` |
+| `focus_view` | `{"drawing":"overview"}` |
+
+Check `views.busy` after starting a run. Choose drawings from the current layout and names and exact
+labels from `decision.fields`. Filter commands replace the complete set of pins. Pass an empty object
+to clear them. Playback follows the displayed trace or walk first. Use `clear` to leave a trace or
+example before playing a different example. The page reports available walk choices for `take`,
+the current step, selection, filters and remaining path counts.
+
+### Decision flow on large graphs
+
+Run `talia serve path/to/model.tal` and choose **Run check**. The page requests
+`decision_flow` for pipeline models. For a small graph the page derives the paths
+locally. When the graph exceeds 3 MB, the native checker can return one row per
+starting state from the same exploration. Reloading the page reuses that result
+until the model changes. No graph export or development proxy is required.
+
+The server captures up to 6 MB for these requests and sends at most 3 MB of
+graph or path data. Incomplete runs, branching paths and graphs beyond the
+capture limit keep the other Workbench views.

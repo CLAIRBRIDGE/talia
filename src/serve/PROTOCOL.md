@@ -116,8 +116,9 @@ data: {"agent":true,"id":3}
 ```
 
 The server sends a new `page` event when `agent` changes. An agent works on the
-page the person used last, and only when `talia mcp` serves the page. The page
-closes its stream while its tab is hidden, so an agent can work only on a
+page the person used last, either over `talia mcp` stdio or after a client posts
+to `POST /mcp` on `talia serve`. The page closes its stream while its tab is
+hidden, so an agent can work only on a
 visible tab. A tab that comes back opens a new stream and gets a new id. The server
 polls source modification times and lengths about every 300 ms. After any input
 changes it sends a full replacement model payload, including error payloads:
@@ -207,7 +208,7 @@ Both full-check engines stop after the time of `--timeout SECONDS` (default 60) 
 assumption dependencies.
 The engine is fixed when the server starts; request bodies do not select it.
 The request body may be empty, or it may be a JSON object with optional
-`scenario` and `property` arrays and optional `graph`, `graph_on_server`, `human`
+`scenario` and `property` arrays and optional `graph`, `graph_on_server`, `decision_flow`, `human`
 and `kept` booleans:
 
 ```json
@@ -234,6 +235,18 @@ Otherwise `graph` is absent and `graph_omitted` gives the reason: `too_many_stat
 server runs TLC). A client must read a result as complete only from the jobs, never from
 `graph_omitted`. Without the field, the response has neither `graph` nor `graph_omitted`. A graph
 request uses the ordered search path, which can be slower.
+
+With `"graph": true` and `"decision_flow": true`, native exploration allows up
+to twice the ordinary graph limit for temporary capture. A graph within the
+ordinary limit is returned as usual. For an oversized graph the response keeps
+`"graph_omitted": "too_many_states"` and may include a `decision_flow` object
+within the ordinary limit. The table requires a complete, unreduced search of
+one spec and scenario with disjoint paths that take the same distinct actions
+in the same order. `actions` lists those names. `columns` names scalar variables,
+`values` lists each column's domain and `rows` gives the terminal state's domain
+indices for each initial state in order. Intermediate values can be inferred
+only for variables with a single writer after that action. The kept result
+includes this table for the same source revision.
 
 With `"graph_on_server": true` as well, the graph stays on the server. The report
 has no `graph`, and has `"graph_kept": true` and `run`, the number of the run, when
@@ -894,6 +907,20 @@ With the views, the page sends:
 - `layout`: `placed`, `automatic` or `by hand`, and `drawings`, the place and
   size of each drawing on the canvas (`drawing`, `x`, `y`, `w`, `h`).
 - `refused`: only after a command the page could not apply, with its reason.
+
+## `POST /mcp`
+
+Handles one Model Context Protocol JSON-RPC 2.0 message over Streamable HTTP
+against the running workbench session (the same tools and session state as
+`talia mcp`). The first `POST /mcp` request marks the session as serving an
+agent so open pages receive a `page` event with `"agent":true` and accept view
+commands.
+
+A JSON-RPC request returns `200 application/json` with the JSON-RPC 2.0 reply.
+A JSON-RPC notification (such as `notifications/initialized`) returns `202`
+with an empty body. Any other method on `/mcp`, including `GET /mcp`, returns
+`405 application/json` with `Allow: POST`. Requests obey the same `Host` and
+`Origin` rules as every other endpoint.
 
 ## Other requests
 

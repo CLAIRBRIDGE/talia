@@ -13,6 +13,7 @@ pub(crate) enum Asker {
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct CheckKey {
     pub graph: bool,
+    pub decision_flow: bool,
     pub fingerprint_default: bool,
     pub max_states: Option<u64>,
     pub deterministic: bool,
@@ -81,10 +82,12 @@ pub(super) fn check_json_limited(
         Ok(selection) => selection,
         Err(error) => return check_error_json("request", &error, None, 400),
     };
-    let key = match asker.key(engine, flag_requested(body, "graph")) {
+    let mut key = match asker.key(engine, flag_requested(body, "graph")) {
         Ok(key) => key,
         Err(error) => return check_error_json("request", error, None, 400),
     };
+    key.decision_flow =
+        key.graph && engine == Engine::Native && flag_requested(body, "decision_flow");
     let snapshot = cache.snapshot();
     let (checked, compilation) = match snapshot.compiled() {
         Ok(value) => value,
@@ -132,14 +135,24 @@ pub(super) fn check_json_limited(
     let human = flag_requested(body, "human");
     let cached = newest.or_else(|| kept.find(snapshot.revision, &selection, key));
     let from_kept = cached.is_some();
-    let mut held = cached.as_ref().map(|(_, run)| *run);
+    let mut held = cached.as_ref().map(|item| item.run);
+    let mut decision_flow = cached.as_ref().and_then(|item| item.decision_flow.clone());
     let limits = (timeout, memory_mb);
-    let result = match (cached, engine) {
-        (Some((report, _)), _) => Ok(report),
+    let mut result = match (cached, engine) {
+        (Some(item), _) => Ok(item.report),
         (None, engine) => run_check(engine, compilation, checked, &artifacts, limits, key),
     };
-    if let (Ok(report), false) = (&result, from_kept) {
-        held = kept.keep(snapshot.revision, &selection, key, report);
+    if let (Ok(report), false) = (&mut result, from_kept) {
+        if key.decision_flow {
+            decision_flow = decision::compact(checked, report);
+        }
+        held = kept.keep_result(
+            snapshot.revision,
+            &selection,
+            key,
+            report,
+            decision_flow.clone(),
+        );
     }
     match result {
         Ok(mut report) => {
@@ -156,6 +169,7 @@ pub(super) fn check_json_limited(
                 cached: from_kept,
                 graph_kept,
                 clauses: matches!(asker, Asker::Agent { .. }),
+                decision_flow: decision_flow.as_deref(),
                 report: &report,
             };
             (200, json(&envelope))
@@ -182,6 +196,10 @@ fn run_check(
                 .map(|n| crate::budget::Budget::new(Some(n), None))
                 .transpose()?
                 .map(Arc::new);
+            let mut options = native_options(timeout, memory_mb, key.graph);
+            if key.decision_flow {
+                options.graph_limit = Some(decision::CAPTURE_LIMIT);
+            }
             let mut report = explore::check_with_options(
                 &compilation.source,
                 checked,
@@ -190,7 +208,7 @@ fn run_check(
                     fingerprint,
                     budget,
                     deterministic: key.deterministic,
-                    ..native_options(timeout, memory_mb, key.graph)
+                    ..options
                 },
                 true,
             );
@@ -240,12 +258,18 @@ pub(super) fn check_selection(body: &str) -> Result<plan::SelectionRequest, Stri
         }
         if !matches!(
             field.as_str(),
-            "scenario" | "property" | "graph" | "human" | "kept" | "graph_on_server"
+            "scenario"
+                | "property"
+                | "graph"
+                | "human"
+                | "kept"
+                | "graph_on_server"
+                | "decision_flow"
         ) {
             return Err(format!("unknown check request field {field:?}"));
         }
     }
-    for field in ["graph", "human", "kept", "graph_on_server"] {
+    for field in ["graph", "human", "kept", "graph_on_server", "decision_flow"] {
         if object.get(field).is_some_and(|value| !value.is_boolean()) {
             return Err(format!("check request field {field:?} must be a boolean"));
         }
@@ -286,6 +310,7 @@ pub(super) fn report_envelope(
         cached,
         graph_kept,
         clauses: false,
+        decision_flow: None,
         report,
     })
 }

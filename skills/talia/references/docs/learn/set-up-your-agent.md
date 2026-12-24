@@ -41,7 +41,9 @@ talia mcp --root /path/to/repo
 
 Start `talia mcp` without an entry file to reuse the configuration for every `.tal` file
 under `--root`. When the agent selects a model with `open`, the workbench reloads that
-model.
+model. If you already have `talia serve` running in a terminal, you can also attach an
+HTTP-capable MCP client directly to `http://127.0.0.1:4870/mcp` (or the bound host and port)
+without starting a second server.
 
 ### MCP client config
 
@@ -80,7 +82,7 @@ In a shared session, have the agent call `open` and verify the returned index be
 | `check` | Runs checks on the open model (`--engine native` or `tlc`) and returns the `talia-check-v1` JSON report. Always check MCP `isError` first, then parse `content[0].text` and inspect `stopped`. See the argument example below. |
 | `select_trace`, `focus_step` | Highlights a counterexample trace (`job`, plus scalar `scenario` when needed) on the workbench page and moves to a specific step. If two specs share the same scenario and property name, read the JSON report directly. |
 | `page` | Returns the workbench address. Open that address in a browser before calling the view tools. |
-| `views`, `show_view`, `arrange_views`, `focus_view`, `tidy_views`, `hide_view` | Use `show_view` to add a `grid`, `sequence`, `timeline` or `matrix` view. After a native check completes, open **State graph** and **Refinement** in the workbench UI. The other view tools inspect and arrange open views. |
+| `views`, `show_view`, `arrange_views`, `focus_view`, `tidy_views`, `hide_view`, `control_view` | Use `show_view` to add an `overview`, `decision`, `graph`, `claims`, `refinement`, `machine`, `grid`, `sequence`, `timeline` or `matrix` view, `control_view` to filter decision paths, select items, or step through traces and walks, and the other view tools to inspect and arrange open views. |
 
 The following native `check` selects just the refund invariant for the tutorial's two-order
 scenario. For `--engine tlc`, omit both `max_states` and `deterministic`, even if you would set

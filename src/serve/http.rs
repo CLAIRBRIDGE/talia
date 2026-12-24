@@ -30,7 +30,11 @@ pub fn run_with_report(
     let listener = bind(host, port)?;
     let address = listener.local_addr().map_err(|error| error.to_string())?;
     warn_if_exposed(address, false, engine);
-    println!("Serving {}", page_url(address));
+    let page = page_url(address);
+    println!("Serving {page}");
+    let root = crate::mcp::root(None, Some(&entry))
+        .or_else(|_| crate::mcp::root(None, None))
+        .unwrap_or_else(|_| PathBuf::from("."));
     let app = app_with_limits(vec![entry], engine, timeout, memory_mb);
     let snapshot = app.revisions.snapshot();
     let files = snapshot.files();
@@ -40,7 +44,8 @@ pub fn run_with_report(
         eprintln!("warning: {why}");
     }
     app.kept.set_file(report, snapshot.revision);
-    serve_listener(listener, app);
+    let mcp = Arc::new(crate::mcp::Session::new(Arc::clone(&app), page, root, true));
+    serve_listener(listener, app, mcp);
     Ok(())
 }
 
@@ -81,7 +86,7 @@ fn app_with_limits(
     })
 }
 
-pub(crate) fn serve_listener(listener: TcpListener, app: Arc<App>) {
+pub(crate) fn serve_listener(listener: TcpListener, app: Arc<App>, mcp: Arc<crate::mcp::Session>) {
     for connection in listener.incoming() {
         let stream = match connection {
             Ok(stream) => stream,
@@ -91,8 +96,9 @@ pub(crate) fn serve_listener(listener: TcpListener, app: Arc<App>) {
             }
         };
         let app = Arc::clone(&app);
+        let mcp = Arc::clone(&mcp);
         thread::spawn(move || {
-            if let Err(error) = serve_stream(stream, app) {
+            if let Err(error) = serve_stream(stream, app, mcp) {
                 eprintln!("request failed: {error}");
             }
         });
@@ -186,7 +192,11 @@ pub(super) fn exposure_warning(address: SocketAddr, agent: bool, engine: Engine)
     })
 }
 
-pub(super) fn serve_stream(mut stream: TcpStream, app: Arc<App>) -> Result<(), String> {
+pub(super) fn serve_stream(
+    mut stream: TcpStream,
+    app: Arc<App>,
+    mcp: Arc<crate::mcp::Session>,
+) -> Result<(), String> {
     let cache = &app.revisions;
     stream
         .set_read_timeout(Some(Duration::from_secs(5)))
@@ -270,6 +280,14 @@ pub(super) fn serve_stream(mut stream: TcpStream, app: Arc<App>) -> Result<(), S
                 &mut stream,
                 &Response::fixed(status, "application/json", body),
             )
+        }
+        ResponseKind::Mcp => {
+            app.views.serve_agent();
+            let response = match crate::mcp::handle(&mcp, &request.body) {
+                Some(reply) => Response::fixed(200, "application/json", reply),
+                None => Response::fixed(202, "application/json", String::new()),
+            };
+            write_response(&mut stream, &response)
         }
     }
 }
@@ -402,6 +420,8 @@ pub(super) fn response_for(request: &Request, model_json: &str, busy: bool) -> R
             "text/plain; charset=utf-8",
             crate::view::diagram_layout::layout(&request.body),
         ),
+        ("POST", "/mcp") => Response::control(ResponseKind::Mcp),
+        (_, "/mcp") => Response::method_not_allowed(Some("POST")),
         (
             _,
             "/"
@@ -415,7 +435,7 @@ pub(super) fn response_for(request: &Request, model_json: &str, busy: bool) -> R
             | "/api/refinement"
             | "/api/graph"
             | "/api/layout",
-        ) => Response::fixed(405, "application/json", error_json("method not allowed")),
+        ) => Response::method_not_allowed(None),
         _ => Response::fixed(404, "application/json", error_json("not found")),
     }
 }
@@ -457,8 +477,11 @@ pub(super) fn error_json(message: &str) -> String {
 }
 
 pub(super) fn write_response(stream: &mut TcpStream, response: &Response) -> Result<(), String> {
+    let allow = response
+        .allow
+        .map_or(String::new(), |allow| format!("Allow: {allow}\r\n"));
     let head = format!(
-        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Talia-Protocol: {}\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\n{allow}Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Talia-Protocol: {}\r\nConnection: close\r\n\r\n",
         response.status,
         reason(response.status),
         response.content_type,
@@ -474,6 +497,8 @@ pub(super) fn write_response(stream: &mut TcpStream, response: &Response) -> Res
 pub(super) fn reason(status: u16) -> &'static str {
     match status {
         200 => "OK",
+        202 => "Accepted",
+        204 => "No Content",
         400 => "Bad Request",
         403 => "Forbidden",
         404 => "Not Found",

@@ -5,7 +5,8 @@ import type { BlockedAction, StepState, Transition } from '../types';
 import { addSuccessor, flatKey, flatOfValues, matchStep, nextTransition } from '../walk';
 import { setDiagnostics } from './model';
 import { currentIndex, currentPath, type PathStep, pathFails } from './path';
-import { currentJob } from './reports';
+import { currentDecision, currentJob, currentRun } from './reports';
+import { matchingRows } from '../decision';
 import { type AppState, getState, type HistoryEntry, type Walk } from './state';
 import { update } from './update';
 
@@ -127,7 +128,8 @@ async function startWalk(): Promise<void> {
   }
 }
 
-export async function goToStep(index: number): Promise<void> {
+export async function goToStep(index: number, playback = false): Promise<void> {
+  if (!playback && getState().playing) update({ playing: false });
   const path = currentPath(getState());
   if (index < 0 || index >= path.length) return;
   const walking = getState().walk;
@@ -148,7 +150,19 @@ let stepBusy = false;
 /** On a trace, the next step of the path. Otherwise a walk by hand, which starts here if it has not. Back in a walk,
     the next step already taken. */
 export async function pressStep(): Promise<void> {
+  if (getState().playing) update({ playing: false });
   if (stepBusy) return;
+  const s = getState();
+  if (
+    !currentPath(s).length &&
+    s.decisionPins.size &&
+    s.views.some((v) => v.kind === 'decision') &&
+    currentDecision(s)
+  ) {
+    const error = await exampleWalk();
+    if (error) setDiagnostics([{ message: error }]);
+    return;
+  }
   stepBusy = true;
   try {
     if (!getState().walk && currentJob(getState())?.trace) {
@@ -218,5 +232,88 @@ export async function walkFromHere(): Promise<void> {
     setDiagnostics([{ message: `Cannot walk from this trace: ${(error as Error).message}`, source: null }]);
   } finally {
     stepBusy = false;
+  }
+}
+
+/** Resolve one filtered example against the live explorer. Each action must have
+ * exactly one successor, and the initial state must be unambiguous. */
+export async function exampleWalk() {
+  const before = getState();
+  const flow = currentDecision(before);
+  const scenario = currentRun(before)?.report.jobs.find((j) => j.reason !== 'not selected')?.scenario;
+  if (!flow || !scenario || !before.views.some((v) => v.kind === 'decision'))
+    return 'Select a trace or open a decision flow first.';
+  if (stepBusy) return 'A step is already in progress.';
+  const row = matchingRows(flow, before.decisionPins)[0];
+  if (row === undefined) return 'No path matches these inputs.';
+  const request = ++walkRequest;
+  stepBusy = true;
+  update({ loadingExample: true });
+  try {
+    const start = await post<{ scenario: string; states: StepState[] }>('/api/step/start', {
+      scenario,
+      walk: walkKey,
+    });
+    const matches = start.states.filter((item) =>
+      flow.inputs.every((f) => {
+        const cell = item.values.find((v) => v.name === f.name);
+        return cell && formatValue(cell.value) === f.labels[f.codes[row]];
+      }),
+    );
+    if (matches.length !== 1) return 'The example needs a unique initial state.';
+    const first = matches[0];
+    const states = new Map([[first.id, first]]);
+    const history: HistoryEntry[] = [
+      { id: first.id, label: 'Initial state', changes: [], action: null, args: [] },
+    ];
+    let from = first.id;
+    for (const stage of flow.stages.slice(1)) {
+      const { transitions } = await post<{ transitions: Transition[] }>('/api/step/successors', {
+        state: from,
+        walk: walkKey,
+      });
+      const next = transitions[0];
+      if (transitions.length !== 1 || next.action !== stage.action)
+        return 'This path differs from the checked model.';
+      const problems = addSuccessor(states, from, next);
+      if (problems.length) return problems[0];
+      history.push(stepEntry(next));
+      from = next.successor;
+    }
+    const terminal = states.get(from);
+    if (!terminal) return 'The final state is unavailable.';
+    const flat = flatOfValues(terminal.values);
+    for (const stage of flow.stages.slice(1)) {
+      for (const field of stage.dimensions) {
+        const outcome =
+          field.fields.length === 1
+            ? flat[field.name]
+            : field.fields
+                .filter((name) => flat[name] === 'true')
+                .map((name) => name.slice(field.name.length + 1))
+                .join(' + ') || 'None';
+        if (outcome !== field.labels[field.codes[row]])
+          return 'This outcome differs from the checked model. Run a fresh check.';
+      }
+    }
+    const now = getState();
+    if (
+      request !== walkRequest ||
+      currentDecision(now) !== flow ||
+      now.decisionPins !== before.decisionPins ||
+      now.jobIndex !== before.jobIndex ||
+      !now.loadingExample
+    )
+      return 'Example cancelled.';
+    await showWalk(
+      { scenario: start.scenario, states, history, failing: null, example: true },
+      { step: 0, selection: null, jobIndex: null },
+      0,
+    );
+  } catch (error) {
+    return (error as Error).message;
+  } finally {
+    stepBusy = false;
+    update({ loadingExample: false });
   }
 }

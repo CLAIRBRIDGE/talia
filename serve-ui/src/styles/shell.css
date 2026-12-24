@@ -75,7 +75,7 @@ button:not(:disabled) {
 :is(
   .field > .sources,
   .rail-bar > .sources,
-  .verdict > .counts,
+  .verdict .counts,
   .row-text,
   .step-no,
   .step > b,

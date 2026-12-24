@@ -1,0 +1,496 @@
+# Self-model of Talia's GitHub Actions CI pipeline:
+#   scripts/ci/classify.ts, scripts/ci/plan.ts, scripts/ci/checks.ts,
+#   scripts/ci/result.ts, and .github/workflows/ci.yml.
+#
+# Exhaustively checks all combinations of trigger event, repo visibility,
+# runner mode, receipt availability, and up to two changed file categories
+# through planning, provenance, job scheduling, step gating, and CI result
+# verification.
+
+type Phase {
+  Planned
+  ProvenanceDone
+  Scheduled
+  Checked
+}
+
+type EventKind {
+  PrSameRepo
+  PrFork
+  PushMain
+  Dispatch
+}
+
+type Mode {
+  Github
+  Blacksmith
+  Vm
+}
+
+type ChangeClass {
+  Text
+  Docs
+  Model
+  Tooling
+  Workflow
+  Engine
+}
+
+type FileKind {
+  NoFile
+  PlainText
+  ReadmeProse
+  ReadmeCode
+  DocsProse
+  DocsCode
+  SiteUi
+  DeployWorkflow
+  CiWorkflow
+  CargoLock
+  RustTooling
+  ServeUi
+  WasmCode
+  EngineCode
+}
+
+const file_kinds = {
+  PlainText,
+  ReadmeProse,
+  ReadmeCode,
+  DocsProse,
+  DocsCode,
+  SiteUi,
+  DeployWorkflow,
+  CiWorkflow,
+  CargoLock,
+  RustTooling,
+  ServeUi,
+  WasmCode,
+  EngineCode,
+}
+
+const second_files = {
+  NoFile,
+  PlainText,
+  ReadmeProse,
+  DocsProse,
+  DeployWorkflow,
+  ServeUi,
+  EngineCode,
+}
+
+fn class_rank(f: FileKind) -> Int {
+  if f == NoFile || f == PlainText {
+    0
+  } else if f == DocsProse || f == DocsCode || f == SiteUi {
+    1
+  } else if f == ReadmeProse || f == ReadmeCode || f == DeployWorkflow || f == RustTooling || f == ServeUi || f == WasmCode {
+    3
+  } else if f == CiWorkflow || f == CargoLock {
+    4
+  } else {
+    5
+  }
+}
+
+fn rank_to_class(r: Int) -> ChangeClass {
+  if r == 0 {
+    Text
+  } else if r == 1 {
+    Docs
+  } else if r == 2 {
+    Model
+  } else if r == 3 {
+    Tooling
+  } else if r == 4 {
+    Workflow
+  } else {
+    Engine
+  }
+}
+
+fn is_static_file(f: FileKind) -> Bool {
+  f == NoFile || f == PlainText || f == ReadmeProse || f == DocsProse || f == SiteUi || f == DeployWorkflow || f == CiWorkflow
+}
+
+fn has_site_unit(f: FileKind) -> Bool {
+  f == DocsProse || f == DocsCode || f == SiteUi
+}
+
+fn has_ci_scripts_unit(f: FileKind) -> Bool {
+  f == DeployWorkflow || f == CiWorkflow
+}
+
+fn is_rust_file(f: FileKind) -> Bool {
+  f == CargoLock || f == RustTooling || f == WasmCode || f == EngineCode
+}
+
+fn needs_lanes_file(f: FileKind) -> Bool {
+  f == CargoLock || f == RustTooling || f == EngineCode
+}
+
+fn base_options(ev: EventKind) -> Set(Bool) {
+  if ev == PrSameRepo || ev == PrFork { {True} } else { {False, True} }
+}
+
+fn prot_options(ev: EventKind) -> Set(Bool) {
+  if ev == PushMain {
+    {True}
+  } else if ev == Dispatch {
+    {False, True}
+  } else {
+    {False}
+  }
+}
+
+fn parallel_options(ev: EventKind, hb: Bool, dm: Mode) -> Set(Bool) {
+  if ev == Dispatch && !hb && dm == Github { {False, True} } else { {False} }
+}
+
+state phase: Phase
+state event: EventKind
+state is_private: Bool
+state ref_protected: Bool
+state default_mode: Mode
+state has_base: Bool
+state parallel_req: Bool
+state receipt_present: Bool
+state f1: FileKind
+state f2: FileKind
+
+# classify / plan.ts outputs
+state cls: ChangeClass
+state eff_mode: Mode
+state static_ok: Bool
+state pages: Bool
+state ci_scripts: Bool
+state readme_excerpt: Bool
+state records: Bool
+state site_check: Bool
+state serve_ui: Bool
+state wasm_plan: Bool
+state rust_plan: Bool
+state recursion_plan: Bool
+state lanes_active: Bool
+state proofs_plan: Bool
+
+# provenance output
+state receipt_valid: Bool
+
+# Scheduled jobs in ci.yml
+state job_fast: Bool
+state job_workbench: Bool
+state job_proofs: Bool
+state job_selected: Bool
+state job_partition: Bool
+state job_site: Bool
+state job_linux_checked: Bool
+state job_platforms: Bool
+state job_glibc_floor: Bool
+
+# Key gated steps in fast / linux-checked
+state step_fmt: Bool
+state step_clippy: Bool
+state step_just: Bool
+state step_wasm: Bool
+state step_records: Bool
+state step_remaining: Bool
+state step_recursion: Bool
+state step_remaining_calls_just: Bool
+
+# result.ts verification agreement
+state result_accepts: Bool
+
+init {
+  choose ev in {PrSameRepo, PrFork, PushMain, Dispatch},
+    priv in {False, True},
+    prot in prot_options(ev),
+    dm in {Github, Blacksmith, Vm},
+    hb in base_options(ev),
+    par in parallel_options(ev, hb, dm),
+    rcpt in {False, True},
+    a in file_kinds,
+    b in second_files {
+    event           = ev
+    is_private      = priv
+    ref_protected   = prot
+    default_mode    = dm
+    has_base        = hb
+    parallel_req    = par
+    receipt_present = rcpt
+    f1              = a
+    f2              = b
+  }
+  phase                     = Planned
+  cls                       = Text
+  eff_mode                  = Github
+  static_ok                 = False
+  pages                     = False
+  ci_scripts                = False
+  readme_excerpt            = False
+  records                   = False
+  site_check                = False
+  serve_ui                  = False
+  wasm_plan                 = False
+  rust_plan                 = False
+  recursion_plan            = False
+  lanes_active              = False
+  proofs_plan               = False
+  receipt_valid             = False
+  job_fast                  = False
+  job_workbench             = False
+  job_proofs                = False
+  job_selected              = False
+  job_partition             = False
+  job_site                  = False
+  job_linux_checked         = False
+  job_platforms             = False
+  job_glibc_floor           = False
+  step_fmt                  = False
+  step_clippy               = False
+  step_just                 = False
+  step_wasm                 = False
+  step_records              = False
+  step_remaining            = False
+  step_recursion            = False
+  step_remaining_calls_just = False
+  result_accepts            = False
+}
+
+action compute_plan {
+  require phase == Planned
+  let provider_mode = if default_mode == Vm && is_private && ref_protected && (event == PushMain || event == Dispatch) {
+    Vm
+  } else if default_mode == Blacksmith {
+    Blacksmith
+  } else {
+    Github
+  }
+  let max_r        = if class_rank(f1) >= class_rank(f2) { class_rank(f1) } else { class_rank(f2) }
+  let computed_cls = if !has_base { Engine } else { rank_to_class(max_r) }
+  let any_unit     = f1 != PlainText || (f2 != NoFile && f2 != PlainText)
+  let lightweight  = has_base && any_unit && is_static_file(f1) && is_static_file(f2)
+  let p_site_unit  = has_site_unit(f1) || has_site_unit(f2)
+  let p_pages      = lightweight && p_site_unit
+  let p_serve_ui   = !p_pages && has_base && (f1 == ServeUi || f2 == ServeUi)
+  let p_wasm       = if !has_base { True } else { !p_pages && (f1 == WasmCode || f2 == WasmCode) }
+  let p_site       = if !has_base { True } else { !p_pages && p_site_unit }
+  let p_records    = if !has_base {
+    True
+  } else {
+    p_site || computed_cls == Engine || f1 == CargoLock || f2 == CargoLock || f1 == RustTooling || f2 == RustTooling || f1 == WasmCode || f2 == WasmCode
+  }
+  let p_rust      = if !has_base { True } else { !lightweight && (is_rust_file(f1) || is_rust_file(f2)) }
+  let p_recursion = if !has_base { True } else { !lightweight && computed_cls == Engine }
+  let p_lanes     = if !has_base {
+    provider_mode != Vm && !parallel_req
+  } else {
+    !lightweight && provider_mode != Vm && (needs_lanes_file(f1) || needs_lanes_file(f2))
+  }
+  let hosted       = lightweight || computed_cls == Text
+  let final_mode   = if hosted { Github } else { provider_mode }
+  let full_scripts = !has_base || has_ci_scripts_unit(f1) || has_ci_scripts_unit(f2) || f1 == CargoLock || f2 == CargoLock
+  let has_readme   = f1 == ReadmeProse || f2 == ReadmeProse || f1 == ReadmeCode || f2 == ReadmeCode
+  next {
+    phase'          = ProvenanceDone
+    cls'            = computed_cls
+    eff_mode'       = final_mode
+    static_ok'      = lightweight
+    pages'          = p_pages
+    ci_scripts'     = full_scripts
+    readme_excerpt' = has_base && !full_scripts && has_readme
+    records'        = p_records
+    site_check'     = p_site
+    serve_ui'       = p_serve_ui
+    wasm_plan'      = p_wasm
+    rust_plan'      = p_rust
+    recursion_plan' = p_recursion
+    lanes_active'   = p_lanes
+    proofs_plan'    = False
+    receipt_valid'  = receipt_present && (event == PrSameRepo || (event == PushMain && has_base))
+  }
+}
+
+action schedule_and_run {
+  require phase == ProvenanceDone
+  let j_fast          = cls != Text && !static_ok && !receipt_valid
+  let j_site          = pages
+  let j_linux_checked = cls != Text && !static_ok && receipt_valid
+  let j_platforms     = !static_ok && (cls == Workflow || cls == Engine) && receipt_valid
+  let j_glibc_floor   = !static_ok && (cls == Workflow || cls == Engine) && receipt_valid
+  let j_proofs        = proofs_plan && cls != Text && !receipt_valid
+  let j_selected      = j_fast && lanes_active
+  let j_partition     = j_fast && parallel_req
+
+  let fast_wasm    = j_fast && (serve_ui || wasm_plan || cls == Engine)
+  let checked_wasm = j_linux_checked && (wasm_plan || cls == Engine)
+  let s_wasm       = fast_wasm || checked_wasm
+  let fast_just    = j_fast && (serve_ui || wasm_plan || cls == Engine || site_check || !has_base)
+  let checked_just = j_linux_checked && (wasm_plan || cls == Engine || site_check)
+  let s_just       = fast_just || checked_just
+  let s_fmt        = j_fast && rust_plan
+  let s_clippy     = j_fast && rust_plan
+  let s_records    = (j_fast || j_linux_checked) && records
+  let s_remaining  = j_fast && !parallel_req && (has_base || !lanes_active)
+  let s_recursion  = j_fast && recursion_plan
+
+  let j_workbench = j_fast && serve_ui && fast_wasm
+
+  next {
+    phase'                     = Scheduled
+    job_fast'                  = j_fast
+    job_workbench'             = j_workbench
+    job_proofs'                = j_proofs
+    job_selected'              = j_selected
+    job_partition'             = j_partition
+    job_site'                  = j_site
+    job_linux_checked'         = j_linux_checked
+    job_platforms'             = j_platforms
+    job_glibc_floor'           = j_glibc_floor
+    step_fmt'                  = s_fmt
+    step_clippy'               = s_clippy
+    step_just'                 = s_just
+    step_wasm'                 = s_wasm
+    step_records'              = s_records
+    step_remaining'            = s_remaining
+    step_recursion'            = s_recursion
+    step_remaining_calls_just' = s_remaining && !has_base
+  }
+}
+
+action verify_result {
+  require phase == Scheduled
+  let static_valid      = !parallel_req && !lanes_active && eff_mode == Github && has_base && (cls == Docs || cls == Tooling || cls == Workflow) && (cls != Docs || pages) && !serve_ui && !proofs_plan && !records && !wasm_plan && !site_check && !rust_plan && !recursion_plan
+  let req_site          = static_ok && pages
+  let req_linux_checked = !static_ok && cls != Text && receipt_valid
+  let req_platforms     = !static_ok && cls != Text && receipt_valid && (cls == Engine || cls == Workflow)
+  let req_glibc_floor   = !static_ok && cls != Text && receipt_valid && (cls == Engine || cls == Workflow)
+  let req_fast          = !static_ok && cls != Text && !receipt_valid
+  let req_workbench     = req_fast && serve_ui
+  let req_proofs        = req_fast && proofs_plan
+  let req_selected      = req_fast && lanes_active
+  let req_partition     = req_fast && parallel_req
+
+  let matches = (!static_ok || static_valid) && (static_ok || !pages) && (job_site == req_site) && (job_linux_checked == req_linux_checked) && (job_platforms == req_platforms) && (job_glibc_floor == req_glibc_floor) && (job_fast == req_fast) && (job_workbench == req_workbench) && (job_proofs == req_proofs) && (job_selected == req_selected) && (job_partition == req_partition)
+  next {
+    phase'          = Checked
+    result_accepts' = matches
+  }
+}
+
+step {
+  choose {
+    compute_plan
+    schedule_and_run
+    verify_result
+  }
+}
+
+# 1. Whenever any step invokes `just`, Just 1.43.0 was installed in that job.
+invariant never_missing_just {
+  (phase == Scheduled || phase == Checked) =>
+    ((step_wasm || (step_records && site_check) || step_remaining_calls_just) => step_just)
+}
+
+# 2. Whenever Workbench runs, fast built talia.wasm first.
+invariant workbench_has_wasm {
+  (phase == Scheduled || phase == Checked) =>
+    (job_workbench => (job_fast && step_wasm))
+}
+
+# 3. Static or text-only changes NEVER run on paid Blacksmith or private VM.
+invariant static_uses_free_github {
+  (phase != Planned) => ((static_ok || cls == Text) => eff_mode == Github)
+}
+
+# 4. Private VM is NEVER selected on PRs or public repositories.
+invariant no_vm_on_pr_or_public {
+  (phase != Planned) => ((event == PrSameRepo || event == PrFork || !is_private) => eff_mode != Vm)
+}
+
+# 5. Fork PRs can NEVER pass provenance receipt verification.
+invariant no_receipt_on_fork {
+  (phase != Planned) => (event == PrFork => !receipt_valid)
+}
+
+# 6. A README prose/table/URL-only PR skips fast, linux-checked, site VM, and full 438-test ci_scripts.
+invariant readme_prose_is_ultralight {
+  (phase == Scheduled || phase == Checked) =>
+    ((has_base && f1 == ReadmeProse && f2 == NoFile) =>
+      (!job_fast && !job_linux_checked && !job_site && !ci_scripts && readme_excerpt && eff_mode == Github))
+}
+
+# 7. A docs prose/table-only PR uses only the free site VM, never fast or full ci_scripts.
+invariant docs_prose_uses_free_site {
+  (phase == Scheduled || phase == Checked) =>
+    ((has_base && f1 == DocsProse && f2 == NoFile) =>
+      (!job_fast && !job_linux_checked && job_site && !ci_scripts && eff_mode == Github))
+}
+
+# 8. Standalone deploy workflows NEVER trigger platforms, glibc-floor, fast, or linux-checked on static changes.
+invariant deploy_wf_never_runs_platforms_or_glibc {
+  (phase == Scheduled || phase == Checked) =>
+    ((has_base && f1 == DeployWorkflow && (f2 == NoFile || f2 == ReadmeProse || f2 == DocsProse)) =>
+      (!job_platforms && !job_glibc_floor && !job_fast && !job_linux_checked))
+}
+
+# 9. Non-engine, non-wasm, non-serve_ui changes NEVER run the 83s wasm build step.
+invariant no_wasm_waste_when_not_needed {
+  (phase == Scheduled || phase == Checked) =>
+    ((has_base && f1 != EngineCode && f2 != EngineCode && f1 != WasmCode && f2 != WasmCode && f1 != ServeUi && f2 != ServeUi) =>
+      !step_wasm)
+}
+
+# 10. Non-Rust changes NEVER run Format or Clippy.
+invariant no_clippy_without_rust {
+  (phase == Scheduled || phase == Checked) =>
+    ((has_base && !is_rust_file(f1) && !is_rust_file(f2)) => (!step_fmt && !step_clippy))
+}
+
+# 11. Engine changes are NEVER unverified.
+invariant engine_always_verified {
+  (phase == Scheduled || phase == Checked) =>
+    ((f1 == EngineCode || f2 == EngineCode) =>
+      ((receipt_valid && job_linux_checked && job_platforms && job_glibc_floor) ||
+        (!receipt_valid && job_fast && step_clippy && step_wasm && step_recursion)))
+}
+
+# 12. ci.yml job schedule ALWAYS agrees with result.ts requiredJobs() across every reachable configuration.
+invariant result_agrees_with_ci_yml {
+  (phase == Checked) => result_accepts
+}
+
+# Reachability sanity checks: ensure key routes are actually exercised!
+reach can_hit_ultralight_readme {
+  phase == Checked && f1 == ReadmeProse && f2 == NoFile && !job_site && !job_fast && readme_excerpt && result_accepts
+}
+
+reach can_hit_workbench {
+  phase == Checked && job_workbench && step_wasm && result_accepts
+}
+
+reach can_hit_receipted_engine {
+  phase == Checked && receipt_valid && job_linux_checked && job_platforms && job_glibc_floor && result_accepts
+}
+
+scenario ci_matrix {}
+
+spec main {
+  allow Deadlock
+  run ci_matrix
+  check never_missing_just,
+    workbench_has_wasm,
+    static_uses_free_github,
+    no_vm_on_pr_or_public,
+    no_receipt_on_fork,
+    readme_prose_is_ultralight,
+    docs_prose_uses_free_site,
+    deploy_wf_never_runs_platforms_or_glibc,
+    no_wasm_waste_when_not_needed,
+    no_clippy_without_rust,
+    engine_always_verified,
+    result_agrees_with_ci_yml,
+    can_hit_ultralight_readme,
+    can_hit_workbench,
+    can_hit_receipted_engine
+}

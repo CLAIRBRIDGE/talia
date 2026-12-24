@@ -1,7 +1,8 @@
-import { type MouseEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, type MouseEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { openAction } from '../focus';
 import { count } from '../format';
 import { actionLink } from '../hover';
+import { checkLink, inspect } from '../inspection';
 import {
   currentReport,
   currentRun,
@@ -19,6 +20,7 @@ import {
 } from '../store';
 import { checkRowMark } from '../temporal';
 import type { Report } from '../types';
+import { CompactInspector } from './Cards';
 import { CheckText } from './Details';
 
 type RailTab = 'checks' | 'actions' | 'runs';
@@ -90,6 +92,7 @@ type RowProps = {
   badge?: { text: string; tone: 'ok' | 'bad' };
   ariaLabel?: string;
   current?: boolean;
+  expandable?: boolean;
   disabled?: boolean;
   extra?: string;
   /** The tokens that light this row with the same thing in other views. */
@@ -105,6 +108,7 @@ function Row({
   badge,
   ariaLabel,
   current,
+  expandable,
   disabled,
   extra = '',
   hover,
@@ -117,6 +121,7 @@ function Row({
       data-links={hover}
       aria-label={ariaLabel}
       disabled={disabled}
+      aria-expanded={expandable ? current : undefined}
       aria-current={current ? 'true' : undefined}
       onClick={onClick}
     >
@@ -264,10 +269,32 @@ function Checks({
   const gen = useApp((s) => s.gen);
   const runs = useApp((s) => s.runs);
   const properties = useApp((s) => s.model?.properties);
+  const overview = useApp((s) => s.views.some((v) => v.kind === 'overview'));
+  const selection = useApp((s) => s.selection);
+  const variable = overview && selection?.kind === 'variable' ? selection.name : null;
+  const kindLabel = (kind?: string) => (overview && kind === 'invariant' ? undefined : kind);
   const reportId = useApp((s) => s.reportId);
   const jobIndex = useApp((s) => s.jobIndex);
   const acceptViews = useApp((s) => s.acceptViews);
   const stale = Boolean(run && run.gen !== gen);
+  const list = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (hidden || !overview || jobIndex == null || !list.current) return;
+    const pane = list.current;
+    const reveal = () => {
+      const row = pane.querySelector<HTMLElement>('[aria-current="true"]');
+      if (!row) return;
+      const header = pane.querySelector<HTMLElement>('.rail-filter');
+      const offset = header && getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0;
+      const bottom = row.offsetTop + row.offsetHeight;
+      if (row.offsetTop - offset < pane.scrollTop) pane.scrollTop = row.offsetTop - offset;
+      else if (bottom > pane.scrollTop + pane.clientHeight) pane.scrollTop = bottom - pane.clientHeight;
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, [hidden, overview, jobIndex]);
   const earlier = run ? previousRunFor(runs, run) : undefined;
   const flipped =
     !stale && report && earlier
@@ -279,7 +306,16 @@ function Checks({
     return (
       <div id="checks" className="rail-pane" hidden={hidden} role="tabpanel">
         {(properties || []).map((item) => (
-          <Row key={item.name} label={item.name} small={item.kind} extra=" plain" disabled />
+          <Row
+            key={item.name}
+            label={item.name}
+            small={kindLabel(item.kind)}
+            extra={variable && item.reads.includes(variable) ? ' plain related' : ' plain'}
+            disabled={!overview}
+            hover={checkLink(item.name)}
+            current={selection?.kind === 'property' && selection.name === item.name}
+            onClick={() => inspect({ kind: 'property', name: item.name })}
+          />
         ))}
         {!properties?.length && <p className="hint">No checks in this model.</p>}
       </div>
@@ -298,6 +334,7 @@ function Checks({
   return (
     <div
       id="checks"
+      ref={list}
       className="rail-pane"
       hidden={hidden}
       role="tabpanel"
@@ -311,6 +348,7 @@ function Checks({
       )}
       {entries.map(({ job, index }) => {
         const { mark, ok, none } = checkRowMark(job, reportId, acceptViews);
+        const expandable = !overview || !kindOf(job.property) || kindOf(job.property) === 'temporal' || stale;
         const flip = flipped.get(`${job.property}:${job.scenario}`);
         return (
           <div key={checkRowKey(job, index)} className="check">
@@ -318,10 +356,20 @@ function Checks({
               mark={stale ? '·' : mark}
               markClass={stale || none ? 'mark-none' : ok ? 'mark-ok' : 'mark-bad'}
               label={jobName(job)}
-              small={[several ? job.scenario : kindOf(job.property), job.view?.conditional && 'conditional']
+              hover={checkLink(job.property)}
+              small={[
+                several ? job.scenario : kindLabel(kindOf(job.property)),
+                job.view?.conditional && 'conditional',
+              ]
                 .filter(Boolean)
                 .join(', ')}
-              extra={stale ? ' stale' : ''}
+              extra={
+                stale
+                  ? ' stale'
+                  : variable && properties?.some((p) => p.name === job.property && p.reads.includes(variable))
+                    ? ' related'
+                    : ''
+              }
               badge={
                 flip === 'fixed'
                   ? { text: 'fixed', tone: 'ok' }
@@ -330,10 +378,15 @@ function Checks({
                     : undefined
               }
               ariaLabel={`${jobName(job)}, ${stale ? 'model changed since last check' : job.actual}`}
+              expandable={expandable}
               current={index === jobIndex}
-              onClick={() => selectJob(index)}
+              onClick={() => {
+                if (overview && index === jobIndex && selection && selection.kind !== 'property')
+                  select(null);
+                else selectJob(index === jobIndex ? null : index);
+              }}
             />
-            {index === jobIndex && (
+            {index === jobIndex && expandable && (
               <div className="check-text">
                 <CheckText job={job} />
               </div>
@@ -382,6 +435,7 @@ function Actions({
             key={item.name}
             label={item.name}
             small={item.env ? 'env' : hasGuard ? 'cannot take' : notTaken ? 'not reached' : ''}
+            expandable
             current={selected === item.name}
             extra={` plain${notTaken ? ' stale' : ''}`}
             hover={actionLink(item.name)}
@@ -405,11 +459,15 @@ function Actions({
 function Connection() {
   const connection = useApp((s) => s.connection);
   if (!connection) return null;
-  return <p className="connection">{connection}</p>;
+  return (
+    <p className="connection" data-watching={connection === 'Watching for saves' || undefined}>
+      {connection}
+    </p>
+  );
 }
 
 /** Floating tabbed left sheet: Checks, Actions, and Runs. Collapses cleanly via the top bar or `[`. */
-export function Rail() {
+export const Rail = memo(function Rail({ compact }: { compact: boolean }) {
   const panel = useApp((s) => s.panel);
   const checksCount = useApp((s) => currentReport(s)?.jobs?.length ?? s.model?.properties?.length ?? 0);
   const actionsCount = useApp((s) => s.model?.actions?.length ?? 0);
@@ -419,6 +477,18 @@ export function Rail() {
   const [actionsFilter, setActionsFilter] = useState('');
   const checksFilterRef = useRef<HTMLInputElement>(null);
   const actionsFilterRef = useRef<HTMLInputElement>(null);
+  const subject = useApp((s) =>
+    s.views.some((v) => v.kind === 'overview') && !s.anchor ? s.selection : null,
+  );
+  useLayoutEffect(() => {
+    if (subject?.kind === 'property') {
+      setTab('checks');
+      setChecksFilter((q) => (subject.name.toLowerCase().includes(q.trim().toLowerCase()) ? q : ''));
+    } else if (subject?.kind === 'action') {
+      setTab('actions');
+      setActionsFilter((q) => (subject.name.toLowerCase().includes(q.trim().toLowerCase()) ? q : ''));
+    }
+  }, [subject]);
 
   useEffect(() => {
     tabSetter = setTab;
@@ -438,7 +508,7 @@ export function Rail() {
     };
   }, [tab]);
 
-  if (!panel) return null;
+  if (!panel && !compact) return null;
 
   const tabOrder: RailTab[] = ['checks', 'actions', 'runs'];
   const onTabKey = (event: React.KeyboardEvent, currentTab: RailTab) => {
@@ -453,7 +523,7 @@ export function Rail() {
   };
 
   return (
-    <aside className="rail" id="panel" aria-label="Checks, actions, and runs">
+    <aside className="rail" id="panel" hidden={!panel} aria-label="Checks, actions, and runs">
       <div className="rail-tabs" role="tablist" aria-label="Inspector sections">
         <button
           type="button"
@@ -503,6 +573,7 @@ export function Rail() {
       />
       <Runs hidden={tab !== 'runs'} />
       <Connection />
+      {compact && <CompactInspector />}
     </aside>
   );
-}
+});

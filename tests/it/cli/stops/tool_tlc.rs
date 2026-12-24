@@ -376,11 +376,21 @@ fn a_killed_talia_leaves_only_its_temporary_folder_on_linux() {
 
 #[test]
 fn parity_max_millis_bounds_both_legs() {
+    let discovered = talia::trace::discover();
+    if support::skip_without(
+        "Java/TLC",
+        discovered.is_ok(),
+        "parity_max_millis_bounds_both_legs",
+    ) {
+        return;
+    }
+    let (_, jar) = discovered.unwrap();
     let directory = TempDir::new("parity-deadline");
     let started = Instant::now();
     let output = Command::new(env!("CARGO_BIN_EXE_talia"))
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .env("XDG_CACHE_HOME", &directory.0)
+        .env("TALIA_TLC_JAR", jar)
         .args(["check", "examples/public/ports/TLC/model.tal"])
         .args(["--engine", "parity", "--json", "--workers", "2"])
         .args(["--memory-limit", "1024", "--timeout", "60"])
@@ -389,13 +399,6 @@ fn parity_max_millis_bounds_both_legs() {
         .unwrap();
     let elapsed = started.elapsed();
     let all = text(&output);
-    if support::skip_without(
-        "Java/TLC",
-        !all.contains("cannot run Java/TLC"),
-        "parity_max_millis_bounds_both_legs",
-    ) {
-        return;
-    }
     assert!(elapsed < Duration::from_secs(9), "{elapsed:?}: {all}");
     assert_eq!(output.status.code(), Some(1), "{all}");
     let report: Value = serde_json::from_slice(&output.stdout).expect("a JSON report");

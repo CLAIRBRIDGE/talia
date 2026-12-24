@@ -14,14 +14,11 @@ export function isFallbackMachine(diagram: Pick<Machine, 'kind'>): boolean {
   return kind === 'tags' || kind === 'bool';
 }
 
-/** True for a fallback (`tags` or `bool`) machine that no action writes (every edge preserves the variable). */
-export function isUnwrittenFallbackMachine(m: Machine): boolean {
-  return isFallbackMachine(m) && m.edges.every((e) => e.preserves);
-}
-
-/** Fallback machines that no action writes. */
-export function unwrittenFallbackMachines(machines: Machine[]): Machine[] {
-  return machines.filter((m) => isUnwrittenFallbackMachine(m));
+/** An enum can have an edge per action even when every edge is an invisible preservation.
+    Keep named self-loops and explicit writes, including writes without a drawable target. */
+function unwritten(m: Machine, writes: Set<string>): boolean {
+  if (isFallbackMachine(m)) return m.edges.every((edge) => edge.preserves);
+  return !writes.has(m.state) && !keptEdges(null, m).length;
 }
 
 /** Trivial fallback (`tags` or `bool`) machines that ARE written, but only with computed values (no named target). */
@@ -82,20 +79,17 @@ export function machineNodeFromValue(
   return candidate;
 }
 
-/** Non-trivial machines opened automatically on the canvas. Enum models show every non-trivial machine;
-    models with fallback (`tags` / `bool`) machines exclude unwritten ones and open up to `MAX_AUTO_FALLBACK_MACHINES`
-    (tags first, then bool). */
-export function autoVisibleMachines(machines: Machine[]): Machine[] {
-  const active = machines.filter((m) => !m.trivial && !isUnwrittenFallbackMachine(m));
-  if (active.some((m) => !isFallbackMachine(m))) return active;
-  return active.slice(0, MAX_AUTO_FALLBACK_MACHINES);
-}
-
-/** Non-trivial written fallback machines past the auto-open cap, available in Add view. */
-export function overflowFallbackMachines(machines: Machine[]): Machine[] {
-  const active = machines.filter((m) => !m.trivial && !isUnwrittenFallbackMachine(m));
-  if (active.some((m) => !isFallbackMachine(m))) return [];
-  return active.slice(MAX_AUTO_FALLBACK_MACHINES);
+/** One partition for the canvas, the menu, and view commands. */
+export function machineGroups(model: Model | null, hidden: string[] = []) {
+  const machines = model?.machines ?? [];
+  const writes = new Set(model?.actions.flatMap((action) => action.writes));
+  const inputs = machines.filter((m) => unwritten(m, writes));
+  const active = machines.filter((m) => !m.trivial && !inputs.includes(m));
+  const limit = active.every(isFallbackMachine) ? MAX_AUTO_FALLBACK_MACHINES : active.length;
+  const auto = active.slice(0, limit);
+  const extra = [...active.slice(limit), ...inputs.filter((m) => !m.trivial && !isFallbackMachine(m))];
+  const closed = auto.filter((m) => hidden.includes(m.state));
+  return { auto, inputs, extra, closed, menu: [...closed, ...extra] };
 }
 
 export function edgeTarget(edge: DiagramEdge): string {

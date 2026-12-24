@@ -23,7 +23,7 @@ https://github.com/user-attachments/assets/81ba3be2-9756-4320-b273-d87861326d7b
 > [!WARNING]
 > **Talia is in beta and may change before 1.0.** The language, CLI and report formats are not frozen yet. See [Known limits](#known-limits).
 
-Talia is a model checker for concurrent and distributed systems. Describe how your system moves and what must stay true; if a rule can break, Talia hands you the shortest sequence of steps that breaks it.
+Talia is a language for modeling systems of any kind, whether distributed protocols, concurrent apps, CI pipelines or business logic. It verifies your design, visualizes its behavior, and makes complex systems understandable to humans.
 
 - **All-in-one binary.** Explicit-state checker, linked Z3 symbolic solver, TLA+ compiler, visual [Workbench](#workbench), formatter, LSP and MCP server ship in one executable, with no Java runtime or separate solver install needed.
 - **Typed syntax, TLA+ semantics.** Static types, guarded actions, invariants, liveness checks, `reach` queries and shortest counterexample traces, with TLA+ export whenever you want to cross-check with TLC or Apalache.
@@ -32,7 +32,7 @@ Talia is a model checker for concurrent and distributed systems. Describe how yo
 - **Cross-checked against TLC and Apalache.** Differential suites check native verdicts against TLC, bounded symbolic verdicts against Apalache, and fault-injection tests confirm compiler bugs are caught.
 
 > [!NOTE]
-> Talia 0.7.0 was tested against a pre-release build of TLC 1.8.0 before the final Clarke release shipped. By default, `talia setup` and `--strict-tla` still target TLC 1.7.4.
+> `talia setup` installs TLC 1.7.4. Native and compiler parity are qualified against TLC 1.7.4, and experimental TLA+ import is tested against TLC 1.8.0 (the Clarke release).
 
 ## Get started
 

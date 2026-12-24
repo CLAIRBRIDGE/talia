@@ -20,11 +20,26 @@ struct Entry {
     selection: plan::SelectionRequest,
     key: CheckKey,
     report: Arc<trace::Report>,
+    decision_flow: Option<decision::Flow>,
     grid: GridSlot,
     refinement: AnswerSlot,
 }
 
+pub(super) struct Cached {
+    pub report: trace::Report,
+    pub run: u64,
+    pub decision_flow: Option<decision::Flow>,
+}
+
 impl Entry {
+    fn cached(&self) -> Cached {
+        Cached {
+            report: trace::Report::clone(&self.report),
+            run: self.run,
+            decision_flow: self.decision_flow.clone(),
+        }
+    }
+
     fn is(&self, selection: &plan::SelectionRequest, key: CheckKey) -> bool {
         &self.selection == selection && self.key == key
     }
@@ -251,12 +266,12 @@ impl KeptResults {
         revision: u64,
         selection: &plan::SelectionRequest,
         key: CheckKey,
-    ) -> Option<(trace::Report, u64)> {
+    ) -> Option<Cached> {
         let entries = self.entries.lock().unwrap();
         entries
             .iter()
             .find(|entry| entry.revision == revision && entry.is(selection, key))
-            .map(|entry| (trace::Report::clone(&entry.report), entry.run))
+            .map(Entry::cached)
     }
 
     pub(super) fn holds_run(&self, revision: u64, run: u64) -> bool {
@@ -266,27 +281,36 @@ impl KeptResults {
             .any(|entry| entry.revision == revision && entry.run == run)
     }
 
-    pub(super) fn newest(
-        &self,
-        revision: u64,
-    ) -> Option<(plan::SelectionRequest, bool, (trace::Report, u64))> {
+    pub(super) fn newest(&self, revision: u64) -> Option<(plan::SelectionRequest, bool, Cached)> {
         let entries = self.entries.lock().unwrap();
         entries
             .iter()
             .rev()
             .find(|entry| entry.revision == revision)
             .map(|entry| {
-                let found = (trace::Report::clone(&entry.report), entry.run);
+                let found = entry.cached();
                 (entry.selection.clone(), entry.key.graph, found)
             })
     }
 
+    #[cfg(test)]
     pub(super) fn keep(
         &self,
         revision: u64,
         selection: &plan::SelectionRequest,
         key: CheckKey,
         report: &trace::Report,
+    ) -> Option<u64> {
+        self.keep_result(revision, selection, key, report, None)
+    }
+
+    pub(super) fn keep_result(
+        &self,
+        revision: u64,
+        selection: &plan::SelectionRequest,
+        key: CheckKey,
+        report: &trace::Report,
+        decision_flow: Option<decision::Flow>,
     ) -> Option<u64> {
         if report.stopped.is_some()
             || report.jobs.iter().any(|job| {
@@ -310,6 +334,7 @@ impl KeptResults {
             selection: selection.clone(),
             key,
             report: Arc::new(report.clone()),
+            decision_flow,
             grid: GridSlot::default(),
             refinement: AnswerSlot::default(),
         });

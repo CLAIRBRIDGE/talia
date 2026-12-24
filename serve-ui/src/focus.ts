@@ -34,6 +34,10 @@ function drawnParts(name: string): Rect | null {
 /** Opens the action's details on its arrow, moving the canvas first if the arrow cannot be read where it is. A model
     that does not draw the action keeps them beside the row. */
 export function openAction(name: string, row: Element): void {
+  if (getState().views.some((v) => v.kind === 'overview')) {
+    select({ kind: 'action', name });
+    return;
+  }
   const parts = drawnParts(name);
   if (!parts) {
     select({ kind: 'action', name }, row);

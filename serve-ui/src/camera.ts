@@ -1,11 +1,14 @@
 /* The canvas camera. Dragging and zooming happen on every pointer event, so they set the transform directly and never
    re-render the page. */
 
+import { union } from './arrange';
 import { type Cam, type CameraEvent, initialCamera, step } from './camera-state';
 
 export type Box = { w: number; h: number };
 export type Area = Box & { x: number; y: number };
 export type Region =
+  | 'decision'
+  | 'overview'
   | 'machines'
   | 'claims'
   | 'states'
@@ -48,8 +51,7 @@ const GLIDE_MS = 250;
 /** Below this scale the 12px labels of a drawing are too small to read. */
 const READABLE = 0.8;
 
-/** Keep the static-code disclosure note readable (>= 10.5 CSS px) when zoomed out and capped at normal text size (13 CSS px) at zoom >= 1. */
-const NOTE_MIN_CSS_PX = 10.5;
+/** The disclosure can only grow within the space reserved at layout time. */
 const NOTE_MAX_CSS_PX = 13;
 
 function apply(): void {
@@ -59,15 +61,13 @@ function apply(): void {
     for (const el of world.querySelectorAll<SVGGElement>('[data-machines-note]')) {
       const baseFs = Number(el.dataset.baseFs || '11');
       const rendered = baseFs * cam.k;
-      if (rendered > NOTE_MAX_CSS_PX) {
-        const s = NOTE_MAX_CSS_PX / rendered;
-        el.setAttribute('transform', `scale(${s.toFixed(4)})`);
-      } else if (rendered < NOTE_MIN_CSS_PX && rendered > 0) {
-        const s = NOTE_MIN_CSS_PX / rendered;
-        el.setAttribute('transform', `scale(${s.toFixed(4)})`);
-      } else {
-        el.removeAttribute('transform');
-      }
+      const scale = Math.min(
+        Number(el.dataset.maxScale ?? 1),
+        Math.max(1, 10.5 / rendered),
+        NOTE_MAX_CSS_PX / rendered,
+      );
+      if (scale === 1) el.removeAttribute('transform');
+      else el.setAttribute('transform', `scale(${scale})`);
     }
   }
 }
@@ -173,8 +173,8 @@ export function restoreCamera(): void {
 function fitted(drawing: Area): Cam | null {
   const rect = canvas?.getBoundingClientRect();
   if (!rect?.width) return null;
-  // With more than one drawing, each has a move handle just left of it, and the handle must fit in the room too.
-  const reach = Object.keys(regions).length > 1 ? HANDLE_REACH : 0;
+  // Reserve the overview's handle before a saved result adds a second drawing.
+  const reach = regions.overview || Object.keys(regions).length > 1 ? HANDLE_REACH : 0;
   const area = { ...drawing, x: drawing.x - reach, w: drawing.w + reach };
   const room = rect.height - insets.top - insets.bottom;
   // Floating panes at the left and right edges cover the canvas there, so a fitted drawing stays between them.
@@ -192,6 +192,16 @@ function fitted(drawing: Area): Cam | null {
         : insets.left + (roomW - area.w * k) / 2 - area.x * k,
     y: area.h * k > room ? insets.top + 8 - area.y * k : insets.top + (room - area.h * k) / 2 - area.y * k,
   };
+}
+
+/** Keep the overview in place when the trace arrives. Explicit Fit still shows both. */
+function automaticArea(area: Area): Area {
+  if (regions.decision && regions.overview && regions.states && Object.keys(regions).length === 3) {
+    const pair = union(regions.decision, regions.overview);
+    if (regions.states.y >= pair.y + pair.h) return pair;
+  }
+  if (regions.overview && regions.states && Object.keys(regions).length === 2) return regions.overview;
+  return area;
 }
 
 function fitArea(area: Area): void {
@@ -262,6 +272,8 @@ export function syncCamera(
     return;
   }
   const names: Region[] = [
+    'decision',
+    'overview',
     'machines',
     'claims',
     'states',
@@ -274,9 +286,10 @@ export function syncCamera(
   const kept = names.find((name) => beforeRegions[name] && nextRegions[name]) ?? 'states';
   const from = beforeRegions[kept];
   const at = nextRegions[kept];
-  const to = fitted(box);
+  const target = automaticArea(box);
+  const to = fitted(target);
   if (!cam || !before || !from || !at || !to) {
-    fitCamera();
+    fitArea(target);
     return;
   }
   cancelAnimationFrame(glideFrame);
@@ -302,7 +315,7 @@ export function holdCamera(): void {
 
 /** The room for the drawing changed: fit again, unless a hand placed the view. */
 export function refitCamera(): void {
-  if (state.placedBy === 'page') fitCamera();
+  if (content && state.placedBy === 'page') fitArea(automaticArea(content));
 }
 
 /** Where each drawing is now, in canvas units. */

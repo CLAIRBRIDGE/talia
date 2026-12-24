@@ -1,6 +1,7 @@
 // The one state of the page: its types, its initial value, the store, and the hooks that read it.
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
+import type { Pins } from '../decision';
 import type { Region } from '../camera';
 import type { Axes, Flat, Grid, RankedAxes } from '../grid';
 import type {
@@ -21,18 +22,20 @@ import type {
 export type Selection =
   /** `arrow` is the one arrow clicked, as `diagram|from>to`. Without it, every arrow of the action is selected. */
   | { kind: 'action'; name: string; arrow?: string }
+  | { kind: 'variable' | 'property'; name: string }
   | { kind: 'node'; diagram: string; name: string }
   | { kind: 'cell'; facet: number; key: string; values: Record<string, string> };
 
 /** Where the selection was clicked, on screen. */
 export type Anchor = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 
-/** A view the person added: a grid with its own axes on the same states, a refinement sheet for one clause, an overflow fallback machine, or a single sheet. */
+/** A view the person added: a grid with its own axes on the same states, a refinement sheet for one clause, an extra machine, or a single sheet. */
 export type View =
   | { kind: 'grid'; axes: Axes }
   | { kind: 'refinement'; instance: string }
   | { kind: 'machine'; state: string }
-  | { kind: 'graph' | 'sequence' | 'timeline' | 'matrix' | 'claims' };
+  | { kind: 'overview'; full?: boolean }
+  | { kind: 'decision' | 'graph' | 'sequence' | 'timeline' | 'matrix' | 'claims' };
 
 export type Run = { id: number; gen: number; scope: string; report: Report };
 export type HistoryEntry = {
@@ -43,6 +46,7 @@ export type HistoryEntry = {
   args: string[];
 };
 export type Walk = {
+  example?: boolean;
   scenario: string;
   states: Map<string, StepState>;
   history: HistoryEntry[];
@@ -105,7 +109,7 @@ export type AppState = {
   acceptViews: boolean;
   /** The views added beside the machines and the main grid. A view's id is its position here plus one. */
   views: View[];
-  /** Auto-opened fallback (`tags` / `bool`) machines closed by the person; re-openable from Add view. */
+  /** Source machines tucked away on load or closed by the person; re-openable from Add view. */
   hiddenMachines: string[];
   /** The left panel is open; folded, it is a thin strip and the canvas takes its room. */
   panel: boolean;
@@ -131,6 +135,10 @@ export type AppState = {
   stateGraphs: Record<number, StateGraphEntry>;
   /** True after the user closes the State graph sheet so auto-open stays closed on later checks of this model. */
   graphDismissed: boolean;
+  decisionDismissed: boolean;
+  decisionPins: Pins;
+  loadingExample: boolean;
+  playing: boolean;
   cellStates: CellStates | null;
 };
 
@@ -187,6 +195,10 @@ export const initialState: AppState = {
   served: {},
   refinements: {},
   stateGraphs: {},
+  loadingExample: false,
+  playing: false,
+  decisionPins: new Map(),
+  decisionDismissed: false,
   graphDismissed: false,
   cellStates: null,
 };

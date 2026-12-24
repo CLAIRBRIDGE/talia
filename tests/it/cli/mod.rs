@@ -31,3 +31,4 @@ mod switches_same;
 mod tlc_error_text;
 #[cfg(feature = "test-hooks")]
 mod tooling;
+mod upgrade;

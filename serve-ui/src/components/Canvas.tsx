@@ -23,7 +23,7 @@ import {
   syncCamera,
   zoomBy,
 } from '../camera';
-import { autoVisibleMachines, isFallbackMachine, overflowFallbackMachines } from '../diagram';
+import { machineGroups } from '../diagram';
 import { useActiveSheetReadout } from '../sheetReadout';
 import {
   addView,
@@ -45,18 +45,23 @@ import {
 } from '../store';
 import {
   claimsReason,
+  decisionReason,
   graphReason,
   gridReason,
   machineReason,
   matrixReason,
+  overviewReason,
   refinementReason,
   sequenceReason,
   timelineReason,
 } from '../views';
 import { machinesContent } from './Machines';
+import { decisionContent } from './DecisionFlow';
 import { matrixContent } from './Matrix';
 import { type MenuOption, PopupMenu } from './Menu';
 import { Output } from './Output';
+import { overviewContent } from './Overview';
+import { Rail } from './Rail';
 import { refinementContent } from './Refinement';
 import { sequenceContent } from './Sequence';
 import { stateGraphContent } from './StateGraph';
@@ -120,6 +125,8 @@ const LABELS: Record<Region, string> = {
   sequence: 'sequence chart',
   timeline: 'timeline',
   matrix: 'matrix',
+  decision: 'decision flow',
+  overview: 'system overview',
 };
 
 /** The views a person can add, each greyed out with its reason when it cannot be added now. */
@@ -144,13 +151,7 @@ function addMenu(s: CanvasFields): {
           text: `Refinement: ${inst}`,
           disabled: refinementReason(s, inst),
         }));
-  const hidden = new Set(s.hiddenMachines);
-  const extraMachines: MenuOption[] = [
-    ...autoVisibleMachines(s.model?.machines ?? []).filter(
-      (m) => isFallbackMachine(m) && hidden.has(m.state),
-    ),
-    ...overflowFallbackMachines(s.model?.machines ?? []),
-  ].map((m) => ({
+  const extraMachines: MenuOption[] = machineGroups(s.model, s.hiddenMachines).menu.map((m) => ({
     value: `machine:${m.state}`,
     text: `Machine: ${m.map && m.domain ? `${m.state}[${m.domain}]` : m.state}`,
     disabled: machineReason(s, m.state),
@@ -175,6 +176,12 @@ function addMenu(s: CanvasFields): {
         disabled: timelineReason(s),
       },
       {
+        value: 'overview',
+        text: 'System overview',
+        disabled: overviewReason(s),
+      },
+      { value: 'decision', text: 'Decision flow', disabled: decisionReason(s) },
+      {
         value: 'matrix',
         text: 'Read and write matrix',
         disabled: matrixReason(s),
@@ -196,15 +203,7 @@ function addMenu(s: CanvasFields): {
   };
 }
 
-export function Canvas({
-  children,
-  left,
-  cards,
-}: {
-  children: ReactNode;
-  left?: ReactNode;
-  cards?: ReactNode;
-}) {
+export function Canvas({ children, cards }: { children: ReactNode; cards?: ReactNode }) {
   // The drawings read most of these fields, so the canvas renders again when any of them changes and for nothing else.
   const s = useApp(useShallow(canvasFields));
   const panel = useApp((s) => s.panel);
@@ -233,6 +232,7 @@ export function Canvas({
   // A click on the name of an open menu closes the menu first, and must not open it again.
   const closed = useRef({ pick: '', at: 0 });
   const phone = size.w > 1 && size.w <= 760;
+  const compact = size.w > 1 && size.w <= 1366;
   const freeRoomW = Math.max(120, size.w - insets.left - insets.right);
   const desktopRowCap = !phone
     ? Math.max(240, Math.floor((0.96 * Math.max(120, freeRoomW - MARGIN)) / (10.1 / 11)) - HANDLE_REACH)
@@ -247,6 +247,8 @@ export function Canvas({
   const graph = stateGraphContent(s);
   const sequence = sequenceContent(s);
   const timeline = timelineContent(s);
+  const decision = decisionContent(s);
+  const overview = overviewContent(s, phone);
   const matrix = matrixContent(s);
   const grid = statesContent(s);
   const [pickFacet, pickKey] = picking?.pick.split(':') ?? [];
@@ -268,9 +270,23 @@ export function Canvas({
   // On desktop when Refinement or State graph is shown (minK = 10.1/11), wrap rows to the free canvas width so a
   // second drawing in a row never runs under the right-hand pane.
   const maxRowW = !phone && (refinement.box || graph.box) ? desktopRowCap : undefined;
-  const arrangeOptions = phone ? { singleColumn: true } : maxRowW !== undefined ? { maxRowW } : undefined;
+  const drawings = [
+    decision.box,
+    overview.box,
+    machines.box,
+    claims.box,
+    refinement.box,
+    graph.box,
+    grid.box,
+    sequence.box,
+    timeline.box,
+    matrix.box,
+  ].filter(Boolean).length;
+  // Keep the accompanying grid below the overview instead of showing a slice at the right edge.
+  const stack = phone || (drawings === 2 && overview.box && grid.box && !Object.keys(s.placed).length);
+  const arrangeOptions = stack ? { singleColumn: true } : maxRowW !== undefined ? { maxRowW } : undefined;
   const buildOrder = (machinesBox: Box | null): [Region, Box | null][] => {
-    const seen = new Set<Region>(['refinement', 'graph', 'states']);
+    const seen = new Set<Region>(['decision', 'overview', 'refinement', 'graph', 'states']);
     // On desktop when machines + refinement + graph are all open, place State graph right below the first row
     // (pairing a compact State grid beside machines if they fit within desktopRowCap) so the State graph sits
     // completely above the fold at 1440 px and Refinement's header remains visible directly below it.
@@ -295,6 +311,8 @@ export function Canvas({
           ['states', grid.box],
         ];
     return [
+      ['decision', decision.box],
+      ['overview', overview.box],
       ...primary,
       // The other drawings come in the order the person added them.
       ...s.views.flatMap((view): [Region, Box | null][] => {
@@ -306,16 +324,6 @@ export function Canvas({
   };
   let machinesView = machines;
   let arranged = arrange(buildOrder(machinesView.box), room, s.placed, s.moved, arrangeOptions);
-  const drawings = [
-    machinesView.box,
-    claims.box,
-    refinement.box,
-    graph.box,
-    grid.box,
-    sequence.box,
-    timeline.box,
-    matrix.box,
-  ].filter(Boolean).length;
   // When extra views (such as States) shrink the overall fit scale below the machines' solo fit, size the disclosure
   // note for the combined first-fit scale so it always renders at >= 10 CSS px at first sight.
   if (!phone && machinesView.box && arranged.box && size.w > 1) {
@@ -454,13 +462,12 @@ export function Canvas({
 
   useEffect(() => {
     const canvas = canvasRef.current as HTMLDivElement;
-    let drag: { x: number; y: number; camX: number; camY: number } | null = null;
-    let moving: {
-      region: Region;
+    let drag: {
+      id: number;
       x: number;
       y: number;
-      from: Area;
-      to: Point;
+      camera: Point;
+      moving?: { region: Region; from: Area; to: Point };
     } | null = null;
     let dragged = false;
 
@@ -470,28 +477,52 @@ export function Canvas({
       placeDrawing(currentRegions(), region, to);
     };
 
+    const finishDrag = () => {
+      if (!drag) return;
+      const { id, moving } = drag;
+      drag = null;
+      canvas.classList.remove('dragging');
+      if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+      if (moving && dragged) put(moving.region, moving.to);
+    };
+    const onEnd = (event: PointerEvent) => {
+      if (drag?.id !== event.pointerId) return;
+      // Touch implicitly captures the original SVG target until the canvas takes over.
+      if (event.type === 'lostpointercapture' && event.target !== canvas) return;
+      finishDrag();
+    };
     const onDown = (event: PointerEvent) => {
-      if ((event.target as Element).closest('.phone-jump, .phone-readout')) return;
+      if (event.button !== 0 || !event.isPrimary || drag) return;
+      if ((event.target as Element).closest('.phone-jump, .phone-readout, .machines-note, .decision select'))
+        return;
       const handle = (event.target as Element).closest<SVGElement>('[data-move]');
       const region = handle?.dataset.move as Region | undefined;
       const from = region ? currentRegions()[region] : undefined;
-      if (region && from) {
-        moving = { region, x: event.clientX, y: event.clientY, from, to: from };
-        dragged = false;
-        return;
-      }
-      const at = cameraPosition();
-      drag = { x: event.clientX, y: event.clientY, camX: at.x, camY: at.y };
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        camera: cameraPosition(),
+        moving: region && from ? { region, from, to: from } : undefined,
+      };
       dragged = false;
     };
     const onMove = (event: PointerEvent) => {
-      if (moving) {
-        const k = cameraScale();
-        const dx = event.clientX - moving.x;
-        const dy = event.clientY - moving.y;
-        if (!dragged && Math.hypot(dx, dy) < 4) return;
+      if (!drag || event.pointerId !== drag.id) return;
+      // A native menu or a release outside the window can swallow pointerup.
+      if (!(event.buttons & 1)) return finishDrag();
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!dragged) {
+        if (Math.hypot(dx, dy) < 4) return;
+        // Capture only once the pointer moves so a click still reaches the original control.
+        canvas.setPointerCapture(drag.id);
         dragged = true;
         canvas.classList.add('dragging');
+      }
+      const { moving, camera } = drag;
+      if (moving) {
+        const k = cameraScale();
         moving.to = { x: moving.from.x + dx / k, y: moving.from.y + dy / k };
         // The drawing follows the hand directly; the page draws it there for good on release.
         canvas
@@ -499,25 +530,16 @@ export function Canvas({
           ?.setAttribute('transform', `translate(${moving.to.x} ${moving.to.y})`);
         return;
       }
-      if (!drag) return;
-      const dx = event.clientX - drag.x;
-      const dy = event.clientY - drag.y;
-      if (!dragged && Math.hypot(dx, dy) < 4) return;
-      dragged = true;
-      canvas.classList.add('dragging');
-      moveCamera(drag.camX + dx, drag.camY + dy);
-    };
-    const onUp = () => {
-      if (moving && dragged) put(moving.region, moving.to);
-      moving = null;
-      drag = null;
-      canvas.classList.remove('dragging');
+      moveCamera(camera.x + dx, camera.y + dy);
     };
     /** Runs the control that was hit: the name of an axis, a view's remove button, or a row of the matrix. */
     const gridControl = (target: Element) => {
       const action = target.closest<SVGElement>('[data-pick-action]');
       if (action) {
-        select({ kind: 'action', name: action.dataset.pickAction as string }, action);
+        select(
+          { kind: 'action', name: action.dataset.pickAction as string },
+          getState().views.some((v) => v.kind === 'overview') ? undefined : action,
+        );
         return true;
       }
       const job = target.closest<SVGElement>('[data-pick-job]');
@@ -547,9 +569,12 @@ export function Canvas({
     const onClick = (event: MouseEvent) => {
       if (dragged) {
         dragged = false;
+        // Do not pin the item under the pointer after a pan.
+        if ((event.target as Element).closest('.overview')) event.stopPropagation();
         return;
       }
       if (gridControl(event.target as Element)) return;
+      if ((event.target as Element).closest('.overview, .machines-note')) return;
       const step = (event.target as Element).closest<SVGElement>('[data-step]');
       if (step) {
         void goToStep(Number(step.dataset.step));
@@ -603,6 +628,7 @@ export function Canvas({
       }
     };
     const onWheel = (event: WheelEvent) => {
+      if ((event.target as Element).closest('#machine-source')) return;
       const phone = matchMedia('(max-width:760px)').matches;
       if (phone && !event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
@@ -616,7 +642,11 @@ export function Canvas({
 
     canvas.addEventListener('pointerdown', onDown);
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    canvas.addEventListener('lostpointercapture', onEnd);
+    window.addEventListener('contextmenu', finishDrag);
+    window.addEventListener('blur', finishDrag);
     canvas.addEventListener('click', onClick);
     canvas.addEventListener('dblclick', onDouble);
     canvas.addEventListener('keydown', onKey);
@@ -672,7 +702,11 @@ export function Canvas({
     return () => {
       canvas.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      canvas.removeEventListener('lostpointercapture', onEnd);
+      window.removeEventListener('contextmenu', finishDrag);
+      window.removeEventListener('blur', finishDrag);
       canvas.removeEventListener('click', onClick);
       canvas.removeEventListener('dblclick', onDouble);
       canvas.removeEventListener('keydown', onKey);
@@ -687,14 +721,12 @@ export function Canvas({
       <div className="float float-top" ref={topRef} style={topReserve ? { right: topReserve } : undefined}>
         {children}
       </div>
-      {left && (
-        <div className="rail-slot" ref={leftRef} style={{ top: bars.top, bottom: 12 }}>
-          {left}
-        </div>
-      )}
+      <div className="rail-slot" ref={leftRef} style={{ top: bars.top, bottom: 12 }}>
+        <Rail compact={compact} />
+      </div>
       {cards && (
         <div className="cards" ref={cardsRef} style={{ bottom: insets.bottom }}>
-          {cards}
+          {!compact && cards}
         </div>
       )}
       <div className="canvas" id="canvas" ref={canvasRef}>
@@ -712,6 +744,8 @@ export function Canvas({
           <g id="cam" ref={worldRef}>
             {(
               [
+                ['decision', decision.box && decision.body],
+                ['overview', overview.box && overview.body],
                 ['machines', machinesView.box && machinesView.body],
                 ['claims', claims.box && claims.body],
                 ['refinement', refinement.box && refinement.body],
@@ -778,6 +812,40 @@ export function Canvas({
         </div>
         {box && (
           <div className="zoom-box" id="zoom-box">
+            {!phone && ((decision.box && drawings > 1) || (overview.box && grid.box)) && (
+              <fieldset className="flow" aria-label="Zoom to view">
+                {decision.box && (
+                  <button
+                    className="zoom wide"
+                    type="button"
+                    aria-keyshortcuts="7"
+                    onClick={() => focusRegion('decision')}
+                  >
+                    Flow <kbd>7</kbd>
+                  </button>
+                )}
+                {overview.box && (
+                  <button
+                    className="zoom wide"
+                    type="button"
+                    aria-keyshortcuts="6"
+                    onClick={() => focusRegion('overview')}
+                  >
+                    Overview <kbd>6</kbd>
+                  </button>
+                )}
+                {grid.box && (
+                  <button
+                    className="zoom wide"
+                    type="button"
+                    aria-keyshortcuts="2"
+                    onClick={() => focusRegion('states')}
+                  >
+                    States <kbd>2</kbd>
+                  </button>
+                )}
+              </fieldset>
+            )}
             {machinesView.box && (s.selection?.kind === 'node' || s.selection?.kind === 'action') && (
               <button
                 className="zoom wide"

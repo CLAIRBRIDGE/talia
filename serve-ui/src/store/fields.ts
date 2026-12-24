@@ -71,8 +71,17 @@ export function canvasFields(s: AppState): CanvasFields {
 }
 
 /** What the views reported to an agent follow: what the canvas draws and where, and the id of the page. */
-export function viewReportFields(s: AppState): CanvasFields & Pick<AppState, 'page'> {
-  return { ...canvasFields(s), page: s.page };
+export function viewReportFields(
+  s: AppState,
+): CanvasFields & Pick<AppState, 'page' | 'decisionPins' | 'playing' | 'busy'> {
+  return {
+    ...canvasFields(s),
+    page: s.page,
+    busy: s.busy,
+    diagnostics: s.diagnostics,
+    decisionPins: s.decisionPins,
+    playing: s.playing,
+  };
 }
 
 /** While the popover is open, what its content reads and the width of the panel beside the canvas. Null while it is

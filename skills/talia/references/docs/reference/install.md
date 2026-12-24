@@ -182,6 +182,27 @@ trusted local copy instead:
 talia setup --jar /path/to/tla2tools-1.7.4.jar
 ```
 
+## Upgrading
+
+If you installed Talia with the installer script, run `talia upgrade` to check and install a newer
+published release in place:
+
+```sh
+talia upgrade --check           # check for a newer release without modifying disk
+talia upgrade                   # download, verify SHA-256, and switch the symlink
+talia upgrade --version 0.7.1   # install or switch to a specific version
+talia upgrade --json            # emit a structured JSON result
+```
+
+`talia upgrade` uses the same layout (`$HOME/.local/opt/talia` and `$HOME/.local/bin/talia`),
+glibc check, SHA-256 verification, and symlink safety rules as the installer. If your `talia`
+binary is managed outside `$HOME/.local/opt/talia` (for example by Cargo, Homebrew, or a container
+image), `talia upgrade` exits with an explanation instead of overwriting it.
+
+You can also upgrade or switch versions by rerunning the installer script directly with
+`TALIA_VERSION=<version>`. See [CLI reference: Upgrade](cli.md#upgrade) for all flags and
+environment overrides.
+
 ## Update and remove
 
 To update or switch versions, rerun the installer with `TALIA_VERSION=x`. Omit `TALIA_VERSION`

@@ -11,6 +11,7 @@ use snapshot::{RevisionCache, Snapshot};
 mod model;
 use model::model_json_from_files;
 mod checking;
+mod decision;
 pub(crate) use checking::Asker;
 use checking::{check_error_json, check_json_limited, compile_native, diagnostic, report_envelope};
 #[cfg(test)]
@@ -134,12 +135,14 @@ enum ResponseKind {
     Grid,
     Refinement,
     Graph,
+    Mcp,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Response {
     status: u16,
     content_type: &'static str,
+    allow: Option<&'static str>,
     body: String,
     kind: ResponseKind,
 }
@@ -149,7 +152,18 @@ impl Response {
         Self {
             status,
             content_type,
+            allow: None,
             body,
+            kind: ResponseKind::Fixed,
+        }
+    }
+
+    fn method_not_allowed(allow: Option<&'static str>) -> Self {
+        Self {
+            status: 405,
+            content_type: "application/json",
+            allow,
+            body: http::error_json("method not allowed"),
             kind: ResponseKind::Fixed,
         }
     }
@@ -158,6 +172,7 @@ impl Response {
         Self {
             status: 200,
             content_type: "text/plain; charset=utf-8",
+            allow: None,
             body: String::new(),
             kind,
         }
@@ -261,6 +276,7 @@ struct ReportEnvelope<'a> {
     cached: bool,
     graph_kept: Option<u64>,
     clauses: bool,
+    decision_flow: Option<&'a serde_json::value::RawValue>,
     report: &'a trace::Report,
 }
 
@@ -286,6 +302,9 @@ impl Serialize for ReportEnvelope<'_> {
             map.serialize_entry("run", &run)?;
         } else if let Some(graph) = &self.report.graph {
             map.serialize_entry("graph", graph)?;
+        }
+        if let Some(flow) = self.decision_flow {
+            map.serialize_entry("decision_flow", flow)?;
         }
         if let Some(reason) = &self.report.graph_omitted {
             map.serialize_entry("graph_omitted", reason)?;

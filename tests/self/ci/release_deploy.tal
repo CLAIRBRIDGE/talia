@@ -1,0 +1,159 @@
+# Self-model of Talia's 0.7.0 public release, site deploy, and GHCR container
+# publication state machine (.github/workflows/release.yml, site-deploy.yml,
+# container.yml).
+#
+# Models:
+# - Private draft release creation with pinned assets (`talia-site`, Linux tarballs)
+# - Pre-fix `bunx` bug on v0.7.0's tag copy of `site-deploy.yml` vs fixed `main`
+# - Repository visibility flip (private -> public)
+# - Enabling/disabling `site-deploy.yml` and `container.yml`
+# - Publishing the draft release (`release.published` event)
+# - Manual `workflow_dispatch` on protected `main` (`MODE=pin`, `tag=v0.7.0`)
+# - GHCR package visibility flip (private -> public)
+
+type SiteStatus {
+  NotDeployed
+  DeployFailedBunx
+  DeployedVerified
+}
+
+type GhcrStatus {
+  Absent
+  SkippedPrivate
+  PublishedPrivate
+  PublishedPublic
+}
+
+state repo_public: Bool
+state draft_ready: Bool
+state main_site_fixed: Bool
+state site_wf_enabled: Bool
+state container_wf_enabled: Bool
+state release_published: Bool
+state site_status: SiteStatus
+state ghcr_status: GhcrStatus
+state had_red_workflow: Bool
+
+init {
+  repo_public          = False
+  draft_ready          = True
+  main_site_fixed      = True
+  site_wf_enabled      = False
+  container_wf_enabled = False
+  release_published    = False
+  site_status          = NotDeployed
+  ghcr_status          = Absent
+  had_red_workflow     = False
+}
+
+action make_repo_public {
+  require !repo_public
+  next {
+    repo_public' = True
+  }
+}
+
+action enable_container_workflow {
+  require !container_wf_enabled
+  next {
+    container_wf_enabled' = True
+  }
+}
+
+action enable_site_workflow {
+  require !site_wf_enabled
+  next {
+    site_wf_enabled' = True
+  }
+}
+
+# Clicking Publish on the v0.7.0 draft fires `release.published` on refs/tags/v0.7.0.
+# - container.yml checks `github.event.repository.private == false` (container.yml:19).
+# - v0.7.0's tag copy of site-deploy.yml still calls `bunx` -> fails if enabled at publish time!
+action publish_v070_draft {
+  require draft_ready && !release_published
+  let next_site = if site_wf_enabled { DeployFailedBunx } else { site_status }
+  let next_ghcr = if !container_wf_enabled {
+    ghcr_status
+  } else if repo_public {
+    PublishedPrivate
+  } else {
+    SkippedPrivate
+  }
+  next {
+    release_published' = True
+    site_status'       = next_site
+    ghcr_status'       = next_ghcr
+    had_red_workflow'  = had_red_workflow || site_wf_enabled
+  }
+}
+
+# Option A: workflow_dispatch on protected `main` with tag=v0.7.0 (MODE=pin).
+action dispatch_site_from_main {
+  require release_published && site_wf_enabled && main_site_fixed && site_status != DeployedVerified
+  next {
+    site_status' = DeployedVerified
+  }
+}
+
+# Owner flips newly created GHCR package from Private to Public (permanent).
+action make_ghcr_public {
+  require repo_public && ghcr_status == PublishedPrivate
+  next {
+    ghcr_status' = PublishedPublic
+  }
+}
+
+step {
+  choose {
+    make_repo_public
+    enable_container_workflow
+    enable_site_workflow
+    publish_v070_draft
+    dispatch_site_from_main
+    make_ghcr_public
+  }
+}
+
+# Safety: GHCR can NEVER be publicly pullable while the repo is private or release is unpublished.
+invariant ghcr_public_requires_public_published_release {
+  ghcr_status == PublishedPublic => (repo_public && release_published)
+}
+
+# Safety: talia.run can NEVER deploy verified v0.7.0 assets before the release is published.
+invariant site_verified_requires_published_release {
+  site_status == DeployedVerified => release_published
+}
+
+# Safety: if container.yml runs while repo is private, it can never publish an image.
+invariant container_skips_private_repo {
+  !repo_public => (ghcr_status != PublishedPrivate && ghcr_status != PublishedPublic)
+}
+
+# Reachability: Option A reaches BOTH live talia.run + public GHCR with ZERO red workflow runs!
+reach option_a_clean_launch {
+  repo_public && release_published && site_status == DeployedVerified && ghcr_status == PublishedPublic && !had_red_workflow
+}
+
+# Reachability: confirms enabling site-deploy.yml before Publish triggers the bunx failure.
+reach premature_site_enable_hits_bunx {
+  site_status == DeployFailedBunx && had_red_workflow
+}
+
+# Reachability: confirms publishing while private causes container.yml to skip.
+reach premature_private_publish_skips_container {
+  !repo_public && release_published && ghcr_status == SkippedPrivate
+}
+
+scenario launch_v070 {}
+
+spec main {
+  allow Deadlock
+  run launch_v070
+  check ghcr_public_requires_public_published_release,
+    site_verified_requires_published_release,
+    container_skips_private_repo,
+    option_a_clean_launch,
+    premature_site_enable_hits_bunx,
+    premature_private_publish_skips_container
+}

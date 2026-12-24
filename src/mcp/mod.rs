@@ -14,9 +14,11 @@ use std::{
     thread,
 };
 
+pub(crate) use open::root;
+
 const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
-struct Session {
+pub(crate) struct Session {
     app: Arc<App>,
     page: String,
     root: PathBuf,
@@ -26,7 +28,7 @@ struct Session {
 }
 
 impl Session {
-    fn new(app: Arc<App>, page: String, root: PathBuf, given: bool) -> Self {
+    pub(crate) fn new(app: Arc<App>, page: String, root: PathBuf, given: bool) -> Self {
         Self {
             app,
             page,
@@ -53,9 +55,10 @@ pub fn run(
     serve::warn_if_exposed(address, true, engine);
     let page = serve::page_url(address);
     eprintln!("Serving {page}");
+    let session = Arc::new(Session::new(Arc::clone(&app), page, root, given));
     let shared = Arc::clone(&app);
-    thread::spawn(move || serve::serve_listener(listener, shared));
-    let session = Session::new(app, page, root, given);
+    let http_session = Arc::clone(&session);
+    thread::spawn(move || serve::serve_listener(listener, shared, http_session));
     let mut output = std::io::stdout().lock();
     for line in std::io::stdin().lock().lines() {
         let line = line.map_err(|error| error.to_string())?;
@@ -71,7 +74,7 @@ pub fn run(
     Ok(())
 }
 
-fn handle(session: &Session, line: &str) -> Option<String> {
+pub(crate) fn handle(session: &Session, line: &str) -> Option<String> {
     let message: Value = match serde_json::from_str(line) {
         Ok(message) => message,
         Err(error) => return Some(error_reply(Value::Null, -32700, &error.to_string())),

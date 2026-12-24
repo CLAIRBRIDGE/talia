@@ -238,14 +238,17 @@ type TaliaExports = {
   talia_free(pointer: number, length: number): void;
   talia_layout(pointer: number, length: number): number;
 };
-const talia = (await Bun.file(wasmPath).exists())
-  ? ((
-      await WebAssembly.instantiate(await Bun.file(wasmPath).arrayBuffer(), {
-        env: { talia_now_ms: () => performance.now() },
-      })
-    ).instance.exports as unknown as TaliaExports)
-  : null;
-if (!talia) console.warn(`No ${wasmPath}: diagrams cannot be drawn. Set TALIA_WASM.`);
+const livePort = import.meta.main && process.env.TALIA_DEV_PORT ? Number(process.env.TALIA_DEV_PORT) : null;
+const liveHost = (livePort && process.env.TALIA_DEV_HOST) || '127.0.0.1';
+const talia =
+  !livePort && (await Bun.file(wasmPath).exists())
+    ? ((
+        await WebAssembly.instantiate(await Bun.file(wasmPath).arrayBuffer(), {
+          env: { talia_now_ms: () => performance.now() },
+        })
+      ).instance.exports as unknown as TaliaExports)
+    : null;
+if (!talia && !livePort) console.warn(`No ${wasmPath}: diagrams cannot be drawn. Set TALIA_WASM.`);
 
 function layout(engine: TaliaExports, input: string): string {
   const bytes = new TextEncoder().encode(input);
@@ -357,9 +360,9 @@ if (import.meta.main)
 // Tests import the same server on a free loopback port. It exits with their process.
 export const server = Bun.serve({
   port: import.meta.main ? Number(process.env.PORT || 3200) : 0,
-  hostname: import.meta.main ? undefined : '127.0.0.1',
+  hostname: import.meta.main && !livePort ? undefined : liveHost,
   idleTimeout: 0,
-  async fetch(req) {
+  async fetch(req, local) {
     const { pathname } = new URL(req.url);
     const name = recording(req);
     if (pathname === '/') {
@@ -371,6 +374,24 @@ export const server = Bun.serve({
       );
     }
     if (pathname === '/__reload') return stream(reloads, `data: ${build}`);
+    // In live mode serve only our own UI and relay same-origin requests to a local talia serve.
+    if (livePort) {
+      const host = req.headers.get('host');
+      const origin = req.headers.get('origin');
+      if (host !== `${liveHost}:${local.port}` || (origin && origin !== `http://${host}`))
+        return new Response('Forbidden', { status: 403 });
+      if (!pathname.startsWith('/api/')) return new Response('Not found', { status: 404 });
+      const url = new URL(req.url);
+      const headers = new Headers();
+      headers.set('content-type', req.headers.get('content-type') ?? 'application/json');
+      return fetch(`http://127.0.0.1:${livePort}${pathname}${url.search}`, {
+        method: req.method,
+        headers,
+        body: req.body ? await req.arrayBuffer() : undefined,
+        signal: req.signal,
+        redirect: 'manual',
+      });
+    }
     if (pathname === '/api/events') return pageStream();
     // Sends a raw server event to the open pages, to test saves: curl -d $'event: model\ndata: {...}\n\n'. A view
     // command goes only to the page the person used last, as an agent's does.
@@ -697,4 +718,4 @@ export const server = Bun.serve({
   },
 });
 
-if (import.meta.main) console.log(`http://localhost:${server.port}/?m=tickets`);
+if (import.meta.main) console.log(`http://${liveHost}:${server.port}/${livePort ? '' : '?m=tickets'}`);

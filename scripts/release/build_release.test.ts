@@ -341,7 +341,7 @@ test("the README excerpt skips HTML headers, media URLs and alert callouts", () 
 
 test("the repository README excerpt keeps the intro and feature summary", () => {
   const text = readmeExcerpt("1.0.0-beta.1");
-  expect(text).toContain("Talia is a model checker for concurrent and distributed systems.");
+  expect(text).toContain("Talia is a language for modeling systems of any kind");
   expect(text).toContain("- **All-in-one binary.**");
   expect(text).toContain("Place the `talia` executable on PATH.");
   expect(text).not.toContain("talia.exe");

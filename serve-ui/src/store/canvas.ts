@@ -1,12 +1,6 @@
 // The views and drawings on the canvas, and what a click on the canvas selects.
 import type { Region } from '../camera';
-import {
-  autoVisibleMachines,
-  isFallbackMachine,
-  machineKind,
-  machineNodeFromValue,
-  overflowFallbackMachines,
-} from '../diagram';
+import { machineGroups, machineKind, machineNodeFromValue } from '../diagram';
 import { formatValue } from '../format';
 import { type Axes, base } from '../grid';
 import type { Transition, Value } from '../types';
@@ -63,19 +57,12 @@ export function addView(kind: View['kind'], option?: Axes | string): void {
     return;
   }
   if (kind === 'machine') {
-    const machines = s.model?.machines ?? [];
-    const auto = autoVisibleMachines(machines);
-    const overflow = overflowFallbackMachines(machines);
-    const hidden = new Set(s.hiddenMachines);
-    const hiddenAuto = auto.filter((m) => isFallbackMachine(m) && hidden.has(m.state));
-    const state =
-      typeof option === 'string'
-        ? option
-        : (hiddenAuto[0]?.state ?? overflow.find((m) => !machineViewId(s, m.state))?.state);
-    if (!state) return;
-    if (hiddenAuto.some((m) => m.state === state)) {
+    const { menu, closed } = machineGroups(s.model, s.hiddenMachines);
+    const state = typeof option === 'string' ? option : menu.find((m) => !machineViewId(s, m.state))?.state;
+    if (!state || !menu.some((m) => m.state === state) || machineViewId(s, state)) return;
+    if (closed.some((m) => m.state === state)) {
       update({ hiddenMachines: s.hiddenMachines.filter((item) => item !== state) });
-    } else if (overflow.some((m) => m.state === state) && !machineViewId(s, state)) {
+    } else {
       update({ views: [...s.views, { kind: 'machine', state }] });
     }
     return;
@@ -84,6 +71,7 @@ export function addView(kind: View['kind'], option?: Axes | string): void {
     if (!viewId(s, kind)) {
       update({
         views: [...s.views, { kind }],
+        ...(kind === 'decision' ? { decisionDismissed: false } : {}),
         ...(kind === 'graph' ? { graphDismissed: false } : {}),
       });
     }
@@ -111,8 +99,14 @@ export function removeView(id: number): void {
   }
   update({
     views: remaining,
+    ...((kind === 'overview' || kind === 'decision') &&
+    !remaining.some((v) => v.kind === 'overview' || v.kind === 'decision') &&
+    machineGroups(s.model).auto.every((m) => s.hiddenMachines.includes(m.state))
+      ? { hiddenMachines: [] }
+      : {}),
     placed,
     selection: null,
+    ...(kind === 'decision' ? { decisionDismissed: true } : {}),
     ...(kind === 'graph' ? { graphDismissed: true } : {}),
   });
 }
@@ -138,6 +132,12 @@ export function arrangeDrawings(placed: AppState['placed']): void {
 
 export function togglePanel(): void {
   update({ panel: !getState().panel });
+}
+
+export function toggleOverviewMap(): void {
+  update({
+    views: getState().views.map((v) => (v.kind === 'overview' ? { ...v, full: !v.full } : v)),
+  });
 }
 
 /** Lets the canvas arrange every drawing again. */

@@ -533,11 +533,12 @@ The tools and their arguments (`?` marks an optional one):
 | `select_trace` | `job`, `scenario?`, `page?` | Puts the counterexample trace of one job of the last `check` on the page. `scenario` is a single string (e.g. `{"job": "paid_orders_leave_paid", "scenario": "two_orders"}`). Cannot disambiguate two specs sharing the same scenario and property name; read the JSON report directly when ambiguous. |
 | `focus_step` | `step`, `page?` | Moves the page to one step of that trace; 0 is the initial state. |
 | `views` | | What the page shows, and what can be added to it. |
-| `show_view` | `kind`, `x?`, `y?`, `page?` | Adds one of the four MCP view kinds: `grid` (with axes `x` and `y`), `sequence`, `timeline`, or `matrix` (State graph and Refinement open in the workbench UI rather than through `show_view`). |
+| `show_view` | `kind`, `state?`, `instance?`, `x?`, `y?`, `page?` | Adds a drawing to the page: `overview`, `decision`, `graph`, `claims`, `refinement` (with `instance`), `machine` (with `state`), `grid` (with axes `x` and `y`), `sequence`, `timeline`, or `matrix`. |
 | `focus_view` | `drawing`, `page?` | Zooms the page to one drawing. |
 | `arrange_views` | `rows`, `page?` | Lays out the drawings in rows. |
 | `tidy_views` | `page?` | Lets the page arrange every drawing by itself again. |
 | `hide_view` | `id`, `page?` | Removes a view by its id from `views`. |
+| `control_view` | `action`, `kind?`, `name?`, `index?`, `filters?`, `page?` | Drives the open page (`select`, `clear`, `filter`, `step`, `next`, `previous`, `play`, `pause`, `walk`, `take`, `fit`, `run`) and reads back its state. |
 
 Show a trace on the page when the person must follow a counterexample step by step:
 `open` the entry file, `check`, `page` (so the person can open the URL), then

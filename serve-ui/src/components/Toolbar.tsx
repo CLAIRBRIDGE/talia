@@ -15,23 +15,21 @@ import { Logo } from './Logo';
 import { Menu } from './Menu';
 import { openChecksSheet } from './Rail';
 
-/** The button in the top command bar that folds or opens the floating left sheet. */
+/** The wordmark toggles the left sheet. */
 function PanelToggle({ open }: { open: boolean }) {
+  const label = open ? 'Hide sidebar' : 'Show sidebar';
   return (
     <button
       className="panel-toggle"
       type="button"
-      aria-label={open ? 'Fold the panel' : 'Open the panel'}
+      aria-label={`Talia — ${label}`}
       aria-expanded={open}
       aria-controls="panel"
       aria-keyshortcuts="["
-      title={open ? 'Fold the panel ([)' : 'Open the panel ([)'}
+      title={`${label}  [`}
       onClick={togglePanel}
     >
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
-        <path d="M6 2.5v11" />
-      </svg>
+      <Logo />
     </button>
   );
 }
@@ -86,24 +84,37 @@ function Verdict() {
       id="verdict"
       data-stale={stale ? '1' : undefined}
     >
-      {panel ? (
-        <b className={displayTone}>{displayHeadline}</b>
-      ) : (
-        <button
-          type="button"
-          className={`verdict-open${displayTone ? ` ${displayTone}` : ''}`}
-          title="Open checks ([)"
-          onClick={openChecksSheet}
-        >
-          {displayHeadline}
-        </button>
-      )}
-      {!stale && open != null && <span>{open} not finished</span>}
-      {!stale && counts && (
-        <span className="counts">
-          {count(counts.states)} states, {count(counts.transitions)} transitions
-        </span>
-      )}
+      <div className="verdict-text">
+        <div className="verdict-line">
+          {panel ? (
+            <b className={displayTone}>{displayHeadline}</b>
+          ) : (
+            <button
+              type="button"
+              className={`verdict-open${displayTone ? ` ${displayTone}` : ''}`}
+              title="Open checks ([)"
+              onClick={openChecksSheet}
+            >
+              {displayHeadline}
+            </button>
+          )}
+          {!stale && open != null && <span>{open} not finished</span>}
+          {!stale && conditional > 0 && <span>{conditional} conditional on an unverified view</span>}
+          {!stale &&
+            (report.report_file ? (
+              <span>from {report.report_file.split(/[\\/]/).pop()}</span>
+            ) : (
+              report.cached && <span>kept result</span>
+            ))}
+          {preview && <span>Run check for the full result</span>}
+          {stale && <span>previous run: {headline} — press Run check</span>}
+        </div>
+        {!stale && counts && (
+          <span className="counts">
+            {count(counts.states)} states, {count(counts.transitions)} transitions
+          </span>
+        )}
+      </div>
       {report.human && (
         <button
           className="output-toggle"
@@ -116,15 +127,6 @@ function Verdict() {
           <kbd aria-hidden="true">O</kbd>
         </button>
       )}
-      {!stale && conditional > 0 && <span>{conditional} conditional on an unverified view</span>}
-      {!stale &&
-        (report.report_file ? (
-          <span>from {report.report_file.split(/[\\/]/).pop()}</span>
-        ) : (
-          report.cached && <span>kept result</span>
-        ))}
-      {preview && <span>Run check for the full result</span>}
-      {stale && <span>previous run: {headline} — press Run check</span>}
     </div>
   );
 }
@@ -157,9 +159,6 @@ export function Toolbar() {
     <header className="toolbar" aria-label="Model controls and verdict">
       <div className="bar-pill rail-bar">
         <PanelToggle open={panel} />
-        <div className="mark">
-          <Logo />
-        </div>
         {sources && (
           <span className="sources" title={sources}>
             {sources}
@@ -170,7 +169,9 @@ export function Toolbar() {
         )}
         {hasModel && <RunButton />}
       </div>
-      <Verdict />
+      <div className="verdict-slot">
+        <Verdict />
+      </div>
     </header>
   );
 }
