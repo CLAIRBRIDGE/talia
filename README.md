@@ -50,7 +50,7 @@ npx skills add CLAIRBRIDGE/talia
 | --- | --- |
 | macOS 13.3+ (Apple Silicon) | Native binary via installer |
 | Linux x86-64 / ARM64 (glibc 2.31+) | Native binary via installer or [Docker](https://talia.run/docs/reference/install#docker) |
-| Windows | [WebAssembly in the browser](https://talia.run/) (native engine) or [Docker](https://talia.run/docs/reference/install#docker) for the full CLI |
+| Windows | [Docker](https://talia.run/docs/reference/install#docker) for the full Linux CLI, or [WebAssembly](https://talia.run/docs/reference/wasm) for the native engine in the browser |
 
 [Other ways to install](https://talia.run/docs/reference/install) · [Write your first model](https://talia.run/docs/learn/tutorial) · [Set up your agent](https://talia.run/docs/learn/set-up-your-agent)
 
@@ -208,7 +208,7 @@ Fault-injection tests also mutate the compiler and verify the test suite catches
 | [`examples/public/`](examples/public/) | Hand-written models and ported TLA+ specifications |
 | [`proofs/`](proofs/) | Lean 4 soundness proofs and reference evaluator |
 | [`serve-ui/`](serve-ui/) | Interactive Workbench web UI |
-| [`site/`](site/) | Documentation site and WebAssembly playground |
+| [`site/`](site/) | Documentation site and WebAssembly build |
 | [`skills/`](skills/) | Skills for coding agents |
 
 ## Known limits
