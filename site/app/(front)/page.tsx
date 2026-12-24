@@ -2,11 +2,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Metadata } from 'next';
 import { HomePaper } from '@/components/home/paper';
-import { handshakeChart } from '@/lib/home-handshake';
 import type { Machine } from '@/lib/model-view';
 import { recorded, recordOf } from '@/lib/recorded';
 
-const title = 'Talia 0.7';
+const title = 'Talia: a human-friendly, type-safe language for modeling systems';
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -52,7 +51,6 @@ export default function HomePage() {
   return (
     <HomePaper
       tcp={{ machine: namesOnly(tcp.view.machines[0]), actions: tcp.view.actions, layouts: tcp.layouts, source }}
-      run={handshakeChart(source)}
     />
   );
 }

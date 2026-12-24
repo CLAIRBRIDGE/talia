@@ -92,6 +92,18 @@ function Entry({ label, href }: Item) {
   );
 }
 
+export function MakerMark() {
+  return (
+    <a
+      href="https://clairbridge.tech"
+      className="-mx-1 inline-flex min-h-8 items-center rounded-sm px-1 pointer-coarse:min-h-11"
+    >
+      <span className="sr-only">CLAIRBRIDGE</span>
+      <span aria-hidden className="t-clairbridge inline-block h-[20px] w-[106px]" />
+    </a>
+  );
+}
+
 /** The maker's credit. The logo is public/brand/clairbridge-logo.svg, served by the site itself (.t-clairbridge in
     global.css), used as a stencil and filled with one CLAIRBRIDGE colour; its BRIDGE letters are cut out, so the
     page shows through. */
@@ -100,13 +112,7 @@ function Maker({ className = '' }: { className?: string }) {
     <p className={`flex items-center gap-2.5 font-serif text-[15px] text-(--ink-2) italic ${className}`}>
       A project by
       {/* The logo links to the maker's site. */}
-      <a
-        href="https://clairbridge.tech"
-        className="-mx-1 inline-flex min-h-8 items-center rounded-sm px-1 pointer-coarse:min-h-11"
-      >
-        <span className="sr-only">CLAIRBRIDGE</span>
-        <span aria-hidden className="t-clairbridge inline-block h-[20px] w-[106px]" />
-      </a>
+      <MakerMark />
     </p>
   );
 }

@@ -1,0 +1,28 @@
+:root.dark:has(#nd-docs-layout) {
+  --paper: #171510;
+  --desk: #090806;
+}
+.opening-desk,
+.opening-paper,
+.moving-mark {
+  position: fixed;
+  pointer-events: none;
+  inset: 0;
+  z-index: 50;
+}
+.opening-desk {
+  background: var(--desk) var(--grain);
+  opacity: 0;
+}
+.opening-paper {
+  background: var(--paper) var(--grain);
+}
+.moving-mark {
+  background: var(--ink);
+  inset: 0 auto auto 0;
+  transform-origin: top left;
+  aspect-ratio: 1830 / 686;
+  mask: url("/home-page/talia-engraved.webp") center / contain no-repeat;
+  opacity: 0;
+  z-index: 51;
+}

@@ -12,6 +12,11 @@ bun run dev          # http://localhost:3000
 bun run build        # out/
 ```
 
+The landing page lives in `components/home/paper.tsx`. Its seven sheets and Docs share the Next router.
+The dev and build scripts bundle the interactive Workbench from `../serve-ui/src`. After editing the embedded
+viewer, run `bun scripts/build-workbench.ts` and refresh. To regenerate the landing page data and Workbench
+recordings, run `TALIA_BIN=/path/to/talia bun run home:record`. See [the data sources](components/home/PROVENANCE.md).
+
 ## Where the Talia output on the pages comes from
 
 Every view, diagram, check result and demo graph that the site shows is output of the real engine:

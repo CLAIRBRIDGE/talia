@@ -70,7 +70,7 @@ export function checkRequest(options?: { property?: string[]; scenario?: string[
 }
 
 /** Puts a report in the run list and on show. */
-function addRun(report: Report, scope: string): void {
+export function addRun(report: Report, scope: string): void {
   const s = getState();
   const id = (s.runs.at(-1)?.id ?? 0) + 1;
   const summary = runSummary(report);

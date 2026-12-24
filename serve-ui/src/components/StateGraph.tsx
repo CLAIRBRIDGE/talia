@@ -434,7 +434,7 @@ export function formatEdgeReadout(
   return `${fromText} → ${toText} — ${allActions}${isLoopBack ? ' (loop back)' : ''}${reducedReadoutSuffix(reduced)}`;
 }
 
-function StateGraphBodySvg({
+export function StateGraphBodySvg({
   runId,
   layout,
   overlay,

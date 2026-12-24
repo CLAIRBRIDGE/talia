@@ -1,0 +1,66 @@
+# A reader types "car", then "cart". Replies can arrive in either order.
+type Query {
+  Empty
+  Car
+  Cart
+}
+state query: Query
+state car_pending: Bool
+state cart_pending: Bool
+state shown: Query
+
+init {
+  query        = Empty
+  car_pending  = False
+  cart_pending = False
+  shown        = Empty
+}
+
+action type_car {
+  require query == Empty
+  next {
+    query'       = Car
+    car_pending' = True
+  }
+}
+
+action type_cart {
+  require query == Car
+  next {
+    query'        = Cart
+    cart_pending' = True
+    shown'        = Empty
+  }
+}
+
+action reply_car {
+  require car_pending
+  next {
+    car_pending' = False
+    if query == Car { shown' = Car }
+  }
+}
+
+action reply_cart {
+  require cart_pending
+  next {
+    cart_pending' = False
+    shown'        = Cart
+  }
+}
+
+step {
+  choose {
+    type_car
+    type_cart
+    reply_car
+    reply_cart
+  }
+}
+
+invariant results_match { shown == Empty || shown == query }
+
+spec main {
+  allow Deadlock
+  expect Holds for results_match
+}

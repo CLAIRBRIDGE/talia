@@ -147,7 +147,7 @@ export function scenarioOptions(
 }
 
 /** Floating top-left command bar split into two islands: model controls + run verdict. */
-export function Toolbar() {
+export function Toolbar({ recorded = false }: { recorded?: boolean }) {
   const panel = useApp((s) => s.panel);
   const sources = useApp((s) => s.sources);
   const scenarioNames = useApp((s) => s.scenarios);
@@ -164,10 +164,10 @@ export function Toolbar() {
             {sources}
           </span>
         )}
-        {scenarioNames.length > 0 && (
+        {!recorded && scenarioNames.length > 0 && (
           <Menu label="Scenario" options={scenarios} value={scenario} onChange={setScenario} />
         )}
-        {hasModel && <RunButton />}
+        {!recorded && hasModel && <RunButton />}
       </div>
       <div className="verdict-slot">
         <Verdict />

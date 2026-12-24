@@ -1,0 +1,40 @@
+# One pull request, with an optional second commit.
+state revision: 1..2
+state approved: 0..2
+state merged: Bool
+
+init {
+  revision = 1
+  approved = 0
+  merged   = False
+}
+
+action approve {
+  require !merged && approved != revision
+  next { approved' = revision }
+}
+
+action push {
+  require !merged && revision == 1
+  next { revision' = 2 }
+}
+
+action merge {
+  require !merged && approved > 0
+  next { merged' = True }
+}
+
+step {
+  choose {
+    approve
+    push
+    merge
+  }
+}
+
+invariant reviewed_code_only { merged => approved == revision }
+
+spec main {
+  allow Deadlock
+  expect Counterexample for reviewed_code_only
+}

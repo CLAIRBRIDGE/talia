@@ -6,6 +6,7 @@ import { DocsDrawerA11y } from '@/components/docs/drawer-a11y';
 import { DocsSidebarFolder } from '@/components/docs/sidebar-folder';
 import { DiscordIcon } from '@/components/icons/discord';
 import { GithubIcon } from '@/components/icons/github';
+import { ReadingTransition } from '@/components/reading-transition';
 import { GITHUB_URL, SiteNav, SiteNavLinks } from '@/components/site-nav';
 import { withTaliaName } from '@/components/talia-name';
 import { baseOptions } from '@/lib/layout.shared';
@@ -188,11 +189,12 @@ function outline(): Root {
 /* The site's top nav stays on the docs. From md up it sits above the Fumadocs layout as its banner,
    sticky, and --fd-banner-height moves the sticky sidebar and outline down by its 4rem; the sidebar drops its own
    logo row and foot (app/global.css). On a phone there is one bar, Fumadocs' own: logo, Docs and Learn, search and
-   the menu; GitHub and the theme switch are in the menu drawer. */
+   the menu; GitHub and Discord are in the menu drawer. */
 export default function Layout({ children }: LayoutProps<'/docs'>) {
   const base = baseOptions();
   return (
     <div className="md:[--fd-banner-height:4rem]">
+      <ReadingTransition />
       <SiteNav variant="docs" />
       <DocsLayout
         tree={outline()}

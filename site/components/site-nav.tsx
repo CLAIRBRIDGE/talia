@@ -2,7 +2,6 @@ import { FullSearchTrigger } from 'fumadocs-ui/layouts/shared/slots/search-trigg
 import Link from 'next/link';
 import { DiscordIcon } from '@/components/icons/discord';
 import { GithubIcon } from '@/components/icons/github';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { Wordmark } from '@/components/wordmark';
 import { DISCORD_URL, GITHUB_URL } from '@/lib/shared';
 
@@ -70,7 +69,6 @@ export function SiteNav({ variant = 'page' }: { variant?: 'page' | 'docs' }) {
           >
             <DiscordIcon className="size-[18px]" />
           </a>
-          <ThemeToggle />
         </div>
       </nav>
     </header>

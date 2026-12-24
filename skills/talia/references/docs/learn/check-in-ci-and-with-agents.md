@@ -55,6 +55,33 @@ jobs:
 The workflow pins a release with `TALIA_VERSION`. If you prefer to verify the archive yourself,
 follow the manual download steps in [installation](../reference/install.md).
 
+### With Docker
+
+If you prefer not to run the install script in CI, run the published multi-architecture container
+image (`x86-64` and `ARM64`) with `docker run`:
+
+```yaml
+name: Check the model
+on: [push, pull_request]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      TALIA_IMAGE: ghcr.io/clairbridge/talia:0.7.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Format
+        run: docker run --rm -v "$PWD:/work:ro" "$TALIA_IMAGE" fmt --check .
+      - name: Check
+        run: docker run --rm -v "$PWD:/work:ro" "$TALIA_IMAGE" check --timeout 900 orders-run.tal
+```
+
+The image is distroless (no shell, non-root user, `ENTRYPOINT ["/usr/local/bin/talia"]`,
+`WORKDIR /work`), so call it with `docker run` rather than a GitHub Actions `container:` block.
+It includes the native checker and linked Z3 solver and omits Java, TLC, Apalache and Lean. See
+[Docker](../reference/install.md#docker) for details.
+
 Allow enough time for every scenario. On the native engine, `--timeout` applies separately to
 each scenario. The default is 60 s, so N scenarios can take N times as long. The workflow
 allows 15 minutes per scenario. Use `--max-millis` for a single deadline on the whole command.
