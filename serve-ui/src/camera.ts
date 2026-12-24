@@ -6,6 +6,7 @@ import { type Cam, type CameraEvent, initialCamera, step } from './camera-state'
 export type Box = { w: number; h: number };
 export type Area = Box & { x: number; y: number };
 export type Region =
+  | 'overview'
   | 'machines'
   | 'claims'
   | 'states'
@@ -48,8 +49,7 @@ const GLIDE_MS = 250;
 /** Below this scale the 12px labels of a drawing are too small to read. */
 const READABLE = 0.8;
 
-/** Keep the static-code disclosure note readable (>= 10.5 CSS px) when zoomed out and capped at normal text size (13 CSS px) at zoom >= 1. */
-const NOTE_MIN_CSS_PX = 10.5;
+/** The disclosure can only grow within the space reserved at layout time. */
 const NOTE_MAX_CSS_PX = 13;
 
 function apply(): void {
@@ -59,15 +59,13 @@ function apply(): void {
     for (const el of world.querySelectorAll<SVGGElement>('[data-machines-note]')) {
       const baseFs = Number(el.dataset.baseFs || '11');
       const rendered = baseFs * cam.k;
-      if (rendered > NOTE_MAX_CSS_PX) {
-        const s = NOTE_MAX_CSS_PX / rendered;
-        el.setAttribute('transform', `scale(${s.toFixed(4)})`);
-      } else if (rendered < NOTE_MIN_CSS_PX && rendered > 0) {
-        const s = NOTE_MIN_CSS_PX / rendered;
-        el.setAttribute('transform', `scale(${s.toFixed(4)})`);
-      } else {
-        el.removeAttribute('transform');
-      }
+      const scale = Math.min(
+        Number(el.dataset.maxScale ?? 1),
+        Math.max(1, 10.5 / rendered),
+        NOTE_MAX_CSS_PX / rendered,
+      );
+      if (scale === 1) el.removeAttribute('transform');
+      else el.setAttribute('transform', `scale(${scale})`);
     }
   }
 }
@@ -194,6 +192,16 @@ function fitted(drawing: Area): Cam | null {
   };
 }
 
+/** A trace can double the drawing height. Keep the source readable when it arrives.
+    Explicit Fit still shows both, and additional drawings always fit together. */
+function automaticArea(area: Area): Area {
+  if (regions.overview && regions.states && Object.keys(regions).length === 2) {
+    const all = fitted(area);
+    if (all && all.k < READABLE) return regions.overview;
+  }
+  return area;
+}
+
 function fitArea(area: Area): void {
   const to = fitted(area);
   if (!to) return;
@@ -262,6 +270,7 @@ export function syncCamera(
     return;
   }
   const names: Region[] = [
+    'overview',
     'machines',
     'claims',
     'states',
@@ -274,9 +283,10 @@ export function syncCamera(
   const kept = names.find((name) => beforeRegions[name] && nextRegions[name]) ?? 'states';
   const from = beforeRegions[kept];
   const at = nextRegions[kept];
-  const to = fitted(box);
+  const target = automaticArea(box);
+  const to = fitted(target);
   if (!cam || !before || !from || !at || !to) {
-    fitCamera();
+    fitArea(target);
     return;
   }
   cancelAnimationFrame(glideFrame);
@@ -302,7 +312,7 @@ export function holdCamera(): void {
 
 /** The room for the drawing changed: fit again, unless a hand placed the view. */
 export function refitCamera(): void {
-  if (state.placedBy === 'page') fitCamera();
+  if (content && state.placedBy === 'page') fitArea(automaticArea(content));
 }
 
 /** Where each drawing is now, in canvas units. */

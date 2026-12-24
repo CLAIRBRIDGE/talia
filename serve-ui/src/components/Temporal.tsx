@@ -633,19 +633,25 @@ export function ClaimCompact({
   }
 
   if (!property && state?.length) {
-    return (
-      <div className="temporal-diagram" aria-label="Declared state">
-        <div className="temporal-head">
-          <span>Declared state</span>
-        </div>
-        <ul className="rail-state-list">
-          {state.map((sv) => (
-            <li key={sv.name}>
-              <TaliaCode text={stateDeclText(sv)} />
-            </li>
-          ))}
-        </ul>
-      </div>
+    const list = (
+      <ul className="rail-state-list">
+        {state.map((sv) => (
+          <li key={sv.name}>
+            <TaliaCode text={stateDeclText(sv)} />
+          </li>
+        ))}
+      </ul>
+    );
+    return state.length > 8 ? (
+      <details className="temporal-diagram rail-declarations">
+        <summary>Declared state · {state.length}</summary>
+        {list}
+      </details>
+    ) : (
+      <section className="temporal-diagram" aria-label="Declared state">
+        <div className="temporal-head">Declared state</div>
+        {list}
+      </section>
     );
   }
 

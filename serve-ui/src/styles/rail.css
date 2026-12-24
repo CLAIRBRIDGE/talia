@@ -497,6 +497,16 @@
 .rail-step-loop:hover {
   filter: brightness(1.08);
 }
+.rail-declarations summary {
+  cursor: pointer;
+  padding-block: 5px;
+  color: var(--ink-2);
+  font: 12px var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.rail-declarations summary:hover {
+  color: var(--ink);
+}
 .rail-state-list {
   margin: 6px 0 0;
   padding: 0;
@@ -506,6 +516,11 @@
   gap: 3px;
   font: 11.5px var(--mono);
   color: var(--ink-2);
+}
+.rail-declarations .rail-state-list {
+  max-height: min(160px, 22vh);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 .rail-state-list li {
   overflow-wrap: anywhere;

@@ -62,6 +62,7 @@ function onKey(event: KeyboardEvent): void {
     3: () => focusRegion('sequence'),
     4: () => focusRegion('timeline'),
     5: () => focusRegion('matrix'),
+    6: () => focusRegion('overview'),
     f: fitCamera,
     '[': togglePanel,
     '/': focusRailFilter,

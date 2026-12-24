@@ -123,10 +123,9 @@ export function rowsAround(
   const rawLimits = free.map(
     (_, i) => free.slice(0, i + 1).reduce((sum, [, box]) => sum + box.w, 0) + i * GAP,
   );
+  const maxRowW = options?.maxRowW;
   const limits =
-    options?.maxRowW != null
-      ? [...new Set([0, options.maxRowW, ...rawLimits.filter((l) => l <= options.maxRowW!)])]
-      : rawLimits;
+    maxRowW != null ? [...new Set([0, maxRowW, ...rawLimits.filter((l) => l <= maxRowW)])] : rawLimits;
   const starts: Point[] = held
     ? [
         { x: held.x + held.w + GAP, y: held.y },
@@ -142,4 +141,25 @@ export function rowsAround(
     }
   }
   return best ?? { box: held, regions: fixed };
+}
+
+/** Machine titles and diagrams share a cell. Keep the original flow for pairs, then use
+    compact rows with independent widths so one wide diagram doesn't widen every column. */
+export function machineGrid(cells: Box[], down: boolean) {
+  const columns = cells.length < 3 ? (down ? 2 : 1) : Math.ceil(Math.sqrt(cells.length));
+  const positions: Point[] = [];
+  let w = 0;
+  let h = 0;
+  for (let i = 0; i < cells.length; i += columns) {
+    const row = cells.slice(i, i + columns);
+    let x = 0;
+    if (i) h += 36;
+    for (const cell of row) {
+      positions.push({ x, y: h });
+      w = Math.max(w, x + cell.w);
+      x += cell.w + GAP;
+    }
+    h += Math.max(...row.map((cell) => cell.h));
+  }
+  return { positions, w, h };
 }

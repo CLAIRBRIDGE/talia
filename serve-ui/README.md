@@ -7,6 +7,11 @@ file: the build overwrites it.
     bun run dev      # http://localhost:3200/?m=tickets, rebuilt and reloaded on every save
     bun run build    # writes ../src/serve/ui.html
 
+For hot reload on a real model, start `talia serve --port 14871 path/to/model.tal` in a separate terminal.
+Run `TALIA_DEV_PORT=14871 PORT=4911 bun run dev` here to serve the UI and forward API calls to that local
+process. The preview binds to loopback by default. Set `TALIA_DEV_HOST` to a specific trusted network
+address to share it. Anyone who can reach that address and port can read the model and run checks.
+
 The build needs Bun 1.4.3 (`BUN_VERSION` in `build.ts`) and stops with another version, because each version
 minifies differently and the committed page must be the build of this source byte for byte. `just test-serve-ui`
 runs `build.test.ts`, which checks that. Change `BUN_VERSION` only together with a rebuild of the page.

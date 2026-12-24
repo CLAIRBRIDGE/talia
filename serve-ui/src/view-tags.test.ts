@@ -2,16 +2,13 @@ import { beforeEach, describe, expect, test } from 'bun:test';
 import recorded from '../fixtures/view-tags.recorded.json';
 import { disclosureNoteFontSize, machinesContent, machinesDisclosure } from './components/Machines';
 import {
-  autoVisibleMachines,
   computedOnlyFallbackMachines,
   isFallbackMachine,
-  isUnwrittenFallbackMachine,
   MAX_AUTO_FALLBACK_MACHINES,
+  machineGroups,
   machineKind,
   machineNodeFromValue,
   machineNodeOf,
-  overflowFallbackMachines,
-  unwrittenFallbackMachines,
 } from './diagram';
 import { wrapActionName } from './layout';
 import {
@@ -163,16 +160,21 @@ describe('tag and Bool fallback machines', () => {
     expect(machineNodeFromValue('Unknown', 'enum', enumNodes)).toBeNull();
   });
 
-  test('autoVisibleMachines caps fallback models at 4 (tags first, then bool), excludes unwritten fallbacks, and keeps all enum machines', () => {
-    // 6 enum machines (including an unwritten one) -> all 6 open, 0 overflow
+  test('machine groups cap fallbacks at 4 and keep unwritten enums in Add view', () => {
+    // The server can send preservation edges, or no edges at all.
     const enums = [
       ...Array.from({ length: 5 }, (_, i) => syntheticMachine(`e${i}`, 'enum')),
       syntheticMachine('e5', 'enum', { unwritten: true }),
     ];
-    expect(isUnwrittenFallbackMachine(enums[5] as Machine)).toBe(false);
-    expect(autoVisibleMachines(enums).map((m) => m.state)).toEqual(['e0', 'e1', 'e2', 'e3', 'e4', 'e5']);
-    expect(overflowFallbackMachines(enums)).toEqual([]);
-    expect(unwrittenFallbackMachines(enums)).toEqual([]);
+    enums.push({ ...syntheticMachine('e6', 'enum'), edges: [] });
+    const model = { machines: enums, actions: [], properties: [] };
+    const groups = machineGroups(model);
+    expect(groups.auto.map((m) => m.state)).toEqual(['e0', 'e1', 'e2', 'e3', 'e4']);
+    expect(groups.extra.map((m) => m.state)).toEqual(['e5', 'e6']);
+    expect(groups.inputs).toEqual(groups.extra);
+    expect(
+      machineGroups({ ...model, actions: [{ name: 'write', reads: [], writes: ['e6'], card: [] }] }).auto,
+    ).toContain(enums[6]);
 
     // Unwritten fallback machines do not open or consume any of the 4 auto-open slots, and stay out of overflow
     const fallbacks = [
@@ -188,14 +190,13 @@ describe('tag and Bool fallback machines', () => {
       syntheticMachine('u_triv', 'bool', { trivial: true, unwritten: true }),
     ];
     expect(MAX_AUTO_FALLBACK_MACHINES).toBe(4);
-    expect(isUnwrittenFallbackMachine(fallbacks[0] as Machine)).toBe(true);
-    expect(isUnwrittenFallbackMachine(fallbacks[1] as Machine)).toBe(false);
-    expect(autoVisibleMachines(fallbacks).map((m) => m.state)).toEqual(['t1', 't2', 'b1', 'b2']);
-    expect(overflowFallbackMachines(fallbacks).map((m) => m.state)).toEqual(['b3', 'b4']);
-    expect(unwrittenFallbackMachines(fallbacks).map((m) => m.state)).toEqual(['u1', 'u2', 'u_triv']);
+    const fallback = machineGroups({ ...model, machines: fallbacks });
+    expect(fallback.auto.map((m) => m.state)).toEqual(['t1', 't2', 'b1', 'b2']);
+    expect(fallback.extra.map((m) => m.state)).toEqual(['b3', 'b4']);
+    expect(fallback.inputs.map((m) => m.state)).toEqual(['u1', 'u2', 'u_triv']);
     expect(computedOnlyFallbackMachines(fallbacks).map((m) => m.state)).toEqual(['b_triv']);
     expect(computedOnlyFallbackMachines(cases.bool_flag.machines).map((m) => m.state)).toEqual(['ready']);
-    expect(unwrittenFallbackMachines(cases.bool_flag.machines)).toEqual([]);
+    expect(machineGroups(cases.bool_flag).inputs).toEqual([]);
     expect(isFallbackMachine(fallbacks[0] as Machine)).toBe(true);
     expect(machineKind({})).toBe('enum');
   });
@@ -208,7 +209,7 @@ describe('tag and Bool fallback machines', () => {
     const boolNote = machinesDisclosure(
       cases.bool_flag.machines,
       0,
-      unwrittenFallbackMachines(cases.bool_flag.machines),
+      machineGroups(cases.bool_flag).inputs,
       computedOnlyFallbackMachines(cases.bool_flag.machines),
     );
     expect(boolNote).toContain("Drawn from the actions' code, not from a run");

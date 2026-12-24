@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom';
 import { type Area, currentRegions, focusRegion, type Region } from './camera';
 import { sequenceOf } from './components/Sequence';
-import { autoVisibleMachines, isFallbackMachine, overflowFallbackMachines } from './diagram';
+import { machineGroups } from './diagram';
 import type { Axes } from './grid';
 import {
   type AppState,
@@ -44,6 +44,11 @@ export function timelineReason(s: PathFields & Pick<AppState, 'views'>): string 
   return currentPath(s).length < 2 ? 'Needs a trace or a walk.' : undefined;
 }
 
+export function overviewReason(s: Pick<AppState, 'model' | 'views'>): string | undefined {
+  if (viewId(s, 'overview')) return 'Already on the canvas.';
+  return s.model ? undefined : 'Needs a model.';
+}
+
 /** Why a read and write matrix cannot be added now, or undefined when it can. */
 export function matrixReason(s: Pick<AppState, 'model' | 'views'>): string | undefined {
   if (viewId(s, 'matrix')) return 'Already on the canvas.';
@@ -80,28 +85,19 @@ export function refinementReason(
     : 'Every refines clause is on the canvas.';
 }
 
-/** Why a fallback machine (for `state`, or any remaining) cannot be added now, or undefined when it can. */
+/** Why a machine (for `state`, or any remaining) cannot be added now. */
 export function machineReason(
   s: Pick<AppState, 'model' | 'views' | 'hiddenMachines'>,
   state?: string,
 ): string | undefined {
   if (!s.model) return 'Needs a model.';
-  const hidden = new Set(s.hiddenMachines);
-  const hiddenAuto = autoVisibleMachines(s.model.machines).filter(
-    (m) => isFallbackMachine(m) && hidden.has(m.state),
-  );
-  const overflow = overflowFallbackMachines(s.model.machines);
-  if (!hiddenAuto.length && !overflow.length) return 'All machines are already on the canvas.';
+  const { menu } = machineGroups(s.model, s.hiddenMachines);
+  if (!menu.length) return 'All machines are already on the canvas.';
   if (state) {
-    if (hiddenAuto.some((m) => m.state === state)) return undefined;
-    if (overflow.some((m) => m.state === state)) {
-      return machineViewId(s, state) ? 'Already on the canvas.' : undefined;
-    }
-    return `Machine ${JSON.stringify(state)} is not in Add view.`;
+    if (!menu.some((m) => m.state === state)) return `Machine ${JSON.stringify(state)} is not in Add view.`;
+    return machineViewId(s, state) ? 'Already on the canvas.' : undefined;
   }
-  return hiddenAuto.length > 0 || overflow.some((m) => !machineViewId(s, m.state))
-    ? undefined
-    : 'Every machine is on the canvas.';
+  return menu.some((m) => !machineViewId(s, m.state)) ? undefined : 'Every machine is on the canvas.';
 }
 
 /** Why a grid cannot be added now, or undefined when it can. */
@@ -147,7 +143,7 @@ function report(s: AppState): Record<string, unknown> {
         ...(drawn ? {} : { drawn: false }),
       });
     } else if (view.kind === 'machine') {
-      const drawn = overflowFallbackMachines(s.model?.machines ?? []).some((m) => m.state === view.state);
+      const drawn = machineGroups(s.model).extra.some((m) => m.state === view.state);
       shown.push({
         id,
         kind: 'machine',
@@ -191,12 +187,7 @@ function report(s: AppState): Record<string, unknown> {
   const refinement: Record<string, unknown> = { kind: 'refinement' };
   if (refWhy) refinement.reason = refWhy;
   if (s.refines.length) refinement.instances = s.refines.map((c) => c.instance);
-  const hidden = new Set(s.hiddenMachines);
-  const hiddenAuto = autoVisibleMachines(s.model?.machines ?? []).filter(
-    (m) => isFallbackMachine(m) && hidden.has(m.state),
-  );
-  const overflow = overflowFallbackMachines(s.model?.machines ?? []);
-  const menuMachines = [...hiddenAuto, ...overflow];
+  const menuMachines = machineGroups(s.model, s.hiddenMachines).menu;
   const extraMachines: Record<string, unknown>[] = menuMachines.length
     ? [
         {
@@ -210,6 +201,7 @@ function report(s: AppState): Record<string, unknown> {
     [
       ['graph', graphReason(s)],
       ['timeline', timelineReason(s)],
+      ['overview', overviewReason(s)],
       ['matrix', matrixReason(s)],
       ['claims', claimsReason(s)],
     ] as const
@@ -273,6 +265,7 @@ function apply(command: unknown): string | undefined {
     graph: graphReason,
     sequence: sequenceReason,
     timeline: timelineReason,
+    overview: overviewReason,
     matrix: matrixReason,
     claims: claimsReason,
   } as const;

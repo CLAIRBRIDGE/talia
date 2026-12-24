@@ -16,7 +16,7 @@ export function selectReport(id: ReportId): void {
   });
 }
 
-export function selectJob(jobIndex: number): void {
+export function selectJob(jobIndex: number | null): void {
   update({ walk: null, jobIndex, step: null, selection: null });
 }
 

@@ -23,7 +23,7 @@ import {
   syncCamera,
   zoomBy,
 } from '../camera';
-import { autoVisibleMachines, isFallbackMachine, overflowFallbackMachines } from '../diagram';
+import { machineGroups } from '../diagram';
 import { useActiveSheetReadout } from '../sheetReadout';
 import {
   addView,
@@ -49,6 +49,7 @@ import {
   gridReason,
   machineReason,
   matrixReason,
+  overviewReason,
   refinementReason,
   sequenceReason,
   timelineReason,
@@ -57,6 +58,7 @@ import { machinesContent } from './Machines';
 import { matrixContent } from './Matrix';
 import { type MenuOption, PopupMenu } from './Menu';
 import { Output } from './Output';
+import { overviewContent } from './Overview';
 import { refinementContent } from './Refinement';
 import { sequenceContent } from './Sequence';
 import { stateGraphContent } from './StateGraph';
@@ -120,6 +122,7 @@ const LABELS: Record<Region, string> = {
   sequence: 'sequence chart',
   timeline: 'timeline',
   matrix: 'matrix',
+  overview: 'system overview',
 };
 
 /** The views a person can add, each greyed out with its reason when it cannot be added now. */
@@ -144,13 +147,7 @@ function addMenu(s: CanvasFields): {
           text: `Refinement: ${inst}`,
           disabled: refinementReason(s, inst),
         }));
-  const hidden = new Set(s.hiddenMachines);
-  const extraMachines: MenuOption[] = [
-    ...autoVisibleMachines(s.model?.machines ?? []).filter(
-      (m) => isFallbackMachine(m) && hidden.has(m.state),
-    ),
-    ...overflowFallbackMachines(s.model?.machines ?? []),
-  ].map((m) => ({
+  const extraMachines: MenuOption[] = machineGroups(s.model, s.hiddenMachines).menu.map((m) => ({
     value: `machine:${m.state}`,
     text: `Machine: ${m.map && m.domain ? `${m.state}[${m.domain}]` : m.state}`,
     disabled: machineReason(s, m.state),
@@ -173,6 +170,11 @@ function addMenu(s: CanvasFields): {
         value: 'timeline',
         text: 'Variable timeline',
         disabled: timelineReason(s),
+      },
+      {
+        value: 'overview',
+        text: 'System overview',
+        disabled: overviewReason(s),
       },
       {
         value: 'matrix',
@@ -247,6 +249,7 @@ export function Canvas({
   const graph = stateGraphContent(s);
   const sequence = sequenceContent(s);
   const timeline = timelineContent(s);
+  const overview = overviewContent(s);
   const matrix = matrixContent(s);
   const grid = statesContent(s);
   const [pickFacet, pickKey] = picking?.pick.split(':') ?? [];
@@ -270,7 +273,7 @@ export function Canvas({
   const maxRowW = !phone && (refinement.box || graph.box) ? desktopRowCap : undefined;
   const arrangeOptions = phone ? { singleColumn: true } : maxRowW !== undefined ? { maxRowW } : undefined;
   const buildOrder = (machinesBox: Box | null): [Region, Box | null][] => {
-    const seen = new Set<Region>(['refinement', 'graph', 'states']);
+    const seen = new Set<Region>(['overview', 'refinement', 'graph', 'states']);
     // On desktop when machines + refinement + graph are all open, place State graph right below the first row
     // (pairing a compact State grid beside machines if they fit within desktopRowCap) so the State graph sits
     // completely above the fold at 1440 px and Refinement's header remains visible directly below it.
@@ -295,6 +298,7 @@ export function Canvas({
           ['states', grid.box],
         ];
     return [
+      ['overview', overview.box],
       ...primary,
       // The other drawings come in the order the person added them.
       ...s.views.flatMap((view): [Region, Box | null][] => {
@@ -307,6 +311,7 @@ export function Canvas({
   let machinesView = machines;
   let arranged = arrange(buildOrder(machinesView.box), room, s.placed, s.moved, arrangeOptions);
   const drawings = [
+    overview.box,
     machinesView.box,
     claims.box,
     refinement.box,
@@ -547,6 +552,8 @@ export function Canvas({
     const onClick = (event: MouseEvent) => {
       if (dragged) {
         dragged = false;
+        // Do not pin the item under the pointer after a pan.
+        if ((event.target as Element).closest('.overview')) event.stopPropagation();
         return;
       }
       if (gridControl(event.target as Element)) return;
@@ -712,6 +719,7 @@ export function Canvas({
           <g id="cam" ref={worldRef}>
             {(
               [
+                ['overview', overview.box && overview.body],
                 ['machines', machinesView.box && machinesView.body],
                 ['claims', claims.box && claims.body],
                 ['refinement', refinement.box && refinement.body],
@@ -778,6 +786,26 @@ export function Canvas({
         </div>
         {box && (
           <div className="zoom-box" id="zoom-box">
+            {!phone && overview.box && grid.box && (
+              <fieldset className="flow" aria-label="Zoom to view">
+                <button
+                  className="zoom wide"
+                  type="button"
+                  aria-keyshortcuts="6"
+                  onClick={() => focusRegion('overview')}
+                >
+                  Overview <kbd>6</kbd>
+                </button>
+                <button
+                  className="zoom wide"
+                  type="button"
+                  aria-keyshortcuts="2"
+                  onClick={() => focusRegion('states')}
+                >
+                  States <kbd>2</kbd>
+                </button>
+              </fieldset>
+            )}
             {machinesView.box && (s.selection?.kind === 'node' || s.selection?.kind === 'action') && (
               <button
                 className="zoom wide"

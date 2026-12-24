@@ -110,3 +110,76 @@
 .dragging .move-handle {
   cursor: grabbing;
 }
+
+/* Source dependencies stay put as the trace moves. Hollow ports read, solid ports write. */
+.overview {
+  font: 13px var(--mono);
+  fill: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.ov-title {
+  font: 600 17px var(--sans);
+}
+.ov-heading {
+  font: 600 13px var(--sans);
+  fill: var(--ink-2);
+}
+.ov-meta,
+.ov-heading tspan,
+.ov-hint {
+  font: 12px var(--sans);
+  fill: var(--muted);
+}
+.ov-links {
+  pointer-events: none;
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: 1.1;
+}
+.ov-links.focused {
+  stroke: var(--code-type);
+  stroke-width: 1.6;
+}
+.ov-guard {
+  stroke-dasharray: 4 3;
+}
+.ov-item {
+  cursor: pointer;
+}
+.ov-band {
+  fill: transparent;
+}
+.ov-item.action .ov-band {
+  fill: var(--surface);
+  stroke: var(--rule-strong);
+}
+.ov-item circle {
+  fill: var(--paper);
+  stroke: var(--ink-2);
+  stroke-width: 1.4;
+}
+.ov-item.write circle {
+  fill: var(--ink-2);
+}
+.ov-item[data-dim] {
+  opacity: 0.36;
+}
+.ov-item[data-focus] .ov-band,
+.ov-item[data-hot] .ov-band {
+  fill: var(--sunk);
+  stroke: var(--ink-2);
+}
+.ov-item[data-live] {
+  fill: var(--mark-ink);
+}
+.ov-item[data-live] .ov-band {
+  fill: var(--mark);
+}
+.ov-item[data-live] .ov-meta,
+.ov-item[data-live] circle {
+  fill: var(--mark-ink);
+}
+.ov-item[aria-pressed="true"] .ov-band {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}

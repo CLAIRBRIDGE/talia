@@ -1,7 +1,9 @@
 // Taking the model, previews and events from the server, and the small settings the page keeps.
 import { resetCamera } from '../camera';
+import { machineGroups } from '../diagram';
 import { basename } from '../format';
 import { drawModel } from '../layout';
+import { opensOverview } from '../overview';
 import type { Diagnostic, ModelPayload, Report } from '../types';
 import { pickJobIndex } from './reports';
 import { type AppState, getState, type View } from './state';
@@ -47,20 +49,24 @@ export async function applyModel(payload: ModelPayload): Promise<void> {
     !s.model && uniqueInstances.length > 0
       ? uniqueInstances.slice(0, 2).map((instance) => ({ kind: 'refinement' as const, instance }))
       : [];
-  const views = autoRefinements.length
+  const views: View[] = autoRefinements.length
     ? [
         ...s.views,
         ...autoRefinements.filter(
           (v) => !s.views.some((x) => x.kind === 'refinement' && x.instance === v.instance),
         ),
       ]
-    : s.views;
+    : [...s.views];
+  // Let the overview have the available space on first load. Individual machines
+  // remain in Add view, and a save respects the drawings the person chose.
+  const overview = !s.model && payload.model && !refines.length && opensOverview(payload.model);
+  if (overview) views.push({ kind: 'overview' });
   if (!s.model) resetCamera();
   update({
     model: payload.model,
     refines,
     views,
-    hiddenMachines: [],
+    hiddenMachines: overview ? machineGroups(payload.model).auto.map((m) => m.state) : s.hiddenMachines,
     refinements: {},
     stateGraphs: {},
     graphDismissed: !s.model ? false : s.graphDismissed,

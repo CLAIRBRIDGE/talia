@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { arrange, covers, GAP, type Regions, rowsAround, settle, shelves } from './arrange';
+import { arrange, covers, GAP, machineGrid, type Regions, rowsAround, settle, shelves } from './arrange';
 import type { Area, Box, Region } from './camera';
 
 const room: Box = { w: 1000, h: 800 };
@@ -448,4 +448,21 @@ describe('arrange', () => {
     expect((paired.regions.refinement as Area).y).toBe(0);
     expect((paired.regions.refinement as Area).x).toBe(260 + GAP);
   });
+});
+
+test('three or more machines always share rows and columns without overlapping', () => {
+  for (const count of [3, 4, 5, 7, 12]) {
+    const cells = Array.from({ length: count }, (_, i) => ({ w: 160 + (i % 3) * 60, h: 80 + (i % 4) * 50 }));
+    for (const down of [true, false]) {
+      const grid = machineGrid(cells, down);
+      expect(new Set(grid.positions.map((p) => p.x)).size).toBeGreaterThan(1);
+      expect(new Set(grid.positions.map((p) => p.y)).size).toBeGreaterThan(1);
+      const placed = cells.map((box, i) => ({ ...box, ...grid.positions[i] }));
+      for (const cell of placed) {
+        expect(cell.x + cell.w).toBeLessThanOrEqual(grid.w);
+        expect(cell.y + cell.h).toBeLessThanOrEqual(grid.h);
+        expect(placed.some((other) => other !== cell && covers(cell, other))).toBe(false);
+      }
+    }
+  }
 });

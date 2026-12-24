@@ -27,12 +27,12 @@ export type Selection =
 /** Where the selection was clicked, on screen. */
 export type Anchor = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 
-/** A view the person added: a grid with its own axes on the same states, a refinement sheet for one clause, an overflow fallback machine, or a single sheet. */
+/** A view the person added: a grid with its own axes on the same states, a refinement sheet for one clause, an extra machine, or a single sheet. */
 export type View =
   | { kind: 'grid'; axes: Axes }
   | { kind: 'refinement'; instance: string }
   | { kind: 'machine'; state: string }
-  | { kind: 'graph' | 'sequence' | 'timeline' | 'matrix' | 'claims' };
+  | { kind: 'graph' | 'sequence' | 'timeline' | 'overview' | 'matrix' | 'claims' };
 
 export type Run = { id: number; gen: number; scope: string; report: Report };
 export type HistoryEntry = {
@@ -105,7 +105,7 @@ export type AppState = {
   acceptViews: boolean;
   /** The views added beside the machines and the main grid. A view's id is its position here plus one. */
   views: View[];
-  /** Auto-opened fallback (`tags` / `bool`) machines closed by the person; re-openable from Add view. */
+  /** Source machines tucked away on load or closed by the person; re-openable from Add view. */
   hiddenMachines: string[];
   /** The left panel is open; folded, it is a thin strip and the canvas takes its room. */
   panel: boolean;

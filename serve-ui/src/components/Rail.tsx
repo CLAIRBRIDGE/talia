@@ -90,6 +90,7 @@ type RowProps = {
   badge?: { text: string; tone: 'ok' | 'bad' };
   ariaLabel?: string;
   current?: boolean;
+  expandable?: boolean;
   disabled?: boolean;
   extra?: string;
   /** The tokens that light this row with the same thing in other views. */
@@ -105,6 +106,7 @@ function Row({
   badge,
   ariaLabel,
   current,
+  expandable,
   disabled,
   extra = '',
   hover,
@@ -117,6 +119,7 @@ function Row({
       data-links={hover}
       aria-label={ariaLabel}
       disabled={disabled}
+      aria-expanded={expandable ? current : undefined}
       aria-current={current ? 'true' : undefined}
       onClick={onClick}
     >
@@ -330,8 +333,9 @@ function Checks({
                     : undefined
               }
               ariaLabel={`${jobName(job)}, ${stale ? 'model changed since last check' : job.actual}`}
+              expandable
               current={index === jobIndex}
-              onClick={() => selectJob(index)}
+              onClick={() => selectJob(index === jobIndex ? null : index)}
             />
             {index === jobIndex && (
               <div className="check-text">
@@ -382,6 +386,7 @@ function Actions({
             key={item.name}
             label={item.name}
             small={item.env ? 'env' : hasGuard ? 'cannot take' : notTaken ? 'not reached' : ''}
+            expandable
             current={selected === item.name}
             extra={` plain${notTaken ? ' stale' : ''}`}
             hover={actionLink(item.name)}
