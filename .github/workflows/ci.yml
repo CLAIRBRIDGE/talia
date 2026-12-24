@@ -55,6 +55,8 @@ jobs:
       tools: ${{ steps.plan.outputs.tools }}
       lean: ${{ steps.plan.outputs.lean }}
       wasm: ${{ steps.plan.outputs.wasm }}
+      rust: ${{ steps.plan.outputs.rust }}
+      recursion: ${{ steps.plan.outputs.recursion }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,6 +85,12 @@ jobs:
         run: |
           bun install --frozen-lockfile --ignore-scripts
           bun run check
+      - name: Verify README release excerpt
+        if: steps.plan.outputs.readme_excerpt == 'true'
+        working-directory: scripts
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          bun test release/build_release.test.ts
       - name: Run selected standalone fixtures
         if: steps.plan.outputs.static == 'true'
         env:
@@ -198,8 +206,10 @@ jobs:
         if: ${{ !github.event.repository.fork }}
         run: python3 -B scripts/z3/z3_r2.py restore-public release
       - name: Format
+        if: needs.classify.outputs.rust == 'true'
         run: cargo fmt --check
       - name: Just 1.43.0
+        if: needs.classify.outputs.serve_ui == 'true' || needs.classify.outputs.wasm == 'true' || needs.classify.outputs.class == 'engine' || needs.classify.outputs.site == 'true' || needs.classify.outputs.base == ''
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/just"
@@ -217,6 +227,7 @@ jobs:
       - name: Report Z3 installation and save for later builds
         uses: ./.github/actions/reuse-z3
       - name: Clippy
+        if: needs.classify.outputs.rust == 'true'
         shell: bun scripts/ci/measure.ts clippy "{0}"
         run: |
           rustup component add clippy
@@ -225,7 +236,7 @@ jobs:
         run: bun scripts/ci/check_test_hooks.ts --binary target/ci-release/talia
       - name: The wasm build, smoke and parity
         shell: bun scripts/ci/measure.ts wasm "{0}"
-        if: needs.classify.outputs.serve_ui == 'true' || needs.classify.outputs.wasm == 'true' || contains(fromJSON('["tooling", "workflow", "engine"]'), needs.classify.outputs.class)
+        if: needs.classify.outputs.serve_ui == 'true' || needs.classify.outputs.wasm == 'true' || needs.classify.outputs.class == 'engine'
         env:
           TALIA_BIN: target/ci-release/talia
         run: |
@@ -294,10 +305,12 @@ jobs:
         env:
           LANE: ${{ needs.classify.outputs.lanes == '[]' && 'local' || 'extras' }}
           BASE: ${{ needs.classify.outputs.base }}
+          CHECK_WASM: ${{ needs.classify.outputs.wasm }}
           TALIA_REQUIRE_TOOLS: "1"
           TALIA_BIN: target/ci-release/talia
         run: bun scripts/ci/checks.ts remaining
       - name: Recursive forms in the emitted TLA+
+        if: needs.classify.outputs.recursion == 'true'
         shell: bun scripts/ci/measure.ts recursion "{0}"
         run: python3 scripts/tlc/check_tla_recursion.py --talia target/ci-release/talia
       - name: Report step times and resource use
@@ -520,6 +533,7 @@ jobs:
         if: ${{ !github.event.repository.fork }}
         run: python3 -B scripts/z3/z3_r2.py restore-public release
       - name: Just 1.43.0
+        if: needs.classify.outputs.wasm == 'true' || needs.classify.outputs.class == 'engine' || needs.classify.outputs.site == 'true'
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/just"
@@ -540,7 +554,7 @@ jobs:
         run: bun scripts/ci/check_test_hooks.ts --binary target/ci-release/talia
       - name: The wasm build, smoke and parity
         shell: bun scripts/ci/measure.ts wasm "{0}"
-        if: needs.classify.outputs.wasm == 'true' || contains(fromJSON('["tooling", "workflow", "engine"]'), needs.classify.outputs.class)
+        if: needs.classify.outputs.wasm == 'true' || needs.classify.outputs.class == 'engine'
         env:
           TALIA_BIN: target/ci-release/talia
         run: |

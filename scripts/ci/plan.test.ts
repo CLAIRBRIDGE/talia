@@ -10,18 +10,22 @@ import { checks, contracts, plan } from "./plan.ts";
 const rules = readRules();
 const selected = (...paths: string[]) => checks(paths, "base", "github", select(paths, rules));
 
-test("contracts retain embedded examples, tables, indented blocks and fence lengths", () => {
-  for (const fragment of [
-    "~~~tal\nmodel\n~~~",
-    "~~~\n~~~",
-    "| model |",
-    "    model",
-    "<Demo />",
-    "> example",
-    "\tblock",
-    "---",
-  ]) {
+test("contracts retain embedded examples, indented code, fence lengths and MDX components while ignoring tables and HTML layout", () => {
+  for (const fragment of ["~~~tal\nmodel\n~~~", "~~~\n~~~", "    model", "\tblock"]) {
     expect(contracts(fragment)).not.toEqual([]);
+  }
+  for (const layout of [
+    "| model |",
+    "> [!NOTE]\n> example",
+    "---",
+    '<div align="center">\n    <p>Logo</p>\n</div>',
+    '<picture>\n    <img src="a.png" />\n</picture>',
+  ]) {
+    expect(contracts(layout), layout).toEqual([]);
+  }
+  for (const jsx of ["<Demo />", '<LiveModel file="a.tal" />', "value {x}"]) {
+    expect(contracts(jsx, false, true), jsx).not.toEqual([]);
+    expect(contracts(jsx, false, false), jsx).toEqual([]);
   }
   expect(contracts("```sh\nversion=$tag\n```", true)).toEqual([]);
   for (const fence of ["talia", "json", "text", "report", "talia fragment"]) {
@@ -144,14 +148,50 @@ test("the CLI compares actual Git trees for PRs, rewinds, renames and deletions"
       class: "workflow",
       static: true,
       ci_scripts: true,
+      readme_excerpt: false,
       pages: false,
       mode: "github",
       records: false,
+      rust: false,
+      recursion: false,
       lanes: [],
     };
     expect(cli(push)).toMatchObject(scripts);
+    const readmeBase = git("rev-parse", "HEAD");
+    save(
+      "README.md",
+      '<div align="center">\n    <p>Talia</p>\n</div>\n\n| A | B |\n| --- | --- |\n\n> [!NOTE]\n> Hi\n',
+    );
+    snapshot();
+    expect(cli({ GITHUB_EVENT_NAME: "pull_request", PR_BASE: readmeBase, DEFAULT_MODE: "blacksmith" })).toMatchObject({
+      class: "tooling",
+      static: true,
+      pages: false,
+      ci_scripts: false,
+      readme_excerpt: true,
+      mode: "github",
+      rust: false,
+      recursion: false,
+      wasm: false,
+    });
+    const metaBase = git("rev-parse", "HEAD");
+    save("CHANGELOG.md", "## Unreleased\n");
+    save("Dockerfile", "FROM scratch\n");
+    save(".github/actionlint.yaml", "self-hosted-runner:\n  labels: []\n");
+    save("scripts/biome.json", "{}\n");
+    snapshot();
+    expect(cli({ GITHUB_EVENT_NAME: "pull_request", PR_BASE: metaBase, DEFAULT_MODE: "blacksmith" })).toMatchObject({
+      class: "tooling",
+      static: true,
+      pages: false,
+      ci_scripts: true,
+      readme_excerpt: false,
+      mode: "github",
+      rust: false,
+      recursion: false,
+      wasm: false,
+    });
     save(release, "    Roll back\n```sh\ndocker pull image\n```\n");
-    save("README.md", "after\n");
     snapshot();
     for (const event of [push, { GITHUB_EVENT_NAME: "pull_request", PR_BASE: start }]) {
       expect(cli(event)).toMatchObject({ ...scripts, pages: true });

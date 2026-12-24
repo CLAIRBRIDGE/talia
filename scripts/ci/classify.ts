@@ -29,6 +29,13 @@ const plain = new Set([
   "src/serve/PROTOCOL.md",
   "tests/README.md",
 ]);
+const standaloneWorkflows = new Set([
+  ".github/workflows/site-deploy.yml",
+  ".github/workflows/container.yml",
+  ".github/workflows/z3-publish.yml",
+  ".github/actionlint.yaml",
+  ".github/allowed_signers",
+]);
 const libraryNotices = new Set(["libraries/LICENSE.CommunityModules", "libraries/tla/standard/LICENSE"]);
 const tooling = new Set(["cli", "lsp", "format", "serve", "view", "wasm", "tooling", "mcp"]);
 const files = new Set(["format.rs", "view.rs", "wasm.rs", "main.rs", "tooling.rs", "artifact.rs"]);
@@ -49,6 +56,7 @@ export function classifyPath(path: string): Change {
     return "engine";
   }
   if (/^(grammar|libraries|vendor|\.cargo)\//.test(path) || path === ".gitmodules") return "engine";
+  if (standaloneWorkflows.has(path)) return "tooling";
   if (/^(\.github|\.config)\//.test(path) || ["Cargo.toml", "Cargo.lock", "build.rs", "tool-stack.conf"].includes(path))
     return "workflow";
   if (

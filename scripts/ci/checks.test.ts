@@ -30,6 +30,9 @@ test("manual previews and remaining checks use the same base without running the
       wasm,
       { cmd: [...changed, "--lane", LANE, "--run"], binary, fuzzBinary: binary },
     ]);
+    expect(checks("remaining", { BASE, LANE, TALIA_BIN, CHECK_WASM: "false" })).toEqual([
+      { cmd: [...changed, "--lane", LANE, "--run"], binary, fuzzBinary: binary },
+    ]);
   }
   expect(checks("remaining", { BASE, LANE: "extras", TALIA_BIN: "/path with spaces/talia" })).toEqual([
     wasm,
