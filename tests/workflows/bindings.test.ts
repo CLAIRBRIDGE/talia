@@ -122,7 +122,12 @@ test("all incoming PRs and main download Z3 anonymously, runs inside forks use s
       for (const event_name of ["pull_request", "push", "workflow_dispatch"]) {
         for (const external of [false, true]) {
           const event = { repository: { fork }, pull_request: { head: { repo: { fork: external } } } };
-          expect(evaluate(required(restore.if, name), { github: { event_name, event } })).toBe(String(!fork));
+          expect(
+            evaluate(required(restore.if, name), {
+              github: { event_name, event },
+              needs: { classify: { outputs: { ui_only: "false" } } },
+            }),
+          ).toBe(String(!fork));
         }
       }
     }
@@ -388,6 +393,7 @@ test("job conditions and dependencies agree with the required result on each rou
             emitter: "false",
             rust: "false",
             recursion: "false",
+            ui_only: "false",
             isolate: String(!lightweight),
             pages: String(pages),
             proofs: String(proofs),
@@ -444,6 +450,7 @@ test("job conditions and dependencies agree with the required result on each rou
           emitter: "true",
           rust: "true",
           recursion: "true",
+          ui_only: "true",
           lanes: '["tools"]',
           base: "",
           mode: "blacksmith",
@@ -486,6 +493,7 @@ test("fast skips Format, Clippy, Just, wasm and TLA recursion when not selected"
           site: "false",
           rust: "false",
           recursion: "false",
+          ui_only: "false",
         },
       },
     },
@@ -507,6 +515,7 @@ test("fast skips Format, Clippy, Just, wasm and TLA recursion when not selected"
           class: "engine",
           rust: "true",
           recursion: "true",
+          ui_only: "false",
         },
       },
     },
@@ -520,6 +529,34 @@ test("fast skips Format, Clippy, Just, wasm and TLA recursion when not selected"
   ]) {
     expect(evaluate(required(stepByName(name).if, name), engine), name).toBe("true");
   }
+  const uiOnly = {
+    needs: {
+      classify: {
+        outputs: {
+          ...nonRust.needs.classify.outputs,
+          serve_ui: "true",
+          ui_only: "true",
+        },
+      },
+    },
+    github: { event: { repository: { fork: false } } },
+    inputs: { parallel: false },
+  };
+  for (const name of [
+    "Check out pinned Z3 source",
+    "Install TLC for workbench fixtures",
+    "Check Java and TLC before building for workbench tests",
+    "Download and verify Z3 from z3.talia.run",
+    "Just 1.43.0",
+    "Build CI release CLI",
+    "Report Z3 installation and save for later builds",
+    "No test hook in the CI release CLI",
+    "The wasm build, smoke and parity",
+    "Run remaining selected checks",
+  ]) {
+    expect(evaluate(required(stepByName(name).if, name), uiOnly), name).toBe("false");
+  }
+  expect(evaluate(required(stepByName("Build layout wasm for Workbench").if, "ui_only wasm"), uiOnly)).toBe("true");
 });
 
 test("Bun setup verifies each supported bundle before exporting its path", () => {

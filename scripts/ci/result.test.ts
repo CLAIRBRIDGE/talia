@@ -25,6 +25,7 @@ test("CI result rejects missing, failed, cancelled and unexpected jobs for each 
       emitter: "false",
       rust: "false",
       recursion: "false",
+      ui_only: "false",
       isolate: String(!pages),
       static: String(pages),
       pages: String(pages),
