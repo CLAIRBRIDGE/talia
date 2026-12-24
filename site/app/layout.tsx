@@ -15,6 +15,7 @@ const serif = Source_Serif_4({
   variable: '--font-talia-serif',
 });
 const sans = Schibsted_Grotesk({
+  preload: false,
   subsets: ['latin'],
   weight: ['400', '500', '600'],
   style: ['normal', 'italic'],
@@ -22,7 +23,12 @@ const sans = Schibsted_Grotesk({
 });
 // JetBrains Mono: its ligatures are on by default and cover every Talia operator, |-> && || .. included (Paper Mono
 // was tried and dropped for lacking those).
-const mono = JetBrains_Mono({ subsets: ['latin'], style: ['normal', 'italic'], variable: '--font-talia-mono' });
+const mono = JetBrains_Mono({
+  preload: false,
+  subsets: ['latin'],
+  style: ['normal', 'italic'],
+  variable: '--font-talia-mono',
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -34,11 +40,7 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: LayoutProps<'/'>) {
   return (
-    <html
-      lang="en"
-      className={`t-drawing ${serif.variable} ${sans.variable} ${mono.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="en" className={`dark t-drawing ${serif.variable} ${sans.variable} ${mono.variable}`}>
       <body className="flex min-h-screen flex-col font-sans">
         <Provider>{children}</Provider>
         {/* Dev-only code colour panel, kept for future tuning. Never in production builds. */}

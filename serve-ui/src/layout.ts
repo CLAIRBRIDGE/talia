@@ -542,7 +542,7 @@ async function fetchLayout(input: string): Promise<string> {
 
 /** Draws every machine of a model ahead of showing it. `plan` asks for layouts one at a time and its next question can
     depend on the last answer, so each new input is fetched and the plan runs again. Gives the error's text, if any. */
-export async function drawModel(model: Model): Promise<string | null> {
+export async function drawModel(model: Model, layout = fetchLayout): Promise<string | null> {
   try {
     for (const machine of model.machines) {
       if (machine.trivial) continue;
@@ -563,7 +563,7 @@ export async function drawModel(model: Model): Promise<string | null> {
           } catch (error) {
             if (error !== MISSING) throw error;
           }
-          outputs.set(wanted, await fetchLayout(wanted));
+          outputs.set(wanted, await layout(wanted));
         }
       }
       drawings.set(machine, both as { across: Drawn; down: Drawn });

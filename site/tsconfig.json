@@ -15,6 +15,10 @@
     "jsx": "react-jsx",
     "incremental": true,
     "paths": {
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "zustand": ["./node_modules/zustand"],
+      "zustand/*": ["./node_modules/zustand/*"],
       "@/*": ["./*"]
     },
     "plugins": [

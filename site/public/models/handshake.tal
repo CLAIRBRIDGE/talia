@@ -1,0 +1,460 @@
+reach both_established {
+  all p in peers { connstate[p] == Established }
+}
+
+spec handshake {
+  check both_established
+  run aptcp
+  expect Witness for both_established
+}
+
+# Port of tlaplus/Examples specifications/tcp/tcp.tla, specifications/tcp/APtcp.tla and
+# specifications/tcp/MCtcp.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see examples/public/upstream/LICENSE.md in the Talia repository).
+type Peer {
+  A
+  B
+}
+
+type ConnState {
+  Listen
+  Closed
+  SynSent
+  SynReceived
+  Established
+  FinWait1
+  FinWait2
+  Closing
+  CloseWait
+  LastAck
+  TimeWait
+}
+
+type Msg {
+  Syn
+  SynAck
+  Ack
+  Rst
+  Fin
+  AckOfFin
+}
+
+param peers: Set(Peer)
+
+# Selects Init (APtcp) or MCInit (MCtcp); see PORT-NOTES.md.
+param mc_init: Bool
+
+assume peers_assumption { peers.size == 2 }
+
+const states = {
+  Listen, Closed, SynSent, SynReceived, Established, FinWait1, FinWait2,
+  Closing, CloseWait, LastAck, TimeWait
+}
+
+const messages = {Syn, SynAck, Ack, Rst, Fin, AckOfFin}
+
+state tcb[peers]: Bool
+state connstate[peers]: ConnState
+state network[peers]: List(Msg)
+
+# Init (APtcp) or MCInit (MCtcp), selected by mc_init. The choice of node only
+# matters for MCInit; for Init every choice gives the same single state.
+init {
+  choose node in peers {
+    tcb       = {p in peers |-> mc_init}
+    connstate = {p in peers |-> if mc_init { if p == node { SynSent } else { Listen } } else { Closed }}
+    network   = {p in peers |-> if mc_init && p != node { [Syn] } else { [] }}
+  }
+}
+
+# NoRetransmission == \A p \in Peers : \A i \in 1..Len(network[p]) - 1 :
+#   network[p][i] # network[p][i + 1] (the CONSTRAINT of MCtcp.cfg)
+derived no_retransmission = all p in peers {
+  all i in set.range(0, list.length(network[p]) - 2) { network[p][i] != network[p][i + 1] }
+}
+
+fn push(net: Map(Peer, List(Msg)), to: Peer, msg: Msg) -> Map(Peer, List(Msg)) {
+  {..net, to: net[to] + [msg]}
+}
+
+fn pop(net: Map(Peer, List(Msg)), at: Peer) -> Map(Peer, List(Msg)) {
+  {..net, at: net[at][1:]}
+}
+
+fn reply(net: Map(Peer, List(Msg)), local: Peer, remote: Peer, msg: Msg) -> Map(Peer, List(Msg)) {
+  {..net, remote: net[remote] + [msg], local: net[local][1:]}
+}
+
+# User commands
+
+action passive_open(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == Closed
+  next {
+    connstate'[local] = Listen
+    tcb'[local]       = True
+  }
+}
+
+action active_open(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == Closed
+  let after = push(network, remote, Syn)
+  next {
+    network'          = after
+    connstate'[local] = SynSent
+    tcb'[local]       = True
+  }
+}
+
+action close_syn_sent(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == SynSent
+  next {
+    connstate'[local] = Closed
+    tcb'[local]       = False
+  }
+}
+
+action close_syn_received(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == SynReceived
+  let after = push(network, remote, Fin)
+  next {
+    network'          = after
+    connstate'[local] = FinWait1
+  }
+}
+
+action send(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == Listen
+  let after = push(network, remote, Syn)
+  next {
+    network'          = after
+    connstate'[local] = SynSent
+  }
+}
+
+action close_listen(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == Listen
+  next {
+    connstate'[local] = Closed
+    tcb'[local]       = False
+  }
+}
+
+action close_established(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == Established
+  let after = push(network, remote, Fin)
+  next {
+    network'          = after
+    connstate'[local] = FinWait1
+  }
+}
+
+action close_close_wait(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == CloseWait
+  let after = push(network, remote, Fin)
+  next {
+    network'          = after
+    connstate'[local] = LastAck
+  }
+}
+
+action user {
+  choose local in peers {
+    choose remote in peers {
+      choose {
+        active_open(local, remote)
+        passive_open(local, remote)
+        close_syn_sent(local, remote)
+        close_syn_received(local, remote)
+        close_listen(local, remote)
+        close_established(local, remote)
+        close_close_wait(local, remote)
+        send(local, remote)
+      }
+    }
+  }
+}
+
+# System
+
+action syn_sent(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == SynSent
+  choose {
+    action {
+      require list.is_prefix([Syn], network[local])
+      let after = reply(network, local, remote, SynAck)
+          next {
+        network'          = after
+        connstate'[local] = SynReceived
+      }
+    }
+    action {
+      require list.is_prefix([SynAck], network[local])
+      let after = reply(network, local, remote, Ack)
+          next {
+        network'          = after
+        connstate'[local] = Established
+      }
+    }
+  }
+}
+
+action syn_received(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == SynReceived
+  choose {
+    action {
+      require list.is_prefix([Rst], network[local])
+      next {
+        network'          = pop(network, local)
+        connstate'[local] = Listen
+      }
+    }
+    action {
+      require list.is_prefix([Ack], network[local])
+      next {
+        network'          = pop(network, local)
+        connstate'[local] = Established
+      }
+    }
+  }
+}
+
+action listen(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == Listen
+  require list.is_prefix([Syn], network[local])
+  let after = reply(network, local, remote, SynAck)
+  next {
+    network'          = after
+    connstate'[local] = SynReceived
+  }
+}
+
+action established(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == Established
+  require list.is_prefix([Fin], network[local])
+  let after = reply(network, local, remote, AckOfFin)
+  next {
+    network'          = after
+    connstate'[local] = CloseWait
+  }
+}
+
+action fin_wait_1(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == FinWait1
+  choose {
+    action {
+      require list.is_prefix([Fin], network[local])
+      let after = reply(network, local, remote, AckOfFin)
+          next {
+        network'          = after
+        connstate'[local] = Closing
+      }
+    }
+    action {
+      require list.is_prefix([AckOfFin], network[local])
+      next {
+        network'          = pop(network, local)
+        connstate'[local] = FinWait2
+      }
+    }
+  }
+}
+
+action fin_wait_2(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == FinWait2
+  require list.is_prefix([Fin], network[local])
+  let after = reply(network, local, remote, AckOfFin)
+  next {
+    network'          = after
+    connstate'[local] = TimeWait
+  }
+}
+
+action closing(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == Closing
+  require list.is_prefix([AckOfFin], network[local])
+  next {
+    network'          = pop(network, local)
+    connstate'[local] = TimeWait
+  }
+}
+
+action last_ack(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == LastAck
+  require list.is_prefix([AckOfFin], network[local])
+  next {
+    network'          = pop(network, local)
+    connstate'[local] = Closed
+  }
+}
+
+action time_wait(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == TimeWait
+  require tcb[local]
+  next {
+    connstate'[local] = Closed
+    tcb'[local]       = False
+  }
+}
+
+# Note 2: FIN-WAIT-1 to TIME-WAIT when a FIN arrives and the local FIN is
+# also acknowledged.
+action note2(local: Peer, remote: Peer) {
+  require local != remote
+  require connstate[local] == FinWait1
+  require list.is_prefix([Fin, AckOfFin], network[local])
+  let after = {..network, remote: network[remote] + [AckOfFin], local: network[local][2:]}
+  next {
+    network'          = after
+    connstate'[local] = TimeWait
+  }
+}
+
+action system {
+  choose local in peers {
+    choose remote in peers {
+      choose {
+        syn_sent(local, remote)
+        syn_received(local, remote)
+        listen(local, remote)
+        established(local, remote)
+        fin_wait_1(local, remote)
+        fin_wait_2(local, remote)
+        closing(local, remote)
+        last_ack(local, remote)
+        time_wait(local, remote)
+        note2(local, remote)
+      }
+    }
+  }
+}
+
+# Note 3: a RST can be sent from any state with a transition to TIME-WAIT;
+# receipt of a RST results in LISTEN or CLOSED.
+action note3(local: Peer, remote: Peer) {
+  require local != remote
+  choose {
+    action {
+      require tcb[local]
+      let after = push(network, remote, Rst)
+          next {
+        network'          = after
+        connstate'[local] = TimeWait
+      }
+    }
+    action {
+      require list.is_prefix([Rst], network[local])
+      choose {
+        action {
+          next {
+            network'          = pop(network, local)
+            connstate'[local] = Listen
+          }
+        }
+        action {
+          next {
+            network'          = pop(network, local)
+            connstate'[local] = Closed
+          }
+        }
+      }
+    }
+  }
+}
+
+action reset {
+  choose local in peers {
+    choose remote in peers {
+      note3(local, remote)
+    }
+  }
+}
+
+# Upstream: WF_vars(\E local, remote \in Peers: CLOSE_SYN_SENT(local, remote))
+action close_syn_sent_any {
+  choose local in peers {
+    choose remote in peers {
+      close_syn_sent(local, remote)
+    }
+  }
+}
+
+step {
+  choose {
+    system
+    reset
+    user
+  }
+}
+
+invariant type_ok {
+  all p in peers {
+    connstate[p] in states && list.to_set(network[p]) subseteq messages
+  }
+}
+
+invariant inv {
+  all local, remote in {p in peers | list.is_empty(network[p])} {
+    connstate[local] == Established <=> connstate[remote] == Established
+  }
+}
+
+temporal prop {
+  always {
+    all p in peers {
+      connstate[p] == SynSent => eventually {
+        connstate[p] in {Established, Listen, Closed}
+      }
+    }
+  }
+}
+
+# APtcp.cfg: Peers <- PeersVal, INIT Init, NEXT Next, INVARIANT Inv.
+# Upstream PeersVal is {"p1_OF_PEER", "p2_OF_PEER"}; the two peers are A and B.
+scenario aptcp {
+  peers   = {A, B}
+  mc_init = False
+}
+
+# MCtcp.cfg: A, B model values; Peers <- peers; Init <- MCInit;
+# CONSTRAINT NoRetransmission; ACTION_CONSTRAINT SingleActiveOpen.
+scenario mctcp {
+  peers   = {A, B}
+  mc_init = True
+}
+
+spec ap {
+  check inv
+  run aptcp
+  expect Holds for inv
+}
+
+# SingleActiveOpen == ~ \E local, remote \in Peers : ACTIVE_OPEN(local, remote)
+#   \/ PASSIVE_OPEN(local, remote) \/ SEND(local, remote) (the ACTION_CONSTRAINT of MCtcp.cfg)
+spec mc {
+  constraint no_retransmission
+  action constraint !any local, remote in peers {
+    active_open(local, remote) || passive_open(local, remote) || send(local, remote)
+  }
+  check type_ok, inv, prop
+  fair system
+  fair close_syn_sent_any
+  run mctcp
+  expect Holds for type_ok, inv, prop
+}

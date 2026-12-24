@@ -1,0 +1,380 @@
+# Port of tlaplus/Examples specifications/MultiCarElevator/Elevator.tla at
+# commit a997ee6813b7c20951311e3658a8579270d9f306 (MIT; see ../../upstream/LICENSE.md).
+
+# The cfg model values: Person = {p1, p2, p3}, Elevator = {e1, e2, e3}; each
+# scenario binds the subset its cfg uses.
+type Person {
+  P1
+  P2
+  P3
+}
+
+type Elevator {
+  E1
+  E2
+  E3
+}
+
+# Direction = {"Up", "Down"} plus "Stationary" (ElevatorDirectionState).
+type Direction {
+  Up
+  Down
+  Stationary
+}
+
+# A person's location is a Floor or an Elevator.
+type Location {
+  AtFloor(floor: Int)
+  InCar(car: Elevator)
+}
+
+type PersonRec {
+  PersonRec(location: Location, destination: Int, waiting: Bool)
+}
+
+type ElevatorRec {
+  ElevatorRec(floor: Int, direction: Direction, doors_open: Bool, buttons_pressed: Set(Int))
+}
+
+# ElevatorCall == [floor : Floor, direction : Direction].
+type Call {
+  Call(floor: Int, direction: Direction)
+}
+
+param people: Set(Person)
+param elevators: Set(Elevator)
+param floor_count: Int
+# True only for the cfgs that check PROPERTY TemporalInvariant.
+param check_liveness: Bool
+
+const floors                   = 1..floor_count
+const floor_locations          = {AtFloor(f) for f in floors}
+const directions               = {Up, Down}
+const elevator_direction_state = {Up, Down, Stationary}
+const elevator_call            = {Call(floor: f, direction: d) for f in floors, d in directions}
+
+state person_state[people]: PersonRec
+state active_elevator_calls: Set(Call)
+state elevator_state[elevators]: ElevatorRec
+
+fn get_distance(f1: Int, f2: Int) -> Int {
+  if f1 > f2 { f1 - f2 } else { f2 - f1 }
+}
+
+fn get_direction(current: Int, destination: Int) -> Direction {
+  if destination > current { Up } else { Down }
+}
+
+# Location when it is a floor; only called where location \in Floor.
+fn location_floor(location: Location) -> Int {
+  case location {
+    AtFloor(floor: f) -> f
+    InCar(..)         -> 0
+  }
+}
+
+fn can_service_call(e: Elevator, c: Call) -> Bool {
+  c.floor == elevator_state[e].floor && c.direction == elevator_state[e].direction
+}
+
+fn people_waiting(f: Int, d: Direction) -> Set(Person) {
+  {p in people | person_state[p].location == AtFloor(f)
+    && person_state[p].waiting
+    && get_direction(f, person_state[p].destination) == d}
+}
+
+init {
+  choose s in initial_people() {
+    person_state = s
+  }
+  active_elevator_calls = {}
+  choose t in initial_elevators() {
+    elevator_state = t
+  }
+}
+
+# Init: PersonState \in [Person -> [location : Floor, destination : Floor, waiting : {FALSE}]]
+fn initial_people_from(keys: Set(Person)) -> Set(Map(Person, PersonRec))
+  decreases set.size(keys)
+{
+  if keys == {} {
+    {{:}}
+  } else {
+    let k    = pick keys
+    let rest = initial_people_from(keys - {k})
+    {{..m, k: PersonRec(location: AtFloor(l), destination: d, waiting: False)} for m in rest,
+                                                                                   l in floors,
+                                                                                   d in floors }
+  }
+}
+
+fn initial_people() -> Set(Map(Person, PersonRec)) {
+  initial_people_from(people)
+}
+
+# Init: ElevatorState \in [Elevator -> [floor : Floor, direction : {"Stationary"}, doorsOpen : {FALSE}, buttonsPressed : {{}}]]
+fn initial_elevators_from(keys: Set(Elevator)) -> Set(Map(Elevator, ElevatorRec))
+  decreases set.size(keys)
+{
+  if keys == {} {
+    {{:}}
+  } else {
+    let k    = pick keys
+    let rest = initial_elevators_from(keys - {k})
+    {{..m, k: ElevatorRec(floor: f, direction: Stationary, doors_open: False, buttons_pressed: {})} for m in rest,
+                                                                                                        f in floors }
+  }
+}
+
+fn initial_elevators() -> Set(Map(Elevator, ElevatorRec)) {
+  initial_elevators_from(elevators)
+}
+
+invariant type_invariant {
+  all p in people {
+    (person_state[p].location in floor_locations
+      || any e in elevators { person_state[p].location == InCar(e) })
+    && person_state[p].destination in floors
+  }
+  && active_elevator_calls subseteq elevator_call
+  && all e in elevators {
+    elevator_state[e].floor in floors
+    && elevator_state[e].direction in elevator_direction_state
+    && elevator_state[e].buttons_pressed subseteq floors
+  }
+}
+
+invariant safety_invariant {
+  # A floor button is pressed only if a person in that elevator is going there.
+  all e in elevators {
+    all f in elevator_state[e].buttons_pressed {
+      any p in people {
+        person_state[p].location == InCar(e) && person_state[p].destination == f
+      }
+    }
+  }
+  # A person is in an elevator only if it is moving toward their destination.
+  && all p in people {
+    all e in elevators {
+      (person_state[p].location == InCar(e) && elevator_state[e].floor != person_state[p].destination)
+      => elevator_state[e].direction == get_direction(elevator_state[e].floor, person_state[p].destination)
+    }
+  }
+  # No ghost calls.
+  && all c in active_elevator_calls {
+    people_waiting(c.floor, c.direction) != {}
+  }
+}
+
+const liveness_calls  = if check_liveness { elevator_call } else { set.empty() }
+const liveness_people = if check_liveness { people } else { set.empty() }
+
+temporal temporal_invariant {
+  # Every call is eventually serviced by an elevator.
+  all c in liveness_calls {
+    always {
+      c in active_elevator_calls => eventually { any e in elevators { can_service_call(e, c) } }
+    }
+  }
+  # If a person waits for their elevator, they eventually arrive at their floor.
+  && all p in liveness_people {
+    always {
+      person_state[p].waiting => eventually { person_state[p].location == AtFloor(person_state[p].destination) }
+    }
+  }
+}
+
+action pick_new_destination(p: Person) {
+  require !person_state[p].waiting
+  require person_state[p].location in floor_locations
+  choose f in floors {
+    require AtFloor(f) != person_state[p].location
+    next { person_state'[p] = PersonRec(..person_state[p], destination: f) }
+  }
+}
+
+action call_elevator(p: Person) {
+  let here = location_floor(person_state[p].location)
+  let call = Call(floor: here, direction: get_direction(here, person_state[p].destination))
+  require !person_state[p].waiting
+  require person_state[p].location != AtFloor(person_state[p].destination)
+  next {
+    active_elevator_calls' = if any e in elevators { can_service_call(e, call) && elevator_state[e].doors_open } {
+      active_elevator_calls
+    } else {
+      active_elevator_calls union {call}
+    }
+    person_state'[p] = PersonRec(..person_state[p], waiting: True)
+  }
+}
+
+action open_elevator_doors(e: Elevator) {
+  let es = elevator_state[e]
+  require !es.doors_open
+  require (any call in active_elevator_calls { can_service_call(e, call) }) || es.floor in es.buttons_pressed
+  next {
+    elevator_state'[e]     = ElevatorRec(..es, doors_open: True, buttons_pressed: es.buttons_pressed - {es.floor})
+    active_elevator_calls' = active_elevator_calls - {Call(floor: es.floor, direction: es.direction)}
+  }
+}
+
+action enter_elevator(e: Elevator) {
+  let es           = elevator_state[e]
+  let getting_on   = people_waiting(es.floor, es.direction)
+  let destinations = {person_state[p].destination for p in getting_on}
+  require es.doors_open
+  require es.direction != Stationary
+  require getting_on != {}
+  next {
+    person_state' = {p in people |-> if p in getting_on {
+      PersonRec(..person_state[p], location: InCar(e))
+    } else {
+      person_state[p]
+    }}
+    elevator_state'[e] = ElevatorRec(..es, buttons_pressed: es.buttons_pressed union destinations)
+  }
+}
+
+action exit_elevator(e: Elevator) {
+  let es          = elevator_state[e]
+  let getting_off = {p in people | person_state[p].location == InCar(e) && person_state[p].destination == es.floor}
+  require es.doors_open
+  require getting_off != {}
+  next {
+    person_state' = {p in people |-> if p in getting_off {
+      PersonRec(..person_state[p], location: AtFloor(es.floor), waiting: False)
+    } else {
+      person_state[p]
+    }}
+  }
+}
+
+action close_elevator_doors(e: Elevator) {
+  require !(enabled enter_elevator(e))
+  require !(enabled exit_elevator(e))
+  require elevator_state[e].doors_open
+  next { elevator_state'[e] = ElevatorRec(..elevator_state[e], doors_open: False) }
+}
+
+action move_elevator(e: Elevator) {
+  let es         = elevator_state[e]
+  let next_floor = if es.direction == Up { es.floor + 1 } else { es.floor - 1 }
+  require es.direction != Stationary
+  require !es.doors_open
+  require es.floor notin es.buttons_pressed
+  # Can move only if another elevator is servicing the call.
+  require all call in active_elevator_calls {
+    can_service_call(e, call) => any e2 in elevators { e != e2 && can_service_call(e2, call) }
+  }
+  require next_floor in floors
+  next { elevator_state'[e] = ElevatorRec(..es, floor: next_floor) }
+}
+
+action stop_elevator(e: Elevator) {
+  let es         = elevator_state[e]
+  let next_floor = if es.direction == Up { es.floor + 1 } else { es.floor - 1 }
+  require !(enabled open_elevator_doors(e))
+  require !es.doors_open
+  require next_floor notin floors
+  next { elevator_state'[e] = ElevatorRec(..es, direction: Stationary) }
+}
+
+# Picks the closest elevator that is stationary or already approaching the call.
+action dispatch_elevator(c: Call) {
+  let stationary  = {e in elevators | elevator_state[e].direction == Stationary}
+  let approaching = {e in elevators | elevator_state[e].direction == c.direction
+    && (elevator_state[e].floor == c.floor
+      || get_direction(elevator_state[e].floor, c.floor) == c.direction)}
+  let candidates = stationary union approaching
+  require c in active_elevator_calls
+  require candidates != {}
+  let closest = pick {e in candidates | all e2 in candidates {
+    get_distance(elevator_state[e].floor, c.floor) <= get_distance(elevator_state[e2].floor, c.floor)
+  }}
+  next {
+    elevator_state' = if closest in stationary {
+      {..elevator_state, closest: ElevatorRec(..elevator_state[closest], floor: c.floor, direction: c.direction)}
+    } else {
+      elevator_state
+    }
+  }
+}
+
+step {
+  choose {
+    choose p in people { pick_new_destination(p) }
+    choose p in people { call_elevator(p) }
+    choose e in elevators { open_elevator_doors(e) }
+    choose e in elevators { enter_elevator(e) }
+    choose e in elevators { exit_elevator(e) }
+    choose e in elevators { close_elevator_doors(e) }
+    choose e in elevators { move_elevator(e) }
+    choose e in elevators { stop_elevator(e) }
+    choose c in elevator_call { dispatch_elevator(c) }
+  }
+}
+
+# TemporalAssumptions. The safety cfgs check only invariants, so their spec
+# carries no fairness (it cannot affect an invariant).
+# The three safety cfgs check INVARIANTS TypeInvariant, SafetyInvariant only.
+spec safety {
+  run safety_small, safety_medium, safety_large
+  check type_invariant, safety_invariant
+  expect Holds for type_invariant, safety_invariant
+}
+
+spec liveness {
+  fair call_elevator
+  fair open_elevator_doors
+  fair enter_elevator
+  fair exit_elevator
+  strong fair close_elevator_doors
+  strong fair move_elevator
+  fair stop_elevator
+  strong fair dispatch_elevator
+  run liveness_medium, liveness_large
+  expect Holds for type_invariant, safety_invariant, temporal_invariant
+}
+
+# ElevatorSafetySmall.cfg
+scenario safety_small {
+  people         = {P1, P2}
+  elevators      = {E1, E2}
+  floor_count    = 2
+  check_liveness = False
+}
+
+# ElevatorSafetyMedium.cfg
+scenario safety_medium {
+  people         = {P1, P2, P3}
+  elevators      = {E1, E2, E3}
+  floor_count    = 3
+  check_liveness = False
+}
+
+# ElevatorSafetyLarge.cfg
+scenario safety_large {
+  people         = {P1, P2, P3}
+  elevators      = {E1, E2}
+  floor_count    = 5
+  check_liveness = False
+}
+
+# ElevatorLivenessMedium.cfg
+scenario liveness_medium {
+  people         = {P1, P2}
+  elevators      = {E1, E2}
+  floor_count    = 2
+  check_liveness = True
+}
+
+# ElevatorLivenessLarge.cfg
+scenario liveness_large {
+  people         = {P1, P2}
+  elevators      = {E1, E2}
+  floor_count    = 3
+  check_liveness = True
+}
+
+# The assumptions are at the end of the file.
+assume floor_count_positive { floor_count >= 1 }

@@ -1,0 +1,68 @@
+# A new photo starts on the phone. Only sync can upload it to the cloud.
+# A deletion made online reaches both copies. An offline phone misses it.
+# Only the invariant reads deleted. It records whether deletion ever happened.
+
+state online: Bool
+state phone: Bool
+state cloud: Bool
+state tombstone: Bool  # Stored by the cloud for the next sync.
+state deleted: Bool
+
+init {
+  online    = True
+  phone     = True
+  cloud     = False
+  tombstone = False
+  deleted   = False
+}
+
+action go_offline {
+  require online
+  next { online' = False }
+}
+
+action delete_in_cloud {
+  require cloud
+  next {
+    cloud'     = False
+    tombstone' = True
+    deleted'   = True
+    if online { phone' = False }
+  }
+}
+
+action reconnect {
+  require !online
+  next { online' = True }
+}
+
+action sync {
+  require online && phone != cloud
+  next {
+    if tombstone {
+      phone' = False
+    } else {
+      cloud' = phone
+    }
+  }
+}
+
+step {
+  choose {
+    go_offline
+    delete_in_cloud
+    reconnect
+    sync
+  }
+}
+
+invariant stays_deleted {
+  deleted => !cloud
+}
+
+reach uploaded { phone && cloud }
+
+spec main {
+  expect Witness for uploaded
+  expect Holds for stays_deleted
+}

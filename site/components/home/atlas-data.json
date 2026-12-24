@@ -1,0 +1,1847 @@
+{
+  "reading": [
+    {
+      "slug": "game-of-life",
+      "title": "Conway’s Game of Life",
+      "lines": 56
+    },
+    {
+      "slug": "key-value-store",
+      "title": "A key-value store",
+      "lines": 165
+    },
+    {
+      "slug": "multi-car-elevator",
+      "title": "A bank of elevators",
+      "lines": 380
+    }
+  ],
+  "activeOpen": "  active_open(local, remote)\n  ├─ requires local != remote\n  │           connstate[local] == Closed\n  ├─ let      after = push(network, remote, Syn)\n  ├─ Δ        network'          = after\n  │           connstate'[local] = SynSent\n  │           tcb'[local]       = True\n  └─ reads    connstate, network",
+  "handshake": {
+    "model": {
+      "machines": [
+        {
+          "state": "connstate",
+          "map": true,
+          "domain": "peers",
+          "trivial": false,
+          "nodes": [],
+          "edges": []
+        }
+      ],
+      "actions": [
+        {
+          "name": "passive_open",
+          "reads": [
+            "connstate"
+          ],
+          "writes": [
+            "connstate",
+            "tcb"
+          ],
+          "card": []
+        },
+        {
+          "name": "active_open",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network",
+            "tcb"
+          ],
+          "card": []
+        },
+        {
+          "name": "close_syn_sent",
+          "reads": [
+            "connstate"
+          ],
+          "writes": [
+            "connstate",
+            "tcb"
+          ],
+          "card": []
+        },
+        {
+          "name": "close_syn_received",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "send",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "close_listen",
+          "reads": [
+            "connstate"
+          ],
+          "writes": [
+            "connstate",
+            "tcb"
+          ],
+          "card": []
+        },
+        {
+          "name": "close_established",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "close_close_wait",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "user",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network",
+            "tcb"
+          ],
+          "card": []
+        },
+        {
+          "name": "syn_sent",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "syn_received",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "listen",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "established",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "fin_wait_1",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "fin_wait_2",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "closing",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "last_ack",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "time_wait",
+          "reads": [
+            "connstate",
+            "tcb"
+          ],
+          "writes": [
+            "connstate",
+            "tcb"
+          ],
+          "card": []
+        },
+        {
+          "name": "note2",
+          "reads": [
+            "connstate",
+            "network"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "system",
+          "reads": [
+            "connstate",
+            "network",
+            "tcb"
+          ],
+          "writes": [
+            "connstate",
+            "network",
+            "tcb"
+          ],
+          "card": []
+        },
+        {
+          "name": "note3",
+          "reads": [
+            "network",
+            "tcb"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "reset",
+          "reads": [
+            "network",
+            "tcb"
+          ],
+          "writes": [
+            "connstate",
+            "network"
+          ],
+          "card": []
+        },
+        {
+          "name": "close_syn_sent_any",
+          "reads": [
+            "connstate"
+          ],
+          "writes": [
+            "connstate",
+            "tcb"
+          ],
+          "card": []
+        }
+      ],
+      "state": [
+        {
+          "name": "tcb",
+          "domain": "peers"
+        },
+        {
+          "name": "connstate",
+          "domain": "peers"
+        },
+        {
+          "name": "network",
+          "domain": "peers"
+        }
+      ],
+      "properties": []
+    },
+    "job": {
+      "property": "both_established",
+      "scenario": "aptcp",
+      "spec": "handshake",
+      "source": {
+        "file": "handshake.tal",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 5
+      },
+      "expected": "Witness",
+      "actual": "Witness",
+      "matched": true,
+      "trace": {
+        "steps": [
+          {
+            "index": 0,
+            "initial": true,
+            "action": {
+              "name": "init",
+              "arguments": [],
+              "source": {
+                "file": "handshake.tal",
+                "line": 62,
+                "column": 1,
+                "start": 1221,
+                "end": 1225
+              },
+              "call": "init"
+            },
+            "changes": [
+              {
+                "path": "tcb",
+                "before": null,
+                "after": {
+                  "map": [
+                    {
+                      "key": "A",
+                      "value": false
+                    },
+                    {
+                      "key": "B",
+                      "value": false
+                    }
+                  ]
+                }
+              },
+              {
+                "path": "connstate",
+                "before": null,
+                "after": {
+                  "map": [
+                    {
+                      "key": "A",
+                      "value": "Closed"
+                    },
+                    {
+                      "key": "B",
+                      "value": "Closed"
+                    }
+                  ]
+                }
+              },
+              {
+                "path": "network",
+                "before": null,
+                "after": {
+                  "map": [
+                    {
+                      "key": "A",
+                      "value": {
+                        "list": []
+                      }
+                    },
+                    {
+                      "key": "B",
+                      "value": {
+                        "list": []
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "initial": false,
+            "action": {
+              "name": "active_open",
+              "arguments": [
+                {
+                  "name": "local",
+                  "value": "A",
+                  "role": "argument"
+                },
+                {
+                  "name": "remote",
+                  "value": "B",
+                  "role": "argument"
+                }
+              ],
+              "source": {
+                "file": "handshake.tal",
+                "line": 99,
+                "column": 1,
+                "start": 2350,
+                "end": 2356
+              },
+              "call": "active_open(A, B)"
+            },
+            "changes": [
+              {
+                "path": "tcb[A]",
+                "before": false,
+                "after": true
+              },
+              {
+                "path": "connstate[A]",
+                "before": "Closed",
+                "after": "SynSent"
+              },
+              {
+                "path": "network[B]",
+                "before": {
+                  "list": []
+                },
+                "after": {
+                  "list": [
+                    "Syn"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "initial": false,
+            "action": {
+              "name": "passive_open",
+              "arguments": [
+                {
+                  "name": "local",
+                  "value": "B",
+                  "role": "argument"
+                },
+                {
+                  "name": "remote",
+                  "value": "A",
+                  "role": "argument"
+                }
+              ],
+              "source": {
+                "file": "handshake.tal",
+                "line": 90,
+                "column": 1,
+                "start": 2162,
+                "end": 2168
+              },
+              "call": "passive_open(B, A)"
+            },
+            "changes": [
+              {
+                "path": "tcb[B]",
+                "before": false,
+                "after": true
+              },
+              {
+                "path": "connstate[B]",
+                "before": "Closed",
+                "after": "Listen"
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "initial": false,
+            "action": {
+              "name": "listen",
+              "arguments": [
+                {
+                  "name": "local",
+                  "value": "B",
+                  "role": "argument"
+                },
+                {
+                  "name": "remote",
+                  "value": "A",
+                  "role": "argument"
+                }
+              ],
+              "source": {
+                "file": "handshake.tal",
+                "line": 231,
+                "column": 1,
+                "start": 5416,
+                "end": 5422
+              },
+              "call": "listen(B, A)"
+            },
+            "changes": [
+              {
+                "path": "connstate[B]",
+                "before": "Listen",
+                "after": "SynReceived"
+              },
+              {
+                "path": "network[A]",
+                "before": {
+                  "list": []
+                },
+                "after": {
+                  "list": [
+                    "SynAck"
+                  ]
+                }
+              },
+              {
+                "path": "network[B]",
+                "before": {
+                  "list": [
+                    "Syn"
+                  ]
+                },
+                "after": {
+                  "list": []
+                }
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "initial": false,
+            "action": {
+              "name": "syn_sent",
+              "arguments": [
+                {
+                  "name": "local",
+                  "value": "A",
+                  "role": "argument"
+                },
+                {
+                  "name": "remote",
+                  "value": "B",
+                  "role": "argument"
+                }
+              ],
+              "source": {
+                "file": "handshake.tal",
+                "line": 187,
+                "column": 1,
+                "start": 4347,
+                "end": 4353
+              },
+              "call": "syn_sent(A, B)"
+            },
+            "changes": [
+              {
+                "path": "connstate[A]",
+                "before": "SynSent",
+                "after": "Established"
+              },
+              {
+                "path": "network[A]",
+                "before": {
+                  "list": [
+                    "SynAck"
+                  ]
+                },
+                "after": {
+                  "list": []
+                }
+              },
+              {
+                "path": "network[B]",
+                "before": {
+                  "list": []
+                },
+                "after": {
+                  "list": [
+                    "Ack"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "index": 5,
+            "initial": false,
+            "action": {
+              "name": "syn_received",
+              "arguments": [
+                {
+                  "name": "local",
+                  "value": "B",
+                  "role": "argument"
+                },
+                {
+                  "name": "remote",
+                  "value": "A",
+                  "role": "argument"
+                }
+              ],
+              "source": {
+                "file": "handshake.tal",
+                "line": 210,
+                "column": 1,
+                "start": 4926,
+                "end": 4932
+              },
+              "call": "syn_received(B, A)"
+            },
+            "changes": [
+              {
+                "path": "connstate[B]",
+                "before": "SynReceived",
+                "after": "Established"
+              },
+              {
+                "path": "network[B]",
+                "before": {
+                  "list": [
+                    "Ack"
+                  ]
+                },
+                "after": {
+                  "list": []
+                }
+              }
+            ]
+          }
+        ],
+        "end": null
+      },
+      "error": "the search stopped at the state budget; this result is what it found before the stop",
+      "reason": "search stopped",
+      "engine": "native",
+      "bound": null,
+      "states": 100000,
+      "transitions": 272195,
+      "transitions_by_site": [
+        {
+          "location": {
+            "file": "handshake.tal",
+            "line": 171,
+            "column": 7,
+            "start": 4011,
+            "end": 4017
+          },
+          "kind": "choose",
+          "name": "alternatives",
+          "count": 105764,
+          "percent": 38.55
+        },
+        {
+          "location": {
+            "file": "handshake.tal",
+            "line": 352,
+            "column": 3,
+            "start": 8603,
+            "end": 8609
+          },
+          "kind": "choose",
+          "name": "alternatives",
+          "count": 69514,
+          "percent": 25.34
+        },
+        {
+          "location": {
+            "file": "handshake.tal",
+            "line": 363,
+            "column": 7,
+            "start": 8868,
+            "end": 8874
+          },
+          "kind": "choose",
+          "name": "alternatives",
+          "count": 54048,
+          "percent": 19.7
+        },
+        {
+          "location": {
+            "file": "handshake.tal",
+            "line": 332,
+            "column": 7,
+            "start": 8054,
+            "end": 8060
+          },
+          "kind": "choose",
+          "name": "alternatives",
+          "count": 34360,
+          "percent": 12.52
+        },
+        {
+          "location": {
+            "file": "handshake.tal",
+            "line": 190,
+            "column": 3,
+            "start": 4458,
+            "end": 4464
+          },
+          "kind": "choose",
+          "name": "alternatives",
+          "count": 7963,
+          "percent": 2.9
+        },
+        {
+          "location": {
+            "file": "handshake.tal",
+            "line": 213,
+            "column": 3,
+            "start": 5045,
+            "end": 5051
+          },
+          "kind": "choose",
+          "name": "alternatives",
+          "count": 2454,
+          "percent": 0.89
+        },
+        {
+          "location": {
+            "file": "handshake.tal",
+            "line": 256,
+            "column": 3,
+            "start": 6116,
+            "end": 6122
+          },
+          "kind": "choose",
+          "name": "alternatives",
+          "count": 230,
+          "percent": 0.08
+        }
+      ],
+      "diagnosis": null,
+      "depends_on": [],
+      "replay": {
+        "checked": true,
+        "steps": 5
+      }
+    }
+  },
+  "search": {
+    "states": [
+      {
+        "query": "Empty",
+        "car_pending": "False",
+        "cart_pending": "False",
+        "shown": "Empty",
+        "failed": false
+      },
+      {
+        "query": "Car",
+        "car_pending": "True",
+        "cart_pending": "False",
+        "shown": "Empty",
+        "failed": false
+      },
+      {
+        "query": "Cart",
+        "car_pending": "True",
+        "cart_pending": "True",
+        "shown": "Empty",
+        "failed": false
+      },
+      {
+        "query": "Car",
+        "car_pending": "False",
+        "cart_pending": "False",
+        "shown": "Car",
+        "failed": false
+      },
+      {
+        "query": "Cart",
+        "car_pending": "False",
+        "cart_pending": "True",
+        "shown": "Car",
+        "failed": true
+      },
+      {
+        "query": "Cart",
+        "car_pending": "True",
+        "cart_pending": "False",
+        "shown": "Cart",
+        "failed": false
+      },
+      {
+        "query": "Cart",
+        "car_pending": "False",
+        "cart_pending": "True",
+        "shown": "Empty",
+        "failed": false
+      },
+      {
+        "query": "Cart",
+        "car_pending": "False",
+        "cart_pending": "False",
+        "shown": "Cart",
+        "failed": false
+      },
+      {
+        "query": "Cart",
+        "car_pending": "False",
+        "cart_pending": "False",
+        "shown": "Car",
+        "failed": true
+      }
+    ],
+    "edges": [
+      [
+        0,
+        1,
+        "type_car"
+      ],
+      [
+        1,
+        2,
+        "type_cart"
+      ],
+      [
+        1,
+        3,
+        "reply_car"
+      ],
+      [
+        2,
+        4,
+        "reply_car"
+      ],
+      [
+        2,
+        5,
+        "reply_cart"
+      ],
+      [
+        3,
+        6,
+        "type_cart"
+      ],
+      [
+        4,
+        7,
+        "reply_cart"
+      ],
+      [
+        5,
+        8,
+        "reply_car"
+      ],
+      [
+        6,
+        7,
+        "reply_cart"
+      ]
+    ]
+  },
+  "searchFixed": {
+    "states": [
+      {
+        "query": "Empty",
+        "car_pending": "False",
+        "cart_pending": "False",
+        "shown": "Empty",
+        "failed": false
+      },
+      {
+        "query": "Car",
+        "car_pending": "True",
+        "cart_pending": "False",
+        "shown": "Empty",
+        "failed": false
+      },
+      {
+        "query": "Cart",
+        "car_pending": "True",
+        "cart_pending": "True",
+        "shown": "Empty",
+        "failed": false
+      },
+      {
+        "query": "Car",
+        "car_pending": "False",
+        "cart_pending": "False",
+        "shown": "Car",
+        "failed": false
+      },
+      {
+        "query": "Cart",
+        "car_pending": "False",
+        "cart_pending": "True",
+        "shown": "Empty",
+        "failed": false
+      },
+      {
+        "query": "Cart",
+        "car_pending": "True",
+        "cart_pending": "False",
+        "shown": "Cart",
+        "failed": false
+      },
+      {
+        "query": "Cart",
+        "car_pending": "False",
+        "cart_pending": "False",
+        "shown": "Cart",
+        "failed": false
+      }
+    ],
+    "edges": [
+      [
+        0,
+        1,
+        "type_car"
+      ],
+      [
+        1,
+        2,
+        "type_cart"
+      ],
+      [
+        1,
+        3,
+        "reply_car"
+      ],
+      [
+        2,
+        4,
+        "reply_car"
+      ],
+      [
+        2,
+        5,
+        "reply_cart"
+      ],
+      [
+        3,
+        4,
+        "type_cart"
+      ],
+      [
+        4,
+        6,
+        "reply_cart"
+      ],
+      [
+        5,
+        6,
+        "reply_car"
+      ]
+    ]
+  },
+  "stock": {
+    "states": [
+      {
+        "stock": "1",
+        "phase": "{1: Start, 2: Start}",
+        "seen": "{1: 0, 2: 0}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "1",
+        "phase": "{1: Read, 2: Start}",
+        "seen": "{1: 1, 2: 0}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "1",
+        "phase": "{1: Start, 2: Read}",
+        "seen": "{1: 0, 2: 1}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Written, 2: Start}",
+        "seen": "{1: 1, 2: 0}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "1",
+        "phase": "{1: Read, 2: Read}",
+        "seen": "{1: 1, 2: 1}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Start, 2: Written}",
+        "seen": "{1: 0, 2: 1}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Done, 2: Start}",
+        "seen": "{1: 1, 2: 0}",
+        "reserved": "{1: True, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Written, 2: Done}",
+        "seen": "{1: 1, 2: 0}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Written, 2: Read}",
+        "seen": "{1: 1, 2: 1}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Read, 2: Written}",
+        "seen": "{1: 1, 2: 1}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Done, 2: Written}",
+        "seen": "{1: 0, 2: 1}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Start, 2: Done}",
+        "seen": "{1: 0, 2: 1}",
+        "reserved": "{1: False, 2: True}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Done, 2: Done}",
+        "seen": "{1: 1, 2: 0}",
+        "reserved": "{1: True, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Done, 2: Read}",
+        "seen": "{1: 1, 2: 1}",
+        "reserved": "{1: True, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Written, 2: Written}",
+        "seen": "{1: 1, 2: 1}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Read, 2: Done}",
+        "seen": "{1: 1, 2: 1}",
+        "reserved": "{1: False, 2: True}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Done, 2: Done}",
+        "seen": "{1: 0, 2: 1}",
+        "reserved": "{1: False, 2: True}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Done, 2: Written}",
+        "seen": "{1: 1, 2: 1}",
+        "reserved": "{1: True, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Written, 2: Done}",
+        "seen": "{1: 1, 2: 1}",
+        "reserved": "{1: False, 2: True}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Done, 2: Done}",
+        "seen": "{1: 1, 2: 1}",
+        "reserved": "{1: True, 2: True}",
+        "failed": true
+      }
+    ],
+    "edges": [
+      [
+        0,
+        1,
+        "read_stock"
+      ],
+      [
+        0,
+        2,
+        "read_stock"
+      ],
+      [
+        1,
+        3,
+        "write_stock"
+      ],
+      [
+        1,
+        4,
+        "read_stock"
+      ],
+      [
+        2,
+        4,
+        "read_stock"
+      ],
+      [
+        2,
+        5,
+        "write_stock"
+      ],
+      [
+        3,
+        6,
+        "record"
+      ],
+      [
+        3,
+        7,
+        "read_stock"
+      ],
+      [
+        4,
+        8,
+        "write_stock"
+      ],
+      [
+        4,
+        9,
+        "write_stock"
+      ],
+      [
+        5,
+        10,
+        "read_stock"
+      ],
+      [
+        5,
+        11,
+        "record"
+      ],
+      [
+        6,
+        12,
+        "read_stock"
+      ],
+      [
+        7,
+        12,
+        "record"
+      ],
+      [
+        8,
+        13,
+        "record"
+      ],
+      [
+        8,
+        14,
+        "write_stock"
+      ],
+      [
+        9,
+        14,
+        "write_stock"
+      ],
+      [
+        9,
+        15,
+        "record"
+      ],
+      [
+        10,
+        16,
+        "record"
+      ],
+      [
+        11,
+        16,
+        "read_stock"
+      ],
+      [
+        13,
+        17,
+        "write_stock"
+      ],
+      [
+        14,
+        17,
+        "record"
+      ],
+      [
+        14,
+        18,
+        "record"
+      ],
+      [
+        15,
+        18,
+        "write_stock"
+      ],
+      [
+        17,
+        19,
+        "record"
+      ],
+      [
+        18,
+        19,
+        "record"
+      ]
+    ]
+  },
+  "atomic": {
+    "states": [
+      {
+        "stock": "1",
+        "phase": "{1: Start, 2: Start}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Taken, 2: Start}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Start, 2: Taken}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Done, 2: Start}",
+        "reserved": "{1: True, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Taken, 2: Done}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Done, 2: Taken}",
+        "reserved": "{1: False, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Start, 2: Done}",
+        "reserved": "{1: False, 2: True}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Done, 2: Done}",
+        "reserved": "{1: True, 2: False}",
+        "failed": false
+      },
+      {
+        "stock": "0",
+        "phase": "{1: Done, 2: Done}",
+        "reserved": "{1: False, 2: True}",
+        "failed": false
+      }
+    ],
+    "edges": [
+      [
+        0,
+        1,
+        "take"
+      ],
+      [
+        0,
+        2,
+        "take"
+      ],
+      [
+        1,
+        3,
+        "record"
+      ],
+      [
+        1,
+        4,
+        "take"
+      ],
+      [
+        2,
+        5,
+        "take"
+      ],
+      [
+        2,
+        6,
+        "record"
+      ],
+      [
+        3,
+        7,
+        "take"
+      ],
+      [
+        4,
+        7,
+        "record"
+      ],
+      [
+        5,
+        8,
+        "record"
+      ],
+      [
+        6,
+        8,
+        "take"
+      ]
+    ]
+  },
+  "review": {
+    "states": [
+      {
+        "revision": "1",
+        "approved": "0",
+        "merged": "False",
+        "failed": false
+      },
+      {
+        "revision": "1",
+        "approved": "1",
+        "merged": "False",
+        "failed": false
+      },
+      {
+        "revision": "2",
+        "approved": "0",
+        "merged": "False",
+        "failed": false
+      },
+      {
+        "revision": "2",
+        "approved": "1",
+        "merged": "False",
+        "failed": false
+      },
+      {
+        "revision": "1",
+        "approved": "1",
+        "merged": "True",
+        "failed": false
+      },
+      {
+        "revision": "2",
+        "approved": "2",
+        "merged": "False",
+        "failed": false
+      },
+      {
+        "revision": "2",
+        "approved": "1",
+        "merged": "True",
+        "failed": true
+      },
+      {
+        "revision": "2",
+        "approved": "2",
+        "merged": "True",
+        "failed": false
+      }
+    ],
+    "edges": [
+      [
+        0,
+        1,
+        "approve"
+      ],
+      [
+        0,
+        2,
+        "push"
+      ],
+      [
+        1,
+        3,
+        "push"
+      ],
+      [
+        1,
+        4,
+        "merge"
+      ],
+      [
+        2,
+        5,
+        "approve"
+      ],
+      [
+        3,
+        5,
+        "approve"
+      ],
+      [
+        3,
+        6,
+        "merge"
+      ],
+      [
+        5,
+        7,
+        "merge"
+      ]
+    ]
+  },
+  "latest": {
+    "states": [
+      {
+        "revision": "1",
+        "approved": "0",
+        "merged": "False",
+        "failed": false
+      },
+      {
+        "revision": "1",
+        "approved": "1",
+        "merged": "False",
+        "failed": false
+      },
+      {
+        "revision": "2",
+        "approved": "0",
+        "merged": "False",
+        "failed": false
+      },
+      {
+        "revision": "2",
+        "approved": "1",
+        "merged": "False",
+        "failed": false
+      },
+      {
+        "revision": "1",
+        "approved": "1",
+        "merged": "True",
+        "failed": false
+      },
+      {
+        "revision": "2",
+        "approved": "2",
+        "merged": "False",
+        "failed": false
+      },
+      {
+        "revision": "2",
+        "approved": "2",
+        "merged": "True",
+        "failed": false
+      }
+    ],
+    "edges": [
+      [
+        0,
+        1,
+        "approve"
+      ],
+      [
+        0,
+        2,
+        "push"
+      ],
+      [
+        1,
+        3,
+        "push"
+      ],
+      [
+        1,
+        4,
+        "merge"
+      ],
+      [
+        2,
+        5,
+        "approve"
+      ],
+      [
+        3,
+        5,
+        "approve"
+      ],
+      [
+        5,
+        6,
+        "merge"
+      ]
+    ]
+  },
+  "photos": {
+    "states": [
+      {
+        "online": "True",
+        "phone": "True",
+        "cloud": "False",
+        "deleted": "False",
+        "failed": false
+      },
+      {
+        "online": "False",
+        "phone": "True",
+        "cloud": "False",
+        "deleted": "False",
+        "failed": false
+      },
+      {
+        "online": "True",
+        "phone": "True",
+        "cloud": "True",
+        "deleted": "False",
+        "failed": false
+      },
+      {
+        "online": "False",
+        "phone": "True",
+        "cloud": "True",
+        "deleted": "False",
+        "failed": false
+      },
+      {
+        "online": "True",
+        "phone": "False",
+        "cloud": "False",
+        "deleted": "True",
+        "failed": false
+      },
+      {
+        "online": "False",
+        "phone": "True",
+        "cloud": "False",
+        "deleted": "True",
+        "failed": false
+      },
+      {
+        "online": "False",
+        "phone": "False",
+        "cloud": "False",
+        "deleted": "True",
+        "failed": false
+      },
+      {
+        "online": "True",
+        "phone": "True",
+        "cloud": "False",
+        "deleted": "True",
+        "failed": false
+      },
+      {
+        "online": "True",
+        "phone": "True",
+        "cloud": "True",
+        "deleted": "True",
+        "failed": true
+      },
+      {
+        "online": "False",
+        "phone": "True",
+        "cloud": "True",
+        "deleted": "True",
+        "failed": true
+      }
+    ],
+    "edges": [
+      [
+        0,
+        1,
+        "go_offline"
+      ],
+      [
+        0,
+        2,
+        "sync"
+      ],
+      [
+        1,
+        0,
+        "reconnect"
+      ],
+      [
+        2,
+        3,
+        "go_offline"
+      ],
+      [
+        2,
+        4,
+        "delete_in_cloud"
+      ],
+      [
+        3,
+        2,
+        "reconnect"
+      ],
+      [
+        3,
+        5,
+        "delete_in_cloud"
+      ],
+      [
+        4,
+        6,
+        "go_offline"
+      ],
+      [
+        5,
+        7,
+        "reconnect"
+      ],
+      [
+        6,
+        4,
+        "reconnect"
+      ],
+      [
+        7,
+        5,
+        "go_offline"
+      ],
+      [
+        7,
+        8,
+        "sync"
+      ],
+      [
+        8,
+        4,
+        "delete_in_cloud"
+      ],
+      [
+        8,
+        9,
+        "go_offline"
+      ],
+      [
+        9,
+        5,
+        "delete_in_cloud"
+      ],
+      [
+        9,
+        8,
+        "reconnect"
+      ]
+    ],
+    "filename": "photos.tal",
+    "source": "# A new photo starts on the phone. Only sync can upload it to the cloud.\n# A deletion made online reaches both copies. An offline phone misses it.\n# Only the invariant reads deleted. It records whether deletion ever happened.\n\nstate online: Bool\nstate phone: Bool\nstate cloud: Bool\nstate deleted: Bool\n\ninit {\n  online  = True\n  phone   = True\n  cloud   = False\n  deleted = False\n}\n\naction go_offline {\n  require online\n  next { online' = False }\n}\n\naction delete_in_cloud {\n  require cloud\n  next {\n    cloud'   = False\n    deleted' = True\n    if online { phone' = False }\n  }\n}\n\naction reconnect {\n  require !online\n  next { online' = True }\n}\n\naction sync {\n  require online && phone != cloud\n  next {\n    cloud' = phone\n  }\n}\n\nstep {\n  choose {\n    go_offline\n    delete_in_cloud\n    reconnect\n    sync\n  }\n}\n\ninvariant stays_deleted {\n  deleted => !cloud\n}\n\nreach uploaded { phone && cloud }\n\nspec main {\n  expect Witness for uploaded\n  expect Counterexample for stays_deleted\n}\n",
+    "check": {
+      "verdict": "Counterexample",
+      "states": 10,
+      "transitions": 16,
+      "trace": [
+        "sync",
+        "go_offline",
+        "delete_in_cloud",
+        "reconnect",
+        "sync"
+      ]
+    }
+  },
+  "remember": {
+    "states": [
+      {
+        "online": "True",
+        "phone": "True",
+        "cloud": "False",
+        "tombstone": "False",
+        "deleted": "False",
+        "failed": false
+      },
+      {
+        "online": "False",
+        "phone": "True",
+        "cloud": "False",
+        "tombstone": "False",
+        "deleted": "False",
+        "failed": false
+      },
+      {
+        "online": "True",
+        "phone": "True",
+        "cloud": "True",
+        "tombstone": "False",
+        "deleted": "False",
+        "failed": false
+      },
+      {
+        "online": "False",
+        "phone": "True",
+        "cloud": "True",
+        "tombstone": "False",
+        "deleted": "False",
+        "failed": false
+      },
+      {
+        "online": "True",
+        "phone": "False",
+        "cloud": "False",
+        "tombstone": "True",
+        "deleted": "True",
+        "failed": false
+      },
+      {
+        "online": "False",
+        "phone": "True",
+        "cloud": "False",
+        "tombstone": "True",
+        "deleted": "True",
+        "failed": false
+      },
+      {
+        "online": "False",
+        "phone": "False",
+        "cloud": "False",
+        "tombstone": "True",
+        "deleted": "True",
+        "failed": false
+      },
+      {
+        "online": "True",
+        "phone": "True",
+        "cloud": "False",
+        "tombstone": "True",
+        "deleted": "True",
+        "failed": false
+      }
+    ],
+    "edges": [
+      [
+        0,
+        1,
+        "go_offline"
+      ],
+      [
+        0,
+        2,
+        "sync"
+      ],
+      [
+        1,
+        0,
+        "reconnect"
+      ],
+      [
+        2,
+        3,
+        "go_offline"
+      ],
+      [
+        2,
+        4,
+        "delete_in_cloud"
+      ],
+      [
+        3,
+        2,
+        "reconnect"
+      ],
+      [
+        3,
+        5,
+        "delete_in_cloud"
+      ],
+      [
+        4,
+        6,
+        "go_offline"
+      ],
+      [
+        5,
+        7,
+        "reconnect"
+      ],
+      [
+        6,
+        4,
+        "reconnect"
+      ],
+      [
+        7,
+        4,
+        "sync"
+      ],
+      [
+        7,
+        5,
+        "go_offline"
+      ]
+    ],
+    "filename": "photos-fixed.tal",
+    "source": "# A new photo starts on the phone. Only sync can upload it to the cloud.\n# A deletion made online reaches both copies. An offline phone misses it.\n# Only the invariant reads deleted. It records whether deletion ever happened.\n\nstate online: Bool\nstate phone: Bool\nstate cloud: Bool\nstate tombstone: Bool  # Stored by the cloud for the next sync.\nstate deleted: Bool\n\ninit {\n  online    = True\n  phone     = True\n  cloud     = False\n  tombstone = False\n  deleted   = False\n}\n\naction go_offline {\n  require online\n  next { online' = False }\n}\n\naction delete_in_cloud {\n  require cloud\n  next {\n    cloud'     = False\n    tombstone' = True\n    deleted'   = True\n    if online { phone' = False }\n  }\n}\n\naction reconnect {\n  require !online\n  next { online' = True }\n}\n\naction sync {\n  require online && phone != cloud\n  next {\n    if tombstone {\n      phone' = False\n    } else {\n      cloud' = phone\n    }\n  }\n}\n\nstep {\n  choose {\n    go_offline\n    delete_in_cloud\n    reconnect\n    sync\n  }\n}\n\ninvariant stays_deleted {\n  deleted => !cloud\n}\n\nreach uploaded { phone && cloud }\n\nspec main {\n  expect Witness for uploaded\n  expect Holds for stays_deleted\n}\n",
+    "check": {
+      "verdict": "Holds",
+      "states": 8,
+      "transitions": 12
+    }
+  }
+}

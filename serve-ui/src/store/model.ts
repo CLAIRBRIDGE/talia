@@ -31,7 +31,10 @@ export function setScenario(scenario: string): void {
 
 let modelTurn = 0;
 
-export async function applyModel(payload: ModelPayload): Promise<void> {
+export async function applyModel(
+  payload: ModelPayload,
+  layout?: (input: string) => Promise<string>,
+): Promise<void> {
   // A save that does not compile keeps the last good model on screen. The error box says what is wrong.
   if (!payload.model && getState().model) {
     update({ gen: getState().gen + 1, diagnostics: payload.diagnostics || [] });
@@ -39,7 +42,7 @@ export async function applyModel(payload: ModelPayload): Promise<void> {
   }
   // The diagrams come from the server, so a model shows when they are ready. A newer save takes over from this one.
   const turn = ++modelTurn;
-  const drawError = payload.model ? await drawModel(payload.model) : null;
+  const drawError = payload.model ? await drawModel(payload.model, layout) : null;
   if (turn !== modelTurn) return;
   const s = getState();
   const scenarios = payload.scenarios || [];

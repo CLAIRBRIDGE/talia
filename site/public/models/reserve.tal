@@ -1,0 +1,79 @@
+# The function reserve of reserve.py, as two requests run it at the same time.
+# 1. A request reads the stock (one database round trip). Its check of the value it
+#    read is local: no other request can step in between, so it is part of the read.
+#    A request that read 0 returns sold out.
+# 2. A request that read 1 or more writes back what it read, less 1 (a second round trip).
+# 3. Then it records its reservation (a third round trip).
+# 4. Never more reservations than units in stock at the start (1).
+
+type Phase {
+  Start
+  Read
+  Written
+  Done
+}
+
+const requests = 1..2
+
+state stock: 0..1
+state phase[requests]: Phase
+state seen[requests]: 0..1
+state reserved[requests]: Bool
+
+init {
+  stock    = 1
+  phase    |-> Start
+  seen     |-> 0
+  reserved |-> False
+}
+
+# 1
+# reserve.py:9
+action read_stock(r) {
+  require phase[r] == Start
+  next {
+    seen'[r] = stock
+    # reserve.py:13
+    phase'[r] = if stock >= 1 { Read } else { Done }
+  }
+}
+
+# 2
+# reserve.py:15
+action write_stock(r) {
+  require phase[r] == Read
+  next {
+    stock'    = seen[r] - 1
+    phase'[r] = Written
+  }
+}
+
+# 3
+# reserve.py:20
+action record(r) {
+  require phase[r] == Written
+  next {
+    reserved'[r] = True
+    phase'[r]    = Done
+  }
+}
+
+step {
+  choose r in requests {
+    choose {
+      read_stock(r)
+      write_stock(r)
+      record(r)
+    }
+  }
+}
+
+# 4
+invariant no_oversell {
+  {r in requests | reserved[r]}.size <= 1
+}
+
+spec main {
+  allow Deadlock
+  expect Counterexample for no_oversell
+}

@@ -1,4 +1,6 @@
 // Walking the model by hand: taking steps, going to a step, and turning a trace into a walk.
+
+import { matchingRows } from '../decision';
 import { formatValue, stepName } from '../format';
 import { randomKey } from '../secure';
 import type { BlockedAction, StepState, Transition } from '../types';
@@ -6,7 +8,6 @@ import { addSuccessor, flatKey, flatOfValues, matchStep, nextTransition } from '
 import { setDiagnostics } from './model';
 import { currentIndex, currentPath, type PathStep, pathFails } from './path';
 import { currentDecision, currentJob, currentRun } from './reports';
-import { matchingRows } from '../decision';
 import { type AppState, getState, type HistoryEntry, type Walk } from './state';
 import { update } from './update';
 
@@ -29,6 +30,24 @@ let walkRequest = 0;
 /** Names this page's walk on the server, so that a walk in another tab does not replace it. */
 const walkKey = randomKey();
 
+export type StepSource = {
+  start(scenario: string): Promise<{ scenario: string; states: StepState[] }>;
+  successors(state: string): Promise<{
+    transitions: Transition[];
+    step_takes?: Record<string, boolean>;
+    blocked?: BlockedAction[];
+  }>;
+};
+
+let steps: StepSource = {
+  start: (scenario) => post('/api/step/start', { scenario, walk: walkKey }),
+  successors: (state) => post('/api/step/successors', { state, walk: walkKey }),
+};
+
+export function setStepSource(source: StepSource) {
+  steps = source;
+}
+
 /** Loads what can happen after step `at` of `walk`, by default its last, then shows the walk. A later request wins. */
 async function showWalk(
   walk: Omit<Walk, 'transitions' | 'step_takes' | 'blocked'>,
@@ -37,14 +56,7 @@ async function showWalk(
 ): Promise<void> {
   const request = ++walkRequest;
   const from = walk.history[at] as HistoryEntry;
-  const payload = await post<{
-    transitions: Transition[];
-    step_takes?: Record<string, boolean>;
-    blocked?: BlockedAction[];
-  }>('/api/step/successors', {
-    state: from.id,
-    walk: walkKey,
-  });
+  const payload = await steps.successors(from.id);
   if (request !== walkRequest) return;
   update({
     ...patch,
@@ -109,10 +121,7 @@ export async function takeTransition(item: Transition): Promise<void> {
 
 async function startWalk(): Promise<void> {
   try {
-    const payload = await post<{ scenario: string; states: StepState[] }>('/api/step/start', {
-      scenario: getState().scenario || getState().scenarios[0],
-      walk: walkKey,
-    });
+    const payload = await steps.start(getState().scenario || getState().scenarios[0]);
     const first = payload.states[0] as StepState;
     await showWalk(
       {
@@ -200,10 +209,7 @@ export async function walkFromHere(): Promise<void> {
     const path = currentPath(getState());
     const at = currentIndex(getState(), path);
     const failed = pathFails(getState());
-    const start = await post<{ scenario: string; states: StepState[] }>('/api/step/start', {
-      scenario: job.scenario,
-      walk: walkKey,
-    });
+    const start = await steps.start(job.scenario);
     const initial = flatKey((path[0] as PathStep).flat);
     const first = start.states.find((item) => flatKey(flatOfValues(item.values)) === initial);
     if (!first) throw new Error('its initial state is not in the current model.');
@@ -214,10 +220,7 @@ export async function walkFromHere(): Promise<void> {
     const problems: string[] = [];
     for (const step of job.trace.steps.slice(1)) {
       const from = (history[history.length - 1] as HistoryEntry).id;
-      const { transitions } = await post<{ transitions: Transition[] }>('/api/step/successors', {
-        state: from,
-        walk: walkKey,
-      });
+      const { transitions } = await steps.successors(from);
       const taken = matchStep(transitions, step);
       if (!taken) throw new Error(`step ${step.index} cannot happen in the current model.`);
       problems.push(...addSuccessor(states, from, taken));
@@ -250,10 +253,7 @@ export async function exampleWalk() {
   stepBusy = true;
   update({ loadingExample: true });
   try {
-    const start = await post<{ scenario: string; states: StepState[] }>('/api/step/start', {
-      scenario,
-      walk: walkKey,
-    });
+    const start = await steps.start(scenario);
     const matches = start.states.filter((item) =>
       flow.inputs.every((f) => {
         const cell = item.values.find((v) => v.name === f.name);
@@ -268,10 +268,7 @@ export async function exampleWalk() {
     ];
     let from = first.id;
     for (const stage of flow.stages.slice(1)) {
-      const { transitions } = await post<{ transitions: Transition[] }>('/api/step/successors', {
-        state: from,
-        walk: walkKey,
-      });
+      const { transitions } = await steps.successors(from);
       const next = transitions[0];
       if (transitions.length !== 1 || next.action !== stage.action)
         return 'This path differs from the checked model.';

@@ -74,6 +74,7 @@
 }
 
 html {
+  color-scheme: dark;
   scrollbar-gutter: stable;
   /* iOS Safari enlarges text in landscape unless told not to. */
   -webkit-text-size-adjust: 100%;
@@ -493,20 +494,9 @@ pre code span {
   background-color: #f2f2f2;
 }
 
-/* Theme switch: show the icon for the theme you'd switch to. */
-.t-theme-dark {
-  display: none;
-}
-.dark .t-theme-light {
-  display: none;
-}
-.dark .t-theme-dark {
-  display: block;
-}
-
 /* ---------- Docs ---------- */
 
-/* From md up the site nav above the docs carries the logo, GitHub and the theme switch (app/docs/layout.tsx), so the
+/* From md up the site nav above the docs carries the logo, GitHub and Discord (app/docs/layout.tsx), so the
    sidebar drops its logo row and its foot. */
 #nd-sidebar > div:first-child,
 #nd-sidebar > div:last-child:not(:first-child) {
@@ -885,24 +875,13 @@ pre code span {
   }
 }
 
-/* The theme switch and header controls in the phone drawer: >= 44px tap areas; plain theme icons with current in ink. */
+/* Keep the phone drawer controls large enough for touch. */
 :root.t-drawing #nd-sidebar-mobile > div:first-child :is(a, button) {
   min-width: 44px;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-:root.t-drawing #nd-sidebar-mobile button:has(> svg.lucide-sun) {
-  border-color: transparent;
-  background: transparent;
-  padding-inline: 8px;
-}
-:root.t-drawing #nd-sidebar-mobile button:has(> svg.lucide-sun) > svg {
-  background: transparent;
-}
-:root.t-drawing #nd-sidebar-mobile button:has(> svg.lucide-sun) > svg[class*="bg-fd-accent"] {
-  color: var(--ink);
 }
 
 /* Enlarge Copy Markdown and Open page action buttons for touch and mobile viewports. */

@@ -19,6 +19,7 @@
       "!lib/recorded",
       "!lib/docs-models/refinement/recorded.json",
       "!components/home/commands-data.json",
+      "!components/home/atlas-data.json",
       "!app/tokens.css",
       "!**/*.md"
     ]

@@ -23,7 +23,7 @@ export default function PrivacyPage() {
         <h1 className="font-serif text-[34px] leading-[1.12] font-semibold tracking-[-0.012em] text-(--ink) sm:text-[48px]">
           Privacy
         </h1>
-        <p className="text-[14px] text-(--muted)">Last updated 2 November 2026</p>
+        <p className="text-[14px] text-(--muted)">Last updated 25 December 2026</p>
 
         <p>
           This notice covers talia.run and the install script it serves. Both are run by CLAIRBRIDGE, under
@@ -39,10 +39,6 @@ export default function PrivacyPage() {
         <H2>What stays on your device</H2>
         <ul className="list-disc space-y-2 pl-5">
           <li>The model view and the search run in your browser. What you type into them is not sent to us.</li>
-          <li>
-            Your browser keeps two settings for this site: light or dark theme, and whether the headline animation has
-            played during this visit. Neither is sent to us.
-          </li>
         </ul>
 
         <H2>Who delivers the site</H2>

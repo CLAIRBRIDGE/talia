@@ -1,0 +1,165 @@
+# Port of tlaplus/Examples specifications/KeyValueStore/MCKVS.tla (which
+# EXTENDS KeyValueStore.tla) at commit a997ee6813b7c20951311e3658a8579270d9f306
+# (MIT; see ../../upstream/LICENSE.md).
+
+type Key {
+  K1
+  K2
+  K3
+}
+
+# NoVal stands for the model value NoVal that every .cfg binds to NoVal.
+type Value {
+  NoVal
+  V1
+  V2
+  V3
+}
+
+type TxId {
+  T1
+  T2
+  T3
+}
+
+param key: Set(Key)
+param val: Set(Value)
+param tx_id: Set(TxId)
+
+state store[key]: Value
+state tx: Set(TxId)
+state snapshot_store[tx_id]: Map(Key, Value)
+state written[tx_id]: Set(Key)
+state missed[tx_id]: Set(Key)
+
+init {
+  store          |-> NoVal
+  tx             = {}
+  snapshot_store |-> {k in key |-> NoVal}
+  written        |-> set.empty()
+  missed         |-> set.empty()
+}
+
+invariant type_invariant {
+  all k in key { store[k] in (val union {NoVal}) } &&
+    tx subseteq tx_id &&
+    all t in tx_id {
+      map.keys(snapshot_store[t]) == key &&
+        all k in key { snapshot_store[t][k] in (val union {NoVal}) }
+    } &&
+    all t in tx_id { written[t] subseteq key } &&
+    all t in tx_id { missed[t] subseteq key }
+}
+
+invariant tx_lifecycle {
+  all t in tx {
+    all k in key {
+      (store[k] != snapshot_store[t][k] && k notin written[t]) => k in missed[t]
+    }
+  } &&
+    all t in tx_id - tx {
+      all k in key { snapshot_store[t][k] == NoVal } &&
+        written[t] == {} &&
+        missed[t] == {}
+    }
+}
+
+action open_tx(t: TxId) {
+  require t notin tx
+  next {
+    tx'                = tx union {t}
+    snapshot_store'[t] = store
+  }
+}
+
+action add(t: TxId, k: Key, v: Value) {
+  require t in tx
+  require snapshot_store[t][k] == NoVal
+  next {
+    snapshot_store'[t] = {..snapshot_store[t], k: v}
+    written'[t]        = written[t] union {k}
+  }
+}
+
+action update_val(t: TxId, k: Key, v: Value) {
+  require t in tx
+  require snapshot_store[t][k] notin {NoVal, v}
+  next {
+    snapshot_store'[t] = {..snapshot_store[t], k: v}
+    written'[t]        = written[t] union {k}
+  }
+}
+
+action remove(t: TxId, k: Key) {
+  require t in tx
+  require snapshot_store[t][k] != NoVal
+  next {
+    snapshot_store'[t] = {..snapshot_store[t], k: NoVal}
+    written'[t]        = written[t] union {k}
+  }
+}
+
+action rollback_tx(t: TxId) {
+  require t in tx
+  next {
+    tx'                = tx - {t}
+    snapshot_store'[t] = {k in key |-> NoVal}
+    written'[t]        = {}
+    missed'[t]         = {}
+  }
+}
+
+action close_tx(t: TxId) {
+  require t in tx
+  require (missed[t] intersect written[t]) == {}
+  let new_tx = tx - {t}
+  next {
+    store'             = {k in key |-> if k in written[t] { snapshot_store[t][k] } else { store[k] }}
+    tx'                = new_tx
+    missed'            = {other in tx_id |-> if other in new_tx { missed[other] union written[t] } else { {} }}
+    snapshot_store'[t] = {k in key |-> NoVal}
+    written'[t]        = {}
+  }
+}
+
+step {
+  choose {
+    choose t in tx_id { open_tx(t) }
+    choose t in tx, k in key, v in val { add(t, k, v) }
+    choose t in tx, k in key, v in val { update_val(t, k, v) }
+    choose t in tx, k in key { remove(t, k) }
+    choose t in tx { rollback_tx(t) }
+    choose t in tx { close_tx(t) }
+  }
+}
+
+scenario safety_large {
+  key   = {K1, K2, K3}
+  val   = {V1, V2}
+  tx_id = {T1, T2, T3}
+}
+
+scenario safety_medium {
+  key   = {K1, K2, K3}
+  val   = {V1, V2, V3}
+  tx_id = {T1, T2}
+}
+
+scenario safety_small {
+  key   = {K1, K2}
+  val   = {V1, V2}
+  tx_id = {T1, T2, T3}
+}
+
+# MCKVSSafetyLarge.cfg and MCKVSSafetyMedium.cfg use SYMMETRY TxIdSymmetric.
+spec safety_symmetric {
+  symmetric tx_id
+  run safety_large, safety_medium
+  expect Holds for type_invariant, tx_lifecycle
+}
+
+# MCKVSSafetySmall.cfg has no SYMMETRY.
+spec safety_plain {
+  run safety_small
+  expect Holds for type_invariant, tx_lifecycle
+}

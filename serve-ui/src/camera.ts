@@ -1,3 +1,4 @@
+import { embedded } from './mode';
 /* The canvas camera. Dragging and zooming happen on every pointer event, so they set the transform directly and never
    re-render the page. */
 
@@ -46,7 +47,7 @@ export const MARGIN = 48;
 /** The share of that room a fitted drawing fills, so it does not touch the edge of the room. */
 const FIT_ROOM = 0.96;
 /** How far a drawing's move handle reaches left of the drawing, in canvas units. */
-export const HANDLE_REACH = 40;
+export const HANDLE_REACH = embedded ? 0 : 40;
 const GLIDE_MS = 250;
 /** Below this scale the 12px labels of a drawing are too small to read. */
 const READABLE = 0.8;
@@ -182,7 +183,7 @@ function fitted(drawing: Area): Cam | null {
   // On a phone, keep scale >= 1 so every drawing stays readable and pannable.
   // On desktop, fit Refinement and State graph to the free canvas width between open panes without letting 11px text drop below 10px.
   const phone = typeof innerWidth === 'number' && innerWidth <= 760;
-  const minK = phone ? 1 : regions.refinement || regions.graph ? 10.1 / 11 : 0.2;
+  const minK = phone && !embedded ? 1 : regions.refinement || regions.graph ? 10.1 / 11 : 0.2;
   const k = Math.max(minK, Math.min(1.3, (FIT_ROOM * (roomW - MARGIN)) / area.w, (FIT_ROOM * room) / area.h));
   return {
     k,

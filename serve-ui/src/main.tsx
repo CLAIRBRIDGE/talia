@@ -7,8 +7,9 @@ import { Cards } from './components/Cards';
 import { Popover } from './components/Popover';
 import { focusRailFilter } from './components/Rail';
 import { Toolbar } from './components/Toolbar';
-import { Playback, setPlayback } from './playback';
 import { installHover } from './hover';
+import { recorded } from './mode';
+import { Playback, setPlayback } from './playback';
 import {
   connectEvents,
   currentIndex,
@@ -55,7 +56,7 @@ function onKey(event: KeyboardEvent): void {
     s.output ||
     Boolean(document.activeElement?.closest('#output, .rail-pane, .steps, .choices, .popover, .card-body'));
   const keys: Record<string, () => void> = {
-    r: () => void runCheck(),
+    ...(!recorded && { r: () => void runCheck() }),
     o: () => {
       if (currentReport(s)?.human) setOutput(!s.output);
     },
@@ -159,14 +160,14 @@ function App() {
       <Bench>
         <main className="main">
           <Canvas cards={<Cards />}>
-            <Toolbar />
+            <Toolbar recorded={recorded} />
             <Diagnostics />
           </Canvas>
         </main>
       </Bench>
       <Popover />
       <Status />
-      <ViewReport />
+      {!recorded && <ViewReport />}
     </>
   );
 }
@@ -182,12 +183,14 @@ app.id = 'app';
 document.body.prepend(app);
 createRoot(app).render(<App />);
 installHover(app);
-connectEvents(onViewCommand);
-// A click, a key or focus in this page makes it the page an agent works on.
-for (const name of ['pointerdown', 'keydown', 'focus'] as const)
-  window.addEventListener(name, reportUse, true);
-// Each new source asks the server once for a result that it kept or was given, so no search runs for it.
-store.subscribe((s, before) => {
-  if (s.model && s.gen !== before.gen) void loadKept();
-});
-void loadModel();
+if (!recorded) {
+  connectEvents(onViewCommand);
+  // A click, a key or focus in this page makes it the page an agent works on.
+  for (const name of ['pointerdown', 'keydown', 'focus'] as const)
+    window.addEventListener(name, reportUse, true);
+  // Each new source asks the server once for a result that it kept or was given, so no search runs for it.
+  store.subscribe((s, before) => {
+    if (s.model && s.gen !== before.gen) void loadKept();
+  });
+  void loadModel();
+}

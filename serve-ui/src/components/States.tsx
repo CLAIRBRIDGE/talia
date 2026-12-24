@@ -239,7 +239,7 @@ function whyNoGrid(s: ReportFields & Pick<AppState, 'scenarios' | 'scenario'>): 
 }
 
 /** One grid and whether it has too many arrows to draw them all. The current state moves on every grid. */
-function drawGrid(
+export function drawGrid(
   s: StepFields & Pick<AppState, 'model' | 'selection' | 'allArrows'>,
   grid: Grid,
   facet: number,

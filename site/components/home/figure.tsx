@@ -212,363 +212,373 @@ export function WideFigure({
   );
 
   return (
-    <div>
-      {/* biome-ignore lint/a11y/useSemanticElements: scrollable diagram container, not a page section */}
-      <div role="region" aria-label="TCP connection states diagram" className="overflow-x-auto pt-14 outline-none">
-        <div
-          className="p-fit relative min-w-[960px] lg:min-w-0"
-          data-inspecting={shown ? true : undefined}
-          ref={figure}
-        >
-          {start && (
-            // A note by hand on the figure: where to begin to read it.
-            <div
-              aria-hidden
-              className="p-start pointer-events-none absolute flex -translate-y-full flex-col items-start"
-              style={{ left: `calc(${start.left * 100}% - 14px)`, top: `calc(${start.top * 100}% - 5px)` }}
-            >
-              <span className="-ml-3 -rotate-3 font-serif text-[17px] leading-none whitespace-nowrap text-(--ink-2) italic">
-                start reading here
-              </span>
-              <svg
-                aria-hidden="true"
-                width="44"
-                height="40"
-                viewBox="0 0 44 40"
-                fill="none"
-                className="mt-1 text-(--ink-2)"
-              >
-                <path
-                  d="M30 2 C 34 12, 26 22, 14 34 M14 34 L13 23 M14 34 L25 31"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-          )}
-          {openLabel && (
-            <div
-              aria-hidden
-              className="p-annotation p-open font-serif italic"
-              style={{ left: `${openLabel.left * 100}%`, top: `${openLabel.top * 100}%` }}
-            >
-              <svg width="68" height="40" viewBox="0 0 68 40" fill="none" aria-hidden="true">
-                <path
-                  d="M65 3 Q20 1 3 36 L4 24 M3 36 L15 31"
-                  stroke="currentColor"
-                  strokeWidth="1.45"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <span>tcp.tal, line {actionByName.get('active_open')?.line}</span>
-            </div>
-          )}
-          <MachineDiagram
-            machine={machine}
-            layouts={layouts}
-            active={shown?.kind === 'action' ? shown.name : null}
-            pinned={pinned?.kind === 'action' ? pinned.name : null}
-            activeNode={shown?.kind === 'node' ? shown.name : null}
-            pinnedNode={pinned?.kind === 'node' ? pinned.name : null}
-            hint={null}
-            onPin={(name) => togglePin({ kind: 'action', name })}
-            onPinNode={(name) => togglePin({ kind: 'node', name })}
-            onFocus={setFocus}
-          />
-        </div>
-      </div>
-
-      <p className="mt-1.5 font-sans text-[12px] text-(--muted) lg:hidden">
-        Swipe diagram horizontally to pan, or choose any state or action below.
-      </p>
-
-      {/* Accessible state/action picker + live status strip: 44px controls for touch and single-stop keyboard access. */}
-      <div
-        data-action-pin
-        className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-(--rule) py-2 font-sans text-[13px] text-(--ink-2)"
-      >
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
-          <label className="sr-only" htmlFor="tcp-diagram-picker">
-            Inspect a TCP state or action
-          </label>
-          <select
-            id="tcp-diagram-picker"
-            data-action-pin
-            value={pinned ? `${pinned.kind}:${pinned.name}` : ''}
-            onChange={(e) => {
-              const val = e.target.value;
-              if (!val) {
-                clearPinned(false);
-                return;
-              }
-              const sep = val.indexOf(':');
-              const kind = val.slice(0, sep) as 'action' | 'node';
-              const name = val.slice(sep + 1);
-              openInspector({ kind, name }, false);
-            }}
-            className="t-mono min-h-11 max-w-full cursor-pointer rounded-md border border-(--rule-strong) bg-(--surface) px-3 py-2 text-[12.5px] text-(--ink) outline-none focus-visible:outline-2 focus-visible:outline-(--focus)"
+    <>
+      <div>
+        {/* biome-ignore lint/a11y/useSemanticElements: scrollable diagram container, not a page section */}
+        <div role="region" aria-label="TCP connection states diagram" className="overflow-x-auto pt-14 outline-none">
+          <div
+            className="p-fit relative min-w-[960px] lg:min-w-0"
+            data-inspecting={shown ? true : undefined}
+            ref={figure}
           >
-            <option value="">Inspect state or action…</option>
-            <optgroup label={`States (${machine.nodes.length})`}>
-              {machine.nodes.map((n) => (
-                <option key={`node:${n.name}`} value={`node:${n.name}`}>
-                  State: {n.name}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label={`Actions (${pickerActions.length})`}>
-              {pickerActions.map((name) => (
-                <option key={`action:${name}`} value={`action:${name}`}>
-                  Action: {name}
-                </option>
-              ))}
-            </optgroup>
-          </select>
-
-          <div aria-live="polite" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-            {actionDetails ? (
-              <>
-                <span className="t-mono rounded bg-(--mark) px-1.5 py-0.5 text-[12px] font-medium text-(--ink)">
-                  {actionDetails.card?.env ? 'env action' : 'action'} {actionDetails.name}
+            {start && (
+              // A note by hand on the figure: where to begin to read it.
+              <div
+                aria-hidden
+                className="p-start pointer-events-none absolute flex -translate-y-full flex-col items-start"
+                style={{ left: `calc(${start.left * 100}% - 14px)`, top: `calc(${start.top * 100}% - 5px)` }}
+              >
+                <span className="-ml-3 -rotate-3 font-serif text-[17px] leading-none whitespace-nowrap text-(--ink-2) italic">
+                  start reading here
                 </span>
-                <span className="t-mono text-[12.5px] text-(--ink)">
-                  {actionDetails.edges
-                    .slice(0, 3)
-                    .map((e) => `${fromLabel(e)} → ${e.to}`)
-                    .join(' · ')}
-                  {actionDetails.edges.length > 3 ? ` · +${actionDetails.edges.length - 3} more` : ''}
-                </span>
-                {actionDetails.card && actionDetails.card.writes.length > 0 && (
-                  <span className="text-(--muted)">
-                    writes <code className="t-mono text-[12px]">{actionDetails.card.writes.join(', ')}</code>
-                  </span>
-                )}
-                {actionDetails.card && (
-                  <span className="t-mono text-[12px] text-(--muted)">tcp.tal:{actionDetails.card.line}</span>
-                )}
-              </>
-            ) : nodeDetails ? (
-              <>
-                <span className="t-mono rounded bg-(--ink) px-1.5 py-0.5 text-[12px] font-medium text-(--on-ink)">
-                  {nodeDetails.name}
-                </span>
-                <span className="text-(--muted)">
-                  {nodeDetails.incoming.length} incoming · {nodeDetails.outgoing.length} outgoing
-                  {nodeDetails.initial ? ' · initial state' : ''}
-                </span>
-              </>
-            ) : (
-              <span className="text-(--muted)">
-                Select a state or action in the diagram (arrow keys, Enter) or picker to trace transitions and inspect{' '}
-                <code className="t-mono text-[12px]">tcp.tal</code> source.
-              </span>
+                <svg
+                  aria-hidden="true"
+                  width="44"
+                  height="40"
+                  viewBox="0 0 44 40"
+                  fill="none"
+                  className="mt-1 text-(--ink-2)"
+                >
+                  <path
+                    d="M30 2 C 34 12, 26 22, 14 34 M14 34 L13 23 M14 34 L25 31"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
             )}
+            {openLabel && (
+              <div
+                aria-hidden
+                className="p-annotation p-open font-serif italic"
+                style={{ left: `${openLabel.left * 100}%`, top: `${openLabel.top * 100}%` }}
+              >
+                <svg width="68" height="40" viewBox="0 0 68 40" fill="none" aria-hidden="true">
+                  <path
+                    d="M65 3 Q20 1 3 36 L4 24 M3 36 L15 31"
+                    stroke="currentColor"
+                    strokeWidth="1.45"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span>tcp.tal, line {actionByName.get('active_open')?.line}</span>
+              </div>
+            )}
+            <MachineDiagram
+              machine={machine}
+              layouts={layouts}
+              active={shown?.kind === 'action' ? shown.name : null}
+              pinned={pinned?.kind === 'action' ? pinned.name : null}
+              activeNode={shown?.kind === 'node' ? shown.name : null}
+              pinnedNode={pinned?.kind === 'node' ? pinned.name : null}
+              hint={null}
+              onPin={(name) => togglePin({ kind: 'action', name })}
+              onPinNode={(name) => togglePin({ kind: 'node', name })}
+              onFocus={setFocus}
+            />
           </div>
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2 text-[12px] text-(--muted)">
-          {pinned ? (
-            <button
-              type="button"
-              onClick={() => clearPinned(true)}
-              className="inline-flex min-h-11 cursor-pointer items-center rounded-md px-2.5 underline decoration-(--rule-strong) underline-offset-4 hover:text-(--ink) focus-visible:outline-2 focus-visible:outline-(--focus)"
-            >
-              Close (Esc)
-            </button>
-          ) : shown ? (
-            <button
-              type="button"
-              onClick={() => openInspector(shown, true)}
-              className="inline-flex min-h-11 cursor-pointer items-center rounded-md px-2.5 underline decoration-(--rule-strong) underline-offset-4 hover:text-(--ink) focus-visible:outline-2 focus-visible:outline-(--focus)"
-            >
-              Inspect
-            </button>
-          ) : null}
-        </div>
-      </div>
+        <p className="mt-1.5 font-sans text-[12px] text-(--muted) lg:hidden">
+          Swipe to pan. Tap a state or action to inspect it.
+        </p>
 
-      {/* Workbench-style details panel when a state or action is selected (pinned). */}
-      {pinned && (
-        // biome-ignore lint/a11y/useSemanticElements: live details inspector with direct keyboard focus entry
+        {/* The inspector stays with its figure even when opened through the index. */}
         <div
-          ref={inspectorRef}
-          role="region"
-          aria-labelledby="tcp-inspector-heading"
-          tabIndex={-1}
           data-action-pin
-          className="mt-3 rounded-lg border border-(--rule-strong) bg-(--surface) p-4 font-sans text-[13px] outline-none focus-visible:outline-2 focus-visible:outline-(--focus)"
+          className="tcp-selection mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-(--rule) py-2 font-sans text-[13px] text-(--ink-2)"
         >
-          {pinned.kind === 'action' ? (
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-              <div className="space-y-3">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 id="tcp-inspector-heading" className="t-mono text-[14px] font-semibold text-(--ink)">
-                    {pinnedAction?.env ? 'env action ' : 'action '}
-                    {pinned.name}
-                  </h3>
-                  {pinnedAction && (
-                    <span className="t-mono text-[12px] text-(--muted)">tcp.tal:{pinnedAction.line}</span>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+            <div aria-live="polite" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+              {actionDetails ? (
+                <>
+                  <span className="t-mono rounded bg-(--mark) px-1.5 py-0.5 text-[12px] font-medium text-(--ink)">
+                    {actionDetails.card?.env ? 'env action' : 'action'} {actionDetails.name}
+                  </span>
+                  <span className="t-mono text-[12.5px] text-(--ink)">
+                    {actionDetails.edges
+                      .slice(0, 3)
+                      .map((e) => `${fromLabel(e)} → ${e.to}`)
+                      .join(' · ')}
+                    {actionDetails.edges.length > 3 ? ` · +${actionDetails.edges.length - 3} more` : ''}
+                  </span>
+                  {actionDetails.card && actionDetails.card.writes.length > 0 && (
+                    <span className="text-(--muted)">
+                      writes <code className="t-mono text-[12px]">{actionDetails.card.writes.join(', ')}</code>
+                    </span>
                   )}
-                </div>
+                  {actionDetails.card && (
+                    <span className="t-mono text-[12px] text-(--muted)">tcp.tal:{actionDetails.card.line}</span>
+                  )}
+                </>
+              ) : nodeDetails ? (
+                <>
+                  <span className="t-mono rounded bg-(--ink) px-1.5 py-0.5 text-[12px] font-medium text-(--on-ink)">
+                    {nodeDetails.name}
+                  </span>
+                  <span className="text-(--muted)">
+                    {nodeDetails.incoming.length} incoming · {nodeDetails.outgoing.length} outgoing
+                    {nodeDetails.initial ? ' · initial state' : ''}
+                  </span>
+                </>
+              ) : (
+                <span className="text-(--muted)">
+                  Select a state or action in the diagram (arrow keys, Enter) or picker to trace transitions and inspect{' '}
+                  <code className="t-mono text-[12px]">tcp.tal</code> source.
+                </span>
+              )}
+            </div>
+          </div>
 
-                <div>
-                  <div className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">Transitions</div>
-                  <ul className="mt-1.5 space-y-1">
-                    {pinnedActionEdges.map((e) => (
-                      <li
-                        key={`${e.from}->${e.to}`}
-                        className="t-mono flex flex-wrap items-center gap-1.5 text-[12.5px]"
-                      >
-                        {e.from === '*' ? (
-                          <span className="text-(--muted)">any state</span>
-                        ) : (
+          <div className="ml-auto flex shrink-0 items-center gap-2 text-[12px] text-(--muted)">
+            {pinned ? (
+              <button
+                type="button"
+                onClick={() => clearPinned(true)}
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-md px-2.5 underline decoration-(--rule-strong) underline-offset-4 hover:text-(--ink) focus-visible:outline-2 focus-visible:outline-(--focus)"
+              >
+                Close (Esc)
+              </button>
+            ) : shown ? (
+              <button
+                type="button"
+                onClick={() => openInspector(shown, true)}
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-md px-2.5 underline decoration-(--rule-strong) underline-offset-4 hover:text-(--ink) focus-visible:outline-2 focus-visible:outline-(--focus)"
+              >
+                Inspect
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Workbench-style details panel when a state or action is selected (pinned). */}
+        {pinned && (
+          // biome-ignore lint/a11y/useSemanticElements: live details inspector with direct keyboard focus entry
+          <div
+            ref={inspectorRef}
+            role="region"
+            aria-labelledby="tcp-inspector-heading"
+            tabIndex={-1}
+            data-action-pin
+            className="mt-3 rounded-lg border border-(--rule-strong) bg-(--surface) p-4 font-sans text-[13px] outline-none focus-visible:outline-2 focus-visible:outline-(--focus)"
+          >
+            {pinned.kind === 'action' ? (
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+                <div className="space-y-3">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 id="tcp-inspector-heading" className="t-mono text-[14px] font-semibold text-(--ink)">
+                      {pinnedAction?.env ? 'env action ' : 'action '}
+                      {pinned.name}
+                    </h3>
+                    {pinnedAction && (
+                      <span className="t-mono text-[12px] text-(--muted)">tcp.tal:{pinnedAction.line}</span>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">Transitions</div>
+                    <ul className="mt-1.5 space-y-1">
+                      {pinnedActionEdges.map((e) => (
+                        <li
+                          key={`${e.from}->${e.to}`}
+                          className="t-mono flex flex-wrap items-center gap-1.5 text-[12.5px]"
+                        >
+                          {e.from === '*' ? (
+                            <span className="text-(--muted)">any state</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setPinned({ kind: 'node', name: e.from })}
+                              className="inline-flex cursor-pointer items-center underline decoration-(--rule-strong) underline-offset-3 hover:text-(--ink) max-lg:min-h-11 pointer-coarse:min-h-11"
+                            >
+                              {fromLabel(e)}
+                            </button>
+                          )}
+                          <span className="text-(--muted)">→</span>
                           <button
                             type="button"
-                            onClick={() => setPinned({ kind: 'node', name: e.from })}
+                            onClick={() => setPinned({ kind: 'node', name: e.to })}
                             className="inline-flex cursor-pointer items-center underline decoration-(--rule-strong) underline-offset-3 hover:text-(--ink) max-lg:min-h-11 pointer-coarse:min-h-11"
                           >
-                            {fromLabel(e)}
+                            {e.to}
                           </button>
-                        )}
-                        <span className="text-(--muted)">→</span>
-                        <button
-                          type="button"
-                          onClick={() => setPinned({ kind: 'node', name: e.to })}
-                          className="inline-flex cursor-pointer items-center underline decoration-(--rule-strong) underline-offset-3 hover:text-(--ink) max-lg:min-h-11 pointer-coarse:min-h-11"
-                        >
-                          {e.to}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {pinnedAction && (
-                  <div className="grid grid-cols-2 gap-3 border-t border-(--rule) pt-3">
-                    <div>
-                      <div className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">Reads</div>
-                      <div className="t-mono mt-1 text-[12px] text-(--ink-2)">
-                        {pinnedAction.reads.length ? pinnedAction.reads.join(', ') : 'none'}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">Writes</div>
-                      <div className="t-mono mt-1 text-[12px] text-(--ink-2)">
-                        {pinnedAction.writes.length ? pinnedAction.writes.join(', ') : 'none'}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {pinnedActionNeeds.length > 0 && (
-                  <div className="border-t border-(--rule) pt-3">
-                    <div className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">Requires</div>
-                    <ul className="t-mono mt-1 space-y-0.5 text-[12px] text-(--ink-2)">
-                      {pinnedActionNeeds.map((cond) => (
-                        <li key={cond}>{cond}</li>
+                        </li>
                       ))}
                     </ul>
                   </div>
+
+                  {pinnedAction && (
+                    <div className="grid grid-cols-2 gap-3 border-t border-(--rule) pt-3">
+                      <div>
+                        <div className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">Reads</div>
+                        <div className="t-mono mt-1 text-[12px] text-(--ink-2)">
+                          {pinnedAction.reads.length ? pinnedAction.reads.join(', ') : 'none'}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">Writes</div>
+                        <div className="t-mono mt-1 text-[12px] text-(--ink-2)">
+                          {pinnedAction.writes.length ? pinnedAction.writes.join(', ') : 'none'}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {pinnedActionNeeds.length > 0 && (
+                    <div className="border-t border-(--rule) pt-3">
+                      <div className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">Requires</div>
+                      <ul className="t-mono mt-1 space-y-0.5 text-[12px] text-(--ink-2)">
+                        {pinnedActionNeeds.map((cond) => (
+                          <li key={cond}>{cond}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+
+                {pinnedSnippet && (
+                  <div className="min-w-0 border-t border-(--rule) pt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">Source</span>
+                      <span className="t-mono text-[11.5px] text-(--muted)">
+                        tcp.tal, lines {pinnedSnippet.from}–{pinnedSnippet.from + pinnedSnippet.lines.length - 1}
+                      </span>
+                    </div>
+                    <pre className="t-mono mt-2 max-h-72 overflow-auto text-[12.5px] leading-[1.65]">
+                      {pinnedSnippet.lines.map((line, i) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: fixed lines of a source excerpt
+                        <div key={i} className="grid grid-cols-[3ch_1fr] gap-x-[2ch]">
+                          <span aria-hidden className="t-num text-right text-(--muted) select-none">
+                            {pinnedSnippet.from + i}
+                          </span>
+                          <span>{line === '' ? ' ' : tokens(line)}</span>
+                        </div>
+                      ))}
+                    </pre>
+                  </div>
                 )}
               </div>
-
-              {pinnedSnippet && (
-                <div className="min-w-0 border-t border-(--rule) pt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">Source</span>
-                    <span className="t-mono text-[11.5px] text-(--muted)">
-                      tcp.tal, lines {pinnedSnippet.from}–{pinnedSnippet.from + pinnedSnippet.lines.length - 1}
-                    </span>
-                  </div>
-                  <pre className="t-mono mt-2 max-h-72 overflow-auto text-[12.5px] leading-[1.65]">
-                    {pinnedSnippet.lines.map((line, i) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: fixed lines of a source excerpt
-                      <div key={i} className="grid grid-cols-[3ch_1fr] gap-x-[2ch]">
-                        <span aria-hidden className="t-num text-right text-(--muted) select-none">
-                          {pinnedSnippet.from + i}
-                        </span>
-                        <span>{line === '' ? ' ' : tokens(line)}</span>
-                      </div>
-                    ))}
-                  </pre>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 id="tcp-inspector-heading" className="t-mono text-[14px] font-semibold text-(--ink)">
+                    State {pinned.name}
+                  </h3>
+                  <span className="text-[12px] text-(--muted)">Select any action to inspect its tcp.tal source</span>
                 </div>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 id="tcp-inspector-heading" className="t-mono text-[14px] font-semibold text-(--ink)">
-                  State {pinned.name}
-                </h3>
-                <span className="text-[12px] text-(--muted)">Select any action to inspect its tcp.tal source</span>
-              </div>
-              <div className="grid gap-6 sm:grid-cols-2">
-                <div>
-                  <div className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">
-                    Incoming ({pinnedNodeIncoming.length})
-                  </div>
-                  <ul className="mt-1.5 space-y-1.5">
-                    {pinnedNodeIncoming.map((e) => (
-                      <li
-                        key={`in-${e.from}->${e.to}`}
-                        className="t-mono flex flex-wrap items-center gap-1.5 text-[12.5px]"
-                      >
-                        <span className="text-(--muted)">{fromLabel(e)}</span>
-                        <span className="text-(--muted)">→</span>
-                        {e.actions.map((a) => (
-                          <button
-                            key={a.name}
-                            type="button"
-                            onClick={() => setPinned({ kind: 'action', name: a.name })}
-                            className="inline-flex cursor-pointer items-center rounded bg-(--mark) px-2 py-0.5 text-[12px] text-(--ink) hover:underline max-lg:min-h-11 pointer-coarse:min-h-11"
-                          >
-                            {a.name}
-                          </button>
-                        ))}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div>
-                  <div className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">
-                    Outgoing ({pinnedNodeOutgoing.length})
-                  </div>
-                  <ul className="mt-1.5 space-y-1.5">
-                    {pinnedNodeOutgoing.map((e) => (
-                      <li
-                        key={`out-${e.from}->${e.to}`}
-                        className="t-mono flex flex-wrap items-center gap-1.5 text-[12.5px]"
-                      >
-                        {e.actions.map((a) => (
-                          <button
-                            key={a.name}
-                            type="button"
-                            onClick={() => setPinned({ kind: 'action', name: a.name })}
-                            className="inline-flex cursor-pointer items-center rounded bg-(--mark) px-2 py-0.5 text-[12px] text-(--ink) hover:underline max-lg:min-h-11 pointer-coarse:min-h-11"
-                          >
-                            {a.name}
-                          </button>
-                        ))}
-                        <span className="text-(--muted)">→</span>
-                        <button
-                          type="button"
-                          onClick={() => setPinned({ kind: 'node', name: e.to })}
-                          className="inline-flex cursor-pointer items-center underline decoration-(--rule-strong) underline-offset-3 hover:text-(--ink) max-lg:min-h-11 pointer-coarse:min-h-11"
+                <div className="grid gap-6 sm:grid-cols-2">
+                  <div>
+                    <div className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">
+                      Incoming ({pinnedNodeIncoming.length})
+                    </div>
+                    <ul className="mt-1.5 space-y-1.5">
+                      {pinnedNodeIncoming.map((e) => (
+                        <li
+                          key={`in-${e.from}->${e.to}`}
+                          className="t-mono flex flex-wrap items-center gap-1.5 text-[12.5px]"
                         >
-                          {e.to}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                          <span className="text-(--muted)">{fromLabel(e)}</span>
+                          <span className="text-(--muted)">→</span>
+                          {e.actions.map((a) => (
+                            <button
+                              key={a.name}
+                              type="button"
+                              onClick={() => setPinned({ kind: 'action', name: a.name })}
+                              className="inline-flex cursor-pointer items-center rounded bg-(--mark) px-2 py-0.5 text-[12px] text-(--ink) hover:underline max-lg:min-h-11 pointer-coarse:min-h-11"
+                            >
+                              {a.name}
+                            </button>
+                          ))}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div>
+                    <div className="text-[11px] font-medium tracking-wider text-(--muted) uppercase">
+                      Outgoing ({pinnedNodeOutgoing.length})
+                    </div>
+                    <ul className="mt-1.5 space-y-1.5">
+                      {pinnedNodeOutgoing.map((e) => (
+                        <li
+                          key={`out-${e.from}->${e.to}`}
+                          className="t-mono flex flex-wrap items-center gap-1.5 text-[12.5px]"
+                        >
+                          {e.actions.map((a) => (
+                            <button
+                              key={a.name}
+                              type="button"
+                              onClick={() => setPinned({ kind: 'action', name: a.name })}
+                              className="inline-flex cursor-pointer items-center rounded bg-(--mark) px-2 py-0.5 text-[12px] text-(--ink) hover:underline max-lg:min-h-11 pointer-coarse:min-h-11"
+                            >
+                              {a.name}
+                            </button>
+                          ))}
+                          <span className="text-(--muted)">→</span>
+                          <button
+                            type="button"
+                            onClick={() => setPinned({ kind: 'node', name: e.to })}
+                            className="inline-flex cursor-pointer items-center underline decoration-(--rule-strong) underline-offset-3 hover:text-(--ink) max-lg:min-h-11 pointer-coarse:min-h-11"
+                          >
+                            {e.to}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
+        )}
+      </div>
+      <figcaption className="machine-caption t-pretty mt-2 font-sans text-[13px] leading-[1.45] text-(--muted)">
+        <div>
+          <strong>Figure 2.</strong> TCP connection states drawn by <code className="t-mono text-[0.92em]">talia</code>{' '}
+          from <code className="t-mono text-[0.92em]">tcp.tal</code>.
         </div>
-      )}
-    </div>
+        <details
+          className="tcp-index"
+          data-action-pin
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector('summary')?.focus();
+            }
+          }}
+        >
+          <summary>State and action index</summary>
+          {(['node', 'action'] as const).map((kind) => {
+            const names =
+              kind === 'node' ? machine.nodes.map((n) => n.name).sort((a, b) => a.localeCompare(b)) : pickerActions;
+            return (
+              <fieldset key={kind}>
+                <legend>
+                  {kind === 'node' ? 'States' : 'Actions'} ({names.length})
+                </legend>
+                {names.map((name) => (
+                  <button
+                    type="button"
+                    key={name}
+                    onClick={(event) => {
+                      const details = event.currentTarget.closest('details');
+                      if (details) {
+                        details.open = false;
+                        details.querySelector('summary')?.focus({ preventScroll: true });
+                      }
+                      openInspector({ kind, name }, true);
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </fieldset>
+            );
+          })}
+        </details>
+      </figcaption>
+    </>
   );
 }

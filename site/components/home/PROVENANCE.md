@@ -15,6 +15,13 @@ record holds. Each cut below is made by that script, and the page says that the 
 | `compile` | `talia compile tcp.tal --out comp --module tcp` | Its one line of output; nine lines of the module from the action `active_open`; of the config of `inv` in the scenario `aptcp` the first line, the constants that the scenario sets and the invariants; the names of the files in the output folder. |
 | `init, fmt` | `talia init proj` | Its one line of output with the folder's path cut to its name, and the two Talia files of the new project, the project file and the starter model. The record is the case of a new folder that is in no Git repository: there `talia init` also runs `git init` and writes `.gitignore`, which the specimen does not show. |
 
-`public/home-page/workbench.png` (light) and `public/home-page/workbench-dark.png` (dark) are captures, not records:
-the page of `talia serve tcp.tal` in a 1280 by 800 browser window, before a check, captured on 2026-12-17 with Talia
-1.0.0-beta.1 built from this repository. Nothing compares them; make them again when the workbench page changes.
+## The interactive examples
+
+Run `TALIA_BIN=/path/to/talia bun run home:record` from `site/` to refresh these examples.
+
+- `scripts/record-home-atlas.ts` records the model graphs, photo traces, and handshake in `atlas-data.json`.
+  The downloadable sources live in `public/models/`. Edit the search, review, and photo pairs there. The other
+  files are copies of the models named in the script. The sequence diagram uses the checked handshake above.
+- `scripts/record-workbench.ts` runs the local CLI and saves the models, reports, layouts, and reachable steps in
+  `lib/recorded/workbench/`. The embedded Workbench renders those records with the components in `serve-ui/src/`.
+  `scripts/build-workbench.ts` checks the graph counts and layouts and bundles the viewer for the static export.

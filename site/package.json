@@ -3,7 +3,8 @@
   "version": "0.0.51",
   "private": true,
   "scripts": {
-    "prebuild": "bun scripts/record-talia.ts --check && bun scripts/verify-wasm.ts",
+    "predev": "bun scripts/build-workbench.ts",
+    "prebuild": "bun scripts/build-workbench.ts && bun scripts/record-talia.ts --check && bun scripts/verify-wasm.ts",
     "build": "next build",
     "postbuild": "cp ../scripts/install.sh out/install",
     "check-install": "cmp ../scripts/install.sh out/install",
@@ -13,6 +14,7 @@
     "types:check": "next typegen && tsc --noEmit",
     "lint": "biome check",
     "format": "biome format --write",
+    "home:record": "bun scripts/record-home-atlas.ts && bun scripts/record-workbench.ts",
     "talia:record": "bun scripts/record-talia.ts",
     "talia:check": "bun scripts/record-talia.ts --check",
     "talia:verify": "bun scripts/record-talia.ts --verify",
@@ -22,10 +24,11 @@
     "test:diagram-version": "bun scripts/test-diagram-version.ts",
     "test:home-chart": "bun scripts/test-home-chart.ts",
     "check-docs-once": "bun scripts/check-docs-once.ts",
-    "verify:pages": "bun run test:diagram-input && bun run test:diagram-version && bun run test:home-chart && bun run talia:check && next build && cp ../scripts/install.sh out/install && bun run check-install && bun run check-docs-once && bun run check-links",
+    "verify:pages": "bun run test:diagram-input && bun run test:diagram-version && bun run test:home-chart && bun run talia:check && bun scripts/build-workbench.ts && next build && cp ../scripts/install.sh out/install && bun run check-install && bun run check-docs-once && bun run check-links",
     "verify": "bun run test:diagram-input && bun run test:diagram-version && bun run test:home-chart && bun run talia:verify && bun run check-doc-reports && bun run build && bun run check-install && bun run check-docs-once && bun run check-links"
   },
   "dependencies": {
+    "@base-ui/react": "1.9.0",
     "cn": "^0.5.2",
     "fumadocs-core": "16.19.7",
     "fumadocs-mdx": "15.6.4",
@@ -37,11 +40,13 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "rehype-katex": "^7.0.1",
-    "remark-math": "^6.0.0"
+    "remark-math": "^6.0.0",
+    "zustand": "5.1.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@tailwindcss/postcss": "^4.3.5",
+    "@types/bun": "1.4.4",
     "@types/mdx": "^2.0.14",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
