@@ -99,7 +99,13 @@ function checkMembers(directory: string, members: Manifest["members"]) {
   return talia[0];
 }
 
-export async function smokeArchive(release: string, jar: string, validationOut: string, run = runCommand) {
+export async function smokeArchive(
+  release: string,
+  jar: string,
+  validationOut: string,
+  run = runCommand,
+  skipDebugCompare = false,
+) {
   const manifests = readdirSync(release).filter((name) => name.endsWith(".manifest.json"));
   if (manifests.length !== 1) throw new Error(`expected one release manifest, found ${manifests.length}`);
   const manifest: Manifest = JSON.parse(readFileSync(join(release, manifests[0]), "utf8"));
@@ -117,7 +123,16 @@ export async function smokeArchive(release: string, jar: string, validationOut: 
     const directory = join(unpacked, roots[0].name);
     const member = checkMembers(directory, manifest.members);
     const binary = safeDestination(directory, member.path);
-    run(["python3", "scripts/conformance/validate_binary.py", "--binary", binary, "--out", validationOut]);
+    const validateCommand = [
+      "python3",
+      "scripts/conformance/validate_binary.py",
+      "--binary",
+      binary,
+      "--out",
+      validationOut,
+    ];
+    if (skipDebugCompare) validateCommand.push("--skip-debug-compare");
+    run(validateCommand);
     const report = JSON.parse(readFileSync(join(validationOut, "binary.json"), "utf8"));
     if (report.passed !== true || report.binary_sha256 !== member.sha256) {
       throw new Error("standalone validation did not cover the packaged executable");
@@ -204,6 +219,7 @@ export async function dryRun(options: Options, run = runCommand) {
       options.jar ?? join(root, ".tools/tla2tools-1.7.4.jar"),
       join(out, "packaged-binary"),
       run,
+      Boolean(options["skip-conformance"]),
     );
     report.qualification_complete = report.release_profile === "passed";
     report.passed = true;

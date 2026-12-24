@@ -176,7 +176,15 @@ test.each(["skipped", "passed"])("qualification when release conformance is %s",
     ]);
   expect(commands).toEqual([
     ["bun", "scripts/release/build_release.ts", "--out", join(out, "release")],
-    ["python3", "scripts/conformance/validate_binary.py", "--binary", binary, "--out", join(out, "packaged-binary")],
+    [
+      "python3",
+      "scripts/conformance/validate_binary.py",
+      "--binary",
+      binary,
+      "--out",
+      join(out, "packaged-binary"),
+      ...(skip ? ["--skip-debug-compare"] : []),
+    ],
   ]);
   expect(existsSync(binary)).toBe(false);
   expect(result).toEqual({

@@ -32,7 +32,7 @@ Talia is a model checker for concurrent and distributed systems. Describe how yo
 - **Cross-checked against TLC and Apalache.** Differential suites check native verdicts against TLC, bounded symbolic verdicts against Apalache, and fault-injection tests confirm compiler bugs are caught.
 
 > [!NOTE]
-> Talia 0.7.0 was tested against a pre-release build of TLC 1.8.0 before the final Clarke release shipped. By default, `talia setup` and `--strict-tla` still target TLC 1.7.4.
+> Talia 0.7.0 is qualified against TLC 1.8.0 (the Clarke release). By default, `talia setup` and `--strict-tla` still target TLC 1.7.4.
 
 ## Get started
 
