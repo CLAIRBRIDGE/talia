@@ -52,6 +52,7 @@ export function contracts(text: string, release = false, mdx = false) {
   const result = [];
   let fence: string | undefined;
   let htmlDepth = 0;
+  let shotOpen = false;
   for (const line of text.split(/(?<=\n)/)) {
     const content = line.trimStart();
     if (fence) {
@@ -68,6 +69,13 @@ export function contracts(text: string, release = false, mdx = false) {
         htmlDepth -= (content.match(/<\/(?:div|picture)>/gi) ?? []).length;
         if (htmlDepth < 0) htmlDepth = 0;
         continue;
+      }
+      if (mdx && (shotOpen || /^<WorkbenchShot\b/.test(content))) {
+        if (!/[{}]/.test(line)) {
+          shotOpen = !/\/>/.test(content);
+          continue;
+        }
+        shotOpen = false;
       }
       if ((!release && /^( {4}|\t)/.test(line)) || (mdx && (/<[A-Z]\w*[\s/>]/.test(content) || /[{}]/.test(line))))
         result.push(line);
