@@ -635,6 +635,7 @@ describe("provenance receipts", () => {
       expect(isCarryForwardAllowed(disallowed), disallowed).toBe(false);
     }
 
+    write(RECEIPT, '{"prior":true}\n');
     const qualified = commit("qualified");
     const reports = releaseFiles();
 
