@@ -18,7 +18,7 @@
   </p>
 </div>
 
-https://github.com/user-attachments/assets/415564d6-b5fc-4c3e-aeed-26828f7849e5
+https://github.com/user-attachments/assets/81ba3be2-9756-4320-b273-d87861326d7b
 
 > [!WARNING]
 > **Talia is in beta and may change before 1.0.** The language, CLI and report formats are not frozen yet. See [Known limits](#known-limits).
