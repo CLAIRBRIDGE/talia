@@ -169,12 +169,21 @@ type Body = {
   tree: string;
   commit: string;
   base?: string;
+  qualifiedCommit?: string;
+  carriedOverPaths?: string[];
   commands: readonly string[];
   platforms?: Report[];
   date: string;
 };
 type Receipt = Body & { signature: string };
-type SignOptions = { tier: Tier; key?: string; base?: string; out?: string; reports?: ReportFiles };
+type SignOptions = {
+  tier: Tier;
+  key?: string;
+  base?: string;
+  qualifiedCommit?: string;
+  out?: string;
+  reports?: ReportFiles;
+};
 type VerifyOptions = {
   minTier: Tier;
   commit?: string;
@@ -257,7 +266,56 @@ export function source(repo: string) {
   return { commit, tree: treeHash(repo, commit) };
 }
 
-export function sign(repo: string, { tier, base, key, out = join(repo, RECEIPT), reports = {} }: SignOptions): Receipt {
+const CARRY_FORWARD_FILES = new Set([
+  ".config/nextest.toml",
+  ".gitattributes",
+  ".gitignore",
+  "CHANGELOG.md",
+  "CITATION.cff",
+  "CONTRIBUTING.md",
+  "README.md",
+  "SECURITY.md",
+  "TRADEMARKS.md",
+  "tests/README.md",
+]);
+
+export function isCarryForwardAllowed(path: string): boolean {
+  if (!path || path === RECEIPT) return false;
+  if (CARRY_FORWARD_FILES.has(path)) return true;
+  if (/^\.github\//.test(path)) return true;
+  if (/^(docs|site|serve-ui|skills)\//.test(path)) return true;
+  if (/^(scripts\/(ci|release)|tests\/workflows)\//.test(path)) return true;
+  return false;
+}
+
+function diffPaths(repo: string, fromCommit: string, toCommit: string): string[] {
+  const raw = git(repo, ["diff", "--name-only", "-z", fromCommit, toCommit]);
+  const paths = raw.split("\0").filter((entry) => entry.length > 0 && entry !== RECEIPT);
+  return [...new Set(paths)].sort();
+}
+
+function checkCarryForwardDelta(repo: string, qualifiedCommit: string, commit: string) {
+  if (qualifiedCommit === commit) {
+    throw Error("qualifiedCommit matches the signed commit; sign without --qualified-commit");
+  }
+  if (!Bun.spawnSync(["git", "-C", repo, "merge-base", "--is-ancestor", qualifiedCommit, commit]).success) {
+    throw Error(`qualified commit ${qualifiedCommit} is not an ancestor of ${commit}`);
+  }
+  const delta = diffPaths(repo, qualifiedCommit, commit);
+  if (delta.length === 0) {
+    throw Error(`no non-receipt paths changed since ${qualifiedCommit}; sign without --qualified-commit`);
+  }
+  const disallowed = delta.filter((path) => !isCarryForwardAllowed(path));
+  if (disallowed.length > 0) {
+    throw Error(`cannot carry forward qualification across engine/test changes: ${disallowed.join(", ")}`);
+  }
+  return { qualifiedTree: treeHash(repo, qualifiedCommit), delta };
+}
+
+export function sign(
+  repo: string,
+  { tier, base, qualifiedCommit, key, out = join(repo, RECEIPT), reports = {} }: SignOptions,
+): Receipt {
   const { commit, tree } = source(repo);
   const body: Body = {
     schema: tier === "join" ? SCHEMA : RELEASE_SCHEMA,
@@ -269,6 +327,7 @@ export function sign(repo: string, { tier, base, key, out = join(repo, RECEIPT),
   };
   if (tier === "join") {
     if (Object.keys(reports).length) throw Error("join takes no release reports");
+    if (qualifiedCommit) throw Error("join takes no --qualified-commit");
     if (!base) throw Error("sign join needs --base COMMIT, the base of `just test-join`");
     body.base = commitOf(repo, base);
     if (body.base === commit) throw Error("the base is the signed commit: `just test-join` would select nothing");
@@ -277,6 +336,12 @@ export function sign(repo: string, { tier, base, key, out = join(repo, RECEIPT),
     }
   } else if (base) {
     throw Error("the release tier has no base");
+  } else if (qualifiedCommit) {
+    const qCommit = commitOf(repo, qualifiedCommit);
+    const { qualifiedTree, delta } = checkCarryForwardDelta(repo, qCommit, commit);
+    body.qualifiedCommit = qCommit;
+    body.carriedOverPaths = delta;
+    body.platforms = releaseReports(reports, qualifiedTree);
   } else {
     body.platforms = releaseReports(reports, tree);
   }
@@ -309,7 +374,9 @@ function validate(value: unknown, minTier: Tier): asserts value is Receipt {
   if (tier !== "join" && tier !== "release") throw Error(`unknown tier '${tier}'`);
   const schema = tier === "release" ? RELEASE_SCHEMA : SCHEMA;
   if (receipt.schema !== schema) throw Error(`schema '${receipt.schema}', expected '${schema}'`);
-  const hashes = tier === "join" ? ["tree", "commit", "base"] : ["tree", "commit"];
+  const carried = tier === "release" && ("qualifiedCommit" in receipt || "carriedOverPaths" in receipt);
+  const hashes =
+    tier === "join" ? ["tree", "commit", "base"] : carried ? ["tree", "commit", "qualifiedCommit"] : ["tree", "commit"];
   const expected = [
     "schema",
     "tier",
@@ -318,6 +385,7 @@ function validate(value: unknown, minTier: Tier): asserts value is Receipt {
     "signature",
     ...hashes,
     ...(tier === "release" ? ["platforms"] : []),
+    ...(carried ? ["carriedOverPaths"] : []),
   ].sort();
   const fields = Object.keys(receipt).sort();
   if (!isDeepStrictEqual(fields, expected))
@@ -331,7 +399,24 @@ function validate(value: unknown, minTier: Tier): asserts value is Receipt {
       throw Error(`${name} is not a full commit or tree hash`);
     }
   }
-  if (tier === "release") checkReports(receipt.platforms, receipt.tree as string);
+  if (carried) {
+    const paths = receipt.carriedOverPaths;
+    if (
+      !Array.isArray(paths) ||
+      paths.length === 0 ||
+      !paths.every((p): p is string => typeof p === "string" && isCarryForwardAllowed(p)) ||
+      !isDeepStrictEqual(paths, [...new Set(paths)].sort())
+    ) {
+      throw Error("carriedOverPaths must be a sorted non-empty list of allowed non-engine paths");
+    }
+    const reportTree = Array.isArray(receipt.platforms)
+      ? (receipt.platforms[0] as Report | undefined)?.tree
+      : undefined;
+    if (!isHash(reportTree)) throw Error("Missing qualified platform tree");
+    checkReports(receipt.platforms, reportTree);
+  } else if (tier === "release") {
+    checkReports(receipt.platforms, receipt.tree as string);
+  }
   if (typeof receipt.date !== "string" || typeof receipt.signature !== "string") {
     throw Error("date and signature must be strings");
   }
@@ -384,13 +469,24 @@ export function verify(repo: string, options: VerifyOptions) {
       if (receipt.base !== expected)
         throw Error(`join base ${receipt.base} differs from the comparison base ${expected}`);
     }
+    let carriedNote = "";
+    if (receipt.tier === "release" && receipt.qualifiedCommit !== undefined) {
+      const { qualifiedTree, delta } = checkCarryForwardDelta(repo, receipt.qualifiedCommit, commit);
+      checkReports(receipt.platforms, qualifiedTree);
+      if (!isDeepStrictEqual(receipt.carriedOverPaths, delta)) {
+        throw Error(
+          `carriedOverPaths [${(receipt.carriedOverPaths ?? []).join(", ")}] differs from actual diff [${delta.join(", ")}]`,
+        );
+      }
+      carriedNote = `, carried over from ${receipt.qualifiedCommit} (${delta.length} non-engine paths)`;
+    }
     const base = receipt.tier === "join" ? `, base ${receipt.base}` : "";
-    return `valid: tier ${receipt.tier}, tree ${receipt.tree}, made on ${receipt.commit}${base}, ${receipt.date}, signed by ${principal}`;
+    return `valid: tier ${receipt.tier}, tree ${receipt.tree}, made on ${receipt.commit}${base}${carriedNote}, ${receipt.date}, signed by ${principal}`;
   });
 }
 
 const usage = `bun provenance.ts [--repo DIR] sign join --base COMMIT [--key FILE] [--out FILE]
-bun provenance.ts [--repo DIR] sign release --linux-x64 FILE --linux-arm64 FILE --macos-arm64 FILE [--key FILE] [--out FILE]
+bun provenance.ts [--repo DIR] sign release --linux-x64 FILE --linux-arm64 FILE --macos-arm64 FILE [--qualified-commit REV] [--key FILE] [--out FILE]
 bun provenance.ts [--repo DIR] verify --min-tier join|release [--require-platforms] [--commit REV] [--receipt FILE]
   [--join-base REV] [--allowed-signers FILE | --signers-from REV]`;
 
@@ -420,6 +516,7 @@ function main(args: string[]) {
         allowPositionals: true,
         options: {
           base: string,
+          "qualified-commit": string,
           key: string,
           out: string,
           "linux-x64": string,
@@ -436,7 +533,14 @@ function main(args: string[]) {
       const [tier] = positionals;
       if (positionals.length !== 1 || (tier !== "join" && tier !== "release")) throw Error("sign needs a tier");
       run = () => {
-        const receipt = sign(repo, { tier, ...values, reports });
+        const receipt = sign(repo, {
+          tier,
+          base: values.base,
+          qualifiedCommit: values["qualified-commit"],
+          key: values.key,
+          out: values.out,
+          reports,
+        });
         return `signed: tier ${tier}, tree ${receipt.tree}, commit ${receipt.commit}`;
       };
     } else if (command === "verify") {

@@ -495,3 +495,30 @@ test("Bun setup verifies each supported bundle before exporting its path", () =>
     }
   }
 });
+
+test("no-JVM platform smoke job excludes external tool tests while keeping linked Z3", () => {
+  const step = required(
+    jobs.platforms.steps.find((s) => s.run?.includes("cargo nextest run")),
+    "platform-tests step",
+  );
+  expect(jobs.platforms.steps.some((s) => s.uses === "./.github/actions/setup-jvm")).toBe(false);
+  expect(step.run).toContain("not test(/::tool_(tlc|apalache|lean)(_[a-z_]+)?::/)");
+  expect(step.run).toContain("test(/^symbolic::.*::tool_z3::/)");
+});
+
+test("release packaging installs only Java and TLC 1.7.4 instead of full conformance tools", () => {
+  const release = Bun.YAML.parse(read("workflows/release.yml")) as {
+    jobs: Record<string, { steps: Array<{ uses?: string; with?: Record<string, string> }> }>;
+  };
+  const steps = release.jobs.qualify.steps;
+  const setupTalia = required(
+    steps.find((s) => s.uses === "./.github/actions/setup-talia"),
+    "setup-talia step",
+  );
+  const setupJvm = required(
+    steps.find((s) => s.uses === "./.github/actions/setup-jvm"),
+    "setup-jvm step",
+  );
+  expect(setupTalia.with?.tools).toBeUndefined();
+  expect(setupJvm.with?.["tlc-only"]).toBe("true");
+});

@@ -34,7 +34,7 @@ runs:
           curl -fsSL --retry 3 --max-time 300 -o "$tlc18" \
             https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
         fi
-        echo "b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7  $tlc18" | shasum -a 256 -c -
+        echo "146093074e502bcb04763af8c32bb70d29f7ce7bc1a0f1107b139725385dcf89  $tlc18" | shasum -a 256 -c -
         if [ ! -f "$cm" ]; then
           curl -fsSL --retry 3 --max-time 300 -o "$cm" \
             https://github.com/tlaplus/CommunityModules/releases/download/202610131629/CommunityModules-deps.jar

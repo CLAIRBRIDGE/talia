@@ -9,6 +9,7 @@ const plain = new Set([
   ".gitignore",
   ".gitattributes",
   ".github/PULL_REQUEST_TEMPLATE.md",
+  ".github/provenance.json",
   "CITATION.cff",
   "CONTRIBUTING.md",
   "SECURITY.md",

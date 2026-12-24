@@ -219,7 +219,9 @@ jobs:
         with:
           nextest-asset: ${{ matrix.nextest-asset }}
           nextest-sha256: ${{ matrix.nextest-sha256 }}
-          tools: 'true'
+      - uses: ./.github/actions/setup-jvm
+        with:
+          tlc-only: 'true'
       - name: Install the glibc 2.31 build tools
         if: runner.os == 'Linux'
         env:
