@@ -5,6 +5,31 @@ use std::time::Duration;
 
 const PAGE_WAIT: Duration = Duration::from_secs(3);
 
+const VIEW_KINDS: [&str; 10] = [
+    "grid",
+    "sequence",
+    "timeline",
+    "matrix",
+    "overview",
+    "decision",
+    "graph",
+    "claims",
+    "refinement",
+    "machine",
+];
+const DRAWINGS: [&str; 10] = [
+    "machines",
+    "states",
+    "sequence",
+    "timeline",
+    "matrix",
+    "overview",
+    "decision",
+    "graph",
+    "claims",
+    "refinement",
+];
+
 pub(super) fn list() -> Value {
     let none = json!({ "type": "object", "properties": {}, "additionalProperties": false });
     let mut tools = json!([
@@ -17,7 +42,9 @@ pub(super) fn list() -> Value {
                 added now. For a grid it gives the axes and the pairs that hide least: `hidden` \
                 counts the states that share a cell and the steps that stay inside one. \
                 `layout` gives the place and size of each drawing on the canvas. This is the \
-                page the person used last, `page` gives its id, and the view commands go to it. \
+                page the person used last. For decision flows, decision gives fields, labels, filters and \
+                matching path counts. For walks, choices lists enabled transitions. `page` gives its id, and the \
+                view commands go to it. \
                 When the person has more than one page open, `pages` lists them, the one used \
                 last first. The page reports this, so the person must have it open.",
             "inputSchema": none,
@@ -26,7 +53,9 @@ pub(super) fn list() -> Value {
         {
             "name": "show_view",
             "title": "Show a view",
-            "description": "Adds a view to the person's page: a state grid with axes x and y; the \
+            "description": "Adds an independent drawing. Use overview for system dependencies, decision for \
+                checked paths, graph for reachable states, claims for assertions, machine for a named state, \
+                refinement for an instance. Other options include a state grid with axes x and y; the \
                 sequence chart of the trace or walk on show, one lane for each key of a machine; \
                 the timeline of every variable along that trace or walk; or the matrix of which \
                 variables each action and check reads and writes. Pick the view that shows the \
@@ -35,7 +64,9 @@ pub(super) fn list() -> Value {
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "kind": { "type": "string", "enum": ["grid", "sequence", "timeline", "matrix"] },
+                    "kind": { "type": "string", "enum": VIEW_KINDS },
+                    "state": { "type": "string", "description": "Machine state from views." },
+                    "instance": { "type": "string", "description": "Refinement instance from views." },
                     "x": { "type": "string", "description": "A grid's column axis, from views." },
                     "y": { "type": "string", "description": "A grid's row axis, from views." },
                 },
@@ -48,8 +79,8 @@ pub(super) fn list() -> Value {
             "title": "Arrange the views",
             "description": "Lays out the drawings of the person's page in rows: each row left to \
                 right, the rows top to bottom, with the tops of a row in line. Name each drawing \
-                once, as in the layout of views: machines, states (the main grid and every added \
-                grid), sequence, timeline and matrix. A drawing on the page that the rows leave \
+                once, using the drawing names in views.layout.drawings. For example, put \
+                decision and overview in the same row. A drawing on the page that the rows leave \
                 out goes in one more row at the end. The page keeps this layout until \
                 tidy_views. Gives the views after the page applies it.",
             "inputSchema": {
@@ -102,6 +133,30 @@ pub(super) fn list() -> Value {
                 "additionalProperties": false,
             },
         },
+        {
+            "name": "control_view",
+            "title": "Interact with the Workbench",
+            "description": "Drive the open page and read back its state. Use views first. select inspects a \
+                named action, variable or property. clear clears inspection. filter replaces decision filters \
+                using exact labels from decision.fields, with {} to reset. step jumps to a zero-based index. \
+                next advances a trace or starts or advances a walk. previous goes back. play replays the trace \
+                or walk, or plays one matching example if there is no trace. pause stops it. run starts a page \
+                check, optionally with name set to a scenario. Poll views until busy is false. walk branches \
+                from the current trace step. take follows an enabled choice by index. fit shows the whole \
+                canvas.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "action": {"type":"string", "enum":["select","clear","filter","step","next","previous","play","pause","walk","take","fit","run"]},
+                    "kind": {"type":"string","enum":["action","property","variable"]},
+                    "name": {"type":"string"},
+                    "index": {"type":"integer","minimum":0},
+                    "filters": {"type":"object","additionalProperties":{"type":"string"}}
+                },
+                "required":["action"],
+                "additionalProperties":false
+            }
+        },
     ]);
     for tool in tools.as_array_mut().into_iter().flatten().skip(1) {
         tool["inputSchema"]["properties"]["page"] = json!({
@@ -138,11 +193,56 @@ pub(super) fn call(
             },
             None => text(no_page(session), true),
         }),
-        "show_view" => {
-            unknown(&["kind", "x", "y", "page"]).unwrap_or_else(|| match show(arguments) {
+        "show_view" => unknown(&["kind", "x", "y", "state", "instance", "page"]).unwrap_or_else(
+            || match show(arguments) {
                 Ok(command) => send(session, arguments, command),
                 Err(message) => text(message, true),
-            })
+            },
+        ),
+        "control_view" => {
+            let op = arguments.get("action").and_then(Value::as_str);
+            let (allowed, valid): (&[&str], bool) = match op {
+                Some("select") => (
+                    &["action", "kind", "name", "page"],
+                    matches!(
+                        arguments.get("kind").and_then(Value::as_str),
+                        Some("action" | "property" | "variable")
+                    ) && arguments
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .is_some_and(|s| !s.is_empty()),
+                ),
+                Some("run") => (
+                    &["action", "name", "page"],
+                    arguments.get("name").is_none_or(Value::is_string),
+                ),
+                Some("step" | "take") => (
+                    &["action", "index", "page"],
+                    arguments.get("index").and_then(Value::as_u64).is_some(),
+                ),
+                Some("filter") => (
+                    &["action", "filters", "page"],
+                    arguments
+                        .get("filters")
+                        .and_then(Value::as_object)
+                        .is_some_and(|f| f.values().all(Value::is_string)),
+                ),
+                Some("next" | "previous" | "play" | "pause" | "walk" | "clear" | "fit") => {
+                    (&["action", "page"], true)
+                }
+                _ => (&[], false),
+            };
+            if !valid {
+                text("Invalid control_view action or missing arguments. Use kind and name for select, index for step or take, and a map of labels for filter.".into(), true)
+            } else {
+                unknown(allowed).unwrap_or_else(|| {
+                    send(
+                        session,
+                        arguments,
+                        json!({"action":"control","control":arguments}),
+                    )
+                })
+            }
         }
         "arrange_views" => unknown(&["rows", "page"]).unwrap_or_else(|| match rows(arguments) {
             Ok(command) => send(session, arguments, command),
@@ -176,8 +276,6 @@ pub(super) fn call(
     })
 }
 
-const DRAWINGS: [&str; 5] = ["machines", "states", "sequence", "timeline", "matrix"];
-
 fn rows(arguments: &serde_json::Map<String, Value>) -> Result<Value, String> {
     let shape = || "rows must be a list of rows, each a list of drawing names".to_string();
     let rows = arguments
@@ -209,13 +307,20 @@ fn rows(arguments: &serde_json::Map<String, Value>) -> Result<Value, String> {
 
 fn show(arguments: &serde_json::Map<String, Value>) -> Result<Value, String> {
     let axis = |name: &str| arguments.get(name).and_then(Value::as_str);
-    match arguments.get("kind").and_then(Value::as_str) {
-        Some(kind @ ("sequence" | "timeline" | "matrix")) => {
-            if axis("x").is_none() && axis("y").is_none() {
-                Ok(json!({ "action": "show", "view": { "kind": kind } }))
-            } else {
-                Err(format!("a {kind} view takes no axes"))
+    let kind = axis("kind");
+    for (param, owner) in [("state", "machine"), ("instance", "refinement")] {
+        if arguments.contains_key(param) && (kind != Some(owner) || axis(param).is_none()) {
+            return Err(format!("{param} must name a {owner}"));
+        }
+    }
+    match kind {
+        Some(kind) if kind != "grid" && VIEW_KINDS.contains(&kind) => {
+            if arguments.contains_key("x") || arguments.contains_key("y") {
+                return Err(format!("a {kind} view takes no axes"));
             }
+            let mut view = arguments.clone();
+            view.remove("page");
+            Ok(json!({ "action": "show", "view": view }))
         }
         Some("grid") => match (axis("x"), axis("y")) {
             (Some(x), Some(y)) if x != y => {
@@ -224,7 +329,7 @@ fn show(arguments: &serde_json::Map<String, Value>) -> Result<Value, String> {
             (Some(_), Some(_)) => Err("x and y must be two different axes".into()),
             _ => Err("a grid needs x and y, two axes from views".into()),
         },
-        _ => Err("kind must be grid, sequence, timeline or matrix".into()),
+        _ => Err(format!("kind must be one of {}", VIEW_KINDS.join(", "))),
     }
 }
 

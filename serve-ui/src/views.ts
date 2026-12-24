@@ -1,6 +1,8 @@
 import { flushSync } from 'react-dom';
 import { type Area, currentRegions, focusRegion, type Region } from './camera';
 import { sequenceOf } from './components/Sequence';
+import { controlView } from './control';
+import { decisionSummary } from './decision';
 import { machineGroups } from './diagram';
 import type { Axes } from './grid';
 import {
@@ -8,6 +10,7 @@ import {
   addView,
   arrangeDrawings,
   canAddFacet,
+  currentDecision,
   currentFacets,
   currentIndex,
   currentJob,
@@ -24,6 +27,7 @@ import {
   sequenceView,
   showAgentRun,
   tidyDrawings,
+  transitionName,
   viewId,
 } from './store';
 import type { Report } from './types';
@@ -42,6 +46,13 @@ export function sequenceReason(s: PathFields & Pick<AppState, 'model' | 'views'>
 export function timelineReason(s: PathFields & Pick<AppState, 'views'>): string | undefined {
   if (viewId(s, 'timeline')) return 'Already on the canvas.';
   return currentPath(s).length < 2 ? 'Needs a trace or a walk.' : undefined;
+}
+
+export function decisionReason(
+  s: Pick<AppState, 'model' | 'gen' | 'reportId' | 'preview' | 'runs' | 'views'>,
+): string | undefined {
+  if (viewId(s, 'decision')) return 'Already on the canvas.';
+  return currentDecision(s) ? undefined : 'Needs a complete check graph with one action sequence.';
 }
 
 export function overviewReason(s: Pick<AppState, 'model' | 'views'>): string | undefined {
@@ -151,7 +162,12 @@ function report(s: AppState): Record<string, unknown> {
         ...(drawn ? {} : { drawn: false }),
       });
     } else {
-      const drawn = view.kind === 'timeline' ? currentPath(s).length >= 2 : Boolean(s.model);
+      const drawn =
+        view.kind === 'decision'
+          ? Boolean(currentDecision(s))
+          : view.kind === 'timeline'
+            ? currentPath(s).length >= 2
+            : Boolean(s.model);
       shown.push({ id, kind: view.kind, ...(drawn ? {} : { drawn: false }) });
     }
   });
@@ -202,6 +218,7 @@ function report(s: AppState): Record<string, unknown> {
       ['graph', graphReason(s)],
       ['timeline', timelineReason(s)],
       ['overview', overviewReason(s)],
+      ['decision', decisionReason(s)],
       ['matrix', matrixReason(s)],
       ['claims', claimsReason(s)],
     ] as const
@@ -215,17 +232,38 @@ function report(s: AppState): Record<string, unknown> {
     h: Math.round(area.h),
   }));
   const layout = { placed: Object.keys(s.placed).length ? 'by hand' : 'automatic', drawings };
-  return { shown, available: [grid, chart, refinement, ...extraMachines, ...others], path: onShow, layout };
+  const data = currentDecision(s);
+  return {
+    shown,
+    available: [grid, chart, refinement, ...extraMachines, ...others],
+    path: onShow,
+    layout,
+    selection: s.selection,
+    playing: s.playing,
+    busy: s.busy,
+    scenario: s.scenario,
+    ...(s.diagnostics.length ? { diagnostic: s.diagnostics[0]?.message } : {}),
+    ...(s.walk?.example ? { example: true } : {}),
+    ...(step !== null
+      ? { currentStep: path[step].label, changes: path[step].changes.slice(0, 40).map((c) => c.path) }
+      : {}),
+    ...(data ? { decision: decisionSummary(data, s.decisionPins) } : {}),
+    ...(s.walk
+      ? { choices: s.walk.transitions.map((item, index) => ({ index, label: transitionName(s, item) })) }
+      : {}),
+  };
 }
 
 /** Does one agent command, and gives the page's reason when it cannot. */
-function apply(command: unknown): string | undefined {
+function apply(command: unknown): string | undefined | Promise<string | undefined> {
   const s = getState();
   const item = command as {
     action?: string;
+    control?: Parameters<typeof controlView>[0];
     id?: number;
     view?: { kind?: string; x?: string; y?: string; instance?: string; state?: string };
   };
+  if (item.action === 'control' && item.control) return controlView(item.control);
   if (item.action === 'hide') {
     const id = Number(item.id);
     if (!Number.isInteger(id) || id < 1 || id > s.views.length) return `There is no view ${item.id}.`;
@@ -257,8 +295,7 @@ function apply(command: unknown): string | undefined {
     const last = currentPath(s).length - 1;
     if (last < 0) return 'No trace or walk is on show.';
     if (!Number.isInteger(index) || index < 0 || index > last) return `step must be 0 through ${last}.`;
-    void goToStep(index);
-    return undefined;
+    return goToStep(index).then(() => undefined);
   }
   if (item.action !== 'show') return `Unknown view command ${JSON.stringify(item.action)}.`;
   const single = {
@@ -266,6 +303,7 @@ function apply(command: unknown): string | undefined {
     sequence: sequenceReason,
     timeline: timelineReason,
     overview: overviewReason,
+    decision: decisionReason,
     matrix: matrixReason,
     claims: claimsReason,
   } as const;
@@ -346,6 +384,9 @@ function arrangeRows(rows: unknown): string | undefined {
 }
 
 let sent = '';
+// The server treats the next page report as the reply. Suppress intermediate
+// React commits while a command is updating the selection and layout.
+let applying = 0;
 
 /** Posts to the server as this page, once the event stream gave it an id. */
 function postAs(body: Record<string, unknown>): Promise<Response> | null {
@@ -372,7 +413,7 @@ function post(body: Record<string, unknown>, always = false): void {
 
 /** Reports the views of the page as it is now. The page calls it after each change, and after it gets a new id. */
 export function reportViews(s: AppState): void {
-  post(report(s));
+  if (!applying) post(report(s));
 }
 
 let lastUse = 0;
@@ -388,15 +429,20 @@ export function reportUse(): void {
 }
 
 /** Runs a command from the event stream, then reports the views with the page's reason if it refused. */
-export function onViewCommand(data: string): void {
+export async function onViewCommand(data: string): Promise<void> {
+  applying++;
   let refused: string | undefined;
   try {
-    refused = apply(JSON.parse(data));
+    refused = await apply(JSON.parse(data));
   } catch (error) {
     refused = `Invalid view command: ${(error as Error).message}`;
   }
   // The canvas places a new drawing when it renders, so render now: the report then has the place of each drawing.
-  flushSync(() => {});
+  try {
+    flushSync(() => {});
+  } finally {
+    applying--;
+  }
   const body = report(getState());
   if (refused) body.refused = refused;
   post(body, true);

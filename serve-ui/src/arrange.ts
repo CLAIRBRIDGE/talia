@@ -86,6 +86,21 @@ export function arrange(
   moved: Region | null,
   options?: ArrangeOptions,
 ): { box: Area | null; regions: Regions } {
+  // A trace can introduce a state grid. Keep the pair it explains in place.
+  const active = drawings.filter((entry): entry is [Region, Box] => Boolean(entry[1]));
+  if (
+    !Object.keys(placed).length &&
+    active.length === 3 &&
+    active[0][0] === 'decision' &&
+    active[1][0] === 'overview' &&
+    active[2][0] === 'states'
+  ) {
+    const pair = rowsAround(active.slice(0, 2), room, placed, options);
+    if (pair.box) {
+      const grid = { ...active[2][1], x: 0, y: pair.box.h + GAP };
+      return { box: union(pair.box, grid), regions: { ...pair.regions, states: grid } };
+    }
+  }
   const rows = rowsAround(drawings, room, placed, options);
   if (!Object.keys(placed).length) return rows;
   // Placed by hand: nothing is arranged again, but a drawing that covers another pushes it away.

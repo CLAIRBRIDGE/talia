@@ -1,11 +1,13 @@
 /* The canvas camera. Dragging and zooming happen on every pointer event, so they set the transform directly and never
    re-render the page. */
 
+import { union } from './arrange';
 import { type Cam, type CameraEvent, initialCamera, step } from './camera-state';
 
 export type Box = { w: number; h: number };
 export type Area = Box & { x: number; y: number };
 export type Region =
+  | 'decision'
   | 'overview'
   | 'machines'
   | 'claims'
@@ -194,6 +196,10 @@ function fitted(drawing: Area): Cam | null {
 
 /** Keep the overview in place when the trace arrives. Explicit Fit still shows both. */
 function automaticArea(area: Area): Area {
+  if (regions.decision && regions.overview && regions.states && Object.keys(regions).length === 3) {
+    const pair = union(regions.decision, regions.overview);
+    if (regions.states.y >= pair.y + pair.h) return pair;
+  }
   if (regions.overview && regions.states && Object.keys(regions).length === 2) return regions.overview;
   return area;
 }
@@ -266,6 +272,7 @@ export function syncCamera(
     return;
   }
   const names: Region[] = [
+    'decision',
     'overview',
     'machines',
     'claims',

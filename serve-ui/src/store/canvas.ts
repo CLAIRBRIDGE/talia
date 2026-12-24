@@ -71,6 +71,7 @@ export function addView(kind: View['kind'], option?: Axes | string): void {
     if (!viewId(s, kind)) {
       update({
         views: [...s.views, { kind }],
+        ...(kind === 'decision' ? { decisionDismissed: false } : {}),
         ...(kind === 'graph' ? { graphDismissed: false } : {}),
       });
     }
@@ -98,11 +99,14 @@ export function removeView(id: number): void {
   }
   update({
     views: remaining,
-    ...(kind === 'overview' && machineGroups(s.model).auto.every((m) => s.hiddenMachines.includes(m.state))
+    ...((kind === 'overview' || kind === 'decision') &&
+    !remaining.some((v) => v.kind === 'overview' || v.kind === 'decision') &&
+    machineGroups(s.model).auto.every((m) => s.hiddenMachines.includes(m.state))
       ? { hiddenMachines: [] }
       : {}),
     placed,
     selection: null,
+    ...(kind === 'decision' ? { decisionDismissed: true } : {}),
     ...(kind === 'graph' ? { graphDismissed: true } : {}),
   });
 }

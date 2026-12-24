@@ -1,6 +1,7 @@
 // The one state of the page: its types, its initial value, the store, and the hooks that read it.
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
+import type { Pins } from '../decision';
 import type { Region } from '../camera';
 import type { Axes, Flat, Grid, RankedAxes } from '../grid';
 import type {
@@ -34,7 +35,7 @@ export type View =
   | { kind: 'refinement'; instance: string }
   | { kind: 'machine'; state: string }
   | { kind: 'overview'; full?: boolean }
-  | { kind: 'graph' | 'sequence' | 'timeline' | 'matrix' | 'claims' };
+  | { kind: 'decision' | 'graph' | 'sequence' | 'timeline' | 'matrix' | 'claims' };
 
 export type Run = { id: number; gen: number; scope: string; report: Report };
 export type HistoryEntry = {
@@ -45,6 +46,7 @@ export type HistoryEntry = {
   args: string[];
 };
 export type Walk = {
+  example?: boolean;
   scenario: string;
   states: Map<string, StepState>;
   history: HistoryEntry[];
@@ -133,6 +135,10 @@ export type AppState = {
   stateGraphs: Record<number, StateGraphEntry>;
   /** True after the user closes the State graph sheet so auto-open stays closed on later checks of this model. */
   graphDismissed: boolean;
+  decisionDismissed: boolean;
+  decisionPins: Pins;
+  loadingExample: boolean;
+  playing: boolean;
   cellStates: CellStates | null;
 };
 
@@ -189,6 +195,10 @@ export const initialState: AppState = {
   served: {},
   refinements: {},
   stateGraphs: {},
+  loadingExample: false,
+  playing: false,
+  decisionPins: new Map(),
+  decisionDismissed: false,
   graphDismissed: false,
   cellStates: null,
 };

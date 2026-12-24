@@ -466,3 +466,16 @@ test('three or more machines always share rows and columns without overlapping',
     }
   }
 });
+
+test('adding the trace grid preserves the decision and overview positions', () => {
+  const pair: [Region, Box][] = [
+    ['decision', { w: 740, h: 650 }],
+    ['overview', { w: 580, h: 540 }],
+  ];
+  const before = arrange(pair, room, {}, null);
+  const after = arrange([...pair, ['states', { w: 190, h: 180 }]], room, {}, null);
+  expect(after.regions.decision).toEqual(before.regions.decision);
+  expect(after.regions.overview).toEqual(before.regions.overview);
+  expect(after.regions.states?.y).toBe((before.box?.h ?? 0) + GAP);
+  expect(overlapping(after.regions)).toEqual([]);
+});

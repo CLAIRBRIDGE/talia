@@ -11,7 +11,21 @@ import { fetchStateGraph } from './stateGraph';
 /** Applies the patch, settles the trace axes, and re-renders. Then asks the server for a grid now on show that it has
     not sent. */
 export function update(patch: Partial<AppState>): void {
-  store.setState(settle({ ...store.getState(), ...patch }), true);
+  const before = store.getState();
+  const state = { ...before, ...patch };
+  if (state.reportId !== before.reportId || state.gen !== before.gen) state.decisionPins = new Map();
+  if (state.walk?.example && before.decisionPins !== state.decisionPins) {
+    state.walk = null;
+    state.step = null;
+  }
+  if (
+    state.gen !== before.gen ||
+    state.reportId !== before.reportId ||
+    state.jobIndex !== before.jobIndex ||
+    state.walk?.history !== before.walk?.history
+  )
+    state.playing = false;
+  store.setState(settle(state), true);
   const next = store.getState();
   fetchServed(next);
   fetchRefinements(next);

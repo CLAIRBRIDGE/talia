@@ -4,6 +4,7 @@ import { watch } from 'node:fs';
 import { bundle } from './build';
 import { transitionsFrom } from './dev-steps';
 import { formatValue } from './src/format';
+import type { Report } from './src/types';
 
 const fixtures = `${import.meta.dir}/fixtures/`;
 // A hidden page gives its stream back, and the build number it gets on return tells it if it missed a rebuild.
@@ -240,6 +241,37 @@ type TaliaExports = {
 };
 const livePort = import.meta.main && process.env.TALIA_DEV_PORT ? Number(process.env.TALIA_DEV_PORT) : null;
 const liveHost = (livePort && process.env.TALIA_DEV_HOST) || '127.0.0.1';
+// An optional, trusted local export supplies only the flow when the server omits a large graph.
+// Never mix its paths with another model, source revision, or scenario.
+const flowFile = livePort && process.env.TALIA_DEV_FLOW;
+async function withFlow(response: Response, port: number) {
+  if (!flowFile || response.status !== 200) return response;
+  const report = (await response.clone().json()) as Report;
+  if (report.graph_omitted !== 'too_many_states' || report.stopped || report.decision_flow) return response;
+  try {
+    const saved = (await Bun.file(flowFile).json()) as Report & { sources: { file: string; text: string }[] };
+    const scenario = saved.jobs[0]?.scenario;
+    if (
+      !saved.decision_flow ||
+      !scenario ||
+      !saved.sources?.length ||
+      !report.jobs.some(
+        (j) => j.states === saved.jobs[0]?.states && j.transitions === saved.jobs[0]?.transitions,
+      ) ||
+      report.jobs.some((j) => j.scenario !== scenario)
+    )
+      return response;
+    const model = await (await fetch(`http://127.0.0.1:${port}/api/model`)).json();
+    if (JSON.stringify(model.sources) !== JSON.stringify(saved.sources.map((s) => s.file))) return response;
+    for (const { file, text } of saved.sources) {
+      if ((await Bun.file(`${import.meta.dir}/../${file}`).text()) !== text) return response;
+    }
+    return Response.json({ ...report, decision_flow: saved.decision_flow });
+  } catch {
+    return response;
+  }
+}
+
 const talia =
   !livePort && (await Bun.file(wasmPath).exists())
     ? ((
@@ -384,13 +416,14 @@ export const server = Bun.serve({
       const url = new URL(req.url);
       const headers = new Headers();
       headers.set('content-type', req.headers.get('content-type') ?? 'application/json');
-      return fetch(`http://127.0.0.1:${livePort}${pathname}${url.search}`, {
+      const response = await fetch(`http://127.0.0.1:${livePort}${pathname}${url.search}`, {
         method: req.method,
         headers,
         body: req.body ? await req.arrayBuffer() : undefined,
         signal: req.signal,
         redirect: 'manual',
       });
+      return pathname === '/api/check' && flowFile ? withFlow(response, livePort) : response;
     }
     if (pathname === '/api/events') return pageStream();
     // Sends a raw server event to the open pages, to test saves: curl -d $'event: model\ndata: {...}\n\n'. A view

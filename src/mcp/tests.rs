@@ -191,12 +191,39 @@ fn view_tools_check_their_arguments_and_need_an_open_page() {
     assert!(error("show_view", r#"{"kind":"matrix"}"#).contains(PAGE));
     let arrange = |arguments: &str| error("arrange_views", arguments);
     assert!(arrange(r#"{"rows":[["machines","timeline"],["matrix"]]}"#).contains(PAGE));
+    assert!(arrange(r#"{"rows":[["decision","overview"],["graph","claims"]]}"#).contains(PAGE));
+    for kind in ["decision", "overview", "graph", "claims", "refinement"] {
+        assert!(error("show_view", &json!({"kind":kind}).to_string()).contains(PAGE));
+        assert!(error("focus_view", &json!({"drawing":kind}).to_string()).contains(PAGE));
+    }
+    assert!(error("show_view", r#"{"kind":"machine","state":"phase"}"#).contains(PAGE));
+    assert!(error("show_view", r#"{"kind":"decision","state":"phase"}"#).contains("machine"));
+    for args in [
+        json!({"action":"filter","filters":{"origin":"External"}}),
+        json!({"action":"select","kind":"action","name":"send"}),
+        json!({"action":"take","index":0}),
+        json!({"action":"step","index":1}),
+        json!({"action":"run","name":"main"}),
+        json!({"action":"play"}),
+        json!({"action":"pause"}),
+    ] {
+        assert!(error("control_view", &args.to_string()).contains(PAGE));
+    }
+    for args in [
+        json!({"action":"step","index":-1}),
+        json!({"action":"select","name":"send"}),
+        json!({"action":"play","name":"ignored"}),
+        json!({"action":"filter","filters":{"origin":false}}),
+        json!({"action":"unknown"}),
+    ] {
+        assert!(!error("control_view", &args.to_string()).contains(PAGE));
+    }
     assert!(arrange(r#"{"rows":[]}"#).contains("list of rows"));
     assert!(arrange(r#"{"rows":[["machines"],[]]}"#).contains("list of rows"));
-    assert!(arrange(r#"{"rows":[["graph"]]}"#).contains("one of"));
+    assert!(arrange(r#"{"rows":[["unknown"]]}"#).contains("one of"));
     assert!(arrange(r#"{"rows":[["matrix"],["matrix"]]}"#).contains("named twice"));
     assert!(error("focus_view", r#"{"drawing":"timeline"}"#).contains(PAGE));
-    assert!(error("focus_view", r#"{"drawing":"graph"}"#).contains("one of"));
+    assert!(error("focus_view", r#"{"drawing":"unknown"}"#).contains("one of"));
     assert!(error("tidy_views", "{}").contains(PAGE));
 }
 

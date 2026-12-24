@@ -47,6 +47,7 @@ export {
 export { currentIndex, currentPath, type PathStep, pathFails, stepFails } from './store/path';
 export { refinementEntryOf, refinementKey } from './store/refinement';
 export {
+  currentDecision,
   currentJob,
   currentReport,
   currentRun,

@@ -137,7 +137,8 @@ describe('selectors for useShallow', () => {
 
   test('viewReportFields follows what the canvas draws and the page id', () => {
     const s = traced();
-    expect(shallow(viewReportFields(s), viewReportFields({ ...s, status: 'Step 1', busy: true }))).toBe(true);
+    expect(shallow(viewReportFields(s), viewReportFields({ ...s, status: 'Step 1' }))).toBe(true);
+    expect(shallow(viewReportFields(s), viewReportFields({ ...s, busy: true }))).toBe(false);
     expect(shallow(viewReportFields(s), viewReportFields({ ...s, page: 3 }))).toBe(false);
     expect(shallow(viewReportFields(s), viewReportFields({ ...s, placed: { states: { x: 0, y: 0 } } }))).toBe(
       false,

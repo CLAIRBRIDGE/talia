@@ -1,5 +1,6 @@
 // Taking the model, previews and events from the server, and the small settings the page keeps.
 import { resetCamera } from '../camera';
+import { pipeline } from '../decision';
 import { machineGroups } from '../diagram';
 import { basename } from '../format';
 import { drawModel } from '../layout';
@@ -66,6 +67,8 @@ export async function applyModel(payload: ModelPayload): Promise<void> {
     model: payload.model,
     refines,
     views,
+    // The verdict and the wordmark open Checks when a pipeline fills the canvas.
+    panel: overview && pipeline(payload.model) ? false : s.panel,
     hiddenMachines: overview ? machineGroups(payload.model).auto.map((m) => m.state) : s.hiddenMachines,
     refinements: {},
     stateGraphs: {},

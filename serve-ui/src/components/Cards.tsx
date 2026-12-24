@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { currentJob, currentPath, currentReport, stepIndex, useApp } from '../store';
+import { currentDecision, currentJob, currentPath, currentReport, stepIndex, useApp } from '../store';
 import { Details } from './Details';
 import { Trace, TraceTitle } from './Panel';
 
@@ -83,6 +83,15 @@ export function Cards() {
   const showDetails = useApp(
     (s) => !s.views.some((v) => v.kind === 'overview') || Boolean(s.selection || s.walk || currentReport(s)),
   );
+  const quiet = useApp(
+    (s) =>
+      !s.selection &&
+      (!s.walk || s.walk.example === true) &&
+      s.jobIndex === null &&
+      s.views.some((v) => v.kind === 'decision') &&
+      Boolean(currentDecision(s)),
+  );
+  if (quiet) return null;
   return (
     <>
       <Card name="trace card" title={<TraceTitle />} className="inspector trace-card">

@@ -6,6 +6,7 @@ import {
   useState,
 } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { setPlayback } from '../playback';
 import { openAction } from '../focus';
 import { stepChange } from '../format';
 import { actionLink, joinLinks, stepLink } from '../hover';
@@ -382,6 +383,7 @@ export function Trace() {
   const path = useApp(currentPath);
   const at = useApp(stepIndex);
   const walk = useApp((s) => s.walk);
+  const playing = useApp((s) => s.playing);
   const atEnd = !walk && path.length > 0 && at >= path.length - 1;
   return (
     <div className="walk">
@@ -410,6 +412,17 @@ export function Trace() {
           {!atEnd && <span>→</span>}
           <kbd aria-hidden="true">S</kbd>
         </button>
+        {path.length > 1 && (
+          <button
+            type="button"
+            className="btn"
+            aria-label={playing ? 'Pause playback' : 'Play steps'}
+            title={playing ? 'Pause playback' : 'Play steps'}
+            onClick={() => void setPlayback(!playing)}
+          >
+            {playing ? 'Ⅱ' : '▶'}
+          </button>
+        )}
       </div>
       <StepScrubber />
       <StepList />

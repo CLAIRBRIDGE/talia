@@ -93,6 +93,8 @@ export type Report = {
   protocol?: string;
   jobs: Job[];
   graph?: Graph;
+  /** Optional projection prepared from a matching graph-dir export. */
+  decision_flow?: import('./decision').DecisionTable;
   graph_omitted?: 'too_many_states' | 'incomplete' | 'engine';
   /** The server keeps the graph, and sends the grid from `POST /api/grid`. */
   graph_kept?: boolean;

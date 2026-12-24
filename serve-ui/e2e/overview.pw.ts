@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { pipelineGraph, pipelineModel } from '../fixtures/pipeline';
 import { expect } from '@playwright/test';
 import { camera, settle } from './controls';
 import { test } from './fixtures';
@@ -274,4 +275,125 @@ test('A narrow workspace shares one sidebar between checks, steps and details', 
   await expect(switches).toHaveCount(0);
   await expect(page.locator('.trace-card')).toBeVisible();
   await expect(page.locator('.details-card')).toBeVisible();
+});
+
+test('A person and an agent can arrange both drawings and change the same decision filters', async ({
+  open,
+}) => {
+  const page = await open('large_fails', { reducedMotion: 'reduce' }, async (page) => {
+    await page.route('**/api/model', async (route) => {
+      const payload = JSON.parse(await readFile('fixtures/large_fails.model.json', 'utf8'));
+      await route.fulfill({ json: { ...payload, model: pipelineModel } });
+    });
+    await page.route('**/api/check', (route) =>
+      route.fulfill({
+        json: {
+          jobs: [{ property: 'safe', scenario: 'main', actual: 'Holds', matched: true }],
+          graph: pipelineGraph,
+        },
+      }),
+    );
+  });
+  const send = async (command: unknown) =>
+    page.request.post('http://127.0.0.1:' + new URL(page.url()).port + '/__push', {
+      data: `event: view\ndata: ${JSON.stringify(command)}\n\n`,
+    });
+  const views = async () =>
+    (await page.request.get('http://127.0.0.1:' + new URL(page.url()).port + '/api/views')).json();
+  const total = page.locator('.decision-total');
+  const overview = page.locator('[data-region="overview"]');
+  await expect(overview).toBeVisible();
+  await expect(total).toHaveText('3 paths');
+  await page.getByRole('button', { name: 'origin Local' }).click();
+  await page.mouse.move(0, 0);
+  await expect.poll(async () => (await views()).decision?.matching).toBe(2);
+  await send({
+    action: 'control',
+    control: { action: 'filter', filters: { origin: 'Remote', rush: 'true' } },
+  });
+  await expect(total).toHaveText('1 of 3 paths');
+  await expect(page.getByRole('button', { name: 'accepted true' })).toHaveAttribute('data-off', 'true');
+  // Play must resolve the pinned input through actual successors. The first
+  // starting state belongs to a different path.
+  await page.route('**/api/step/start', (route) =>
+    route.fulfill({
+      json: {
+        scenario: 'main',
+        states: pipelineGraph.initial.map((i) => ({
+          id: String(i),
+          values: pipelineGraph.variables.map((name, j) => ({
+            name,
+            value: pipelineGraph.values[j][pipelineGraph.states[i][j] ?? 0],
+          })),
+        })),
+      },
+    }),
+  );
+  await page.route('**/api/step/successors', (route) => {
+    const { state } = route.request().postDataJSON();
+    const transitions =
+      state === '6'
+        ? [
+            {
+              action: 'start',
+              arguments: [],
+              successor: '7',
+              changes: [
+                { path: 'stage', before: 'Idle', after: 'Busy' },
+                { path: 'queue', before: 'Regular', after: 'Priority' },
+              ],
+            },
+          ]
+        : state === '7'
+          ? [
+              {
+                action: 'finish',
+                arguments: [],
+                successor: '8',
+                changes: [{ path: 'stage', before: 'Busy', after: 'Done' }],
+              },
+            ]
+          : [];
+    return route.fulfill({ json: { transitions } });
+  });
+  await page.getByRole('button', { name: 'Play example' }).click();
+  await expect.poll(async () => (await views()).example).toBe(true);
+  await send({ action: 'control', control: { action: 'step', index: 2 } });
+  await expect(page.locator('.decision-node[data-trace]')).toHaveText(['Remote', 'Priority', 'false']);
+  await page.getByRole('button', { name: 'End', exact: true }).click();
+  await expect(page.locator('.decision-node[data-trace]')).toHaveCount(0);
+  await send({ action: 'arrange', rows: [['overview', 'decision']] });
+  await expect.poll(async () => (await views()).layout?.placed).toBe('by hand');
+  await expect(overview).toHaveAttribute('transform', /translate\(0[ ,]+0\)/);
+  await send({ action: 'focus', drawing: 'decision' });
+  await page.getByRole('button', { name: 'Remove decision flow' }).click();
+  await expect(total).toHaveCount(0);
+  await expect(overview).toBeVisible();
+  await send({ action: 'show', view: { kind: 'decision' } });
+  await expect(total).toHaveText('1 of 3 paths');
+  await send({ action: 'control', control: { action: 'filter', filters: {} } });
+  await expect(total).toHaveText('3 paths');
+});
+
+test('Agent playback shares the selected trace and stops on manual input', async ({ open }) => {
+  const page = await open('large_fails', { reducedMotion: 'reduce' });
+  const control = async (action: string, extra = {}) =>
+    page.request.post('http://127.0.0.1:' + new URL(page.url()).port + '/__push', {
+      data: `event: view\ndata: ${JSON.stringify({ action: 'control', control: { action, ...extra } })}\n\n`,
+    });
+  const views = async () =>
+    (await page.request.get('http://127.0.0.1:' + new URL(page.url()).port + '/api/views')).json();
+  await expect(page.getByRole('button', { name: 'Play steps' })).toBeVisible();
+  await control('select', { kind: 'variable', name: 'flag' });
+  await expect.poll(async () => (await views()).selection?.name).toBe('flag');
+  await control('step', { index: 0 });
+  await expect.poll(async () => (await views()).path?.step).toBe(0);
+  await control('play');
+  await expect(page.getByRole('button', { name: 'Pause playback' })).toBeVisible();
+  await expect.poll(async () => (await views()).path?.step).toBe(1);
+  await page.getByRole('button', { name: 'Previous step' }).click();
+  await expect.poll(async () => (await views()).playing).toBe(false);
+  await expect.poll(async () => (await views()).path?.step).toBe(0);
+  await control('next');
+  await expect.poll(async () => (await views()).path?.step).toBe(1);
 });

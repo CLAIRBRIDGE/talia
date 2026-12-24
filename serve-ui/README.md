@@ -78,3 +78,55 @@ The diagrams need `POST /api/layout`, which is the engine in `talia.wasm`. `bun 
 `../target/wasm32-unknown-unknown/wasm-release/talia.wasm`, or the file that `TALIA_WASM` names.
 
 The protocol is in `src/serve/PROTOCOL.md`, and `src/types.ts` holds the fields this page reads.
+
+## Exploring a pipeline with an agent
+
+System overview shows source dependencies. Decision flow shows paths from a single checked scenario.
+Both drawings can stay on the canvas. Use **6** and **7** to zoom to each drawing and **F** to fit
+everything. The Talia wordmark opens the checks. On a flow, hover to preview a value, click to pin it,
+then select **Play example** to follow one matching initial state through the live model.
+Manual stepping pauses playback. **End** leaves the example and keeps the filters.
+
+The flow requires a complete graph with one deterministic sequence of distinct actions from every
+initial state. Each path counts once, regardless of how many paths share an output. A line connects
+values observed together in adjacent columns. Pinning values intersects whole paths. The flow picks
+a small set of single-writer outputs and groups related Boolean flags by prefix. Use the overview
+for fields that the flow omits. Branching and cyclic models keep their existing views.
+
+To drive the same page, launch the rebuilt `talia mcp --port 14871 path/to/model.tal` as the agent's
+stdio server and open the URL from its `page` tool. For hot reload, point the dev server at that
+same port and open the dev URL. The agent can read `views`, target a page by id, and use these calls.
+
+| Tool | Example arguments |
+| --- | --- |
+| `control_view` | `{"action":"run"}` |
+| `show_view` | `{"kind":"decision"}` |
+| `arrange_views` | `{"rows":[["decision","overview"],["states"]]}` |
+| `control_view` | `{"action":"filter","filters":{"origin":"Remote"}}` |
+| `control_view` | `{"action":"play"}` |
+| `control_view` | `{"action":"step","index":1}` |
+| `control_view` | `{"action":"select","kind":"variable","name":"queue"}` |
+| `focus_view` | `{"drawing":"overview"}` |
+
+Check `views.busy` after starting a run. Choose drawings from the current layout and names and exact
+labels from `decision.fields`. Filter commands replace the complete set of pins. Pass an empty object
+to clear them. Playback follows the displayed trace or walk first. Use `clear` to leave a trace or
+example before playing a different example. The page reports available walk choices for `take`,
+the current step, selection, filters and remaining path counts.
+
+### Large graphs in development
+
+When the server omits a large graph, a trusted local graph export can supply the decision table.
+Start at the repository root with one scenario and scalar columns.
+
+    mkdir -p serve-ui/blob-report/flow
+    talia check path/to/model.tal --json --graph-dir serve-ui/blob-report/flow/graph > serve-ui/blob-report/flow/check.json
+    cd serve-ui
+    uv run --no-project --with duckdb dev-flow.py blob-report/flow/graph blob-report/flow/graph.json
+    bun dev-flow.ts blob-report/flow/check.json blob-report/flow/graph.json > blob-report/flow/decisions.json
+    TALIA_DEV_PORT=14871 TALIA_DEV_FLOW=blob-report/flow/decisions.json PORT=4911 bun run dev
+
+Use the same working tree and repository-relative entry path for the check and the MCP server.
+The converter checks the run id. The proxy checks source paths, contents, scenario and graph counts
+before attaching the table. Regenerate it after a model edit. The exported report can also be opened
+directly from the repository root with `talia serve --report serve-ui/blob-report/flow/decisions.json`.

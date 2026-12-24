@@ -45,6 +45,7 @@ import {
 } from '../store';
 import {
   claimsReason,
+  decisionReason,
   graphReason,
   gridReason,
   machineReason,
@@ -55,6 +56,7 @@ import {
   timelineReason,
 } from '../views';
 import { machinesContent } from './Machines';
+import { decisionContent } from './DecisionFlow';
 import { matrixContent } from './Matrix';
 import { type MenuOption, PopupMenu } from './Menu';
 import { Output } from './Output';
@@ -123,6 +125,7 @@ const LABELS: Record<Region, string> = {
   sequence: 'sequence chart',
   timeline: 'timeline',
   matrix: 'matrix',
+  decision: 'decision flow',
   overview: 'system overview',
 };
 
@@ -177,6 +180,7 @@ function addMenu(s: CanvasFields): {
         text: 'System overview',
         disabled: overviewReason(s),
       },
+      { value: 'decision', text: 'Decision flow', disabled: decisionReason(s) },
       {
         value: 'matrix',
         text: 'Read and write matrix',
@@ -243,6 +247,7 @@ export function Canvas({ children, cards }: { children: ReactNode; cards?: React
   const graph = stateGraphContent(s);
   const sequence = sequenceContent(s);
   const timeline = timelineContent(s);
+  const decision = decisionContent(s);
   const overview = overviewContent(s, phone);
   const matrix = matrixContent(s);
   const grid = statesContent(s);
@@ -266,6 +271,7 @@ export function Canvas({ children, cards }: { children: ReactNode; cards?: React
   // second drawing in a row never runs under the right-hand pane.
   const maxRowW = !phone && (refinement.box || graph.box) ? desktopRowCap : undefined;
   const drawings = [
+    decision.box,
     overview.box,
     machines.box,
     claims.box,
@@ -280,7 +286,7 @@ export function Canvas({ children, cards }: { children: ReactNode; cards?: React
   const stack = phone || (drawings === 2 && overview.box && grid.box && !Object.keys(s.placed).length);
   const arrangeOptions = stack ? { singleColumn: true } : maxRowW !== undefined ? { maxRowW } : undefined;
   const buildOrder = (machinesBox: Box | null): [Region, Box | null][] => {
-    const seen = new Set<Region>(['overview', 'refinement', 'graph', 'states']);
+    const seen = new Set<Region>(['decision', 'overview', 'refinement', 'graph', 'states']);
     // On desktop when machines + refinement + graph are all open, place State graph right below the first row
     // (pairing a compact State grid beside machines if they fit within desktopRowCap) so the State graph sits
     // completely above the fold at 1440 px and Refinement's header remains visible directly below it.
@@ -305,6 +311,7 @@ export function Canvas({ children, cards }: { children: ReactNode; cards?: React
           ['states', grid.box],
         ];
     return [
+      ['decision', decision.box],
       ['overview', overview.box],
       ...primary,
       // The other drawings come in the order the person added them.
@@ -486,7 +493,8 @@ export function Canvas({ children, cards }: { children: ReactNode; cards?: React
     };
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0 || !event.isPrimary || drag) return;
-      if ((event.target as Element).closest('.phone-jump, .phone-readout, .machines-note')) return;
+      if ((event.target as Element).closest('.phone-jump, .phone-readout, .machines-note, .decision select'))
+        return;
       const handle = (event.target as Element).closest<SVGElement>('[data-move]');
       const region = handle?.dataset.move as Region | undefined;
       const from = region ? currentRegions()[region] : undefined;
@@ -736,6 +744,7 @@ export function Canvas({ children, cards }: { children: ReactNode; cards?: React
           <g id="cam" ref={worldRef}>
             {(
               [
+                ['decision', decision.box && decision.body],
                 ['overview', overview.box && overview.body],
                 ['machines', machinesView.box && machinesView.body],
                 ['claims', claims.box && claims.body],
@@ -803,24 +812,38 @@ export function Canvas({ children, cards }: { children: ReactNode; cards?: React
         </div>
         {box && (
           <div className="zoom-box" id="zoom-box">
-            {!phone && overview.box && grid.box && (
+            {!phone && ((decision.box && drawings > 1) || (overview.box && grid.box)) && (
               <fieldset className="flow" aria-label="Zoom to view">
-                <button
-                  className="zoom wide"
-                  type="button"
-                  aria-keyshortcuts="6"
-                  onClick={() => focusRegion('overview')}
-                >
-                  Overview <kbd>6</kbd>
-                </button>
-                <button
-                  className="zoom wide"
-                  type="button"
-                  aria-keyshortcuts="2"
-                  onClick={() => focusRegion('states')}
-                >
-                  States <kbd>2</kbd>
-                </button>
+                {decision.box && (
+                  <button
+                    className="zoom wide"
+                    type="button"
+                    aria-keyshortcuts="7"
+                    onClick={() => focusRegion('decision')}
+                  >
+                    Flow <kbd>7</kbd>
+                  </button>
+                )}
+                {overview.box && (
+                  <button
+                    className="zoom wide"
+                    type="button"
+                    aria-keyshortcuts="6"
+                    onClick={() => focusRegion('overview')}
+                  >
+                    Overview <kbd>6</kbd>
+                  </button>
+                )}
+                {grid.box && (
+                  <button
+                    className="zoom wide"
+                    type="button"
+                    aria-keyshortcuts="2"
+                    onClick={() => focusRegion('states')}
+                  >
+                    States <kbd>2</kbd>
+                  </button>
+                )}
               </fieldset>
             )}
             {machinesView.box && (s.selection?.kind === 'node' || s.selection?.kind === 'action') && (

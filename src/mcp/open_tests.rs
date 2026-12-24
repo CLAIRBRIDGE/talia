@@ -239,6 +239,7 @@ fn the_new_tools_follow_the_old_ones_in_the_list() {
             "focus_view",
             "tidy_views",
             "hide_view",
+            "control_view",
             "open",
             "select_trace",
             "focus_step"
