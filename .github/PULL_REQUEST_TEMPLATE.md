@@ -3,6 +3,7 @@
 ## What changes
 
 <!-- Write plain, connected prose explaining what changed and why. Avoid staccato fragments and dense inline-code clutter; name files or symbols only when needed. Add a line to CHANGELOG.md for user-visible changes. -->
+<!-- For Workbench or UI changes, attach a dark-mode screenshot (`gh pr create --attach` or `gh pr edit --attach`) with a short caption explaining what it shows. -->
 
 ## How you checked it
 

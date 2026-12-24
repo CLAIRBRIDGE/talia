@@ -4,7 +4,7 @@ Use the installed `talia` binary. If it is missing, stop and tell the user
 before installing anything: give them `curl -fsSL https://talia.run/install | sh`
 (macOS Apple Silicon or Linux x86-64/ARM64) and consult
 [docs/reference/install.md](docs/reference/install.md) for source builds,
-`talia setup`, and optional tools. Native checking and the linked Z3 solver
+`talia upgrade`, `talia setup`, and optional tools. Native checking and the linked Z3 solver
 need no downloads. `talia doctor` reports which optional tools are available.
 For complete flag references, `talia.toml` projects, and MCP client configs,
 query [docs/reference/cli.md](docs/reference/cli.md),
@@ -135,10 +135,12 @@ talia lsp
 ```
 
 Start these separately. Keep the unauthenticated page on loopback.
-`serve` and `mcp` accept `--engine native` or `--engine tlc`. MCP takes
-an optional entry and exchanges newline-delimited JSON-RPC on stdio.
-The root defaults to the entry directory or current directory. LSP uses
-stdio for editor diagnostics, hover and definition lookup.
+`serve` and `mcp` accept `--engine native` or `--engine tlc`, and `serve` accepts
+`--report FILE` to load a saved `talia-check-v1` JSON report without re-running
+checks. `serve` also exposes the same MCP toolset over Streamable HTTP at
+`POST /mcp` on its bound address, while `mcp` takes an optional entry and exchanges
+newline-delimited JSON-RPC on stdio. The root defaults to the entry directory or
+current directory. LSP uses stdio for editor diagnostics, hover and definition lookup.
 
 With the example root, call `open({"path":"orders-run.tal"})` and verify
 `model` before `check({"scenario":["two_orders"],"exact":true})`.
@@ -149,6 +151,8 @@ On TLC omit `exact`, `max_states` and `deterministic`. Check `isError` before de
 Give the user the `page` URL. Once open, call
 `select_trace({"job":"paid_orders_leave_paid","scenario":"two_orders"})`
 and `focus_step({"step":0})` for the initial state. Use `views` to inspect
-drawings, `show_view` and `focus_view` to display them, `arrange_views` or
-`tidy_views` for layout and `hide_view` to remove one. See section 11 of
-[the bundled skill](../SKILL.md) for all tool arguments.
+drawings, `show_view` (`overview`, `decision`, `graph`, `refinement`, `machine`,
+`grid`, `sequence`, `timeline`, `matrix`, `claims`) and `focus_view` to display
+them, `control_view` to select, filter, play or step live on the page,
+`arrange_views` or `tidy_views` for layout and `hide_view` to remove one. See
+section 11 of [the bundled skill](../SKILL.md) for all tool arguments.

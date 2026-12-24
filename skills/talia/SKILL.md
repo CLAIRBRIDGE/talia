@@ -30,8 +30,8 @@ the web whenever you need details beyond the short guides above:
 
 | Need | Bundled doc |
 | --- | --- |
-| Install, source build, `talia doctor`, `talia setup`, troubleshooting | [references/docs/reference/install.md](references/docs/reference/install.md) |
-| Agent setup, `talia mcp` client configs (Claude Code, Cursor, Codex) | [references/docs/learn/set-up-your-agent.md](references/docs/learn/set-up-your-agent.md) |
+| Install, `talia upgrade`, source build, `talia doctor`, `talia setup`, troubleshooting | [references/docs/reference/install.md](references/docs/reference/install.md) |
+| Agent setup, `talia mcp` and `talia serve` HTTP `/mcp` client configs (Claude Code, Cursor, Codex) | [references/docs/learn/set-up-your-agent.md](references/docs/learn/set-up-your-agent.md) |
 | Editor LSP setup, `talia.toml` projects and git dependencies | [references/docs/learn/set-up-your-editor.md](references/docs/learn/set-up-your-editor.md), [references/docs/learn/projects-and-dependencies.md](references/docs/learn/projects-and-dependencies.md) |
 | Complete CLI subcommands and `talia check` flags | [references/docs/reference/cli.md](references/docs/reference/cli.md), [references/docs/reference/check-options.md](references/docs/reference/check-options.md) |
 | Full language spec, builtins, grammar, functions and types | [references/docs/reference/language.md](references/docs/reference/language.md), [references/docs/reference/builtins.md](references/docs/reference/builtins.md), [references/docs/reference/grammar.md](references/docs/reference/grammar.md), [references/docs/reference/functions-and-types.md](references/docs/reference/functions-and-types.md) |
@@ -509,10 +509,12 @@ never reaches. Report the text. Never delete the `unreachable` to make the run p
 ## 11. Show a trace to the person: the workbench and `talia mcp`
 
 `talia serve MODEL.tal` opens the workbench page on `127.0.0.1`: the person sees the
-source machines, observed **State graph** and **Refinement** sheets (after a
-completed native run), runs checks and steps through traces. `talia mcp` serves
-the same page to an agent over the Model Context Protocol, with or without a
-model on its command line. Set `--root DIR` to the model directory and keep
+**System overview**, source machines, **Decision flow**, observed **State graph** and
+**Refinement** sheets (after a completed native run), runs checks and steps through
+traces. Pass `--report FILE` to load a saved `talia-check-v1` JSON report without
+re-running checks. `talia serve` also serves the same MCP toolset over Streamable HTTP
+at `POST /mcp` on its bound address, while `talia mcp` serves it over stdio with or
+without a model on its command line. Set `--root DIR` to the model directory and keep
 the page on loopback. See [workbench and MCP](references/cli-and-limits.md#workbench-mcp-and-lsp).
 
 Because a root-only MCP session starts empty and a reused session may still hold
@@ -542,8 +544,10 @@ The tools and their arguments (`?` marks an optional one):
 
 Show a trace on the page when the person must follow a counterexample step by step:
 `open` the entry file, `check`, `page` (so the person can open the URL), then
-`select_trace` and `focus_step` at the step that breaks the rule. The workbench
-and `talia mcp` run the native engine and TLC only.
+`select_trace` and `focus_step` at the step that breaks the rule. Use `show_view`
+(such as `overview` or `decision`) and `control_view` to open views, filter decision
+paths, or walk steps live on the page. The workbench and `talia mcp` run the native
+engine and TLC only.
 
 ## The example
 

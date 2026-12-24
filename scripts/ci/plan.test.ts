@@ -27,6 +27,10 @@ test("contracts retain embedded examples, indented code, fence lengths and MDX c
     expect(contracts(jsx, false, true), jsx).not.toEqual([]);
     expect(contracts(jsx, false, false), jsx).toEqual([]);
   }
+  expect(
+    contracts('<WorkbenchShot\n  name="decision-flow"\n  alt="Decision flow"\n  caption="Caption"\n/>\n', false, true),
+  ).toEqual([]);
+  expect(contracts("<WorkbenchShot name={dynamic} />\n", false, true)).not.toEqual([]);
   expect(contracts("```sh\nversion=$tag\n```", true)).toEqual([]);
   for (const fence of ["talia", "json", "text", "report", "talia fragment"]) {
     const nested = "    ```" + fence + "\nmodel\n    ```";
