@@ -1003,7 +1003,7 @@ Use the same reference inputs for both census selectors:
 | Examples checkout | `tlaplus/Examples` at `a997ee6813b7c20951311e3658a8579270d9f306` |
 | `TALIA_TLA_LIBRARY` | `.tla` files from `tlaplus/tlapm` `library/` at `5f5037fdd061be5df4a1bd1291cb22d3f43b8f31`, plus the repository's `libraries/tla/community/{Folds,Functions}.tla` |
 | `TALIA_TLC_JAR` | TLC 1.7.4, SHA-256 `936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88` |
-| `TALIA_TLC_PINNED`, first entry | TLC `v1.8.0` release (`tlaplus/tlaplus` tag `v1.8.0`), SHA-256 `b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7` |
+| `TALIA_TLC_PINNED`, first entry | TLC `v1.8.0` release (`tlaplus/tlaplus` tag `v1.8.0`), SHA-256 `146093074e502bcb04763af8c32bb70d29f7ce7bc1a0f1107b139725385dcf89` |
 | `TALIA_TLC_PINNED`, second entry | `CommunityModules-deps-202610131629.jar`, SHA-256 `36f1431d58b24a9e98614d2e56eed9b4cfd3a089c3f2b986f78572632ed2831d` |
 
 Use absolute paths for Java, the jars and the library. The community source

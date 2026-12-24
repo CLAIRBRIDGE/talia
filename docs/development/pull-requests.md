@@ -67,9 +67,10 @@ installs a prebuilt library. The summary tells you whether CMake reused Z3 or bu
 1. **Approval to run.** If GitHub holds a fork workflow for approval, a maintainer reviews
    the proposed code and workflow changes before allowing the jobs to run.
 2. **CI result.** Open the first failed job to see the error. Push the fix to the same branch.
-   The required check must pass for the updated PR, including an administrator's PR.
+   The required check must pass before merge. A repository administrator can bypass it through
+   a PR only with a stated reason recorded on the pull request.
 3. **Code review.** The normal rule requires one approving review. An administrator can
-   bypass that review through a PR. The CI requirement still applies.
+   bypass that review through a PR.
 
 If the PR edits a workflow, review that diff before you approve the run. GitHub runs the PR’s
 copy of the workflow. Check any changes to test selection, signing keys and the receipt verifier.

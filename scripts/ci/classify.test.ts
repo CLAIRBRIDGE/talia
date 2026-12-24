@@ -43,6 +43,7 @@ test("non-code READMEs, templates and mirrored docs stay out of broad engine and
     "src/serve/PROTOCOL.md",
     ".github/ISSUE_TEMPLATE/bug_report.yml",
     ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/provenance.json",
     ".github/readme/talia.png",
   ])
     expect(classify([path]), path).toBe("text");

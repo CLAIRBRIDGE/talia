@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import {
   COMMANDS,
   checkSupplement,
+  isCarryForwardAllowed,
   NAMESPACE,
   PLATFORMS,
   type Platform,
@@ -609,5 +610,77 @@ describe("provenance receipts", () => {
     expect(cli(...args, "--allowed-signers", signers).exitCode).toBe(2);
     expect(cli("verify").exitCode).toBe(2);
     expect(cli("verify", "--min-tier", "unknown").exitCode).toBe(2);
+  });
+
+  test("release carry-forward accepts verified non-engine deltas and rejects engine or tampered diffs", () => {
+    expect(isCarryForwardAllowed(".github/workflows/ci.yml")).toBe(true);
+    expect(isCarryForwardAllowed(".github/actions/setup-jvm/action.yml")).toBe(true);
+    expect(isCarryForwardAllowed(".config/nextest.toml")).toBe(true);
+    expect(isCarryForwardAllowed("docs/development/pull-requests.md")).toBe(true);
+    expect(isCarryForwardAllowed("serve-ui/src/App.tsx")).toBe(true);
+    expect(isCarryForwardAllowed("scripts/release/provenance.ts")).toBe(true);
+    expect(isCarryForwardAllowed("tests/workflows/bindings.test.ts")).toBe(true);
+    for (const disallowed of [
+      "src/check.rs",
+      "src/serve/ui.html",
+      "Cargo.toml",
+      "Cargo.lock",
+      "build.rs",
+      "grammar/talia.pest",
+      "vendor/z3",
+      "tests/it/cli/stops/tool_tlc.rs",
+      "scripts/install.sh",
+      RECEIPT,
+    ]) {
+      expect(isCarryForwardAllowed(disallowed), disallowed).toBe(false);
+    }
+
+    const qualified = commit("qualified");
+    const reports = releaseFiles();
+
+    mkdirSync(join(repo, ".github/actions/setup-jvm"), { recursive: true });
+    mkdirSync(join(repo, "docs"), { recursive: true });
+    write(".github/actions/setup-jvm/action.yml", "tlc: 1.8.0\n");
+    write("docs/note.md", "updated\n");
+    const head = commit("non-engine updates");
+
+    expect(() => sign(repo, { tier: "release", key, reports })).toThrow("Wrong linux-x64 target, tree");
+    expect(() => sign(repo, { tier: "release", key, reports, qualifiedCommit: head })).toThrow(
+      "qualifiedCommit matches",
+    );
+
+    const signed = cli(
+      "sign",
+      "release",
+      "--key",
+      key,
+      "--qualified-commit",
+      qualified,
+      "--linux-x64",
+      reports["linux-x64"] ?? "",
+      "--linux-arm64",
+      reports["linux-arm64"] ?? "",
+      "--macos-arm64",
+      reports["macos-arm64"] ?? "",
+    );
+    expect(signed.exitCode, signed.stdout.toString() + signed.stderr.toString()).toBe(0);
+    commit("carried-over receipt");
+
+    const verified = verify(repo, { minTier: "release", allowedSigners: signers });
+    expect(verified).toContain(`carried over from ${qualified} (2 non-engine paths)`);
+
+    // Tampered carriedOverPaths must fail verification even if re-signed.
+    const parsed = JSON.parse(read(join(repo, RECEIPT)));
+    expect(parsed.carriedOverPaths).toEqual([".github/actions/setup-jvm/action.yml", "docs/note.md"]);
+    resign({ ...parsed, carriedOverPaths: ["docs/note.md"] });
+    expect(() => verify(repo, { minTier: "release", allowedSigners: signers })).toThrow("differs from actual diff");
+
+    // Engine edit cannot carry forward from the earlier qualified commit.
+    mkdirSync(join(repo, "src"), { recursive: true });
+    write("src/lib.rs", "pub fn changed() {}\n");
+    commit("engine edit");
+    expect(() => sign(repo, { tier: "release", key, reports, qualifiedCommit: qualified })).toThrow(
+      "cannot carry forward qualification across engine/test changes: src/lib.rs",
+    );
   });
 });

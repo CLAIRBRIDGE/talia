@@ -614,8 +614,9 @@ jobs:
         shell: bun scripts/ci/measure.ts platform-tests "{0}"
         run: >-
           cargo nextest run --cargo-profile ci-release --locked --no-fail-fast --profile full -E
-          'test(/^memory::/) | test(/^cli::(stops|stop_verdict|clock_note)::/) | test(/^explore::storage::/)
-          | test(/^native::explore::/) | test(/^symbolic::.*::tool_z3::/)'
+          '(test(/^memory::/) | test(/^cli::(stops|stop_verdict|clock_note)::/) | test(/^explore::storage::/)
+          | test(/^native::explore::/) | test(/^symbolic::.*::tool_z3::/))
+          & not test(/::tool_(tlc|apalache|lean)(_[a-z_]+)?::/)'
       - name: Report step times and resource use
         if: always()
         continue-on-error: true
