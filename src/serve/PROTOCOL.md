@@ -207,7 +207,7 @@ Both full-check engines stop after the time of `--timeout SECONDS` (default 60) 
 assumption dependencies.
 The engine is fixed when the server starts; request bodies do not select it.
 The request body may be empty, or it may be a JSON object with optional
-`scenario` and `property` arrays and optional `graph`, `graph_on_server`, `human`
+`scenario` and `property` arrays and optional `graph`, `graph_on_server`, `decision_flow`, `human`
 and `kept` booleans:
 
 ```json
@@ -234,6 +234,18 @@ Otherwise `graph` is absent and `graph_omitted` gives the reason: `too_many_stat
 server runs TLC). A client must read a result as complete only from the jobs, never from
 `graph_omitted`. Without the field, the response has neither `graph` nor `graph_omitted`. A graph
 request uses the ordered search path, which can be slower.
+
+With `"graph": true` and `"decision_flow": true`, native exploration allows up
+to twice the ordinary graph limit for temporary capture. A graph within the
+ordinary limit is returned as usual. For an oversized graph the response keeps
+`"graph_omitted": "too_many_states"` and may include a `decision_flow` object
+within the ordinary limit. The table requires a complete, unreduced search of
+one spec and scenario with disjoint paths that take the same distinct actions
+in the same order. `actions` lists those names. `columns` names scalar variables,
+`values` lists each column's domain and `rows` gives the terminal state's domain
+indices for each initial state in order. Intermediate values can be inferred
+only for variables with a single writer after that action. The kept result
+includes this table for the same source revision.
 
 With `"graph_on_server": true` as well, the graph stays on the server. The report
 has no `graph`, and has `"graph_kept": true` and `run`, the number of the run, when

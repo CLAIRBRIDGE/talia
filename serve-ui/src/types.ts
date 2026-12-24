@@ -93,7 +93,7 @@ export type Report = {
   protocol?: string;
   jobs: Job[];
   graph?: Graph;
-  /** Optional projection prepared from a matching graph-dir export. */
+  /** Terminal rows from the same native check when the graph exceeds the page limit. */
   decision_flow?: import('./decision').DecisionTable;
   graph_omitted?: 'too_many_states' | 'incomplete' | 'engine';
   /** The server keeps the graph, and sends the grid from `POST /api/grid`. */

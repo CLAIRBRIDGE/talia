@@ -240,7 +240,7 @@ export async function walkFromHere(): Promise<void> {
 export async function exampleWalk() {
   const before = getState();
   const flow = currentDecision(before);
-  const scenario = currentRun(before)?.report.jobs[0]?.scenario;
+  const scenario = currentRun(before)?.report.jobs.find((j) => j.reason !== 'not selected')?.scenario;
   if (!flow || !scenario || !before.views.some((v) => v.kind === 'decision'))
     return 'Select a trace or open a decision flow first.';
   if (stepBusy) return 'A step is already in progress.';

@@ -114,19 +114,14 @@ to clear them. Playback follows the displayed trace or walk first. Use `clear` t
 example before playing a different example. The page reports available walk choices for `take`,
 the current step, selection, filters and remaining path counts.
 
-### Large graphs in development
+### Decision flow on large graphs
 
-When the server omits a large graph, a trusted local graph export can supply the decision table.
-Start at the repository root with one scenario and scalar columns.
+Run `talia serve path/to/model.tal` and choose **Run check**. The page requests
+`decision_flow` for pipeline models. For a small graph the page derives the paths
+locally. When the graph exceeds 3 MB, the native checker can return one row per
+starting state from the same exploration. Reloading the page reuses that result
+until the model changes. No graph export or development proxy is required.
 
-    mkdir -p serve-ui/blob-report/flow
-    talia check path/to/model.tal --json --graph-dir serve-ui/blob-report/flow/graph > serve-ui/blob-report/flow/check.json
-    cd serve-ui
-    uv run --no-project --with duckdb dev-flow.py blob-report/flow/graph blob-report/flow/graph.json
-    bun dev-flow.ts blob-report/flow/check.json blob-report/flow/graph.json > blob-report/flow/decisions.json
-    TALIA_DEV_PORT=14871 TALIA_DEV_FLOW=blob-report/flow/decisions.json PORT=4911 bun run dev
-
-Use the same working tree and repository-relative entry path for the check and the MCP server.
-The converter checks the run id. The proxy checks source paths, contents, scenario and graph counts
-before attaching the table. Regenerate it after a model edit. The exported report can also be opened
-directly from the repository root with `talia serve --report serve-ui/blob-report/flow/decisions.json`.
+The server captures up to 6 MB for these requests and sends at most 3 MB of
+graph or path data. Incomplete runs, branching paths and graphs beyond the
+capture limit keep the other Workbench views.

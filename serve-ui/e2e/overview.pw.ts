@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { pipelineGraph, pipelineModel } from '../fixtures/pipeline';
 import { expect } from '@playwright/test';
+import { projectGraph } from '../src/decision';
 import { camera, settle } from './controls';
 import { test } from './fixtures';
 
@@ -285,15 +286,20 @@ test('A person and an agent can arrange both drawings and change the same decisi
       const payload = JSON.parse(await readFile('fixtures/large_fails.model.json', 'utf8'));
       await route.fulfill({ json: { ...payload, model: pipelineModel } });
     });
-    await page.route('**/api/check', (route) =>
-      route.fulfill({
+    await page.route('**/api/check', (route) => {
+      const request = route.request().postDataJSON();
+      if (request.kept) return route.fulfill({ status: 204 });
+      expect(request).toMatchObject({ graph: true, decision_flow: true });
+      return route.fulfill({
         json: {
           jobs: [{ property: 'safe', scenario: 'main', actual: 'Holds', matched: true }],
-          graph: pipelineGraph,
+          graph_omitted: 'too_many_states',
+          decision_flow: projectGraph(pipelineGraph),
         },
-      }),
-    );
+      });
+    });
   });
+  await page.locator('#run').click();
   const send = async (command: unknown) =>
     page.request.post('http://127.0.0.1:' + new URL(page.url()).port + '/__push', {
       data: `event: view\ndata: ${JSON.stringify(command)}\n\n`,

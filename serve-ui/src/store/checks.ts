@@ -54,10 +54,13 @@ export function checkRequest(options?: { property?: string[]; scenario?: string[
   property?: string[];
   graph?: boolean;
   graph_on_server?: boolean;
+  decision_flow?: boolean;
   human: boolean;
 } {
   const s = getState();
-  const graph = { graph: true, graph_on_server: !pipeline(s.model) };
+  const graph = pipeline(s.model)
+    ? { graph: true, graph_on_server: false, decision_flow: true }
+    : { graph: true, graph_on_server: true };
   const prop = options?.property?.length ? { property: options.property } : {};
   if (options?.scenario?.length) {
     return { scenario: options.scenario, ...prop, ...graph, human: true };

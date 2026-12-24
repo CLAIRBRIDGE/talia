@@ -159,6 +159,8 @@ fn check_request_accepts_optional_selection_arrays() {
     assert!(check_selection(r#"{"scenarios":[]}"#).is_err());
     assert!(check_selection(r#"{"graph":true}"#).is_ok());
     assert!(check_selection(r#"{"graph":1}"#).is_err());
+    assert!(check_selection(r#"{"graph":true,"decision_flow":true}"#).is_ok());
+    assert!(check_selection(r#"{"decision_flow":1}"#).is_err());
     assert!(check_selection(r#"{"human":true}"#).is_ok());
     assert!(check_selection(r#"{"human":"yes"}"#).is_err());
 }
@@ -205,6 +207,16 @@ fn the_same_request_at_the_same_source_gets_the_kept_result() {
     assert_eq!(again["cached"], true);
     assert_eq!(again["jobs"], first["jobs"]);
     assert_eq!(again["graph"], first["graph"]);
+    let small = value(r#"{"graph":true,"decision_flow":true}"#);
+    assert!(small.get("cached").is_none());
+    assert!(small.get("decision_flow").is_none());
+    // Independent searches may assign different state ids.
+    for field in ["states", "edges", "initial"] {
+        assert_eq!(
+            small["graph"][field].as_array().unwrap().len(),
+            first["graph"][field].as_array().unwrap().len()
+        );
+    }
     assert!(value("").get("cached").is_none());
     let opened = value(r#"{"kept":true,"human":true}"#);
     assert_eq!(opened["cached"], true);

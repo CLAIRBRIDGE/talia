@@ -197,8 +197,8 @@ export function decisionFor(model: Model | null, report: Report | null) {
     !model ||
     !report ||
     report.stopped ||
-    report.jobs.some((j) => j.incomplete) ||
-    new Set(report.jobs.map((j) => j.scenario)).size > 1 ||
+    report.jobs.some((j) => j.incomplete || j.actual === 'Timeout' || j.actual === 'ToolError') ||
+    new Set(report.jobs.filter((j) => j.reason !== 'not selected').map((j) => j.scenario)).size > 1 ||
     (!report.decision_flow && !report.graph)
   )
     return;

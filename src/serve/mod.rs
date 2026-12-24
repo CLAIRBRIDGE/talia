@@ -11,6 +11,7 @@ use snapshot::{RevisionCache, Snapshot};
 mod model;
 use model::model_json_from_files;
 mod checking;
+mod decision;
 pub(crate) use checking::Asker;
 use checking::{check_error_json, check_json_limited, compile_native, diagnostic, report_envelope};
 #[cfg(test)]
@@ -261,6 +262,7 @@ struct ReportEnvelope<'a> {
     cached: bool,
     graph_kept: Option<u64>,
     clauses: bool,
+    decision_flow: Option<&'a serde_json::value::RawValue>,
     report: &'a trace::Report,
 }
 
@@ -286,6 +288,9 @@ impl Serialize for ReportEnvelope<'_> {
             map.serialize_entry("run", &run)?;
         } else if let Some(graph) = &self.report.graph {
             map.serialize_entry("graph", graph)?;
+        }
+        if let Some(flow) = self.decision_flow {
+            map.serialize_entry("decision_flow", flow)?;
         }
         if let Some(reason) = &self.report.graph_omitted {
             map.serialize_entry("graph_omitted", reason)?;
