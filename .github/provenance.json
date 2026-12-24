@@ -1,15 +1,30 @@
 {
   "carriedOverPaths": [
-    ".github/actions/setup-jvm/action.yml",
+    ".github/PULL_REQUEST_TEMPLATE.md",
     ".github/workflows/ci.yml",
-    ".github/workflows/release.yml",
-    "docs/development/pull-requests.md",
-    "scripts/ci/classify.test.ts",
-    "scripts/ci/classify.ts",
+    "README.md",
+    "docs/learn/use-the-workbench.mdx",
+    "scripts/ci/checks.ts",
+    "scripts/ci/plan.test.ts",
+    "scripts/ci/plan.ts",
+    "scripts/ci/result.test.ts",
+    "scripts/ci/result.ts",
+    "scripts/release/build_release.test.ts",
     "scripts/release/provenance.test.ts",
     "scripts/release/provenance.ts",
-    "tests/README.md",
-    "tests/workflows/bindings.test.ts"
+    "site/public/workbench/decision-flow-dark.png",
+    "site/public/workbench/decision-flow-light.png",
+    "site/public/workbench/overview-dark.png",
+    "site/public/workbench/overview-light.png",
+    "site/public/workbench/refinement-dark.png",
+    "site/public/workbench/refinement-light.png",
+    "site/public/workbench/state-graph-dark.png",
+    "site/public/workbench/state-graph-light.png",
+    "skills/talia/SKILL.md",
+    "skills/talia/references/cli-and-limits.md",
+    "skills/talia/references/docs/learn/use-the-workbench.mdx",
+    "tests/workflows/bindings.test.ts",
+    "tests/workflows/matrix.test.ts"
   ],
   "commands": [
     "just test-default",
@@ -20,13 +35,13 @@
     "python3 -B tests/symbolic-seeds/run.py --cargo-profile release-hooks --features test-hooks",
     "just fuzz-replay"
   ],
-  "commit": "44beaac805169e7f4a01a452fab8ee8731bbc785",
+  "commit": "72e3035b6dcf17e4968a47c2461fd505688430b5",
   "date": "2026-12-24",
   "platforms": [
     {
-      "commit": "9de9064ebcf8b4a836dc8fb1f5f1d17750c93a49",
+      "commit": "f98564247e7346881617c4f7d7032fa07255a191",
       "evidence": {
-        "profileSha256": "6bb7a935c95ae5c4d00429501181e22439771eec14e64c968c1548c071227ee3"
+        "profileSha256": "b498491e58b729a6e90d8dea49e4d2e2e0c7400b578bced8e2bd0f81b0f7fc18"
       },
       "platform": "linux-x64",
       "status": "success",
@@ -40,17 +55,17 @@
         "just fuzz-replay"
       ],
       "target": "x86_64-unknown-linux-gnu",
-      "tree": "19458d3a4722479a039fdebf8286dec50401c784"
+      "tree": "3357fc4c08fc5d5c6a3402f5d37b93413cc262d8"
     },
     {
-      "commit": "9de9064ebcf8b4a836dc8fb1f5f1d17750c93a49",
+      "commit": "f98564247e7346881617c4f7d7032fa07255a191",
       "evidence": {
-        "hooksArchive": "17718550173",
+        "hooksArchive": "17770208219",
         "hooksTests": "516",
-        "releaseArchive": "17717033797",
-        "releaseTests": "3675",
-        "run": "https://github.com/CLAIRBRIDGE/talia/actions/runs/51461636676/attempts/2",
-        "supplement": "17718682688"
+        "releaseArchive": "17770405115",
+        "releaseTests": "3688",
+        "run": "https://github.com/CLAIRBRIDGE/talia/actions/runs/51589273373/attempts/1",
+        "supplement": "17770058063"
       },
       "platform": "linux-arm64",
       "status": "success",
@@ -60,17 +75,17 @@
         "release-supplement"
       ],
       "target": "aarch64-unknown-linux-gnu",
-      "tree": "19458d3a4722479a039fdebf8286dec50401c784"
+      "tree": "3357fc4c08fc5d5c6a3402f5d37b93413cc262d8"
     },
     {
-      "commit": "9de9064ebcf8b4a836dc8fb1f5f1d17750c93a49",
+      "commit": "f98564247e7346881617c4f7d7032fa07255a191",
       "evidence": {
-        "hooksArchive": "17717116786",
+        "hooksArchive": "17768499115",
         "hooksTests": "507",
-        "releaseArchive": "17717516014",
-        "releaseTests": "3658",
-        "run": "https://github.com/CLAIRBRIDGE/talia/actions/runs/51461636676/attempts/1",
-        "supplement": "17716034125"
+        "releaseArchive": "17769239194",
+        "releaseTests": "3671",
+        "run": "https://github.com/CLAIRBRIDGE/talia/actions/runs/51589273373/attempts/1",
+        "supplement": "17770138208"
       },
       "platform": "macos-arm64",
       "status": "success",
@@ -80,12 +95,12 @@
         "release-supplement"
       ],
       "target": "aarch64-apple-darwin",
-      "tree": "19458d3a4722479a039fdebf8286dec50401c784"
+      "tree": "3357fc4c08fc5d5c6a3402f5d37b93413cc262d8"
     }
   ],
-  "qualifiedCommit": "9de9064ebcf8b4a836dc8fb1f5f1d17750c93a49",
+  "qualifiedCommit": "f98564247e7346881617c4f7d7032fa07255a191",
   "schema": "talia-provenance-v2",
-  "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgnlM5F9H0CwsGBBaaOsKjf8Ks4X\n3qih2wOUZbqnGKLbcAAAAQdGFsaWEtcHJvdmVuYW5jZQAAAAAAAAAGc2hhNTEyAAAAUwAA\nAAtzc2gtZWQyNTUxOQAAAEDTKPrsQ/Xz1z1zyzy+pincrgVZhSUrQl9qdVOFmj6Xj4ydLe\nyhiPasfoM7npqQyOjRnJ7ThQGPNiRPINev2mEK\n-----END SSH SIGNATURE-----\n",
+  "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgnlM5F9H0CwsGBBaaOsKjf8Ks4X\n3qih2wOUZbqnGKLbcAAAAQdGFsaWEtcHJvdmVuYW5jZQAAAAAAAAAGc2hhNTEyAAAAUwAA\nAAtzc2gtZWQyNTUxOQAAAEBrBPvQwjOmQj4mjqYoqKrcSs/ykQ6Gd20a7gT814Z9XbJZI7\n4F52NmXoZWr700HUUnK/HAJG0ocWPRee7yffoL\n-----END SSH SIGNATURE-----\n",
   "tier": "release",
-  "tree": "cd3dc312c8c9ad068d38141c7bdf77705278880e"
+  "tree": "041851732e683b3a2213fbc796c42ba792265927"
 }
