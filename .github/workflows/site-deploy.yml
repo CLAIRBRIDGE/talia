@@ -146,7 +146,7 @@ jobs:
         run: |
           set -euo pipefail
           [ -n "$PROJECT" ] || { echo "the variable CLOUDFLARE_PAGES_PROJECT of the environment site is not set"; exit 1; }
-          bunx --no-install wrangler pages deploy out --project-name "$PROJECT" --branch main \
+          bun x --no-install wrangler pages deploy out --project-name "$PROJECT" --branch main \
             --commit-hash "$(git rev-parse HEAD)" --commit-message "$TAG" --commit-dirty=true
       # index.txt holds the build id, which the site's framework makes anew for each build. The install script alone
       # does not show which build is served: it is the same in most releases.

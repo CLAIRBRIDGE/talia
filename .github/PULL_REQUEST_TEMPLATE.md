@@ -2,7 +2,7 @@
 
 ## What changes
 
-<!-- What the change does, and what a user sees. A change that users can see adds a line to CHANGELOG.md. -->
+<!-- Write plain, connected prose explaining what changed and why. Avoid staccato fragments and dense inline-code clutter; name files or symbols only when needed. Add a line to CHANGELOG.md for user-visible changes. -->
 
 ## How you checked it
 

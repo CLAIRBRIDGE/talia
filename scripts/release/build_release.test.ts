@@ -323,13 +323,38 @@ test("the README excerpt skips the banner and link bar to keep two prose paragra
     expect(text).not.toContain(token);
 });
 
-test("the repository README excerpt keeps both intro paragraphs", () => {
+test("the README excerpt skips HTML headers, media URLs and alert callouts", () => {
+  const readme = [
+    '<div align="center">\n  <p>Header</p>\n</div>',
+    "https://github.com/user-attachments/assets/example",
+    "> [!WARNING]\n> Beta notice.",
+    "Talia intro paragraph.",
+    "- First feature.\n- Second feature.",
+    "## Get started",
+  ].join("\n\n");
+  const text = readmeExcerpt("0.7.0", readme);
+  expect(text).toContain("Talia intro paragraph.");
+  expect(text).toContain("- First feature.\n- Second feature.");
+  for (const token of ["<div", "Header", "user-attachments", "[!WARNING]", "Beta notice", "Get started"])
+    expect(text).not.toContain(token);
+});
+
+test("the repository README excerpt keeps the intro and feature summary", () => {
   const text = readmeExcerpt("1.0.0-beta.1");
-  expect(text).toContain("Talia is a statically typed language and model checker");
-  expect(text).toContain("Talia uses the semantics of TLA+.");
+  expect(text).toContain("Talia is a model checker for concurrent and distributed systems.");
+  expect(text).toContain("- **All-in-one binary.**");
   expect(text).toContain("Place the `talia` executable on PATH.");
   expect(text).not.toContain("talia.exe");
-  for (const token of ["talia.png", "handshake.gif", "[Documentation]", "Can both ends", "reach both_established"])
+  for (const token of [
+    "<div",
+    "talia-wordmark",
+    "user-attachments",
+    "/film/",
+    "[!WARNING]",
+    "[!NOTE]",
+    "handshake.gif",
+    "reach both_established",
+  ])
     expect(text).not.toContain(token);
 });
 

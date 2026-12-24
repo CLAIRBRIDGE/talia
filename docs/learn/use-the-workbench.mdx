@@ -132,6 +132,16 @@ step does not reach it here."
 The server compiles the source again for each request, so a walk never uses an
 old version of the model.
 
+## Follow a coding agent live
+
+You can also share this same Workbench page with a coding agent over MCP. Start `talia mcp`
+instead of `talia serve`, then open `http://127.0.0.1:4870` (or the address returned by the
+`page` tool) in your browser. As the agent works, it can open `.tal` files, run checks, select a
+counterexample trace, focus individual steps, and add or arrange state grids, sequence charts,
+variable timelines, and read/write matrices on your canvas. See
+[Set up your agent](set-up-your-agent.md#connect-the-mcp-server-talia-mcp) for client setup and
+the full list of MCP tools.
+
 ## Open the workbench from another machine
 
 The workbench has no login. To use a remote server while keeping the workbench bound to

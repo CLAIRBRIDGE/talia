@@ -1,9 +1,10 @@
 # Set up your agent
 
 Give your coding agent the Talia skills for the work you want it to do, then choose how it will
-run checks. Use `talia mcp` if you want to follow the agent's work in the browser. An agent
-with shell access can also read JSON directly from the CLI. Both options need `talia` on the
-agent's `PATH`.
+run checks. Connect `talia mcp` when you want a shared Workbench page in your browser that the
+agent can drive live as it checks models, selects counterexample traces, steps through states, and
+opens views on the canvas. An agent with shell access can also read JSON directly from the CLI.
+Both options need `talia` on the agent's `PATH`.
 
 ## Install the Talia skills
 
@@ -28,8 +29,11 @@ skills across your projects. To list available skills first, run `npx skills add
 ## Connect the MCP server (`talia mcp`)
 
 Start `talia mcp` at the root of the repository that contains your models. It serves the Model
-Context Protocol over stdin/stdout using JSON-RPC 2.0 and opens a local workbench server at
-`http://127.0.0.1:4870` by default.
+Context Protocol over stdin/stdout using JSON-RPC 2.0 and starts a live Workbench server at
+`http://127.0.0.1:4870` by default. Unlike a plain CLI wrapper, the agent shares that browser
+canvas with you: it can switch models, run checks, highlight a failing counterexample, jump to a
+specific step, and open or arrange state grids, sequence charts, timelines, and read/write
+matrices while explaining what broke.
 
 ```sh
 talia mcp --root /path/to/repo
