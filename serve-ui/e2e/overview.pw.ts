@@ -225,3 +225,38 @@ test('The focused overview follows a check, a variable, and its writer without l
   await expect(graph.locator('.property')).toContainText('not_bad');
   await expect(graph.locator('.action[data-live]')).toContainText('finish');
 });
+
+test('A narrow workspace shares one sidebar between checks, steps and details', async ({ open }) => {
+  const page = await open('large_fails', { viewport: { width: 820, height: 768 }, reducedMotion: 'reduce' });
+  const rail = page.locator('.rail-slot');
+  const details = page.locator('#compact-details');
+  const steps = page.locator('#compact-steps');
+  const switches = page.locator('.compact-switch');
+  await expect(steps).toBeVisible();
+  await expect(page.locator('.cards')).toBeHidden();
+  await expect(steps.locator('[aria-current="step"]')).toBeInViewport();
+  const width = await rail.evaluate((el) => el.clientWidth);
+  expect(width).toBeLessThan(245);
+  await settle(page);
+  const before = await camera(page);
+  await switches.getByRole('button', { name: 'Details' }).click();
+  await expect(steps).toBeHidden();
+  await expect(details).toBeVisible();
+  await switches.getByRole('button', { name: 'Details' }).click();
+  await expect(details).toBeHidden();
+  expect(await camera(page)).toEqual(before);
+  await page.locator('.ov-item.write').filter({ hasText: 'stage' }).click();
+  await expect(details).toBeVisible();
+  await expect(details.locator('h4').first()).toContainText('stage');
+  await switches.getByRole('button', { name: /Steps/ }).click();
+  await steps.getByRole('button', { name: 'Previous step' }).click();
+  await expect(steps.locator('[aria-current="step"]')).toContainText('finish');
+  await page.keyboard.press('[');
+  await expect(rail).toBeHidden();
+  await page.keyboard.press('[');
+  await expect(rail).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(switches).toHaveCount(0);
+  await expect(page.locator('.trace-card')).toBeVisible();
+  await expect(page.locator('.details-card')).toBeVisible();
+});

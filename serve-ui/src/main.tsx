@@ -5,7 +5,7 @@ import { fitCamera, focusRegion, zoomBy } from './camera';
 import { Canvas } from './components/Canvas';
 import { Cards } from './components/Cards';
 import { Popover } from './components/Popover';
-import { focusRailFilter, Rail } from './components/Rail';
+import { focusRailFilter } from './components/Rail';
 import { Toolbar } from './components/Toolbar';
 import { installHover } from './hover';
 import {
@@ -152,7 +152,7 @@ function App() {
     <>
       <Bench>
         <main className="main">
-          <Canvas left={<Rail />} cards={<Cards />}>
+          <Canvas cards={<Cards />}>
             <Toolbar />
             <Diagnostics />
           </Canvas>

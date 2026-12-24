@@ -1,6 +1,206 @@
-@media (max-width: 1180px) {
+/* Leave room for the drawing as laptop windows narrow. */
+@media (min-width: 1367px) and (max-width: 1535px) {
+  .cards {
+    width: 278px;
+    right: 12px;
+    gap: 8px;
+  }
+  .card.inspector > .card-head {
+    padding: 5px 9px 5px 4px;
+  }
+  .card-title .result-line,
+  .result-line b {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1535px) {
+  .rail-tabs {
+    padding: 4px;
+  }
+  .rail-tab {
+    padding: 0 4px;
+    gap: 4px;
+  }
+  .rail .row {
+    padding: 4px;
+    min-height: 27px;
+    gap: 4px;
+  }
+  .rail .row b,
+  .rail .row small {
+    font-size: 12px;
+  }
+  .rail-pane {
+    padding: 4px;
+  }
+  .rail-filter {
+    margin: 0 0 4px;
+  }
+  .connection {
+    padding: 5px 10px;
+  }
+  .step-buttons {
+    padding: 8px 10px 6px;
+  }
+  .step-scrubber {
+    padding: 0 10px 6px;
+  }
+  .walk-from {
+    padding: 6px 10px 0;
+  }
+  .walk {
+    padding-bottom: 8px;
+  }
+  #inspector section {
+    padding: 10px 10px 5px;
+  }
+  .inspector {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1366px) {
+  .cards,
+  .rail-slot:has(.rail[hidden]) {
+    display: none;
+  }
   .rail-slot {
-    width: 260px;
+    width: clamp(220px, 24vw, 252px);
+  }
+  .rail-tab {
+    gap: 3px;
+    padding-inline: 2px;
+  }
+  .rail-tab-n {
+    font-size: 10px;
+  }
+  .compact-inspector {
+    flex: none;
+    max-height: 47%;
+    overflow: hidden;
+    pointer-events: auto;
+  }
+  .compact-switch {
+    display: flex;
+    align-items: center;
+    border-top: 1px solid var(--rule);
+    padding: 4px;
+    gap: 3px;
+  }
+  .compact-switch button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    gap: 6px;
+    border: 0;
+    border-radius: 6px;
+    min-height: 30px;
+    color: var(--ink-2);
+    background: transparent;
+    font-size: 12px;
+  }
+  .compact-switch button span {
+    font: 11px var(--mono);
+    color: var(--muted);
+  }
+  .compact-switch button[aria-expanded="true"] {
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .compact-switch button::after {
+    content: "";
+    width: 5px;
+    height: 5px;
+    margin-top: -3px;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: rotate(45deg);
+  }
+  .compact-switch button[aria-expanded="true"]::after {
+    transform: rotate(225deg);
+    margin-top: 3px;
+  }
+  .compact-inspector > .compact-body {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 4px;
+  }
+  .compact-body .result {
+    padding: 4px 10px 0;
+  }
+  .compact-body .result-line,
+  .compact-body .result-line b {
+    font-size: 12px;
+  }
+  .compact-body .step {
+    font-size: 11.5px;
+    padding: 4px;
+    gap: 0 5px;
+  }
+  .compact-body .step:not([aria-current="step"]):not(.choice) small {
+    display: none;
+  }
+  .rail-pane .rail-filter {
+    position: sticky;
+    top: -4px;
+    z-index: 1;
+    background: var(--paper);
+    padding-block: 3px;
+  }
+  .connection[data-watching] {
+    display: none;
+  }
+  #compact-steps:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+  }
+  #compact-steps .walk {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-bottom: 2px;
+  }
+  #compact-steps .walk > * {
+    flex: none;
+  }
+  #compact-steps .walk > .steps {
+    flex: 1 1 auto;
+    min-height: 74px;
+    max-height: none;
+  }
+  #compact-steps .walk > .choices {
+    max-height: 28dvh;
+  }
+  .rail-bar {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .rail-bar .menu {
+    min-width: 0;
+    max-width: 140px;
+  }
+  .rail-bar .sources {
+    max-width: min(124px, 14vw);
+  }
+  .toolbar .btn.run {
+    min-width: 100px;
+    padding-inline: 7px;
+  }
+  .toolbar {
+    column-gap: 8px;
+  }
+  .verdict-slot {
+    flex-basis: min(100%, 358px);
+  }
+  .zoom-box {
+    gap: 4px;
+  }
+}
+@media (max-width: 1366px) and (hover: hover) and (pointer: fine) {
+  .compact-switch button:hover {
+    background: var(--rule);
   }
 }
 @media (max-width: 760px) {
@@ -13,21 +213,48 @@
   .main {
     grid-template-rows: 62dvh;
   }
-  .rail-slot,
-  .cards {
+  .rail-slot {
     position: static;
     width: auto;
-    margin: 12px;
+    height: 80dvh;
+    margin: 8px 12px 12px;
   }
   .float-bottom {
-    /* The cards follow the canvas on phones. Keep the toolbar in its own row above them. */
+    /* Keep the toolbar between the drawing and the sidebar. */
     position: static;
     grid-row: 2;
-    margin: 12px 12px 0;
+    align-items: center;
+    margin: 8px 12px 0;
   }
-  .rail,
-  .inspector {
-    overflow: visible;
+  .float-left {
+    flex: 0 1 auto;
+  }
+  .compact-inspector {
+    max-height: 38dvh;
+  }
+  .rail-bar {
+    width: 100%;
+  }
+  .rail-bar .menu {
+    flex: 1;
+  }
+  .rail-bar .menu-button {
+    width: 100%;
+  }
+  .rail-bar .sources {
+    max-width: 21vw;
+  }
+  .toolbar .btn.run {
+    min-width: 90px;
+  }
+  .float-top {
+    left: 8px;
+    right: 8px;
+    top: 8px;
+  }
+  .verdict {
+    padding-inline: 9px;
+    gap: 8px;
   }
   .canvas {
     grid-row: 1;
@@ -112,9 +339,11 @@
   kbd {
     display: none;
   }
-  .row,
+  .rail .row,
+  .compact-switch button,
   .btn,
   .step,
+  .compact-body .step,
   .menu-button,
   .menu-item,
   .rail-tab {

@@ -59,6 +59,7 @@ import { matrixContent } from './Matrix';
 import { type MenuOption, PopupMenu } from './Menu';
 import { Output } from './Output';
 import { overviewContent } from './Overview';
+import { Rail } from './Rail';
 import { refinementContent } from './Refinement';
 import { sequenceContent } from './Sequence';
 import { stateGraphContent } from './StateGraph';
@@ -198,15 +199,7 @@ function addMenu(s: CanvasFields): {
   };
 }
 
-export function Canvas({
-  children,
-  left,
-  cards,
-}: {
-  children: ReactNode;
-  left?: ReactNode;
-  cards?: ReactNode;
-}) {
+export function Canvas({ children, cards }: { children: ReactNode; cards?: ReactNode }) {
   // The drawings read most of these fields, so the canvas renders again when any of them changes and for nothing else.
   const s = useApp(useShallow(canvasFields));
   const panel = useApp((s) => s.panel);
@@ -235,6 +228,7 @@ export function Canvas({
   // A click on the name of an open menu closes the menu first, and must not open it again.
   const closed = useRef({ pick: '', at: 0 });
   const phone = size.w > 1 && size.w <= 760;
+  const compact = size.w > 1 && size.w <= 1366;
   const freeRoomW = Math.max(120, size.w - insets.left - insets.right);
   const desktopRowCap = !phone
     ? Math.max(240, Math.floor((0.96 * Math.max(120, freeRoomW - MARGIN)) / (10.1 / 11)) - HANDLE_REACH)
@@ -249,7 +243,7 @@ export function Canvas({
   const graph = stateGraphContent(s);
   const sequence = sequenceContent(s);
   const timeline = timelineContent(s);
-  const overview = overviewContent(s);
+  const overview = overviewContent(s, phone);
   const matrix = matrixContent(s);
   const grid = statesContent(s);
   const [pickFacet, pickKey] = picking?.pick.split(':') ?? [];
@@ -271,7 +265,20 @@ export function Canvas({
   // On desktop when Refinement or State graph is shown (minK = 10.1/11), wrap rows to the free canvas width so a
   // second drawing in a row never runs under the right-hand pane.
   const maxRowW = !phone && (refinement.box || graph.box) ? desktopRowCap : undefined;
-  const arrangeOptions = phone ? { singleColumn: true } : maxRowW !== undefined ? { maxRowW } : undefined;
+  const drawings = [
+    overview.box,
+    machines.box,
+    claims.box,
+    refinement.box,
+    graph.box,
+    grid.box,
+    sequence.box,
+    timeline.box,
+    matrix.box,
+  ].filter(Boolean).length;
+  // Keep the accompanying grid below the overview instead of showing a slice at the right edge.
+  const stack = phone || (drawings === 2 && overview.box && grid.box && !Object.keys(s.placed).length);
+  const arrangeOptions = stack ? { singleColumn: true } : maxRowW !== undefined ? { maxRowW } : undefined;
   const buildOrder = (machinesBox: Box | null): [Region, Box | null][] => {
     const seen = new Set<Region>(['overview', 'refinement', 'graph', 'states']);
     // On desktop when machines + refinement + graph are all open, place State graph right below the first row
@@ -310,17 +317,6 @@ export function Canvas({
   };
   let machinesView = machines;
   let arranged = arrange(buildOrder(machinesView.box), room, s.placed, s.moved, arrangeOptions);
-  const drawings = [
-    overview.box,
-    machinesView.box,
-    claims.box,
-    refinement.box,
-    graph.box,
-    grid.box,
-    sequence.box,
-    timeline.box,
-    matrix.box,
-  ].filter(Boolean).length;
   // When extra views (such as States) shrink the overall fit scale below the machines' solo fit, size the disclosure
   // note for the combined first-fit scale so it always renders at >= 10 CSS px at first sight.
   if (!phone && machinesView.box && arranged.box && size.w > 1) {
@@ -716,14 +712,12 @@ export function Canvas({
       <div className="float float-top" ref={topRef} style={topReserve ? { right: topReserve } : undefined}>
         {children}
       </div>
-      {left && (
-        <div className="rail-slot" ref={leftRef} style={{ top: bars.top, bottom: 12 }}>
-          {left}
-        </div>
-      )}
+      <div className="rail-slot" ref={leftRef} style={{ top: bars.top, bottom: 12 }}>
+        <Rail compact={compact} />
+      </div>
       {cards && (
         <div className="cards" ref={cardsRef} style={{ bottom: insets.bottom }}>
-          {cards}
+          {!compact && cards}
         </div>
       )}
       <div className="canvas" id="canvas" ref={canvasRef}>

@@ -1,6 +1,12 @@
 import { Collapsible } from '@base-ui/react/collapsible';
-import { type ReactNode, type PointerEvent as ReactPointerEvent, useRef, useState } from 'react';
-import { currentReport, useApp } from '../store';
+import {
+  type ReactNode,
+  type PointerEvent as ReactPointerEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { currentJob, currentPath, currentReport, stepIndex, useApp } from '../store';
 import { Details } from './Details';
 import { Trace, TraceTitle } from './Panel';
 
@@ -92,5 +98,71 @@ export function Cards() {
         </Card>
       )}
     </>
+  );
+}
+
+/** On small screens the list and inspector share one edge. Keep Details mounted
+    to preserve pins. Mount Steps on demand so it scrolls to the active step. */
+export function CompactInspector() {
+  const subject = useApp((s) => s.selection);
+  const job = useApp(currentJob);
+  const path = useApp(currentPath);
+  const at = useApp(stepIndex);
+  const overview = useApp((s) => s.views.some((v) => v.kind === 'overview'));
+  const [tab, setTab] = useState<'steps' | 'details' | null>(null);
+  const report = useApp(currentReport);
+  const hasDetails = Boolean(subject || report || path.length);
+  useLayoutEffect(() => {
+    if (
+      subject &&
+      overview &&
+      (subject.kind === 'action' || subject.kind === 'variable' || subject.kind === 'property')
+    ) {
+      setTab('details');
+    } else if (path.length) {
+      setTab('steps');
+    } else {
+      setTab(null);
+    }
+  }, [subject, path, overview]);
+  return (
+    <section className="compact-inspector inspector" aria-label="Inspector">
+      <div className="compact-switch">
+        <button
+          type="button"
+          aria-expanded={tab === 'steps'}
+          aria-controls="compact-steps"
+          onClick={() => setTab(tab === 'steps' ? null : 'steps')}
+        >
+          Steps{' '}
+          {path.length > 0 && (
+            <span>
+              {at}/{path.length - 1}
+            </span>
+          )}
+        </button>
+        {hasDetails && (
+          <button
+            type="button"
+            aria-expanded={tab === 'details'}
+            aria-controls="compact-details"
+            onClick={() => setTab(tab === 'details' ? null : 'details')}
+          >
+            Details
+          </button>
+        )}
+      </div>
+      <div className="compact-body" id="compact-steps" hidden={tab !== 'steps'}>
+        {tab === 'steps' && (
+          <>
+            {job && <TraceTitle />}
+            <Trace />
+          </>
+        )}
+      </div>
+      <div className="compact-body" id="compact-details" hidden={tab !== 'details'}>
+        <Details />
+      </div>
+    </section>
   );
 }

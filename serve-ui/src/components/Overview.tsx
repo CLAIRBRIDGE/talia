@@ -266,7 +266,7 @@ function Overview({
   );
 }
 
-export function overviewContent(s: CanvasFields): CanvasContent {
+export function overviewContent(s: CanvasFields, phone: boolean): CanvasContent {
   const id = viewId(s, 'overview');
   if (!id || !s.model) return { box: null };
   const path = currentPath(s);
@@ -282,7 +282,7 @@ export function overviewContent(s: CanvasFields): CanvasContent {
   let content: ReactNode;
   if (focused && view?.kind === 'overview' && !view.full) {
     const data = dependencies(s.model, subject, step, path[index - 1]?.flat);
-    const positions = positionDependencies(data);
+    const positions = positionDependencies(data, phone);
     box = positions.box;
     const selected = subject && subjectLink(subject);
     content = (

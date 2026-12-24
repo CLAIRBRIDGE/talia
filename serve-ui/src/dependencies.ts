@@ -165,7 +165,7 @@ function linesOf(text: string) {
 }
 
 /** Center short columns on their neighbors. Keep heights independent of trace values. */
-export function positionDependencies(data: Dependencies) {
+export function positionDependencies(data: Dependencies, phone: boolean) {
   const positions = new Map<Row, { x: number; y: number; h: number; lines: string[]; key: string }>();
   const headings: { x: number; y: number; label: string }[] = [];
   const columns = data.columns.map((groups, i) => {
@@ -188,9 +188,10 @@ export function positionDependencies(data: Dependencies) {
     return { rows, labels, height: y, compact };
   });
   // A kept check can arrive after the first paint. Leave its context in the same frame.
-  const height = Math.max(500, ...columns.map((c) => c.height));
+  const height = Math.max(phone ? 0 : 500, ...columns.map((c) => c.height));
   for (const col of columns) {
-    const shift = TOP + (height - col.height) / 2;
+    // The phone camera starts at the top left. Keep the first action in sight even for long lists.
+    const shift = phone ? TOP : TOP + (height - col.height) / 2;
     for (const row of col.rows) {
       const pos = positions.get(row);
       if (pos) pos.y += shift;

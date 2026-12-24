@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, type MouseEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { openAction } from '../focus';
 import { count } from '../format';
 import { actionLink } from '../hover';
@@ -20,6 +20,7 @@ import {
 } from '../store';
 import { checkRowMark } from '../temporal';
 import type { Report } from '../types';
+import { CompactInspector } from './Cards';
 import { CheckText } from './Details';
 
 type RailTab = 'checks' | 'actions' | 'runs';
@@ -276,6 +277,24 @@ function Checks({
   const jobIndex = useApp((s) => s.jobIndex);
   const acceptViews = useApp((s) => s.acceptViews);
   const stale = Boolean(run && run.gen !== gen);
+  const list = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (hidden || !overview || jobIndex == null || !list.current) return;
+    const pane = list.current;
+    const reveal = () => {
+      const row = pane.querySelector<HTMLElement>('[aria-current="true"]');
+      if (!row) return;
+      const header = pane.querySelector<HTMLElement>('.rail-filter');
+      const offset = header && getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0;
+      const bottom = row.offsetTop + row.offsetHeight;
+      if (row.offsetTop - offset < pane.scrollTop) pane.scrollTop = row.offsetTop - offset;
+      else if (bottom > pane.scrollTop + pane.clientHeight) pane.scrollTop = bottom - pane.clientHeight;
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(pane);
+    return () => observer.disconnect();
+  }, [hidden, overview, jobIndex]);
   const earlier = run ? previousRunFor(runs, run) : undefined;
   const flipped =
     !stale && report && earlier
@@ -315,6 +334,7 @@ function Checks({
   return (
     <div
       id="checks"
+      ref={list}
       className="rail-pane"
       hidden={hidden}
       role="tabpanel"
@@ -439,11 +459,15 @@ function Actions({
 function Connection() {
   const connection = useApp((s) => s.connection);
   if (!connection) return null;
-  return <p className="connection">{connection}</p>;
+  return (
+    <p className="connection" data-watching={connection === 'Watching for saves' || undefined}>
+      {connection}
+    </p>
+  );
 }
 
 /** Floating tabbed left sheet: Checks, Actions, and Runs. Collapses cleanly via the top bar or `[`. */
-export function Rail() {
+export const Rail = memo(function Rail({ compact }: { compact: boolean }) {
   const panel = useApp((s) => s.panel);
   const checksCount = useApp((s) => currentReport(s)?.jobs?.length ?? s.model?.properties?.length ?? 0);
   const actionsCount = useApp((s) => s.model?.actions?.length ?? 0);
@@ -484,7 +508,7 @@ export function Rail() {
     };
   }, [tab]);
 
-  if (!panel) return null;
+  if (!panel && !compact) return null;
 
   const tabOrder: RailTab[] = ['checks', 'actions', 'runs'];
   const onTabKey = (event: React.KeyboardEvent, currentTab: RailTab) => {
@@ -499,7 +523,7 @@ export function Rail() {
   };
 
   return (
-    <aside className="rail" id="panel" aria-label="Checks, actions, and runs">
+    <aside className="rail" id="panel" hidden={!panel} aria-label="Checks, actions, and runs">
       <div className="rail-tabs" role="tablist" aria-label="Inspector sections">
         <button
           type="button"
@@ -549,6 +573,7 @@ export function Rail() {
       />
       <Runs hidden={tab !== 'runs'} />
       <Connection />
+      {compact && <CompactInspector />}
     </aside>
   );
-}
+});
