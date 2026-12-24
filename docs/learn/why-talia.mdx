@@ -86,7 +86,7 @@ machine and share the results.
 | Static types and range checks | Misspelled states and type errors fail before checking starts, and range checks catch out-of-bounds writes with the source line. |
 | One binary, no JVM | The Rust model checker and the linked Z3 solver ship together with the tools around them (language server, MCP server, formatter, workbench, TLA+ exporter). Default checks need no Java or TLC. |
 | Diagrams straight from the model | `talia view` and `talia serve` draw state machines from the current actions using enum variables, sum-type tags or `Bool` variables. After a check, the workbench can also draw the states the checker reached and group them by their refinement mappings. |
-| Built for CI and coding agents | `talia check --json` and `talia view --json` output structured JSON for scripts and CI, and `talia mcp` lets coding agents inspect models and run checks over MCP. |
+| Built for CI and coding agents | `talia check --json` and `talia view --json` output structured JSON for scripts and CI. Over MCP, `talia mcp` connects a coding agent to a live Workbench page in your browser so it can open models, run checks, highlight counterexample traces, step through states, and arrange grids, sequence charts, timelines, and matrices while you follow along. |
 | Plain TLA+ export | `talia compile` writes a TLA+ module and TLC configurations you can run independently. See [Export to TLA+](export-to-tla.md#export-speed) for how to measure them with TLC. |
 
 If you already use TLA+ tools, you can [export TLA+](export-to-tla.md) and TLC configurations

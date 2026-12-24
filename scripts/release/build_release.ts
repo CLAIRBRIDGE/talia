@@ -113,20 +113,42 @@ spec main {
 `;
 
 const links = /\[!\[[^\]]*\]\([^)]+\)\]\([^)]+\)|!?\[[^\]]*\]\([^)]+\)/g;
+const mediaLine = /^(?:https?:\/\/|\/)\S+$/;
+
+function finishExcerptBlock(lines: string[]) {
+  return lines.every((line) => line.trimStart().startsWith("- ")) ? lines.join("\n") : lines.join(" ");
+}
 
 export function readmeExcerpt(version: string, readme = readFileSync(join(ROOT, "README.md"), "utf8")) {
   const paragraphs: string[] = [];
   let current: string[] = [];
+  let htmlDepth = 0;
   for (const line of readme.split(/\r\n?|\n/)) {
     if (line.startsWith("```")) break;
     const trimmed = line.trim();
-    if (trimmed.startsWith("#") || !/[^ /|·•-]/.test(trimmed.replace(links, ""))) {
-      if (current.length) paragraphs.push(current.join(" "));
+    if (htmlDepth > 0 || /^<(?:div|picture)\b/i.test(trimmed)) {
+      if (current.length) {
+        paragraphs.push(finishExcerptBlock(current));
+        current = [];
+        if (paragraphs.length === 2) break;
+      }
+      htmlDepth += (trimmed.match(/<(?:div|picture)\b/gi) ?? []).length;
+      htmlDepth -= (trimmed.match(/<\/(?:div|picture)>/gi) ?? []).length;
+      if (htmlDepth < 0) htmlDepth = 0;
+      continue;
+    }
+    if (
+      trimmed.startsWith("#") ||
+      trimmed.startsWith(">") ||
+      mediaLine.test(trimmed) ||
+      !/[^ /|·•-]/.test(trimmed.replace(links, ""))
+    ) {
+      if (current.length) paragraphs.push(finishExcerptBlock(current));
       current = [];
       if (paragraphs.length === 2) break;
     } else current.push(line);
   }
-  if (current.length) paragraphs.push(current.join(" "));
+  if (current.length && paragraphs.length < 2) paragraphs.push(finishExcerptBlock(current));
   return [
     `Talia ${version}`,
     paragraphs.join("\n\n"),

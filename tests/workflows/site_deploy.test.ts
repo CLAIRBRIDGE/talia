@@ -122,7 +122,8 @@ test("only the production deployment gets Cloudflare secrets and it fetches no t
   expect(holder.env?.CLOUDFLARE_ACCOUNT_ID).toBe("$" + "{{ secrets.CLOUDFLARE_ACCOUNT_ID }}");
   expect(JSON.stringify(site).match(/secrets\./g)).toHaveLength(2);
   expect(holder.if).toBe("steps.site.outputs.deploy == 'true' || steps.main_site.outputs.deploy == 'true'");
-  expect(holder.run).toContain("bunx --no-install wrangler pages deploy out ");
+  expect(holder.run).toContain("bun x --no-install wrangler pages deploy out ");
+  expect(holder.run).not.toContain("bunx ");
   expect(holder.run).toContain("--branch main");
   for (const word of ["curl", "bun install", "bun add", "npm", "gh "])
     expect(JSON.stringify(holder)).not.toContain(word);
@@ -147,10 +148,6 @@ describe("deploy the site packaged and verified by Release", () => {
   const stub = `
     set -euo pipefail
     git() { echo "$HEAD_SHA"; }
-    bunx() {
-      [[ "$*" == *"wrangler pages deploy out"* ]] || return 1
-      cp out/index.txt out/install "$PRODUCTION/"
-    }
     curl() {
       [[ "$4" == -o && "$6" == https://talia.run/* ]] || return 1
       cp "$PRODUCTION/$(basename "$6")" "$5"
@@ -197,8 +194,13 @@ describe("deploy the site packaged and verified by Release", () => {
 
   function prepare(version: string) {
     const env = { TAG: version, GITHUB_REF_NAME: version };
-    for (const name of ["tmp", "site/out", "scripts/release", "assets", "qualified/site"])
+    for (const name of ["tmp", "site/out", "site/node_modules/.bin", "scripts/release", "assets", "qualified/site"])
       mkdirSync(path(name), { recursive: true });
+    writeFileSync(
+      path("site/node_modules/.bin/wrangler"),
+      '#!/usr/bin/env bash\nset -euo pipefail\n[[ "$*" == *"pages deploy out"* ]] || exit 1\ncp out/index.txt out/install "$PRODUCTION/"\n',
+      { mode: 0o755 },
+    );
     const script = "scripts/release/newest_release.ts";
     copyFileSync(join(root, script), path(script));
     writeFileSync(path("scripts/install.sh"), installer(version));

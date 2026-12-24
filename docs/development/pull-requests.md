@@ -7,6 +7,17 @@ Sign each commit with `git commit -S`. In the [PR template](../../.github/PULL_R
 describe what changes for users and list the checks you ran. For a change to a checker rule or
 optimization, explain [which Lean proofs apply](lean-proofs.md).
 
+## Writing pull request descriptions
+
+Write pull request descriptions for a human reviewer, whether you write them yourself or use a
+coding agent. Start with a short plain-English summary of what changed for users or maintainers
+and why, rather than dumping a file-by-file inventory of the diff.
+
+Keep sentences connected and natural. Avoid staccato one-line fragments, formulaic openings, and
+dense clusters of inline code spans; include a filename, flag, or symbol only when the reviewer
+actually needs the exact name. Keep lists short, and record the exact commands and results for
+the checks you ran.
+
 ## Follow an engine change
 
 **All incoming PRs download Z3 from `z3.talia.run`.** With Blacksmith configured,
