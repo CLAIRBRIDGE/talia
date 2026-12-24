@@ -284,12 +284,21 @@ Timeout, NotChecked, NotRun, any result with `incomplete` or conditional view
     this result is what it found before the stop".
 ```
 
-Three edits are forbidden. Each one makes the check pass while the fault stays
+Five edits are forbidden. Each one makes the check pass while the fault stays
 in the design:
 
 - Never weaken or delete a property to make it hold.
 - Never change an `expect` clause to match a result that surprised you.
 - Never add a `require` that the real system does not have.
+- Never read specification-only history (ghost) state inside an action's `require`
+  or `next` logic. If a variable exists only so an `invariant`, `temporal`, or
+  `reach` can remember what happened, the real system does not have it; model
+  the concrete state the system actually stores (for example a tombstone or
+  version token) instead of branching on the history variable.
+- Never bury a fix behind a feature-flag parameter, dual side-by-side state, or
+  dead branch inside a broken model. Write the fixed behavior directly, and
+  check that every action and `if`/`else` branch in the fix can actually execute
+  (add a `reach` witness if needed).
 
 ## 5. Fairness
 
