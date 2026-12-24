@@ -459,13 +459,12 @@ export function Canvas({
 
   useEffect(() => {
     const canvas = canvasRef.current as HTMLDivElement;
-    let drag: { x: number; y: number; camX: number; camY: number } | null = null;
-    let moving: {
-      region: Region;
+    let drag: {
+      id: number;
       x: number;
       y: number;
-      from: Area;
-      to: Point;
+      camera: Point;
+      moving?: { region: Region; from: Area; to: Point };
     } | null = null;
     let dragged = false;
 
@@ -475,28 +474,51 @@ export function Canvas({
       placeDrawing(currentRegions(), region, to);
     };
 
+    const finishDrag = () => {
+      if (!drag) return;
+      const { id, moving } = drag;
+      drag = null;
+      canvas.classList.remove('dragging');
+      if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+      if (moving && dragged) put(moving.region, moving.to);
+    };
+    const onEnd = (event: PointerEvent) => {
+      if (drag?.id !== event.pointerId) return;
+      // Touch implicitly captures the original SVG target until the canvas takes over.
+      if (event.type === 'lostpointercapture' && event.target !== canvas) return;
+      finishDrag();
+    };
     const onDown = (event: PointerEvent) => {
+      if (event.button !== 0 || !event.isPrimary || drag) return;
       if ((event.target as Element).closest('.phone-jump, .phone-readout')) return;
       const handle = (event.target as Element).closest<SVGElement>('[data-move]');
       const region = handle?.dataset.move as Region | undefined;
       const from = region ? currentRegions()[region] : undefined;
-      if (region && from) {
-        moving = { region, x: event.clientX, y: event.clientY, from, to: from };
-        dragged = false;
-        return;
-      }
-      const at = cameraPosition();
-      drag = { x: event.clientX, y: event.clientY, camX: at.x, camY: at.y };
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        camera: cameraPosition(),
+        moving: region && from ? { region, from, to: from } : undefined,
+      };
       dragged = false;
     };
     const onMove = (event: PointerEvent) => {
-      if (moving) {
-        const k = cameraScale();
-        const dx = event.clientX - moving.x;
-        const dy = event.clientY - moving.y;
-        if (!dragged && Math.hypot(dx, dy) < 4) return;
+      if (!drag || event.pointerId !== drag.id) return;
+      // A native menu or a release outside the window can swallow pointerup.
+      if (!(event.buttons & 1)) return finishDrag();
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!dragged) {
+        if (Math.hypot(dx, dy) < 4) return;
+        // Capture only once the pointer moves so a click still reaches the original control.
+        canvas.setPointerCapture(drag.id);
         dragged = true;
         canvas.classList.add('dragging');
+      }
+      const { moving, camera } = drag;
+      if (moving) {
+        const k = cameraScale();
         moving.to = { x: moving.from.x + dx / k, y: moving.from.y + dy / k };
         // The drawing follows the hand directly; the page draws it there for good on release.
         canvas
@@ -504,19 +526,7 @@ export function Canvas({
           ?.setAttribute('transform', `translate(${moving.to.x} ${moving.to.y})`);
         return;
       }
-      if (!drag) return;
-      const dx = event.clientX - drag.x;
-      const dy = event.clientY - drag.y;
-      if (!dragged && Math.hypot(dx, dy) < 4) return;
-      dragged = true;
-      canvas.classList.add('dragging');
-      moveCamera(drag.camX + dx, drag.camY + dy);
-    };
-    const onUp = () => {
-      if (moving && dragged) put(moving.region, moving.to);
-      moving = null;
-      drag = null;
-      canvas.classList.remove('dragging');
+      moveCamera(camera.x + dx, camera.y + dy);
     };
     /** Runs the control that was hit: the name of an axis, a view's remove button, or a row of the matrix. */
     const gridControl = (target: Element) => {
@@ -623,7 +633,11 @@ export function Canvas({
 
     canvas.addEventListener('pointerdown', onDown);
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    canvas.addEventListener('lostpointercapture', onEnd);
+    window.addEventListener('contextmenu', finishDrag);
+    window.addEventListener('blur', finishDrag);
     canvas.addEventListener('click', onClick);
     canvas.addEventListener('dblclick', onDouble);
     canvas.addEventListener('keydown', onKey);
@@ -679,7 +693,11 @@ export function Canvas({
     return () => {
       canvas.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      canvas.removeEventListener('lostpointercapture', onEnd);
+      window.removeEventListener('contextmenu', finishDrag);
+      window.removeEventListener('blur', finishDrag);
       canvas.removeEventListener('click', onClick);
       canvas.removeEventListener('dblclick', onDouble);
       canvas.removeEventListener('keydown', onKey);

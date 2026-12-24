@@ -46,6 +46,56 @@ test('The Talia wordmark toggles the sidebar by pointer and keyboard', async ({ 
   await expect(page.locator('.rail')).toBeHidden();
 });
 
+test('Right click and interrupted pointer gestures never leave the canvas dragging', async ({ open }) => {
+  const page = await open('large_fails', { reducedMotion: 'reduce' });
+  const canvas = page.locator('#canvas');
+  const handle = page.locator('[data-move="overview"]');
+  await expect(handle).toBeVisible();
+  await settle(page);
+  const before = await camera(page);
+  const title = page.locator('.ov-title');
+  const start = await title.boundingBox();
+  for (const target of [title, handle]) {
+    await target.hover();
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(650, 410);
+    await expect(canvas).not.toHaveClass(/dragging/);
+    await page.mouse.up({ button: 'right' });
+    expect(await camera(page)).toEqual(before);
+    expect(await title.boundingBox()).toEqual(start);
+  }
+
+  for (const interruption of ['contextmenu', 'blur', 'pointercancel', 'buttons']) {
+    await page.mouse.move(620, 360);
+    await page.mouse.down();
+    await page.mouse.move(635, 370, { steps: 2 });
+    await expect(canvas).toHaveClass(/dragging/);
+    const at = await camera(page);
+    expect(at).not.toEqual(before);
+    if (interruption === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    else if (interruption === 'contextmenu') await canvas.dispatchEvent('contextmenu');
+    else {
+      await canvas.dispatchEvent(interruption === 'buttons' ? 'pointermove' : 'pointercancel', {
+        pointerId: 1,
+        buttons: 0,
+      });
+    }
+    await expect(canvas).not.toHaveClass(/dragging/);
+    await page.mouse.move(700, 400);
+    expect(await camera(page)).toEqual(at);
+    await page.mouse.up();
+  }
+
+  // A normal pan can still finish over the floating sidebar.
+  await page.mouse.down();
+  await page.mouse.move(100, 400, { steps: 3 });
+  await page.mouse.up();
+  await expect(canvas).not.toHaveClass(/dragging/);
+  const end = await camera(page);
+  await page.mouse.move(700, 430);
+  expect(await camera(page)).toEqual(end);
+});
+
 test('Overview isolates each direction, pins a variable and follows the trace', async ({ open }) => {
   const page = await open('large_fails', { reducedMotion: 'reduce' });
   const view = page.locator('[data-region="overview"]');
