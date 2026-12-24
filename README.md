@@ -25,14 +25,11 @@ https://github.com/user-attachments/assets/81ba3be2-9756-4320-b273-d87861326d7b
 
 Talia is a language for modeling systems of any kind, whether distributed protocols, concurrent apps, CI pipelines or business logic. It verifies your design, visualizes its behavior, and makes complex systems understandable to humans.
 
-- **All-in-one binary.** Explicit-state checker, linked Z3 symbolic solver, TLA+ compiler, visual [Workbench](#workbench), formatter, LSP and MCP server ship in one executable, with no Java runtime or separate solver install needed.
-- **Typed syntax, TLA+ semantics.** Static types, guarded actions, invariants, liveness checks, `reach` queries and shortest counterexample traces, with TLA+ export whenever you want to cross-check with TLC or Apalache.
+- **Standalone binary, built-in engines.** Ships Talia's own Rust explicit-state checker, linked Z3 symbolic solver, visual [Workbench](#workbench), formatter, LSP and MCP server in one executable, with no Java or external checker required.
+- **Typed syntax, formal semantics.** Static types, guarded actions, invariants, liveness checks, `reach` queries and shortest counterexample traces, with optional TLA+ export.
 - **Refinement and induction.** Check that a concrete design implements an abstract specification with refinement mappings (and inspect how concrete states collapse in the [Workbench](#workbench)), or prove invariants by induction with Z3.
 - **Disk spill for large state spaces.** When exploration grows past RAM, the native checker moves state tables to disk under a configurable `--memory-limit`.
-- **Cross-checked against TLC and Apalache.** Differential suites check native verdicts against TLC, bounded symbolic verdicts against Apalache, and fault-injection tests confirm compiler bugs are caught.
-
-> [!NOTE]
-> `talia setup` installs TLC 1.7.4. Native and compiler parity are qualified against TLC 1.7.4, and experimental TLA+ import is tested against TLC 1.8.0 (the Clarke release).
+- **Verified against reference checkers.** Tested differentially against TLC and Apalache, with fault-injection tests confirming compiler bugs are caught.
 
 ## Get started
 
@@ -199,6 +196,9 @@ Connect your coding agent to `talia mcp --root /path/to/repo`, or attach an HTTP
 | Compiler | Compare initial states, reachable states and transitions of compiled models against independently written TLA+ specs. |
 
 Fault-injection tests also mutate the compiler and verify the test suite catches every fault. See [Comparing checker results](tests/README.md#comparing-checker-results) and [Release qualification](tests/README.md#release-qualification) (Linux x86-64, Linux ARM64 and macOS ARM64 from the same qualified source).
+
+> [!NOTE]
+> Optional `talia setup` installs TLC 1.7.4 for `--engine tlc` and `--engine parity`. Native and compiler parity are qualified against TLC 1.7.4, and experimental TLA+ import is tested against TLC 1.8.0 (the Clarke release).
 
 ## Repository
 
