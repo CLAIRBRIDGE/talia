@@ -56,15 +56,10 @@ html[data-input="key"] * {
   pointer-events: auto;
 }
 .rail-bar {
+  max-width: 100%;
   padding-left: 7px;
   padding-right: 6px;
   gap: 9px;
-}
-.rail-bar .mark svg {
-  display: block;
-  width: auto;
-  height: 18px;
-  color: var(--ink);
 }
 .rail-bar .sources {
   max-width: 180px;
@@ -79,20 +74,38 @@ html[data-input="key"] * {
   align-items: center;
   justify-content: center;
   width: auto;
+  /* Reserve the longer Checking… label before the run starts. */
+  min-width: 112px;
   margin: 0;
   min-height: 30px;
   padding: 0 11px;
   border-radius: 7px;
 }
+/* Decide whether the two groups fit from the available width, before a result arrives. */
+.verdict-slot {
+  flex: 1 0 min(100%, 380px);
+  min-width: 0;
+  container-type: inline-size;
+  display: flex;
+}
 .verdict {
-  margin-inline: auto;
-  gap: 4px 12px;
-  padding-inline: 12px;
+  flex-wrap: nowrap;
+  gap: 12px;
+  padding: 4px 12px;
   min-width: 0;
   font-size: 12.5px;
-  line-height: 18px;
+  line-height: 16px;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
+}
+.verdict-text,
+.verdict-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .verdict:empty {
   display: none;
@@ -134,8 +147,14 @@ html[data-input="key"] * {
   color: var(--muted);
 }
 .verdict .counts {
-  font: 12px var(--mono);
+  font: 12px / 16px var(--mono);
   color: var(--muted);
+}
+@container (max-width: 610px) {
+  .verdict-text {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 .btn {
   min-height: 30px;

@@ -171,8 +171,8 @@ export function restoreCamera(): void {
 function fitted(drawing: Area): Cam | null {
   const rect = canvas?.getBoundingClientRect();
   if (!rect?.width) return null;
-  // With more than one drawing, each has a move handle just left of it, and the handle must fit in the room too.
-  const reach = Object.keys(regions).length > 1 ? HANDLE_REACH : 0;
+  // Reserve the overview's handle before a saved result adds a second drawing.
+  const reach = regions.overview || Object.keys(regions).length > 1 ? HANDLE_REACH : 0;
   const area = { ...drawing, x: drawing.x - reach, w: drawing.w + reach };
   const room = rect.height - insets.top - insets.bottom;
   // Floating panes at the left and right edges cover the canvas there, so a fitted drawing stays between them.
@@ -192,13 +192,9 @@ function fitted(drawing: Area): Cam | null {
   };
 }
 
-/** A trace can double the drawing height. Keep the source readable when it arrives.
-    Explicit Fit still shows both, and additional drawings always fit together. */
+/** Keep the overview in place when the trace arrives. Explicit Fit still shows both. */
 function automaticArea(area: Area): Area {
-  if (regions.overview && regions.states && Object.keys(regions).length === 2) {
-    const all = fitted(area);
-    if (all && all.k < READABLE) return regions.overview;
-  }
+  if (regions.overview && regions.states && Object.keys(regions).length === 2) return regions.overview;
   return area;
 }
 

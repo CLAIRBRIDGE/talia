@@ -1,6 +1,50 @@
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
+import { camera, settle } from './controls';
 import { test } from './fixtures';
+
+test('A kept result leaves the toolbar, checks and overview in place', async ({ open }) => {
+  const kept = Promise.withResolvers<void>();
+  const page = await open('large_fails', { viewport: { width: 1312, height: 920 } }, async (page) => {
+    await page.route('**/api/check', async (route) => {
+      const result = JSON.parse(await readFile('fixtures/large_fails.check.json', 'utf8'));
+      await kept.promise;
+      await route.fulfill({ json: { ...result, cached: true, human: 'Check output' } });
+    });
+  });
+  const layout = async () => {
+    await settle(page);
+    return {
+      toolbar: await page.locator('.toolbar').boundingBox(),
+      rail: await page.locator('.rail').boundingBox(),
+      overview: await page.locator('.ov-title').boundingBox(),
+      camera: await camera(page),
+    };
+  };
+  await expect(page.locator('.overview')).toBeVisible();
+  await expect(page.locator('#verdict')).toHaveText('Not checked yet.');
+  const before = await layout();
+  kept.resolve();
+  await expect(page.locator('#verdict')).toContainText('kept result');
+  await expect(page.locator('.counts')).toBeVisible();
+  await expect(page.locator('.output-toggle')).toBeInViewport();
+  await expect(page.locator('[data-region="states"]')).toBeAttached();
+  expect(await layout()).toEqual(before);
+});
+
+test('The Talia wordmark toggles the sidebar by pointer and keyboard', async ({ open }) => {
+  const page = await open('tickets');
+  const logo = page.getByRole('button', { name: /Talia — .* sidebar/ });
+  await expect(logo.locator('svg')).toHaveAccessibleName('Talia');
+  await logo.click();
+  await expect(logo).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.rail')).toBeHidden();
+  await logo.press('Enter');
+  await expect(logo).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.rail')).toBeVisible();
+  await page.keyboard.press('[');
+  await expect(page.locator('.rail')).toBeHidden();
+});
 
 test('Overview isolates each direction, pins a variable and follows the trace', async ({ open }) => {
   const page = await open('large_fails', { reducedMotion: 'reduce' });

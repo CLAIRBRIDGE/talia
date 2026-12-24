@@ -246,13 +246,12 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 30px;
   height: 30px;
-  padding: 0;
+  padding: 0 6px;
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--ink-2);
+  color: var(--ink);
   touch-action: manipulation;
   transition:
     background-color 150ms ease-out,
@@ -262,23 +261,21 @@
 .panel-toggle::before {
   content: "";
   position: absolute;
-  inset: -5px;
+  inset: -7px -4px;
 }
 @media (hover: hover) and (pointer: fine) {
   .panel-toggle:hover {
-    background: var(--sunk);
-    color: var(--ink);
+    background: var(--rule);
   }
 }
 .panel-toggle:active {
   transform: scale(0.96);
 }
 .panel-toggle svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
+  display: block;
+  width: auto;
+  height: 18px;
+  pointer-events: none;
 }
 .check-text {
   padding: 2px 14px 10px 36px;
