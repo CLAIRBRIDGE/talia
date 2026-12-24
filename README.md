@@ -130,7 +130,17 @@ talia check model.tal --engine parity
 
 ## Workbench
 
-Run `talia serve model.tal` to open the browser Workbench. It watches your `.tal` files for saves, re-runs checks, and lets you inspect traces, state graphs and refinement mappings visually.
+Run `talia serve model.tal` to open the browser Workbench. It watches your `.tal` files for saves, re-runs checks, and lets you inspect system overviews, decision flows, traces, state graphs and refinement mappings visually.
+
+### System overview and decision flow
+
+See how inputs, actions and state variables connect across a model, and explore thousands of checked paths by filtering inputs or stepping through matching executions.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/public/workbench/decision-flow-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="site/public/workbench/decision-flow-light.png" />
+  <img alt="Talia Workbench showing the Decision flow across 9,464 checked paths beside the System overview of inputs, actions and written state" src="site/public/workbench/decision-flow-dark.png" />
+</picture>
 
 ### Trace stepping and action diagrams
 
@@ -164,7 +174,7 @@ Verify that a concrete implementation refines an abstract spec and see how concr
 
 ### Follow your agent live (MCP)
 
-Connect your coding agent to `talia mcp --root /path/to/repo` to share a live Workbench session in your browser. As the agent opens models and runs checks, it can highlight a failing counterexample on your screen, step to the exact state that broke an invariant, and add or focus sequence charts, timelines, grids and read/write matrices on the canvas while walking you through the bug.
+Connect your coding agent to `talia mcp --root /path/to/repo`, or attach an HTTP-capable MCP client to `POST /mcp` on a running `talia serve` process, to share a live Workbench session in your browser. As the agent opens models and runs checks, it can highlight a failing counterexample on your screen, filter decision flows, step to the exact state that broke an invariant, and add or focus views on the canvas while walking you through the bug.
 
 [Use the Workbench](https://talia.run/docs/learn/use-the-workbench) · [Set up your agent](https://talia.run/docs/learn/set-up-your-agent)
 

@@ -26,7 +26,7 @@ the next nine.
 | --- | --- |
 | Command bar | Panel toggle (`[`), source filename, scenario selector, **Run check** (`R`), current verdict and counts, and **Output** (`O`). |
 | Inspector panel | **Checks** (live results with `fixed`/`regressed` tags), **Actions** (`require` guards, reads, writes, and blocked tags while walking), and **Runs** (preview and full-check history). Press `/` to filter once a list has 5+ actions or 6+ checks. |
-| Canvas | Zoomable workspace for source **state machines**, the observed **State graph**, and **Refinement** sheets (described below), plus **Add view** panels for **State grid**, **Sequence chart**, **Variable timeline**, **Read and write matrix**, and **Claims**. |
+| Canvas | Zoomable workspace for **System overview**, **Decision flow**, source **state machines**, the observed **State graph**, and **Refinement** sheets (described below), plus **Add view** panels for **State grid**, **Sequence chart**, **Variable timeline**, **Read and write matrix**, and **Claims**. |
 | Trace and state cards | The active trace or manual walk on the right, with step-by-step state diffs and pinned variables. |
 | Check output pane | Press **Output** (`O`) for a floating, draggable pane with the exact text output of `talia check` and a **Copy** button. |
 
@@ -40,10 +40,24 @@ new check to update them.
 Drag a view by its handle or press `F` to fit all views. Use `+` or `-` to zoom and `1` through
 `5` to focus a view. To isolate an action's or state's arrows, select it and press `I`.
 
-### Three views of a model
+### Views of a model
 
-The source machines show what the actions say. After a native check, you can compare that
-drawing with the states the checker reached or see how those states map to a reference model.
+The **System overview** and source machines show what the actions read and write. After a native
+check, **Decision flow**, **State graph**, and **Refinement** show what the checker actually
+reached and how concrete states map to a reference model.
+
+#### System overview and decision flow
+
+**System overview** connects initial inputs, actions, and written state variables in one diagram.
+For multi-stage pipeline models where the full state graph exceeds the browser wire limit, the
+server projects all checked paths into a **Decision flow** view where you can filter inputs, pin
+values across stages, and play back matching examples.
+
+<WorkbenchShot
+  name="decision-flow"
+  alt="The Talia workbench on gha_ci.tal after Run check, showing the Decision flow across 9,464 checked paths beside the System overview of inputs, actions, and written state."
+  caption="talia serve tests/self/ci/gha_ci.tal after Run check: server-projected Decision flow (9,464 paths) beside System overview."
+/>
 
 #### Source state machines
 
@@ -134,11 +148,11 @@ old version of the model.
 
 ## Follow a coding agent live
 
-You can also share this same Workbench page with a coding agent over MCP. Start `talia mcp`
-instead of `talia serve`, then open `http://127.0.0.1:4870` (or the address returned by the
-`page` tool) in your browser. As the agent works, it can open `.tal` files, run checks, select a
-counterexample trace, focus individual steps, and add or arrange state grids, sequence charts,
-variable timelines, and read/write matrices on your canvas. See
+You can share this same Workbench page with a coding agent over MCP. Start `talia mcp` for stdio
+transport, or point an HTTP-capable MCP client at `POST /mcp` on an already-running `talia serve`
+server (for example `http://127.0.0.1:4870/mcp`), then open the workbench address in your browser.
+As the agent works, it can open `.tal` files, run checks, select a counterexample trace, filter
+decision flows, focus individual steps, and add or arrange views on your canvas. See
 [Set up your agent](set-up-your-agent.md#connect-the-mcp-server-talia-mcp) for client setup and
 the full list of MCP tools.
 
