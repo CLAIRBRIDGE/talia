@@ -65,6 +65,39 @@ lines that apply to your command.
   Lean version of `talia-ref`. Talia finds that checker beside `talia` or through
   `TALIA_REF_BIN`.
 
+## Upgrade
+
+```sh
+talia upgrade [OPTIONS]
+```
+
+`talia upgrade` checks for or installs a published release using the same side-by-side directory
+layout and SHA-256 verification rules as the installer. Each version lives in its own directory
+under `$HOME/.local/opt/talia` (`TALIA_INSTALL_ROOT`), and `$HOME/.local/bin/talia`
+(`TALIA_BIN_DIR`) is updated atomically to point to the selected executable.
+
+| Flag | Meaning |
+| --- | --- |
+| `--check` | Query the latest published stable release (or `--version`), compare it with the running `talia` version, print whether an update is available, and exit 0 without modifying disk. |
+| `--version <VERSION>` | Target a specific published version, with or without a leading `v` (for example `0.7.1` or `v0.7.1`). Allows pinning or switching to an older version. |
+| `--json` | Write one JSON object with `current_version`, `target_version`, `status` (`"up_to_date"`, `"update_available"`, `"upgraded"`, or `"switched"`), `install_path`, `link_path`, and `previous_target`. |
+
+Safety checks before modifying disk:
+
+- Supported platforms are `aarch64-apple-darwin`, `x86_64-unknown-linux-gnu`, and
+  `aarch64-unknown-linux-gnu`. On Linux, `upgrade` checks for glibc 2.31 or newer via
+  `getconf GNU_LIBC_VERSION` before downloading.
+- `upgrade` refuses to replace a regular file or a symlink to a directory at `$TALIA_BIN_DIR/talia`.
+- Unless `TALIA_INSTALL_ROOT` is set explicitly, `upgrade` refuses to modify `$TALIA_BIN_DIR/talia`
+  when the running binary is outside `$HOME/.local/opt/talia` (for example a Homebrew, Cargo, or
+  container-managed binary).
+- Downloaded archives are verified against the unique 64-character hex entry in `SHA256SUMS` and
+  checked for safe paths and symlinks before atomic publication.
+- If the target version directory already exists with a valid `talia` executable owned by you and
+  not writable by group or others, `upgrade` reuses it without downloading again. If you are already
+  running that version and the symlink already points to it, `upgrade` reports `up_to_date` and
+  exits 0.
+
 ## Compile
 
 ```sh
@@ -1225,7 +1258,11 @@ The exit codes of `lsp`:
 | `TALIA_APALACHE` | `check --engine apalache`, `doctor` | Apalache executable path or command name. Without it, Talia searches `PATH` for `apalache-mc`. |
 | `TALIA_Z3` | `check --engine symbolic`, `doctor` | Optional beta fallback naming an external `z3` executable instead of the linked Z3 library. See [known limits](known-limits.md#symbolic-engine-z3). |
 | `XDG_CACHE_HOME` | `setup`, jar discovery, native spill | On Unix, Talia creates temporary spill directories for the native state table under the `talia` subdirectory of this cache root. |
-| `HOME` | `setup`, jar discovery, native spill | Unix fallback used for `~/.cache/talia`. Native state-table spill directories are temporary children there. |
+| `HOME` | `setup`, `upgrade`, jar discovery, native spill | Unix fallback used for `~/.cache/talia`, `~/.local/opt/talia`, and `~/.local/bin`. Native state-table spill directories are temporary children under `~/.cache/talia`. |
+| `TALIA_INSTALL_ROOT` | `upgrade` | Absolute path to the parent install directory (default `$HOME/.local/opt/talia`). |
+| `TALIA_BIN_DIR` | `upgrade` | Absolute path to the directory holding the `talia` symlink (default `$HOME/.local/bin`). |
+| `TALIA_RELEASE_BASE_URL` | `upgrade` | `https://` or `file://` mirror containing `v<version>/` release directories (default `https://github.com/CLAIRBRIDGE/talia/releases/download`). |
+| `TALIA_LATEST_RELEASE_URL` | `upgrade` | `https://` or `file://` JSON endpoint returning `tag_name` for the latest stable release (default `https://api.github.com/repos/CLAIRBRIDGE/talia/releases/latest`). |
 | `LOCALAPPDATA` | `setup`, jar discovery, native spill | On Windows, Talia creates temporary spill directories for the native state table under this cache root's `talia` subdirectory. The beta excludes Windows. |
 | `PATH` | Tool discovery and downloads | Finds `java`, `apalache-mc`, `lean`, and `curl` on Unix. Talia also searches `PATH` for command names supplied in tool variables. The Windows branch of `setup` invokes PowerShell (Windows is not part of this beta). |
 | `PATHEXT` | Tool discovery on Windows (not part of this beta) | The file extensions that Talia tries for an executable name when it searches `PATH`. |
