@@ -37,8 +37,9 @@ export function checks(task: string, env: Environment): Check[] {
   if (!env.TALIA_BIN) throw Error("Missing TALIA_BIN");
   const binary = resolve(env.TALIA_BIN);
   const fuzzBinary = env.TALIA_FUZZ_BIN ? resolve(env.TALIA_FUZZ_BIN) : binary;
+  const needWasm = !BASE || env.CHECK_WASM !== "false";
   return [
-    wasm,
+    ...(needWasm ? [wasm] : []),
     {
       cmd: BASE ? [...changed, "--lane", LANE, "--run"] : ["just", "test-unit", "all"],
       binary,

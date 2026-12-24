@@ -61,6 +61,11 @@ test("non-code READMEs, templates and mirrored docs stay out of broad engine and
     "skills/talia/references/tuning.md",
     "skills/talia/references/models/network.tal",
     "skills/talia-audit/SKILL.md",
+    ".github/workflows/site-deploy.yml",
+    ".github/workflows/container.yml",
+    ".github/workflows/z3-publish.yml",
+    ".github/actionlint.yaml",
+    ".github/allowed_signers",
   ])
     expect(classify([path]), path).toBe("tooling");
 

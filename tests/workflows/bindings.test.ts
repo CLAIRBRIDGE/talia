@@ -11,6 +11,7 @@ import { type Jobs, verify } from "../../scripts/ci/result.ts";
 
 type Step = {
   id?: string;
+  name?: string;
   run?: string;
   uses?: string;
   env?: Record<string, string>;
@@ -312,8 +313,9 @@ test("classifier publishes every decision and runs the script tests before a cos
       .split("\n")
       .map((line) => line.trim()),
   ).toEqual(["bun install --frozen-lockfile --ignore-scripts", "bun run check"]);
-  const { ci_scripts, ...outputs } = decision;
+  const { ci_scripts, readme_excerpt, ...outputs } = decision;
   expect(ci_scripts).toBe(true);
+  expect(readme_excerpt).toBe(false);
   expect(Object.keys(jobs.classify.outputs).sort()).toEqual(Object.keys(outputs).sort());
   const sentinel = Object.fromEntries(Object.keys(outputs).map((key) => [key, "output-" + key]));
   for (const [key, value] of Object.entries(jobs.classify.outputs)) {
@@ -324,6 +326,17 @@ test("classifier publishes every decision and runs the script tests before a cos
     expect(
       evaluate(required(check.if, "check condition"), { steps: { [stepId]: { outputs: { ci_scripts: flag } } } }),
     ).toBe(String(flag !== "false"));
+  }
+  const readmeCheck = required(
+    jobs.classify.steps.find((s) => s.run?.includes("release/build_release.test.ts")),
+    "readme excerpt step",
+  );
+  for (const flag of ["true", "false"]) {
+    expect(
+      evaluate(required(readmeCheck.if, "readme condition"), {
+        steps: { [stepId]: { outputs: { readme_excerpt: flag } } },
+      }),
+    ).toBe(flag);
   }
   const fixtures = required(
     jobs.classify.steps.find((s) => s.run === "bun scripts/ci/checks.ts fixtures"),
@@ -373,6 +386,8 @@ test("job conditions and dependencies agree with the required result on each rou
             tools: "false",
             lean: "false",
             emitter: "false",
+            rust: "false",
+            recursion: "false",
             isolate: String(!lightweight),
             pages: String(pages),
             proofs: String(proofs),
@@ -427,6 +442,8 @@ test("job conditions and dependencies agree with the required result on each rou
           tools: "true",
           lean: "true",
           emitter: "true",
+          rust: "true",
+          recursion: "true",
           lanes: '["tools"]',
           base: "",
           mode: "blacksmith",
@@ -449,6 +466,59 @@ test("job conditions and dependencies agree with the required result on each rou
         expect(() => verify({ ...needs, classify }, parallel)).toThrow();
       }
     }
+  }
+});
+
+test("fast skips Format, Clippy, Just, wasm and TLA recursion when not selected", () => {
+  const stepByName = (name: string) =>
+    required(
+      jobs.fast.steps.find((s) => s.name === name),
+      name,
+    );
+  const nonRust = {
+    needs: {
+      classify: {
+        outputs: {
+          class: "tooling",
+          base: "b".repeat(40),
+          serve_ui: "false",
+          wasm: "false",
+          site: "false",
+          rust: "false",
+          recursion: "false",
+        },
+      },
+    },
+  };
+  for (const name of [
+    "Format",
+    "Just 1.43.0",
+    "Clippy",
+    "The wasm build, smoke and parity",
+    "Recursive forms in the emitted TLA+",
+  ]) {
+    expect(evaluate(required(stepByName(name).if, name), nonRust), name).toBe("false");
+  }
+  const engine = {
+    needs: {
+      classify: {
+        outputs: {
+          ...nonRust.needs.classify.outputs,
+          class: "engine",
+          rust: "true",
+          recursion: "true",
+        },
+      },
+    },
+  };
+  for (const name of [
+    "Format",
+    "Just 1.43.0",
+    "Clippy",
+    "The wasm build, smoke and parity",
+    "Recursive forms in the emitted TLA+",
+  ]) {
+    expect(evaluate(required(stepByName(name).if, name), engine), name).toBe("true");
   }
 });
 

@@ -122,6 +122,8 @@ export function requiredJobs(jobs: Jobs, parallel: boolean) {
         plan.lean,
         plan.emitter,
         plan.isolate,
+        plan.rust,
+        plan.recursion,
       ].some((value) => value !== "false")
     )
       throw Error("Invalid static CI plan");

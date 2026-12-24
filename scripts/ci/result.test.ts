@@ -23,6 +23,8 @@ test("CI result rejects missing, failed, cancelled and unexpected jobs for each 
       tools: "false",
       lean: "false",
       emitter: "false",
+      rust: "false",
+      recursion: "false",
       isolate: String(!pages),
       static: String(pages),
       pages: String(pages),
