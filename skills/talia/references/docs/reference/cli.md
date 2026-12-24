@@ -1055,8 +1055,9 @@ talia serve [OPTIONS] <ENTRY>
 names. Its full checks use the native engine unless `--engine tlc` runs them on TLC,
 but previews on save always use the native engine. `--port <N>` selects a
 port from 1 through 65535, with the default 4870. The server listens on one address
-only and reloads every transitive imported file. Use `--` before an entry
-path beginning with `-`.
+only, reloads every transitive imported file, and also accepts MCP JSON-RPC 2.0
+requests at `POST /mcp` so an agent can attach to an already-running workbench.
+Use `--` before an entry path beginning with `-`.
 
 | Flag | Meaning |
 | --- | --- |
@@ -1156,7 +1157,9 @@ talia mcp [OPTIONS] [ENTRY]
 
 `talia mcp` lets an agent inspect models and run checks over the Model Context Protocol. To
 start with a specific model, pass a `.tal` entry file. Otherwise the session starts empty and
-the agent loads a model with the `open` tool.
+the agent loads a model with the `open` tool. An already-running `talia serve` process exposes
+the same MCP tools over Streamable HTTP at `POST /mcp` (for example `http://127.0.0.1:4870/mcp`)
+with the same `Host` and `Origin` checks.
 
 Each JSON-RPC 2.0 message occupies one line. The server reads standard input until it closes and
 reserves standard output for protocol messages. Everything else goes to stderr, including the
@@ -1195,7 +1198,7 @@ The tools:
 | `model` | The index of the model: files, scenarios, checks, state variables, actions and diagram states, each with its file and line. |
 | `check` | Runs the checks and gives the `talia-check-v1` report. Arguments `scenario`, `property` and `timeout_seconds` (default 60). Native checks also take `exact`, `max_states` (positive integer, unlimited by default) and `deterministic` (Boolean, default `false`). The state budget covers all selected searches. A budget stop sets `stopped` to `"the state budget"`. With `deterministic: true`, state numbers and traces repeat unless the clock stops the search. |
 | `page` | The address of the workbench page. |
-| `views`, `show_view`, `arrange_views`, `focus_view`, `tidy_views`, `hide_view` | Read and change the views on the page that the person used last. |
+| `views`, `show_view`, `arrange_views`, `focus_view`, `tidy_views`, `hide_view`, `control_view` | Read, add, arrange and drive the views on the page that the person used last. |
 | `open` | Opens a `.tal` file as the model of the session, in place of the model open now, and gives its index. The page reloads to show it. |
 | `select_trace` | Puts the counterexample trace of one job of the last `check` on the page (`job`, and `scenario` when the check runs in several). |
 | `focus_step` | Moves the page to one step of that trace (`step`, 0 for the initial state). |

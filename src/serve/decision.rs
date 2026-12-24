@@ -1,12 +1,8 @@
-// A pipeline can have many starting states. Keep one row per path when the full
-// graph is too large for the page. No second search, and no graph in the cache.
 use super::*;
 use crate::budget::{GRAPH_JSON_LIMIT, Graph};
 use serde_json::value::RawValue;
 use std::collections::HashSet;
 
-// Only a page requesting decisions gets this extra temporary capture space.
-// Both the ordinary graph and the projected table keep the usual wire limit.
 pub(super) const CAPTURE_LIMIT: usize = 2 * GRAPH_JSON_LIMIT;
 pub(super) type Flow = Arc<RawValue>;
 
@@ -18,8 +14,6 @@ struct Table<'a> {
     rows: Vec<&'a [Option<u32>]>,
 }
 
-// For a single-writer variable the terminal value is the value after its
-// writer ran. The page uses the source model to exclude multi-writer columns.
 fn project(graph: &Graph) -> Option<Table<'_>> {
     if graph.initial.is_empty()
         || graph.edges.is_empty()
@@ -49,7 +43,6 @@ fn project(graph: &Graph) -> Option<Table<'_>> {
         let mut at = start;
         let mut depth = 0;
         loop {
-            // Distinct inputs are immutable, so two paths must never merge.
             if std::mem::replace(visited.get_mut(at)?, true) {
                 return None;
             }
@@ -93,7 +86,6 @@ pub(super) fn compact(checked: &check::Checked, report: &mut trace::Report) -> O
     if report.graph.as_ref()?.json_bytes() <= GRAPH_JSON_LIMIT {
         return None;
     }
-    // Drop oversized graphs even if eligibility or projection fails.
     let graph = report.graph.take()?;
     report.graph_omitted = Some("too_many_states".into());
     let mut selected = report
@@ -206,7 +198,6 @@ mod tests {
             true,
         );
         let mut graph = paths();
-        // Wide states with 14 immutable input bits and a three-phase control.
         graph.variables = (0..32).map(|i| format!("x{i}")).collect();
         graph.paths = (0..32)
             .map(|variable| Path {

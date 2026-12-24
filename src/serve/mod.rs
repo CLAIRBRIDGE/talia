@@ -135,12 +135,14 @@ enum ResponseKind {
     Grid,
     Refinement,
     Graph,
+    Mcp,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Response {
     status: u16,
     content_type: &'static str,
+    allow: Option<&'static str>,
     body: String,
     kind: ResponseKind,
 }
@@ -150,7 +152,18 @@ impl Response {
         Self {
             status,
             content_type,
+            allow: None,
             body,
+            kind: ResponseKind::Fixed,
+        }
+    }
+
+    fn method_not_allowed(allow: Option<&'static str>) -> Self {
+        Self {
+            status: 405,
+            content_type: "application/json",
+            allow,
+            body: http::error_json("method not allowed"),
             kind: ResponseKind::Fixed,
         }
     }
@@ -159,6 +172,7 @@ impl Response {
         Self {
             status: 200,
             content_type: "text/plain; charset=utf-8",
+            allow: None,
             body: String::new(),
             kind,
         }

@@ -58,6 +58,13 @@ fn routes_endpoints_and_unknown_paths() {
         405
     );
     assert_eq!(
+        response_for(&request("POST", "/mcp"), model, false).kind,
+        ResponseKind::Mcp
+    );
+    let get_mcp = response_for(&request("GET", "/mcp"), model, false);
+    assert_eq!(get_mcp.status, 405);
+    assert_eq!(get_mcp.allow, Some("POST"));
+    assert_eq!(
         response_for(&request("GET", "/missing"), model, false).status,
         404
     );
@@ -210,7 +217,6 @@ fn the_same_request_at_the_same_source_gets_the_kept_result() {
     let small = value(r#"{"graph":true,"decision_flow":true}"#);
     assert!(small.get("cached").is_none());
     assert!(small.get("decision_flow").is_none());
-    // Independent searches may assign different state ids.
     for field in ["states", "edges", "initial"] {
         assert_eq!(
             small["graph"][field].as_array().unwrap().len(),

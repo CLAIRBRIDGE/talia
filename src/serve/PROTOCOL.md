@@ -116,8 +116,9 @@ data: {"agent":true,"id":3}
 ```
 
 The server sends a new `page` event when `agent` changes. An agent works on the
-page the person used last, and only when `talia mcp` serves the page. The page
-closes its stream while its tab is hidden, so an agent can work only on a
+page the person used last, either over `talia mcp` stdio or after a client posts
+to `POST /mcp` on `talia serve`. The page closes its stream while its tab is
+hidden, so an agent can work only on a
 visible tab. A tab that comes back opens a new stream and gets a new id. The server
 polls source modification times and lengths about every 300 ms. After any input
 changes it sends a full replacement model payload, including error payloads:
@@ -906,6 +907,20 @@ With the views, the page sends:
 - `layout`: `placed`, `automatic` or `by hand`, and `drawings`, the place and
   size of each drawing on the canvas (`drawing`, `x`, `y`, `w`, `h`).
 - `refused`: only after a command the page could not apply, with its reason.
+
+## `POST /mcp`
+
+Handles one Model Context Protocol JSON-RPC 2.0 message over Streamable HTTP
+against the running workbench session (the same tools and session state as
+`talia mcp`). The first `POST /mcp` request marks the session as serving an
+agent so open pages receive a `page` event with `"agent":true` and accept view
+commands.
+
+A JSON-RPC request returns `200 application/json` with the JSON-RPC 2.0 reply.
+A JSON-RPC notification (such as `notifications/initialized`) returns `202`
+with an empty body. Any other method on `/mcp`, including `GET /mcp`, returns
+`405 application/json` with `Allow: POST`. Requests obey the same `Host` and
+`Origin` rules as every other endpoint.
 
 ## Other requests
 
