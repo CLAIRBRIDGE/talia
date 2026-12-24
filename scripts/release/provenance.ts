@@ -217,7 +217,7 @@ export function treeHash(repo: string, revision = "HEAD") {
   return temporary((dir) => {
     const env = { ...process.env, GIT_INDEX_FILE: join(dir, "index") };
     git(repo, ["read-tree", commit], env);
-    git(repo, ["rm", "--cached", "--quiet", "--ignore-unmatch", "--", RECEIPT], env);
+    git(repo, ["rm", "--cached", "-f", "--quiet", "--ignore-unmatch", "--", RECEIPT], env);
     return git(repo, ["write-tree"], env).trim();
   });
 }
