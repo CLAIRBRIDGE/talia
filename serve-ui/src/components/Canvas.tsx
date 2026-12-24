@@ -486,7 +486,7 @@ export function Canvas({ children, cards }: { children: ReactNode; cards?: React
     };
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0 || !event.isPrimary || drag) return;
-      if ((event.target as Element).closest('.phone-jump, .phone-readout')) return;
+      if ((event.target as Element).closest('.phone-jump, .phone-readout, .machines-note')) return;
       const handle = (event.target as Element).closest<SVGElement>('[data-move]');
       const region = handle?.dataset.move as Region | undefined;
       const from = region ? currentRegions()[region] : undefined;
@@ -566,7 +566,7 @@ export function Canvas({ children, cards }: { children: ReactNode; cards?: React
         return;
       }
       if (gridControl(event.target as Element)) return;
-      if ((event.target as Element).closest('.overview')) return;
+      if ((event.target as Element).closest('.overview, .machines-note')) return;
       const step = (event.target as Element).closest<SVGElement>('[data-step]');
       if (step) {
         void goToStep(Number(step.dataset.step));
@@ -620,6 +620,7 @@ export function Canvas({ children, cards }: { children: ReactNode; cards?: React
       }
     };
     const onWheel = (event: WheelEvent) => {
+      if ((event.target as Element).closest('#machine-source')) return;
       const phone = matchMedia('(max-width:760px)').matches;
       if (phone && !event.ctrlKey && !event.metaKey) return;
       event.preventDefault();

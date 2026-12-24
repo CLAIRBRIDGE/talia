@@ -30,6 +30,7 @@ import {
 import { type AppState, currentIndex, currentPath, type StepFields, stepFails } from '../store';
 import type { DiagramEdge, Instances, Machine, Model } from '../types';
 import type { MenuOption } from './Menu';
+import { placePopover } from './Popover';
 
 /** One action's edge on a drawn arrow, with the arrow's key. */
 type ArrowEdge = { edge: DiagramEdge; key: string };
@@ -631,19 +632,6 @@ export function machinesDisclosure(
   return parts.join(' ');
 }
 
-function wrapNote(text: string, maxChars: number) {
-  const lines: { line: string; offset: number }[] = [];
-  let rest = text;
-  while (rest.length > maxChars) {
-    const space = rest.lastIndexOf(' ', maxChars);
-    const end = space > 0 ? space + 1 : maxChars;
-    lines.push({ line: rest.slice(0, end), offset: text.length - rest.length });
-    rest = rest.slice(end);
-  }
-  if (rest) lines.push({ line: rest, offset: text.length - rest.length });
-  return lines;
-}
-
 type Cell = { diagram: Machine; drawn: Drawn; subtitle: string; header: number; w: number; h: number };
 
 /** The page's own choice of direction, made once for each model, from the first canvas size it is drawn in. */
@@ -761,37 +749,40 @@ export function machinesContent(
   const rawBox = machineGrid(drawnNow, down);
   const hiddenOverflow = closed.length + extra.filter((m) => !addedViewByState.has(m.state)).length;
   const note = machinesDisclosure(machines, hiddenOverflow, unwritten, computedOnly);
-  // Reserve the entire note at its largest scale. Zoom can shrink it but never grow it beyond this box.
-  // On phones (<= 760 px) the camera never zooms below 1, and we wrap inside the viewport width so text is never clipped.
+  // Only the source label scales with the drawing. The explanation opens at reading size.
   const noteFontSize = disclosureNoteFontSize(rawBox, room, phone, scaleHint);
-  // Very wide drawings can need a small boost on first fit. Budget both dimensions
-  // before placing any neighbors, even if the camera is subsequently zoomed out.
   const maxScale = phone ? 1 : Math.min(1.4, Math.max(1, 10.8 / ((scaleHint ?? 1) * noteFontSize)));
-  const noteCharW = noteFontSize * maxScale * 0.62;
-  const noteLineH = Math.ceil(noteFontSize * 1.36);
-  const wrapWidth = phone ? Math.max(200, Math.min(rawBox.w, room.w - 16)) : Math.max(rawBox.w, 220);
-  const noteMaxChars = Math.max(1, Math.floor(wrapWidth / noteCharW) - 1);
-  const noteLines = wrapNote(note, noteMaxChars);
-  const noteW = Math.max(...noteLines.map(({ line }) => Math.ceil(line.length * noteCharW)));
-  const noteBlockH = Math.ceil((noteLines.length * noteLineH + noteFontSize * 0.9) * maxScale);
+  const noteW = noteFontSize * 8;
+  const noteH = Math.max(24, noteFontSize * 1.7);
+  const noteBlockH = Math.ceil(noteH * maxScale) + 4;
   const machineAnchors: { key: string; label: string; x: number; y: number }[] = [];
   const body = (
     <>
       <g data-machines-note="1" data-base-fs={noteFontSize} data-max-scale={maxScale}>
-        <text
-          className="machines-note"
-          x={0}
-          y={noteFontSize}
-          fontSize={noteFontSize}
-          fontFamily="var(--mono)"
-          fill="var(--muted)"
-        >
-          {noteLines.map(({ line, offset }) => (
-            <tspan key={offset} x={0} dy={offset === 0 ? 0 : noteLineH}>
-              {line}
-            </tspan>
-          ))}
-        </text>
+        <foreignObject width={noteW} height={noteH}>
+          <div className="machines-note" style={{ fontSize: noteFontSize }}>
+            <button type="button" popoverTarget="machine-source">
+              From source
+              <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
+                <circle cx="8" cy="8" r="6.5" />
+                <path d="M8 7v4.5M8 4.5v1" />
+              </svg>
+            </button>
+            <div
+              id="machine-source"
+              popover="auto"
+              className="popover"
+              onToggle={(event) => {
+                const popup = event.currentTarget;
+                const trigger = popup.previousElementSibling;
+                if (trigger && popup.matches(':popover-open'))
+                  placePopover(popup, trigger.getBoundingClientRect());
+              }}
+            >
+              {note}
+            </div>
+          </div>
+        </foreignObject>
       </g>
       {drawnNow.map(({ diagram, drawn, subtitle, header }, machineIndex) => {
         const label = drawn.machine.label;
@@ -838,7 +829,7 @@ export function machinesContent(
     </>
   );
   const box: Box = {
-    w: Math.max(rawBox.w, noteW),
+    w: Math.max(rawBox.w, Math.ceil(noteW * maxScale)),
     h: noteBlockH + rawBox.h,
   };
   return {

@@ -41,6 +41,7 @@ import './styles/panel.css';
 import './styles/responsive.css';
 
 function onKey(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && document.querySelector('#machine-source:popover-open')) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return;
   const s = getState();
