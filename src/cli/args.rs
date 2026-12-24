@@ -23,6 +23,9 @@ pub(super) enum Command {
     /// Doctor reports the linked Z3 version and whether Java, TLC, Apalache and Lean are available.
     #[command(help_template = "Usage: {usage}\n\n{about-with-newline}{all-args}")]
     Doctor,
+    /// Upgrade installs a newer or selected published release side-by-side and updates the talia symlink.
+    #[command(help_template = "Usage: {usage}\n\n{about-with-newline}{all-args}")]
+    Upgrade(UpgradeArgs),
     /// Initialize a Talia project in a directory.
     #[command(help_template = "Usage: {usage}\n\n{about-with-newline}{all-args}")]
     Init(InitArgs),
@@ -72,6 +75,19 @@ pub(super) struct SetupArgs {
     /// Copy and verify an existing TLC jar.
     #[arg(long, value_name = "PATH")]
     pub(super) jar: Option<PathBuf>,
+}
+
+#[derive(Args)]
+pub(super) struct UpgradeArgs {
+    /// Check whether an update is available without modifying disk.
+    #[arg(long)]
+    pub(super) check: bool,
+    /// Target a specific published version, with or without a leading `v` (for example `0.7.1` or `v0.7.1`).
+    #[arg(long, value_name = "VERSION")]
+    pub(super) version: Option<String>,
+    /// Write the result as one JSON object instead of text.
+    #[arg(long)]
+    pub(super) json: bool,
 }
 
 #[derive(Args)]

@@ -93,9 +93,10 @@ fn every_talia_documentation_block_is_checked() {
     );
 }
 
-const SECTIONS: [(&str, &str); 15] = [
+const SECTIONS: [(&str, &str); 16] = [
     ("setup", "Setup"),
     ("doctor", "Doctor"),
+    ("upgrade", "Upgrade"),
     ("init", "Init"),
     ("add", "Git dependencies"),
     ("tidy", "Git dependencies"),
