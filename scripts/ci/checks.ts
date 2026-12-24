@@ -51,9 +51,11 @@ export function checks(task: string, env: Environment): Check[] {
 async function fixtureChecks(base: string | undefined): Promise<Check[]> {
   if (!base || !/^[a-f0-9]{40}$/.test(base)) throw Error("Invalid fixture BASE");
   const { changedPaths, readRules, select, testCommands } = await import("../testing/select_tests.ts");
-  const { staticUnits } = await import("./plan.ts");
-  const units = select(changedPaths(base + "..HEAD"), readRules());
-  if (!units.every((unit) => staticUnits.has(unit))) throw Error("Unsupported standalone fixture");
+  const { isStaticUnit } = await import("./plan.ts");
+  const rules = readRules();
+  const paths = changedPaths(base + "..HEAD");
+  const units = select(paths, rules);
+  if (!units.every((unit) => isStaticUnit(unit, paths, rules))) throw Error("Unsupported standalone fixture");
   const python = units.filter((unit) => unit.startsWith("python:"));
   return testCommands(python, { ci: true }).map(([, cmd]) => ({ cmd }));
 }

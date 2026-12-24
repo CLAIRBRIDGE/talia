@@ -57,6 +57,7 @@ jobs:
       wasm: ${{ steps.plan.outputs.wasm }}
       rust: ${{ steps.plan.outputs.rust }}
       recursion: ${{ steps.plan.outputs.recursion }}
+      ui_only: ${{ steps.plan.outputs.ui_only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -186,6 +187,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-bun
       - name: Check out pinned Z3 source
+        if: needs.classify.outputs.ui_only != 'true'
         timeout-minutes: 3
         uses: ./.github/actions/z3-source
       - uses: ./.github/actions/setup-talia
@@ -195,21 +197,21 @@ jobs:
           nextest-asset: cargo-nextest-0.9.150-x86_64-unknown-linux-gnu.tar.gz
           nextest-sha256: b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f
       - name: Install TLC for workbench fixtures
-        if: needs.classify.outputs.serve_ui == 'true' && needs.classify.outputs.tools != 'true'
+        if: needs.classify.outputs.serve_ui == 'true' && needs.classify.outputs.ui_only != 'true' && needs.classify.outputs.tools != 'true'
         uses: ./.github/actions/setup-jvm
         with:
           tlc-only: 'true'
       - name: Check Java and TLC before building for workbench tests
-        if: needs.classify.outputs.serve_ui == 'true'
+        if: needs.classify.outputs.serve_ui == 'true' && needs.classify.outputs.ui_only != 'true'
         run: bun scripts/ci/checks.ts ui-tlc
       - name: Download and verify Z3 from z3.talia.run
-        if: ${{ !github.event.repository.fork }}
+        if: ${{ !github.event.repository.fork && needs.classify.outputs.ui_only != 'true' }}
         run: python3 -B scripts/z3/z3_r2.py restore-public release
       - name: Format
         if: needs.classify.outputs.rust == 'true'
         run: cargo fmt --check
       - name: Just 1.43.0
-        if: needs.classify.outputs.serve_ui == 'true' || needs.classify.outputs.wasm == 'true' || needs.classify.outputs.class == 'engine' || needs.classify.outputs.site == 'true' || needs.classify.outputs.base == ''
+        if: (needs.classify.outputs.serve_ui == 'true' && needs.classify.outputs.ui_only != 'true') || needs.classify.outputs.wasm == 'true' || needs.classify.outputs.class == 'engine' || needs.classify.outputs.site == 'true' || needs.classify.outputs.base == ''
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/just"
@@ -222,9 +224,11 @@ jobs:
           echo "$dir" >> "$GITHUB_PATH"
           "$dir/just" --version
       - name: Build CI release CLI
+        if: needs.classify.outputs.ui_only != 'true'
         shell: bun scripts/ci/measure.ts ci-release-cli "{0}"
         run: cargo build --profile ci-release --locked --bin talia
       - name: Report Z3 installation and save for later builds
+        if: needs.classify.outputs.ui_only != 'true'
         uses: ./.github/actions/reuse-z3
       - name: Clippy
         if: needs.classify.outputs.rust == 'true'
@@ -233,10 +237,11 @@ jobs:
           rustup component add clippy
           cargo clippy --profile ci-release --all-targets --locked -- -D warnings
       - name: No test hook in the CI release CLI
+        if: needs.classify.outputs.ui_only != 'true'
         run: bun scripts/ci/check_test_hooks.ts --binary target/ci-release/talia
       - name: The wasm build, smoke and parity
         shell: bun scripts/ci/measure.ts wasm "{0}"
-        if: needs.classify.outputs.serve_ui == 'true' || needs.classify.outputs.wasm == 'true' || needs.classify.outputs.class == 'engine'
+        if: needs.classify.outputs.ui_only != 'true' && (needs.classify.outputs.serve_ui == 'true' || needs.classify.outputs.wasm == 'true' || needs.classify.outputs.class == 'engine')
         env:
           TALIA_BIN: target/ci-release/talia
         run: |
@@ -245,6 +250,13 @@ jobs:
           node --version
           just wasm-check
           echo "TALIA_WASM=$PWD/target/wasm32-unknown-unknown/wasm-release/talia.wasm" >> "$GITHUB_ENV"
+      - name: Build layout wasm for Workbench
+        shell: bun scripts/ci/measure.ts wasm "{0}"
+        if: needs.classify.outputs.ui_only == 'true'
+        run: |
+          set -euo pipefail
+          rustup target add wasm32-unknown-unknown
+          cargo build --profile wasm-release --target wasm32-unknown-unknown --no-default-features --lib --locked
       - name: Share this build’s layout engine with Workbench
         id: workbench
         if: needs.classify.outputs.serve_ui == 'true'
@@ -301,7 +313,7 @@ jobs:
           echo "TALIA_REF_BIN=$ref" >> "$GITHUB_ENV"
       - name: Run remaining selected checks
         shell: bun scripts/ci/measure.ts selected-tests "{0}"
-        if: ${{ !inputs.parallel && (needs.classify.outputs.base != '' || needs.classify.outputs.lanes == '[]') }}
+        if: ${{ !inputs.parallel && needs.classify.outputs.ui_only != 'true' && (needs.classify.outputs.base != '' || needs.classify.outputs.lanes == '[]') }}
         env:
           LANE: ${{ needs.classify.outputs.lanes == '[]' && 'local' || 'extras' }}
           BASE: ${{ needs.classify.outputs.base }}

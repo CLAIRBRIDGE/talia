@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { readRules, select } from "../testing/select_tests.ts";
 import { comparison, isolateTests, type Provider } from "./classify.ts";
-import { checks, contracts, plan } from "./plan.ts";
+import { checks, contracts, plan, skillContracts } from "./plan.ts";
 
 const rules = readRules();
 const selected = (...paths: string[]) => checks(paths, "base", "github", select(paths, rules));
@@ -52,6 +52,11 @@ test("page-only changes do not select native checks", () => {
   for (const path of ["src/explore/new.rs", "src/cli/new.rs", "src/check.rs", "src/symbolic/new.rs"]) {
     expect(selected(path).records).toBe(true);
   }
+  expect(selected("src/cli/upgrade.rs").records).toBe(false);
+  expect(selected("src/serve/ui.html").records).toBe(false);
+  expect(selected("serve-ui/e2e/workbench.pw.ts")).toMatchObject({ serve_ui: true, ui_only: true, records: false });
+  expect(selected("serve-ui/fixtures/runs.recorded.json")).toMatchObject({ serve_ui: true, ui_only: false });
+  expect(selected("serve-ui/src/sequence.ts")).toMatchObject({ serve_ui: true, ui_only: false, site: true });
   expect(selected("tests/tla-rules/example.tal")).toMatchObject({ emitter: true, proofs: true });
   expect(selected("src/view/new.rs").wasm).toBe(true);
   expect(selected("src/wasm.rs").lanes).toEqual([]);
@@ -379,4 +384,130 @@ test("fast provisions JVM and Apalache for fuzz even when lanes are split, witho
     pages: true,
     tools: false,
   });
+});
+
+test("skillContracts preserves tables, headings, fences, citations, and fairness phrases while ignoring prose", () => {
+  const baseDoc = [
+    "## 11. Show a trace",
+    "",
+    "| Need | Doc |",
+    "| --- | --- |",
+    "| Install | [install](references/docs/reference/install.md) |",
+    "",
+    "Run `talia serve MODEL.tal` to open the page.",
+    "",
+    "| Tool | Arguments | What it does |",
+    "| --- | --- | --- |",
+    "| `open` | `path` | Opens a model. |",
+    "",
+    "`models/network.tal`:",
+    "",
+    "```talia",
+    "state x: Bool",
+    "```",
+    "",
+    "The check holds only because of fair ship and reserve.py:15.",
+  ].join("\n");
+  const proseEdit = baseDoc
+    .replace("to open the page.", "to open the browser workbench and POST /mcp.")
+    .replace("| Install |", "| Install, `talia upgrade` |");
+  expect(skillContracts(proseEdit)).toEqual(skillContracts(baseDoc));
+
+  for (const broken of [
+    baseDoc.replace("| `open` | `path` | Opens a model. |", "| `open` | `file` | Opens a model. |"),
+    baseDoc.replace("## 11. Show a trace", "## 12. Show a trace"),
+    baseDoc.replace("`models/network.tal`:", "`models/other.tal`:"),
+    baseDoc.replace("state x: Bool", "state y: Bool"),
+    baseDoc.replace("reserve.py:15", "reserve.py:16"),
+    baseDoc.replace("holds only because of fair ship", "holds unconditionally"),
+  ]) {
+    expect(skillContracts(broken)).not.toEqual(skillContracts(baseDoc));
+  }
+});
+
+test("prose-only skill markdown edits stay static while contract edits still run cli tests", () => {
+  const root = mkdtempSync(join(tmpdir(), "plan-skill-"));
+  const git = (...args: string[]) =>
+    execFileSync(
+      "git",
+      ["-c", "user.name=Test", "-c", "user.email=test@example.org", "-c", "commit.gpgsign=false", ...args],
+      { cwd: root, encoding: "utf8", env: { PATH: process.env.PATH, HOME: root, GIT_CONFIG_NOSYSTEM: "1" } },
+    ).trim();
+  const out = join(tmpdir(), `plan-skill-out-${process.pid}-${Date.now()}`);
+  const runPlan = (base: string) => {
+    writeFileSync(out, "");
+    const run = spawnSync(process.execPath, [resolve("scripts/ci/plan.ts")], {
+      cwd: root,
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        GIT_DIR: join(root, ".git"),
+        GIT_WORK_TREE: root,
+        GITHUB_OUTPUT: out,
+        GITHUB_EVENT_NAME: "pull_request",
+        PR_BASE: base,
+        DEFAULT_MODE: "blacksmith",
+      },
+    });
+    expect(run.status, run.stderr).toBe(0);
+    return JSON.parse(run.stdout);
+  };
+  try {
+    git("init", "-q");
+    mkdirSync(join(root, "skills", "talia", "references"), { recursive: true });
+    mkdirSync(join(root, "site", "public", "workbench"), { recursive: true });
+    mkdirSync(join(root, "tests"), { recursive: true });
+    writeFileSync(join(root, "tests", "test-units.conf"), readFileSync(resolve("tests/test-units.conf")));
+    const skillPath = join(root, "skills", "talia", "SKILL.md");
+    const refPath = join(root, "skills", "talia", "references", "cli-and-limits.md");
+    const shotPath = join(root, "site", "public", "workbench", "overview-dark.png");
+    const skillText = "## 11. Workbench\n\nOpen the page.\n\n| `open` | `path` | Opens a model. |\n";
+    const refText = "## Workbench\n\nStart `talia serve`.\n";
+    writeFileSync(skillPath, skillText);
+    writeFileSync(refPath, refText);
+    writeFileSync(shotPath, "png-a");
+    git("add", ".");
+    git("commit", "-qm", "base");
+    const base = git("rev-parse", "HEAD");
+
+    writeFileSync(skillPath, skillText.replace("Open the page.", "Open the Workbench page or POST /mcp."));
+    writeFileSync(refPath, refText.replace("Start `talia serve`.", "Start `talia serve --report FILE`."));
+    git("add", ".");
+    git("commit", "-qm", "skill prose");
+    expect(runPlan(base)).toMatchObject({
+      mode: "github",
+      static: true,
+      pages: false,
+      records: false,
+      site: false,
+      rust: false,
+    });
+
+    writeFileSync(shotPath, "png-b");
+    git("add", ".");
+    git("commit", "-qm", "skill prose plus screenshot");
+    expect(runPlan(base)).toMatchObject({
+      mode: "github",
+      static: true,
+      pages: true,
+      records: false,
+      site: false,
+      rust: false,
+    });
+
+    writeFileSync(
+      skillPath,
+      skillText.replace("| `open` | `path` | Opens a model. |", "| `open` | `file` | Opens a model. |"),
+    );
+    git("add", ".");
+    git("commit", "-qm", "skill table contract");
+    expect(runPlan(base)).toMatchObject({
+      mode: "blacksmith",
+      static: false,
+      pages: false,
+    });
+  } finally {
+    rmSync(out, { force: true });
+    rmSync(root, { recursive: true, force: true });
+  }
 });

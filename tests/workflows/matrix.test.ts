@@ -52,7 +52,7 @@ test("the builder installs workbench TLC once, including when test lanes split",
   if (!setup?.with?.tools || !tlc.if || !verify?.if) throw Error("Missing conditional workbench setup");
   expect(ci.fast.steps.indexOf(verify)).toBeGreaterThan(ci.fast.steps.indexOf(tlc));
   expect(ci.fast.steps.indexOf(verify)).toBeLessThan(ci.fast.steps.findIndex((s) => s.name === "Build CI release CLI"));
-  const paths = ["serve-ui/e2e/workbench.pw.ts"];
+  const paths = ["serve-ui/fixtures/runs.recorded.json"];
   const ui = select(paths, readRules());
   expect(ui).toContain("serve_ui");
   const cases: [string[], boolean, boolean][] = [
@@ -65,12 +65,23 @@ test("the builder installs workbench TLC once, including when test lanes split",
   for (const [units, wantFull, wantTlc] of cases) {
     const plan = planChecks(paths, "base", "blacksmith", units, true);
     if (units.includes("native")) expect(plan.lanes).toEqual(["default", "tools"]);
-    const outputs = { serve_ui: String(plan.serve_ui), tools: String(plan.tools) };
+    const outputs = { serve_ui: String(plan.serve_ui), tools: String(plan.tools), ui_only: String(plan.ui_only) };
     const context = { needs: { classify: { outputs } } };
     expect(evaluate(setup.with.tools, context)).toBe(String(wantFull));
     expect(evaluate(tlc.if, context)).toBe(String(wantTlc));
     expect(evaluate(verify.if, context)).toBe(String(units.includes("serve_ui")));
   }
+  const uiOnlyPlan = planChecks(["serve-ui/e2e/workbench.pw.ts"], "base", "blacksmith", ui, true);
+  expect(uiOnlyPlan.ui_only).toBe(true);
+  const uiOnlyCtx = {
+    needs: {
+      classify: {
+        outputs: { serve_ui: "true", tools: "false", ui_only: "true" },
+      },
+    },
+  };
+  expect(evaluate(tlc.if, uiOnlyCtx)).toBe("false");
+  expect(evaluate(verify.if, uiOnlyCtx)).toBe("false");
 });
 
 test("Workbench checks reuse the builder's WASM without blocking the selected Rust jobs", () => {
@@ -95,7 +106,7 @@ test("Workbench checks reuse the builder's WASM without blocking the selected Ru
   for (const serve_ui of ["true", "false"])
     for (const id of ["", "121"]) {
       const needs = {
-        classify: { outputs: { serve_ui, class: "model", wasm: "false", lanes: '["default"]' } },
+        classify: { outputs: { serve_ui, ui_only: "false", class: "model", wasm: "false", lanes: '["default"]' } },
         fast: { outputs: { workbench: id } },
       };
       expect(evaluate(upload.if, { needs })).toBe(serve_ui);
