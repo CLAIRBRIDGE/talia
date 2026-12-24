@@ -1,4 +1,16 @@
 {
+  "carriedOverPaths": [
+    ".github/actions/setup-jvm/action.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/release.yml",
+    "docs/development/pull-requests.md",
+    "scripts/ci/classify.test.ts",
+    "scripts/ci/classify.ts",
+    "scripts/release/provenance.test.ts",
+    "scripts/release/provenance.ts",
+    "tests/README.md",
+    "tests/workflows/bindings.test.ts"
+  ],
   "commands": [
     "just test-default",
     "just test-hooks-only",
@@ -8,7 +20,7 @@
     "python3 -B tests/symbolic-seeds/run.py --cargo-profile release-hooks --features test-hooks",
     "just fuzz-replay"
   ],
-  "commit": "9de9064ebcf8b4a836dc8fb1f5f1d17750c93a49",
+  "commit": "44beaac805169e7f4a01a452fab8ee8731bbc785",
   "date": "2026-12-24",
   "platforms": [
     {
@@ -71,8 +83,9 @@
       "tree": "19458d3a4722479a039fdebf8286dec50401c784"
     }
   ],
+  "qualifiedCommit": "9de9064ebcf8b4a836dc8fb1f5f1d17750c93a49",
   "schema": "talia-provenance-v2",
-  "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgnlM5F9H0CwsGBBaaOsKjf8Ks4X\n3qih2wOUZbqnGKLbcAAAAQdGFsaWEtcHJvdmVuYW5jZQAAAAAAAAAGc2hhNTEyAAAAUwAA\nAAtzc2gtZWQyNTUxOQAAAEBbzwKgfDXod16+ut/T9jrOWsHg8B4ilMsJPgE35PNRD2c80k\nnD9zTZZcMS5Tq5l2Cnv1y6aT13nsz91m4Rkf4N\n-----END SSH SIGNATURE-----\n",
+  "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgnlM5F9H0CwsGBBaaOsKjf8Ks4X\n3qih2wOUZbqnGKLbcAAAAQdGFsaWEtcHJvdmVuYW5jZQAAAAAAAAAGc2hhNTEyAAAAUwAA\nAAtzc2gtZWQyNTUxOQAAAEDTKPrsQ/Xz1z1zyzy+pincrgVZhSUrQl9qdVOFmj6Xj4ydLe\nyhiPasfoM7npqQyOjRnJ7ThQGPNiRPINev2mEK\n-----END SSH SIGNATURE-----\n",
   "tier": "release",
-  "tree": "19458d3a4722479a039fdebf8286dec50401c784"
+  "tree": "cd3dc312c8c9ad068d38141c7bdf77705278880e"
 }
