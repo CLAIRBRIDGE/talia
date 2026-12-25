@@ -182,7 +182,7 @@ export function* readerGaps(paths: string[], rules: Rules, root = ROOT): Generat
     const sourceUnits = readers.get(source);
     if (!sourceUnits?.size) continue;
     for (const [i, line] of text.split("\n").entries()) {
-      const tokens = Array.from(line.matchAll(/(["'])([./\w-]+(?:\/[./\w -]+)*\/?)\1/g), (m) => m[2]);
+      const tokens = Array.from(line.matchAll(/(["'])(\/?[.\w-]+(?:\/[.\w -]+)*\/?)\1/g), (m) => m[2]);
       tokens.push(...(references.get(source + ":" + (i + 1)) ?? []));
       for (const token of new Set(tokens)) {
         const [reference, targets] = find(token, source);
