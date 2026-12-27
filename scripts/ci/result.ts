@@ -17,6 +17,25 @@ function requireBuild(jobs: Jobs, name: string, allowed: readonly string[]) {
   if (matrix.length && !/^[1-9][0-9]*$/.test(outputs?.suite ?? "")) throw Error("Missing " + label + " archive");
   return matrix;
 }
+export function verifyGateScoped(jobs: Jobs, platform: string, filter: string, isolate = true) {
+  if (!["linux-arm64", "macos-arm64"].includes(platform))
+    throw Error("Scoped ARM qualification requires linux-arm64 or macos-arm64");
+  if (!filter.trim()) throw Error("Scoped qualification requires a computed subsystem filter");
+  if (!isolate) throw Error("Scoped ARM qualification requires isolated test scheduling");
+  for (const skipped of ["hooks", "featured", "conformance"] as const) {
+    if (jobs[skipped] && jobs[skipped].result !== "skipped")
+      throw Error(`Unexpected ${skipped} work in scoped qualification`);
+  }
+  const matrix = requireBuild(jobs, "gate", ["release"]);
+  if (matrix.some((row) => row.lean)) throw Error("Unexpected Lean work in scoped qualification");
+  if (!matrix.length) throw Error("Scoped qualification filter matched no release tests");
+  if (jobs.release?.result !== "success") throw Error("release expected success");
+  const outputs = jobs.gate.outputs;
+  if (outputs?.inventory || outputs?.z3_artifact || jobs.hooks?.outputs?.suite)
+    throw Error("Spurious hooks artifacts in scoped qualification");
+  return matrix.length;
+}
+
 export function verifyGate(jobs: Jobs, filtered: boolean, focus = "", platform = "", isolate = true, qualify = false) {
   if (qualify) {
     if (focus || filtered || !isolate || !["linux-arm64", "macos-arm64"].includes(platform))
@@ -192,19 +211,28 @@ if (import.meta.main) {
     for (const [name, job] of Object.entries(jobs)) console.log(name === "gate" ? "Release build" : name, job.result);
     if (gate)
       console.log(
-        process.env.TALIA_GATE_FAILURES
-          ? "Diagnostic rows passed"
-          : process.env.FILTERED === "true"
-            ? "Filtered rows passed"
-            : "Required release qualification jobs passed",
-        verifyGate(
-          jobs,
-          process.env.FILTERED === "true",
-          process.env.TALIA_GATE_FAILURES,
-          process.env.GATE_PLATFORM,
-          process.env.ISOLATE === "true",
-          process.env.QUALIFY === "true",
-        ),
+        process.env.SCOPED_QUALIFY === "true"
+          ? "Scoped release qualification rows passed"
+          : process.env.TALIA_GATE_FAILURES
+            ? "Diagnostic rows passed"
+            : process.env.FILTERED === "true"
+              ? "Filtered rows passed"
+              : "Required release qualification jobs passed",
+        process.env.SCOPED_QUALIFY === "true"
+          ? verifyGateScoped(
+              jobs,
+              process.env.GATE_PLATFORM ?? "",
+              process.env.SCOPED_FILTER ?? "",
+              process.env.ISOLATE === "true",
+            )
+          : verifyGate(
+              jobs,
+              process.env.FILTERED === "true",
+              process.env.TALIA_GATE_FAILURES,
+              process.env.GATE_PLATFORM,
+              process.env.ISOLATE === "true",
+              process.env.QUALIFY === "true",
+            ),
       );
     else console.log("Passed", verify(jobs, process.env.PARALLEL === "true").join(", "));
     passed = true;

@@ -60,3 +60,27 @@ Properties checked:
   (`option_a_clean_launch`) and the failure modes of enabling `site-deploy.yml`
   before publish (`premature_site_enable_hits_bunx`) or publishing while private
   (`premature_private_publish_skips_container`).
+
+## `release_provenance.tal`
+
+Models subsystem-scoped release provenance (`talia-provenance-v3`) across
+`scripts/release/provenance.ts`, `scripts/release/qualify.ts`,
+`.github/workflows/gate.yml`, `.github/workflows/gate-platform.yml`, and
+`.github/workflows/release.yml` (15,118 states, 94,268 transitions).
+
+Properties checked:
+
+- No release publishes without a verified receipt bound to the exact current tree
+  (`release_requires_current_verified_receipt`).
+- Any core engine edit requires a full 3-platform qualification at the current tree
+  (`core_change_requires_full_rq`).
+- Every changed leaf subsystem (`workbench`, `cli`, `tla_import`) must be covered by
+  all 3 platforms at the exact current tree
+  (`every_changed_subsystem_verified_on_all_platforms`).
+- A scoped delta receipt requires a qualified full-RQ base, clean core-to-leaf module
+  boundaries, and zero core edits (`scoped_receipt_requires_clean_isolation`).
+- Carry-forward receipts never cover code or subsystem edits
+  (`carry_forward_never_covers_code`).
+- Reachability checks confirm clean carry-forward (`clean_carry_forward_release`),
+  multi-subsystem scoped delta without full RQ (`clean_scoped_multi_subsystem_release`),
+  and full RQ after a core edit (`clean_full_rq_release`).

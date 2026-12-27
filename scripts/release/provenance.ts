@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { isDeepStrictEqual, parseArgs } from "node:util";
@@ -22,8 +22,18 @@ export const COMMANDS = {
 } as const;
 
 const RELEASE_SCHEMA = "talia-provenance-v2";
+export const SCOPED_RELEASE_SCHEMA = "talia-provenance-v3";
 export const PLATFORMS = ["linux-x64", "linux-arm64", "macos-arm64"] as const;
 export type Platform = (typeof PLATFORMS)[number];
+export const SUBSYSTEMS = ["cli", "lsp", "tla-import", "wasm", "workbench"] as const;
+export type Subsystem = (typeof SUBSYSTEMS)[number];
+const SUBSYSTEM_FILTERS: Record<Subsystem, string> = {
+  cli: "test(/^cli::/) | test(/^tooling::/)",
+  lsp: "test(/^lsp::/)",
+  "tla-import": "test(/^tla_input::/)",
+  wasm: "test(/^wasm::/)",
+  workbench: "test(/^mcp::/) | test(/^serve::/) | test(/^graph_file::/)",
+};
 const TARGETS = {
   "linux-x64": "x86_64-unknown-linux-gnu",
   "linux-arm64": "aarch64-unknown-linux-gnu",
@@ -41,6 +51,16 @@ type HostedEvidence = {
 };
 type LocalEvidence = { profileSha256: string };
 type Evidence = HostedEvidence | LocalEvidence;
+type ScopedHostedEvidence = {
+  run: string;
+  releaseArchive: string;
+  releaseTests: string;
+};
+type ScopedLocalEvidence = {
+  releaseTests: string;
+  wasmChecked?: boolean;
+};
+type ScopedEvidence = ScopedHostedEvidence | ScopedLocalEvidence;
 
 export function report(platform: Platform, source: Source, evidence: Evidence) {
   return {
@@ -54,6 +74,113 @@ export function report(platform: Platform, source: Source, evidence: Evidence) {
 }
 type Report = ReturnType<typeof report>;
 type ReportFiles = Partial<Record<Platform, string>>;
+
+export function scopedReport(
+  platform: Platform,
+  source: Source,
+  base: Source,
+  subsystems: readonly Subsystem[],
+  filter: string,
+  evidence: ScopedEvidence,
+) {
+  return {
+    platform,
+    target: TARGETS[platform],
+    ...source,
+    scope: "scoped" as const,
+    baseCommit: base.commit,
+    baseTree: base.tree,
+    subsystems: [...subsystems],
+    filter,
+    status: "success" as const,
+    evidence,
+  };
+}
+export type ScopedReport = ReturnType<typeof scopedReport>;
+
+export function normalizeSubsystems(values: readonly string[]): Subsystem[] {
+  const seen = new Set<Subsystem>();
+  for (const value of values) {
+    if (!(SUBSYSTEMS as readonly string[]).includes(value)) throw Error(`Unknown release subsystem: ${value}`);
+    seen.add(value as Subsystem);
+  }
+  return SUBSYSTEMS.filter((name) => seen.has(name));
+}
+
+export function subsystemFilter(subsystems: readonly Subsystem[]): string {
+  const sorted = normalizeSubsystems(subsystems);
+  if (sorted.length === 0) throw Error("Scoped qualification needs at least one subsystem");
+  return sorted.map((name) => SUBSYSTEM_FILTERS[name]).join(" | ");
+}
+
+export function checkScopedReports(
+  value: unknown,
+  tree: string,
+  base: Source,
+  subsystems: readonly Subsystem[],
+  filter: string,
+): asserts value is ScopedReport[] {
+  if (!Array.isArray(value) || value.length !== PLATFORMS.length) throw Error("Expected all three platforms");
+  const artifacts = new Set<string>();
+  for (const [index, platform] of PLATFORMS.entries()) {
+    checkScopedReport(value[index], platform, tree, base, subsystems, filter, artifacts);
+  }
+}
+
+export function checkScopedReport(
+  item: ScopedReport,
+  platform: Platform,
+  tree: string,
+  base: Source,
+  subsystems: readonly Subsystem[],
+  filter: string,
+  artifacts = new Set<string>(),
+) {
+  if (!isHash(item?.commit) || !item.evidence) throw Error(`Missing ${platform} scoped evidence`);
+  const sorted = normalizeSubsystems(subsystems);
+  if (filter !== subsystemFilter(sorted)) throw Error(`Unexpected scoped filter: ${filter}`);
+  const expected = scopedReport(platform, { tree, commit: item.commit }, base, sorted, filter, item.evidence);
+  if (!isDeepStrictEqual(item, expected))
+    throw Error(`Wrong ${platform} scoped target, tree, base, subsystems or status`);
+  if (platform === "linux-x64") {
+    const ev = item.evidence as ScopedLocalEvidence;
+    const needsWasm = sorted.includes("wasm");
+    const allowed = needsWasm
+      ? { releaseTests: ev.releaseTests, wasmChecked: true }
+      : { releaseTests: ev.releaseTests };
+    if (!isDeepStrictEqual(ev, allowed) || typeof ev.releaseTests !== "string" || !/^[1-9]\d*$/.test(ev.releaseTests)) {
+      throw Error("Invalid local scoped qualification evidence");
+    }
+    return;
+  }
+  const { run, releaseArchive, releaseTests } = item.evidence as ScopedHostedEvidence;
+  if (
+    !isDeepStrictEqual(item.evidence, { run, releaseArchive, releaseTests }) ||
+    typeof run !== "string" ||
+    !/^https:\/\/github\.com\/CLAIRBRIDGE\/talia\/actions\/runs\/[1-9]\d*\/attempts\/[1-9]\d*$/.test(run) ||
+    ![releaseArchive, releaseTests].every((id) => typeof id === "string" && /^[1-9]\d*$/.test(id))
+  ) {
+    throw Error(`Invalid ${platform} scoped qualification evidence`);
+  }
+  if (artifacts.has(releaseArchive)) throw Error("Reused qualification artifact");
+  artifacts.add(releaseArchive);
+}
+
+function scopedReleaseReports(
+  files: ReportFiles,
+  tree: string,
+  base: Source,
+  subsystems: readonly Subsystem[],
+  filter: string,
+) {
+  const reports: unknown = PLATFORMS.map((name) => {
+    const file = files[name];
+    if (!file) throw Error(`sign release --base-commit needs --${name} FILE`);
+    return JSON.parse(readFileSync(file, "utf8"));
+  });
+  checkScopedReports(reports, tree, base, subsystems, filter);
+  return reports;
+}
 
 function isHash(hash: unknown): hash is string {
   return typeof hash === "string" && /^[0-9a-f]{40}([0-9a-f]{24})?$/.test(hash);
@@ -163,15 +290,27 @@ export function checkSupplement(file: string, platform: Platform) {
 }
 
 type Tier = keyof typeof COMMANDS;
+type BaseAnchor = {
+  commit: string;
+  tree: string;
+  platforms: Report[];
+};
+type ScopedDelta = {
+  paths: string[];
+  subsystems: Subsystem[];
+  filter: string;
+  platforms: ScopedReport[];
+};
 type Body = {
   schema: string;
   tier: Tier;
   tree: string;
   commit: string;
-  base?: string;
+  base?: string | BaseAnchor;
+  delta?: ScopedDelta;
   qualifiedCommit?: string;
   carriedOverPaths?: string[];
-  commands: readonly string[];
+  commands?: readonly string[];
   platforms?: Report[];
   date: string;
 };
@@ -180,6 +319,7 @@ type SignOptions = {
   tier: Tier;
   key?: string;
   base?: string;
+  baseCommit?: string;
   qualifiedCommit?: string;
   out?: string;
   reports?: ReportFiles;
@@ -288,6 +428,103 @@ export function isCarryForwardAllowed(path: string): boolean {
   return false;
 }
 
+export type ReleasePathClass = "carry-forward" | Subsystem | "core";
+
+export function classifyReleasePath(path: string): ReleasePathClass {
+  if (isCarryForwardAllowed(path)) return "carry-forward";
+  if (
+    /^src\/(serve|mcp|graph_file)\//.test(path) ||
+    path === "src/graph_file.rs" ||
+    /^tests\/it\/(serve|mcp)(\/|\.rs$)/.test(path)
+  ) {
+    return "workbench";
+  }
+  if (/^src\/cli\//.test(path) || path === "src/main.rs" || /^tests\/it\/cli\//.test(path)) {
+    return "cli";
+  }
+  if ((/^src\/lsp\//.test(path) && path !== "src/lsp/json.rs") || /^tests\/it\/lsp(\/|\.rs$)/.test(path)) {
+    return "lsp";
+  }
+  if (
+    /^src\/wasm\//.test(path) ||
+    path === "src/wasm.rs" ||
+    path === "tests/it/wasm.rs" ||
+    path === "scripts/build/wasm_smoke.mjs"
+  ) {
+    return "wasm";
+  }
+  if (/^(src|tests\/it)\/tla_input\//.test(path) || /^tests\/fixtures\/tla-input\//.test(path)) {
+    return "tla-import";
+  }
+  return "core";
+}
+
+export type ScopedDeltaPlan =
+  | { kind: "carry-forward"; baseCommit: string; baseTree: string; paths: string[] }
+  | {
+      kind: "scoped";
+      baseCommit: string;
+      baseTree: string;
+      paths: string[];
+      subsystems: Subsystem[];
+      filter: string;
+    }
+  | {
+      kind: "full";
+      baseCommit: string;
+      baseTree: string;
+      paths: string[];
+      corePaths: string[];
+      subsystems: Subsystem[];
+    };
+
+export function planScopedDelta(repo: string, baseRev: string, targetRev = "HEAD"): ScopedDeltaPlan {
+  const baseCommit = commitOf(repo, baseRev);
+  const commit = commitOf(repo, targetRev);
+  if (baseCommit === commit) {
+    throw Error("base commit matches the target commit; sign without --base-commit");
+  }
+  if (!Bun.spawnSync(["git", "-C", repo, "merge-base", "--is-ancestor", baseCommit, commit]).success) {
+    throw Error(`base commit ${baseCommit} is not an ancestor of ${commit}`);
+  }
+  const paths = diffPaths(repo, baseCommit, commit);
+  if (paths.length === 0) {
+    throw Error(`no non-receipt paths changed since ${baseCommit}`);
+  }
+  const baseTree = treeHash(repo, baseCommit);
+  const corePaths: string[] = [];
+  const subSet = new Set<Subsystem>();
+  for (const path of paths) {
+    const cls = classifyReleasePath(path);
+    if (cls === "core") corePaths.push(path);
+    else if (cls !== "carry-forward") subSet.add(cls);
+  }
+  const subsystems = SUBSYSTEMS.filter((name) => subSet.has(name));
+  if (corePaths.length > 0) {
+    return { kind: "full", baseCommit, baseTree, paths, corePaths, subsystems };
+  }
+  if (subsystems.length === 0) {
+    return { kind: "carry-forward", baseCommit, baseTree, paths };
+  }
+  return { kind: "scoped", baseCommit, baseTree, paths, subsystems, filter: subsystemFilter(subsystems) };
+}
+
+export function resolveBaseAnchor(repo: string, baseRev: string): BaseAnchor {
+  const commit = commitOf(repo, baseRev);
+  const receipt = readReceipt(repo, commit, undefined, "release");
+  if (receipt.schema === SCOPED_RELEASE_SCHEMA) {
+    const anchor = receipt.base as BaseAnchor;
+    const expectedTree = treeHash(repo, anchor.commit);
+    if (anchor.tree !== expectedTree) throw Error(`base anchor tree ${anchor.tree} differs from ${anchor.commit}`);
+    checkReports(anchor.platforms, anchor.tree);
+    return anchor;
+  }
+  const anchorCommit = receipt.qualifiedCommit ?? receipt.commit;
+  const anchorTree = treeHash(repo, anchorCommit);
+  checkReports(receipt.platforms, anchorTree);
+  return { commit: anchorCommit, tree: anchorTree, platforms: receipt.platforms };
+}
+
 function diffPaths(repo: string, fromCommit: string, toCommit: string): string[] {
   const raw = git(repo, ["diff", "--name-only", "-z", fromCommit, toCommit]);
   const paths = raw.split("\0").filter((entry) => entry.length > 0 && entry !== RECEIPT);
@@ -314,17 +551,30 @@ function checkCarryForwardDelta(repo: string, qualifiedCommit: string, commit: s
 
 export function sign(
   repo: string,
-  { tier, base, qualifiedCommit, key, out = join(repo, RECEIPT), reports = {} }: SignOptions,
+  { tier, base, baseCommit, qualifiedCommit, key, out = join(repo, RECEIPT), reports = {} }: SignOptions,
 ): Receipt {
   const { commit, tree } = source(repo);
-  const body: Body = {
-    schema: tier === "join" ? SCHEMA : RELEASE_SCHEMA,
-    tier,
-    tree,
-    commit,
-    commands: COMMANDS[tier],
-    date: new Date().toISOString().slice(0, 10),
-  };
+  const scoped = tier === "release" && baseCommit !== undefined;
+  if (baseCommit !== undefined && tier !== "release") throw Error("join takes no --base-commit");
+  if (baseCommit !== undefined && qualifiedCommit !== undefined) {
+    throw Error("--base-commit and --qualified-commit are mutually exclusive");
+  }
+  const body: Body = scoped
+    ? {
+        schema: SCOPED_RELEASE_SCHEMA,
+        tier,
+        tree,
+        commit,
+        date: new Date().toISOString().slice(0, 10),
+      }
+    : {
+        schema: tier === "join" ? SCHEMA : RELEASE_SCHEMA,
+        tier,
+        tree,
+        commit,
+        commands: COMMANDS[tier],
+        date: new Date().toISOString().slice(0, 10),
+      };
   if (tier === "join") {
     if (Object.keys(reports).length) throw Error("join takes no release reports");
     if (qualifiedCommit) throw Error("join takes no --qualified-commit");
@@ -336,6 +586,30 @@ export function sign(
     }
   } else if (base) {
     throw Error("the release tier has no base");
+  } else if (scoped) {
+    const anchor = resolveBaseAnchor(repo, baseCommit);
+    const plan = planScopedDelta(repo, anchor.commit, commit);
+    if (plan.kind === "full") {
+      throw Error(`cannot sign scoped release across core changes: ${plan.corePaths.join(", ")}`);
+    }
+    if (plan.kind === "carry-forward") {
+      throw Error(
+        `only carry-forward paths changed since ${anchor.commit}; sign with --qualified-commit ${anchor.commit}`,
+      );
+    }
+    body.base = anchor;
+    body.delta = {
+      paths: plan.paths,
+      subsystems: plan.subsystems,
+      filter: plan.filter,
+      platforms: scopedReleaseReports(
+        reports,
+        tree,
+        { commit: anchor.commit, tree: anchor.tree },
+        plan.subsystems,
+        plan.filter,
+      ),
+    };
   } else if (qualifiedCommit) {
     const qCommit = commitOf(repo, qualifiedCommit);
     const { qualifiedTree, delta } = checkCarryForwardDelta(repo, qCommit, commit);
@@ -372,6 +646,73 @@ function validate(value: unknown, minTier: Tier): asserts value is Receipt {
   const receipt = value as Record<string, unknown>;
   const tier = receipt.tier;
   if (tier !== "join" && tier !== "release") throw Error(`unknown tier '${tier}'`);
+  if (tier === "join" && minTier === "release") throw Error("tier join, but release is required");
+  if (tier === "release" && receipt.schema === SCOPED_RELEASE_SCHEMA) {
+    const expected = ["base", "commit", "date", "delta", "schema", "signature", "tier", "tree"];
+    const fields = Object.keys(receipt).sort();
+    if (!isDeepStrictEqual(fields, expected)) {
+      throw Error(`fields [${fields.join(", ")}], expected [${expected.join(", ")}]`);
+    }
+    if (!isHash(receipt.tree) || !isHash(receipt.commit)) {
+      throw Error("tree and commit must be full hashes");
+    }
+    if (typeof receipt.date !== "string" || typeof receipt.signature !== "string") {
+      throw Error("date and signature must be strings");
+    }
+    const base = receipt.base as Record<string, unknown> | null;
+    if (
+      !base ||
+      typeof base !== "object" ||
+      Array.isArray(base) ||
+      !isDeepStrictEqual(Object.keys(base).sort(), ["commit", "platforms", "tree"]) ||
+      !isHash(base.commit) ||
+      !isHash(base.tree)
+    ) {
+      throw Error("Invalid scoped base anchor");
+    }
+    checkReports(base.platforms, base.tree);
+    const delta = receipt.delta as Record<string, unknown> | null;
+    if (
+      !delta ||
+      typeof delta !== "object" ||
+      Array.isArray(delta) ||
+      !isDeepStrictEqual(Object.keys(delta).sort(), ["filter", "paths", "platforms", "subsystems"])
+    ) {
+      throw Error("Invalid scoped delta block");
+    }
+    const paths = delta.paths;
+    if (
+      !Array.isArray(paths) ||
+      paths.length === 0 ||
+      !paths.every((p): p is string => typeof p === "string" && classifyReleasePath(p) !== "core") ||
+      !isDeepStrictEqual(paths, [...new Set(paths)].sort())
+    ) {
+      throw Error("delta.paths must be a sorted non-empty list of non-core paths");
+    }
+    const subsystems = delta.subsystems;
+    if (
+      !Array.isArray(subsystems) ||
+      subsystems.length === 0 ||
+      !subsystems.every(
+        (s): s is Subsystem => typeof s === "string" && (SUBSYSTEMS as readonly string[]).includes(s),
+      ) ||
+      !isDeepStrictEqual(subsystems, normalizeSubsystems(subsystems))
+    ) {
+      throw Error("delta.subsystems must be a sorted non-empty list of valid subsystems");
+    }
+    const expectedFilter = subsystemFilter(subsystems);
+    if (delta.filter !== expectedFilter) {
+      throw Error(`delta.filter '${String(delta.filter)}' differs from '${expectedFilter}'`);
+    }
+    checkScopedReports(
+      delta.platforms,
+      receipt.tree,
+      { commit: base.commit, tree: base.tree },
+      subsystems,
+      expectedFilter,
+    );
+    return;
+  }
   const schema = tier === "release" ? RELEASE_SCHEMA : SCHEMA;
   if (receipt.schema !== schema) throw Error(`schema '${receipt.schema}', expected '${schema}'`);
   const carried = tier === "release" && ("qualifiedCommit" in receipt || "carriedOverPaths" in receipt);
@@ -390,7 +731,6 @@ function validate(value: unknown, minTier: Tier): asserts value is Receipt {
   const fields = Object.keys(receipt).sort();
   if (!isDeepStrictEqual(fields, expected))
     throw Error(`fields [${fields.join(", ")}], expected [${expected.join(", ")}]`);
-  if (tier === "join" && minTier === "release") throw Error("tier join, but release is required");
   if (!isDeepStrictEqual(receipt.commands, COMMANDS[tier]))
     throw Error(`the commands are not the fixed list of the tier ${tier}`);
   for (const name of hashes) {
@@ -470,7 +810,41 @@ export function verify(repo: string, options: VerifyOptions) {
         throw Error(`join base ${receipt.base} differs from the comparison base ${expected}`);
     }
     let carriedNote = "";
-    if (receipt.tier === "release" && receipt.qualifiedCommit !== undefined) {
+    if (receipt.tier === "release" && receipt.schema === SCOPED_RELEASE_SCHEMA) {
+      const anchor = receipt.base as BaseAnchor;
+      const delta = receipt.delta as ScopedDelta;
+      const expectedBaseTree = treeHash(repo, anchor.commit);
+      if (anchor.tree !== expectedBaseTree) {
+        throw Error(`base tree ${anchor.tree} is not the tree of ${anchor.commit} (${expectedBaseTree})`);
+      }
+      checkReports(anchor.platforms, expectedBaseTree);
+      const plan = planScopedDelta(repo, anchor.commit, commit);
+      if (plan.kind === "full") {
+        throw Error(`scoped release receipt cannot cover core changes: ${plan.corePaths.join(", ")}`);
+      }
+      if (plan.kind !== "scoped") {
+        throw Error(`expected scoped subsystem diff since ${anchor.commit}, got ${plan.kind}`);
+      }
+      if (!isDeepStrictEqual(delta.paths, plan.paths)) {
+        throw Error(`delta.paths [${delta.paths.join(", ")}] differs from actual diff [${plan.paths.join(", ")}]`);
+      }
+      if (!isDeepStrictEqual(delta.subsystems, plan.subsystems)) {
+        throw Error(
+          `delta.subsystems [${delta.subsystems.join(", ")}] differs from required [${plan.subsystems.join(", ")}]`,
+        );
+      }
+      if (delta.filter !== plan.filter) {
+        throw Error(`delta.filter '${delta.filter}' differs from required '${plan.filter}'`);
+      }
+      checkScopedReports(
+        delta.platforms,
+        actual,
+        { commit: anchor.commit, tree: expectedBaseTree },
+        plan.subsystems,
+        plan.filter,
+      );
+      carriedNote = `, scoped [${plan.subsystems.join(", ")}] on base ${anchor.commit} (${plan.paths.length} paths)`;
+    } else if (receipt.tier === "release" && receipt.qualifiedCommit !== undefined) {
       const { qualifiedTree, delta } = checkCarryForwardDelta(repo, receipt.qualifiedCommit, commit);
       checkReports(receipt.platforms, qualifiedTree);
       if (!isDeepStrictEqual(receipt.carriedOverPaths, delta)) {
@@ -486,7 +860,8 @@ export function verify(repo: string, options: VerifyOptions) {
 }
 
 const usage = `bun provenance.ts [--repo DIR] sign join --base COMMIT [--key FILE] [--out FILE]
-bun provenance.ts [--repo DIR] sign release --linux-x64 FILE --linux-arm64 FILE --macos-arm64 FILE [--qualified-commit REV] [--key FILE] [--out FILE]
+bun provenance.ts [--repo DIR] sign release --linux-x64 FILE --linux-arm64 FILE --macos-arm64 FILE [--qualified-commit REV | --base-commit REV] [--key FILE] [--out FILE]
+bun provenance.ts [--repo DIR] plan --base REV [--commit REV] [--json]
 bun provenance.ts [--repo DIR] verify --min-tier join|release [--require-platforms] [--commit REV] [--receipt FILE]
   [--join-base REV] [--allowed-signers FILE | --signers-from REV]`;
 
@@ -516,6 +891,7 @@ function main(args: string[]) {
         allowPositionals: true,
         options: {
           base: string,
+          "base-commit": string,
           "qualified-commit": string,
           key: string,
           out: string,
@@ -536,12 +912,54 @@ function main(args: string[]) {
         const receipt = sign(repo, {
           tier,
           base: values.base,
+          baseCommit: values["base-commit"],
           qualifiedCommit: values["qualified-commit"],
           key: values.key,
           out: values.out,
           reports,
         });
         return `signed: tier ${tier}, tree ${receipt.tree}, commit ${receipt.commit}`;
+      };
+    } else if (command === "plan") {
+      const { values } = parseArgs({
+        args,
+        options: {
+          base: string,
+          commit: string,
+          json: { type: "boolean" },
+          "require-scoped": { type: "boolean" },
+          "github-output": { type: "boolean" },
+        },
+      });
+      if (!values.base) throw Error("plan needs --base REV");
+      const base = values.base;
+      run = () => {
+        const anchor = resolveBaseAnchor(repo, base);
+        const plan = planScopedDelta(repo, anchor.commit, values.commit ?? "HEAD");
+        if (values["require-scoped"] && plan.kind !== "scoped") {
+          throw Error(
+            plan.kind === "full"
+              ? `scoped qualification refused: core paths changed (${plan.corePaths.join(", ")})`
+              : `only carry-forward paths changed since ${plan.baseCommit}; no scoped qualification run needed`,
+          );
+        }
+        if (values["github-output"]) {
+          if (plan.kind !== "scoped") throw Error("--github-output requires a scoped plan");
+          const out = process.env.GITHUB_OUTPUT;
+          if (!out) throw Error("Missing GITHUB_OUTPUT");
+          appendFileSync(
+            out,
+            `base_commit=${plan.baseCommit}\nbase_tree=${plan.baseTree}\nsubsystems=${plan.subsystems.join(",")}\nfilter=${plan.filter}\n`,
+          );
+        }
+        if (values.json) return JSON.stringify(plan);
+        if (plan.kind === "scoped") {
+          return `scoped: [${plan.subsystems.join(", ")}] (${plan.paths.length} paths) filter=${plan.filter}`;
+        }
+        if (plan.kind === "carry-forward") {
+          return `carry-forward: ${plan.paths.length} non-binary paths since ${plan.baseCommit}`;
+        }
+        return `full: core paths changed (${plan.corePaths.join(", ")})`;
       };
     } else if (command === "verify") {
       const { values } = parseArgs({
