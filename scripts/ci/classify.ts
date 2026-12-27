@@ -62,7 +62,8 @@ export function classifyPath(path: string): Change {
   if (
     path === "examples/public/upstream/LICENSE.md" ||
     path.startsWith("skills/talia/references/") ||
-    path.startsWith("skills/talia-audit/")
+    path.startsWith("skills/talia-audit/") ||
+    path.startsWith("skills/talia-workbench/")
   )
     return "tooling";
   if (

@@ -555,8 +555,9 @@ Show a trace on the page when the person must follow a counterexample step by st
 `open` the entry file, `check`, `page` (so the person can open the URL), then
 `select_trace` and `focus_step` at the step that breaks the rule. Use `show_view`
 (such as `overview` or `decision`) and `control_view` to open views, filter decision
-paths, or walk steps live on the page. The workbench and `talia mcp` run the native
-engine and TLC only.
+paths, or walk steps live on the page. When the person wants to see the model or
+follow a trace in the live browser, use `talia-workbench` to arrange and drive the
+page. The workbench and `talia mcp` run the native engine and TLC only.
 
 ## The example
 

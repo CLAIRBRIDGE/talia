@@ -90,6 +90,7 @@ export function isSkillDoc(path: string) {
     path === "skills/talia/SKILL.md" ||
     path === "skills/talia-audit/SKILL.md" ||
     path === "skills/talia-import/SKILL.md" ||
+    path === "skills/talia-workbench/SKILL.md" ||
     /^skills\/talia\/references\/[^/]+\.md$/.test(path)
   );
 }

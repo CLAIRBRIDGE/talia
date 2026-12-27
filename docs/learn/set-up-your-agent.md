@@ -15,12 +15,13 @@ model, reviewing application code or bringing in a TLA+ spec.
 | --- | --- |
 | [`skills/talia`](../../skills/talia/SKILL.md) | Write, check, and fix `.tal` models, follow canonical syntax from bundled examples, and report verdicts by their exact checker names. |
 | [`skills/talia-audit`](../../skills/talia-audit/SKILL.md) | Audit existing application code for concurrency and ordering bugs by modeling interleaved steps in Talia. |
+| [`skills/talia-workbench`](../../skills/talia-workbench/SKILL.md) | Drive Talia's live Workbench canvas over MCP to choose views, walk traces, explore alternative steps, and frame diagrams. |
 | [`skills/talia-import`](../../skills/talia-import/SKILL.md) | Experimental workflow for importing and checking `.tla` + `.cfg` files with `--experimental tla-import` and comparing with TLC. |
 
-Install the modeling and audit skills with the [Skills CLI](https://skills.sh/).
+Install the modeling, audit and workbench skills with the [Skills CLI](https://skills.sh/).
 
 ```sh
-npx skills add CLAIRBRIDGE/talia --skill talia --skill talia-audit
+npx skills add CLAIRBRIDGE/talia --skill talia --skill talia-audit --skill talia-workbench
 ```
 
 Add `--skill talia-import` to work with TLA+ files. Use `-g` to install the selected
