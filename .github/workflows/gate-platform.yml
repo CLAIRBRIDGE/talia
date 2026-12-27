@@ -38,6 +38,10 @@ on:
       filter:
         required: true
         type: string
+      base-commit:
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -57,6 +61,10 @@ jobs:
       z3_mode: ${{ steps.handoff.outputs.mode }}
       z3_receipt: ${{ steps.handoff.outputs.receipt }}
       z3_artifact: ${{ steps.z3.outputs.artifact-id }}
+      base_commit: ${{ steps.scope.outputs.base_commit }}
+      base_tree: ${{ steps.scope.outputs.base_tree }}
+      subsystems: ${{ steps.scope.outputs.subsystems }}
+      filter: ${{ steps.scope.outputs.filter }}
     runs-on: >-
       ${{ inputs.mode == 'vm' && inputs.platform == 'linux-x64' && format('{0}-kvm-x64', github.event.repository.name)
           || inputs.mode == 'blacksmith' && inputs.burst
@@ -65,11 +73,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: ${{ inputs.base-commit != '' && 0 || 1 }}
           persist-credentials: false
       - uses: ./.github/actions/setup-bun
       - name: Check out pinned Z3 source
         timeout-minutes: 3
         uses: ./.github/actions/z3-source
+      - id: scope
+        name: Resolve scoped subsystem filter from base commit
+        if: inputs.base-commit != ''
+        env:
+          BASE_COMMIT: ${{ inputs.base-commit }}
+        run: bun scripts/release/provenance.ts plan --base "$BASE_COMMIT" --require-scoped --github-output
       - uses: ./.github/actions/setup-talia
         with:
           z3-cache: "true"
@@ -111,11 +126,11 @@ jobs:
         run: bun scripts/ci/check_test_hooks.ts --binary target/release/talia
       - id: cli_hash
         name: Hash release CLI for conformance reuse
-        if: inputs.qualify
+        if: inputs.qualify && inputs.base-commit == ''
         run: echo "sha256=$(shasum -a 256 target/release/talia | awk '{print $1}')" >> "$GITHUB_OUTPUT"
       - id: cli
         name: Share release CLI with conformance slices
-        if: inputs.qualify
+        if: inputs.qualify && inputs.base-commit == ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gate-cli-${{ inputs.platform }}-${{ github.run_attempt }}
@@ -126,8 +141,8 @@ jobs:
       - id: schedule
         name: Build and schedule release tests
         env:
-          QUALIFY: ${{ inputs.qualify }}
-          FILTER: ${{ inputs.filter }}
+          QUALIFY: ${{ inputs.qualify && inputs.base-commit == '' }}
+          FILTER: ${{ inputs.base-commit != '' && steps.scope.outputs.filter || inputs.filter }}
           TALIA_GATE_FAILURES: ${{ inputs.focus }}
           GATE_PLATFORM: ${{ inputs.platform }}
           ISOLATE: ${{ inputs.mode != 'vm' || inputs.platform != 'linux-x64' }}
@@ -323,7 +338,7 @@ jobs:
   conformance-differential:
     name: Supplemental · ${{ matrix.slice }}
     needs: gate
-    if: inputs.qualify
+    if: inputs.qualify && inputs.base-commit == ''
     strategy:
       fail-fast: false
       matrix:
@@ -380,7 +395,7 @@ jobs:
   conformance-core:
     name: Supplemental · core
     needs: gate
-    if: inputs.qualify
+    if: inputs.qualify && inputs.base-commit == ''
     runs-on: ${{ inputs.mode == 'blacksmith' && inputs.shard || inputs.hosted }}
     timeout-minutes: 180
     steps:
@@ -456,7 +471,7 @@ jobs:
 
   conformance-standalone:
     name: Supplemental · ${{ matrix.slice }}
-    if: inputs.qualify
+    if: inputs.qualify && inputs.base-commit == ''
     strategy:
       fail-fast: false
       matrix:
@@ -527,7 +542,7 @@ jobs:
   conformance:
     name: Supplemental conformance
     needs: [conformance-differential, conformance-core, conformance-standalone]
-    if: inputs.qualify
+    if: inputs.qualify && inputs.base-commit == ''
     outputs:
       supplement: ${{ steps.evidence.outputs.artifact-id }}
     runs-on: ${{ inputs.mode == 'blacksmith' && inputs.single || inputs.hosted }}
@@ -571,7 +586,9 @@ jobs:
       - name: Require all planned tests
         env:
           NEEDS: ${{ toJSON(needs) }}
-          QUALIFY: ${{ inputs.qualify }}
+          QUALIFY: ${{ inputs.qualify && inputs.base-commit == '' }}
+          SCOPED_QUALIFY: ${{ inputs.qualify && inputs.base-commit != '' }}
+          SCOPED_FILTER: ${{ needs.gate.outputs.filter }}
           GATE_PROVIDER: ${{ inputs.mode }}
           ISOLATE: ${{ inputs.mode != 'vm' || inputs.platform != 'linux-x64' }}
           FILTERED: ${{ inputs.filter != '' && inputs.filter != 'none()' }}
@@ -579,7 +596,7 @@ jobs:
           GATE_PLATFORM: ${{ inputs.platform }}
         run: bun scripts/ci/result.ts gate
       - name: Record the native platform result for signing
-        if: inputs.qualify
+        if: inputs.qualify && inputs.base-commit == ''
         env:
           NEEDS: ${{ toJSON(needs) }}
           PLATFORM: ${{ inputs.platform }}
@@ -587,6 +604,22 @@ jobs:
           bun scripts/release/qualify.ts record --platform "$PLATFORM"
           --evidence "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
           --results "$NEEDS" --out "$RUNNER_TEMP/$PLATFORM.json"
+      - name: Record the scoped native platform result for signing
+        if: inputs.qualify && inputs.base-commit != ''
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          PLATFORM: ${{ inputs.platform }}
+          BASE_COMMIT: ${{ needs.gate.outputs.base_commit }}
+          BASE_TREE: ${{ needs.gate.outputs.base_tree }}
+          SUBSYSTEMS: ${{ needs.gate.outputs.subsystems }}
+          FILTER: ${{ needs.gate.outputs.filter }}
+        run: >-
+          bun scripts/release/qualify.ts record --platform "$PLATFORM"
+          --evidence "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          --results "$NEEDS"
+          --base-commit "$BASE_COMMIT" --base-tree "$BASE_TREE"
+          --subsystems "$SUBSYSTEMS" --filter "$FILTER"
+          --out "$RUNNER_TEMP/$PLATFORM.json"
       - name: Save the platform result
         if: inputs.qualify
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

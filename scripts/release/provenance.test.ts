@@ -12,12 +12,17 @@ import {
   PLATFORMS,
   type Platform,
   payload,
+  planScopedDelta,
   RECEIPT,
   report,
+  SCOPED_RELEASE_SCHEMA,
   SIGNERS,
   SUPPLEMENT,
+  type Subsystem,
+  scopedReport,
   sign,
   source,
+  subsystemFilter,
   treeHash,
   verify,
 } from "./provenance.ts";
@@ -682,6 +687,125 @@ describe("provenance receipts", () => {
     commit("engine edit");
     expect(() => sign(repo, { tier: "release", key, reports, qualifiedCommit: qualified })).toThrow(
       "cannot carry forward qualification across engine/test changes: src/lib.rs",
+    );
+  });
+
+  test("scoped subsystem provenance (v3) chains off a full or carried base and rejects core or tampered diffs", () => {
+    const baseFull = commit("base full rq");
+    const fullReports = releaseFiles();
+    sign(repo, { tier: "release", key, reports: fullReports });
+    commit("commit full receipt");
+    const baseTree = treeHash(repo, baseFull);
+
+    // Carry-forward docs commit on top of full RQ (mirrors v0.7.0).
+    mkdirSync(join(repo, "docs"), { recursive: true });
+    write("docs/guide.md", "hello\n");
+    commit("docs update");
+    sign(repo, { tier: "release", key, reports: fullReports, qualifiedCommit: baseFull });
+    const carriedCommit = commit("carried v2 receipt");
+
+    // Multi-subsystem change: workbench + cli (zero core).
+    mkdirSync(join(repo, "src/mcp"), { recursive: true });
+    mkdirSync(join(repo, "src/cli"), { recursive: true });
+    write("src/mcp/tools.rs", "// mcp fix\n");
+    write("src/cli/upgrade.rs", "// cli fix\n");
+    const head1 = commit("mcp and cli fix");
+
+    const plan1 = planScopedDelta(repo, baseFull, head1);
+    expect(plan1.kind).toBe("scoped");
+    if (plan1.kind !== "scoped") throw Error("expected scoped");
+    expect(plan1.subsystems).toEqual(["cli", "workbench"]);
+    expect(plan1.filter).toBe(subsystemFilter(["cli", "workbench"]));
+
+    // CLI plan --require-scoped --github-output emits exact outputs.
+    const ghOut = join(folder, "gh_output.txt");
+    writeFileSync(ghOut, "");
+    const planned = Bun.spawnSync(
+      [
+        "bun",
+        join(import.meta.dir, "provenance.ts"),
+        "--repo",
+        repo,
+        "plan",
+        "--base",
+        carriedCommit,
+        "--require-scoped",
+        "--github-output",
+      ],
+      { env: { ...process.env, GITHUB_OUTPUT: ghOut } },
+    );
+    expect(planned.exitCode, planned.stdout.toString() + planned.stderr.toString()).toBe(0);
+    const outText = read(ghOut);
+    expect(outText).toContain(`base_commit=${baseFull}`);
+    expect(outText).toContain(`base_tree=${baseTree}`);
+    expect(outText).toContain("subsystems=cli,workbench");
+    expect(outText).toContain(`filter=${plan1.filter}`);
+
+    const writeScopedFiles = (subsystems: Subsystem[], targetCommit: string, wasmChecked?: boolean) => {
+      const rev = { commit: targetCommit, tree: treeHash(repo, targetCommit) };
+      const filter = subsystemFilter(subsystems);
+      const files: Partial<Record<Platform, string>> = {};
+      for (const [i, platform] of PLATFORMS.entries()) {
+        const evidence =
+          platform === "linux-x64"
+            ? wasmChecked
+              ? { releaseTests: "42", wasmChecked: true }
+              : { releaseTests: "42" }
+            : {
+                run: "https://github.com/CLAIRBRIDGE/talia/actions/runs/555/attempts/1",
+                releaseArchive: `${i + 1}00`,
+                releaseTests: "42",
+              };
+        const file = join(folder, `scoped-${targetCommit.slice(0, 8)}-${platform}.json`);
+        writeFileSync(
+          file,
+          JSON.stringify(
+            scopedReport(platform, rev, { commit: baseFull, tree: baseTree }, subsystems, filter, evidence),
+          ),
+        );
+        files[platform] = file;
+      }
+      return files;
+    };
+
+    const scoped1 = writeScopedFiles(["cli", "workbench"], head1);
+    const signed1 = sign(repo, { tier: "release", key, baseCommit: carriedCommit, reports: scoped1 });
+    expect(signed1.schema).toBe(SCOPED_RELEASE_SCHEMA);
+    commit("commit scoped v3 receipt");
+
+    const verified1 = verify(repo, { minTier: "release", allowedSigners: signers });
+    expect(verified1).toContain(`scoped [cli, workbench] on base ${baseFull}`);
+
+    // Tampering delta.subsystems fails verification even when re-signed.
+    const parsed1 = JSON.parse(read(join(repo, RECEIPT)));
+    resign({ ...parsed1, delta: { ...parsed1.delta, subsystems: ["workbench"] } });
+    expect(() => verify(repo, { minTier: "release", allowedSigners: signers })).toThrow("delta.filter");
+
+    // Restore valid v3 receipt and chain a second v3 release adding wasm (requiring wasmChecked: true).
+    resign(parsed1);
+    const v3Anchor = commit("restore valid v3");
+    write("src/wasm.rs", "// wasm tweak\n");
+    const head2 = commit("wasm tweak");
+
+    const missingWasmFlag = writeScopedFiles(["cli", "wasm", "workbench"], head2, false);
+    expect(() => sign(repo, { tier: "release", key, baseCommit: v3Anchor, reports: missingWasmFlag })).toThrow(
+      "Invalid local scoped qualification evidence",
+    );
+
+    const scoped2 = writeScopedFiles(["cli", "wasm", "workbench"], head2, true);
+    sign(repo, { tier: "release", key, baseCommit: v3Anchor, reports: scoped2 });
+    commit("commit chained v3 receipt");
+    expect(verify(repo, { minTier: "release", allowedSigners: signers })).toContain(
+      `scoped [cli, wasm, workbench] on base ${baseFull}`,
+    );
+
+    // Core edit (including src/lsp/json.rs) refuses scoped signing.
+    mkdirSync(join(repo, "src/lsp"), { recursive: true });
+    write("src/lsp/json.rs", "// core json\n");
+    const head3 = commit("core lsp json edit");
+    expect(planScopedDelta(repo, baseFull, head3).kind).toBe("full");
+    expect(() => sign(repo, { tier: "release", key, baseCommit: v3Anchor, reports: scoped2 })).toThrow(
+      "cannot sign scoped release across core changes: src/lsp/json.rs",
     );
   });
 });

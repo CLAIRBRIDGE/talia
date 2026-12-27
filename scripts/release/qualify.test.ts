@@ -4,8 +4,21 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Jobs } from "../ci/result.ts";
-import { COMMANDS, checkSupplement, SUPPLEMENT, source } from "./provenance.ts";
-import { hosted, local, platformOf } from "./qualify.ts";
+import {
+  COMMANDS,
+  checkSupplement,
+  NAMESPACE,
+  PLATFORMS,
+  type Platform,
+  report,
+  SIGNERS,
+  SUPPLEMENT,
+  sign,
+  source,
+  subsystemFilter,
+  treeHash,
+} from "./provenance.ts";
+import { hosted, hostedScoped, local, localScoped, platformOf } from "./qualify.ts";
 
 const revision = { commit: "c".repeat(40), tree: "b".repeat(40) };
 const url = "https://github.com/CLAIRBRIDGE/talia/actions/runs/1/attempts/2";
@@ -205,4 +218,176 @@ describe("local qualification", () => {
       expect(checkSupplement(file, name)).toHaveLength(64);
     }
   });
+
+  test("localScoped runs only the scoped release tests and refuses core diffs", () => {
+    const key = join(folder, "id_ed25519");
+    execFileSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-C", "", "-f", key]);
+    const [kind, data] = readFileSync(`${key}.pub`, "utf8").split(/\s+/);
+    mkdirSync(join(repo, ".github"), { recursive: true });
+    writeFileSync(join(repo, SIGNERS), `owner@example.org namespaces="${NAMESPACE}" ${kind} ${data}\n`);
+    git("add", "-A");
+    git(
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.org",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "-q",
+      "-m",
+      "base",
+    );
+    const baseCommit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo, encoding: "utf8" }).trim();
+    const baseRev = source(repo);
+    const prof = join(folder, "profile.json");
+    writeFileSync(prof, JSON.stringify(supplement()));
+    const reports: Partial<Record<Platform, string>> = {};
+    for (const [i, platform] of PLATFORMS.entries()) {
+      const ev =
+        platform === "linux-x64"
+          ? { profileSha256: checkSupplement(prof, platform) }
+          : {
+              run: url,
+              releaseArchive: `${i}1`,
+              hooksArchive: `${i}2`,
+              supplement: `${i}3`,
+              releaseTests: "100",
+              hooksTests: "4",
+            };
+      const file = join(folder, `base-${platform}.json`);
+      writeFileSync(file, JSON.stringify(report(platform, baseRev, ev)));
+      reports[platform] = file;
+    }
+    sign(repo, { tier: "release", key, reports });
+    git("add", "-A");
+    git(
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.org",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "-q",
+      "-m",
+      "base receipt",
+    );
+    const receiptCommit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo, encoding: "utf8" }).trim();
+
+    mkdirSync(join(repo, "src/mcp"), { recursive: true });
+    writeFileSync(join(repo, "src/mcp/tools.rs"), "// fix\n");
+    git("add", "-A");
+    git(
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.org",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "-q",
+      "-m",
+      "mcp fix",
+    );
+
+    const ran: string[] = [];
+    const scopedOut = join(folder, "scoped-out");
+    const result = localScoped(
+      repo,
+      receiptCommit,
+      scopedOut,
+      (_, cmd) => {
+        ran.push(cmd.join(" "));
+      },
+      process.env,
+      () => "17",
+    );
+    expect(ran).toEqual([
+      "cargo build --release --locked --bin talia",
+      "bun scripts/ci/check_test_hooks.ts --binary target/release/talia",
+      `cargo nextest run --release --locked --no-fail-fast -E ${subsystemFilter(["workbench"])}`,
+    ]);
+    expect(result.baseCommit).toBe(baseCommit);
+    expect(result.baseTree).toBe(treeHash(repo, baseCommit));
+    expect(result.subsystems).toEqual(["workbench"]);
+    expect(result.evidence).toEqual({ releaseTests: "17" });
+    expect(existsSync(join(scopedOut, "linux-x64.json"))).toBe(true);
+
+    mkdirSync(join(repo, "src/explore"), { recursive: true });
+    writeFileSync(join(repo, "src/explore/mod.rs"), "// core\n");
+    git("add", "-A");
+    git(
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.org",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "-q",
+      "-m",
+      "core",
+    );
+    expect(() =>
+      localScoped(
+        repo,
+        receiptCommit,
+        join(folder, "core-out"),
+        () => {},
+        process.env,
+        () => "1",
+      ),
+    ).toThrow("core paths changed");
+  });
+});
+
+test("hostedScoped accepts scoped ARM release runs with hooks and conformance skipped", () => {
+  const base = { commit: "d".repeat(40), tree: "e".repeat(40) };
+  const filter = subsystemFilter(["cli", "workbench"]);
+  const scopedJobs: Jobs = {
+    gate: {
+      result: "success",
+      outputs: {
+        suite: "41",
+        matrix: JSON.stringify([
+          {
+            lane: "release",
+            id: "release",
+            name: "release",
+            single: false,
+            jvm: false,
+            lean: false,
+            shard: 0,
+            count: 12,
+          },
+        ]),
+        total: "12",
+        qualification: "false",
+      },
+    },
+    release: { result: "success" },
+    hooks: { result: "skipped" },
+    featured: { result: "skipped" },
+    conformance: { result: "skipped" },
+  };
+  const data = hostedScoped("linux-arm64", revision, base, ["cli", "workbench"], filter, url, scopedJobs, env);
+  expect(data.scope).toBe("scoped");
+  expect(data.subsystems).toEqual(["cli", "workbench"]);
+  expect(data.evidence).toEqual({ run: url, releaseArchive: "41", releaseTests: "12" });
+  expect(() =>
+    hostedScoped(
+      "linux-arm64",
+      revision,
+      base,
+      ["cli", "workbench"],
+      filter,
+      url,
+      { ...scopedJobs, hooks: { result: "success" } },
+      env,
+    ),
+  ).toThrow("Unexpected hooks work");
+  expect(() =>
+    hostedScoped("linux-arm64", revision, base, ["cli", "workbench"], "test(cli)", url, scopedJobs, env),
+  ).toThrow("does not match");
 });

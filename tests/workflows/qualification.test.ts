@@ -22,7 +22,9 @@ type Job = {
 };
 function workflow(name: string) {
   return Bun.YAML.parse(readFileSync(".github/workflows/" + name + ".yml", "utf8")) as {
-    on: { workflow_dispatch: { inputs: Record<string, { default?: boolean }> } };
+    on: {
+      workflow_dispatch: { inputs: Record<string, { default?: boolean }> };
+    };
     jobs: Record<string, Job>;
   };
 }
@@ -41,13 +43,25 @@ const github = {
   repository: "CLAIRBRIDGE/talia",
   event: { repository: { default_branch: "main", private: false } },
 };
-function plan(qualify: boolean, platforms = "non-local", filter = "", focus = "") {
-  const inputs = { qualify, platforms, filter, focus, provider: "blacksmith" };
+function plan(qualify: boolean, platforms = "non-local", filter = "", focus = "", base_commit = "") {
+  const inputs = {
+    qualify,
+    platforms,
+    filter,
+    focus,
+    base_commit,
+    provider: "blacksmith",
+  };
   const env = Object.fromEntries(
     Object.entries(route.env).map(([k, v]) => [k, evaluate(v, { inputs, github, vars: {} })]),
   );
   expect(env.QUALIFY).toBe(String(qualify));
-  return { ...env, GITHUB_REPOSITORY: github.repository, GITHUB_REF: github.ref, GITHUB_EVENT_NAME: github.event_name };
+  return {
+    ...env,
+    GITHUB_REPOSITORY: github.repository,
+    GITHUB_REF: github.ref,
+    GITHUB_EVENT_NAME: github.event_name,
+  };
 }
 test("full qualification requires the release repository regardless of visibility", () => {
   const full = plan(true);
@@ -82,17 +96,33 @@ test("full qualification accepts protected ARM branches without diagnostic selec
 
 test("the ARM inputs reach both schedulers, the result verifier and the evidence job", () => {
   for (const qualify of [true, false]) {
-    const inputs = { qualify, provider: "blacksmith", filter: "", focus: "", platforms: "non-local" };
+    const inputs = {
+      qualify,
+      provider: "blacksmith",
+      filter: "",
+      focus: "",
+      base_commit: "",
+      platforms: "non-local",
+    };
     const { include } = gatePlan(plan(qualify));
     expect(include).toHaveLength(2);
     for (const matrix of include) {
-      const ctx = { matrix, inputs, needs: { plan: { outputs: { mode: "blacksmith" } } } };
+      const ctx = {
+        matrix,
+        inputs,
+        needs: { plan: { outputs: { mode: "blacksmith" } } },
+      };
       const values = Object.fromEntries(Object.entries(caller.jobs.gate.with).map(([k, v]) => [k, evaluate(v, ctx)]));
       expect(values.hooks).toBe("true");
       expect(values.qualify).toBe(String(qualify));
       const child = {
-        inputs: { ...values, qualify: values.qualify === "true", hooks: values.hooks === "true" },
+        inputs: {
+          ...values,
+          qualify: values.qualify === "true",
+          hooks: values.hooks === "true",
+        },
         github,
+        steps: { scope: { outputs: { filter: "" } } },
       };
       for (const job of [jobs.gate, jobs.hooks]) {
         const schedule = stepById(job, "schedule");
@@ -100,7 +130,9 @@ test("the ARM inputs reach both schedulers, the result verifier and the evidence
         expect(evaluate(schedule.env.GATE_PLATFORM, child)).toBe(matrix.platform);
         for (const flag of ["true", ""])
           expect(
-            evaluate(job.outputs.qualification, { steps: { schedule: { outputs: { qualification: flag } } } }),
+            evaluate(job.outputs.qualification, {
+              steps: { schedule: { outputs: { qualification: flag } } },
+            }),
           ).toBe(flag);
       }
       for (const sliceJob of [jobs["conformance-core"], jobs["conformance-standalone"]]) {
@@ -108,16 +140,24 @@ test("the ARM inputs reach both schedulers, the result verifier and the evidence
         expect(evaluate(sliceJob["runs-on"], child)).toBe(matrix.shard);
       }
       expect(evaluate(jobs["conformance-differential"].if, child)).toBe(String(qualify));
-      expect(evaluate(jobs["conformance-differential"]["runs-on"], { ...child, matrix: { narrow: false } })).toBe(
-        matrix.shard,
-      );
-      expect(evaluate(jobs["conformance-differential"]["runs-on"], { ...child, matrix: { narrow: true } })).toBe(
-        matrix.single,
-      );
+      expect(
+        evaluate(jobs["conformance-differential"]["runs-on"], {
+          ...child,
+          matrix: { narrow: false },
+        }),
+      ).toBe(matrix.shard);
+      expect(
+        evaluate(jobs["conformance-differential"]["runs-on"], {
+          ...child,
+          matrix: { narrow: true },
+        }),
+      ).toBe(matrix.single);
       expect(evaluate(jobs.conformance.if, child)).toBe(String(qualify));
       expect(evaluate(jobs.conformance["runs-on"], child)).toBe(matrix.single);
       expect(
-        evaluate(jobs.conformance.outputs.supplement, { steps: { evidence: { outputs: { "artifact-id": "733" } } } }),
+        evaluate(jobs.conformance.outputs.supplement, {
+          steps: { evidence: { outputs: { "artifact-id": "733" } } },
+        }),
       ).toBe("733");
       expect(evaluate(jobs.result["runs-on"], child)).toBe(qualify ? matrix.single : "ubuntu-24.04");
       const steps = jobs.result.steps;
@@ -125,13 +165,67 @@ test("the ARM inputs reach both schedulers, the result verifier and the evidence
       expect(check).toBeGreaterThan(0);
       expect(evaluate(steps[check].env.QUALIFY, child)).toBe(String(qualify));
       const record = steps[check + 1],
-        upload = steps[check + 2];
+        recordScoped = steps[check + 2],
+        upload = steps[check + 3];
       expect(record.run).toContain('qualify.ts record --platform "$PLATFORM"');
+      expect(recordScoped.run).toContain('--base-commit "$BASE_COMMIT"');
       expect(evaluate(record.env.NEEDS, { needs: { proof: "pass" } })).toContain("pass");
       expect(evaluate(record.env.PLATFORM, child)).toBe(matrix.platform);
       expect(upload.with["if-no-files-found"]).toBe("error");
       for (const step of [record, upload]) expect(evaluate(step.if, child)).toBe(String(qualify));
+      expect(evaluate(recordScoped.if, child)).toBe("false");
     }
+  }
+});
+
+test("scoped qualification (base_commit set) disables hooks and conformance and routes to scoped recording", () => {
+  const sha = "a".repeat(40);
+  expect(() => gatePlan(plan(false, "non-local", "", "", sha))).toThrow("qualify=true");
+  expect(() => gatePlan(plan(true, "non-local", "", "", "not-a-sha"))).toThrow("40-hex");
+  const { include } = gatePlan(plan(true, "non-local", "", "", sha));
+  expect(include).toHaveLength(2);
+  for (const matrix of include) {
+    expect(matrix.hooks).toBe(false);
+    const inputs = {
+      qualify: true,
+      provider: "blacksmith",
+      filter: "",
+      focus: "",
+      base_commit: sha,
+      platforms: "non-local",
+    };
+    const ctx = {
+      matrix,
+      inputs,
+      needs: { plan: { outputs: { mode: "blacksmith" } } },
+    };
+    const values = Object.fromEntries(Object.entries(caller.jobs.gate.with).map(([k, v]) => [k, evaluate(v, ctx)]));
+    expect(values.hooks).toBe("false");
+    expect(values["base-commit"]).toBe(sha);
+    const child = {
+      inputs: { ...values, qualify: true, hooks: false },
+      github,
+      steps: { scope: { outputs: { filter: "test(/^mcp::/)" } } },
+    };
+    expect(evaluate(jobs.hooks.if, child)).toBe("false");
+    for (const job of [
+      jobs["conformance-differential"],
+      jobs["conformance-core"],
+      jobs["conformance-standalone"],
+      jobs.conformance,
+    ]) {
+      expect(evaluate(job.if, child)).toBe("false");
+    }
+    const schedule = stepById(jobs.gate, "schedule");
+    expect(evaluate(schedule.env.QUALIFY, child)).toBe("false");
+    expect(evaluate(schedule.env.FILTER, child)).toBe("test(/^mcp::/)");
+    const steps = jobs.result.steps;
+    const check = steps.findIndex((s) => s.run === "bun scripts/ci/result.ts gate");
+    expect(evaluate(steps[check].env.QUALIFY, child)).toBe("false");
+    expect(evaluate(steps[check].env.SCOPED_QUALIFY, child)).toBe("true");
+    expect(evaluate(steps[check + 1].if, child)).toBe("false");
+    expect(evaluate(steps[check + 2].if, child)).toBe("true");
+    expect(evaluate(steps[check + 3].if, child)).toBe("true");
   }
 });
 test("supplemental slices reuse gate's verified release CLI without rebuilding and merge into a verified report", () => {

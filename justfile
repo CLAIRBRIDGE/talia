@@ -124,6 +124,10 @@ provenance-join BASE:
 qualify-release CONFORMANCE_OUT="":
     bun scripts/release/qualify.ts local --out {{if CONFORMANCE_OUT == "" { "artifacts/conformance-release-$(date +%Y%m%d-%H%M%S)" } else { quote(CONFORMANCE_OUT) } }}
 
+# Run Linux x64 scoped subsystem qualification against an anchored full-RQ base commit.
+qualify-release-scoped BASE CONFORMANCE_OUT="":
+    bun scripts/release/qualify.ts local --base {{quote(BASE)}} --out {{if CONFORMANCE_OUT == "" { "artifacts/scoped-release-$(date +%Y%m%d-%H%M%S)" } else { quote(CONFORMANCE_OUT) } }}
+
 # Check that the shipped build (the default features) holds no TALIA_TEST_ name.
 check-release-hooks:
     cargo build --release --locked --bin talia

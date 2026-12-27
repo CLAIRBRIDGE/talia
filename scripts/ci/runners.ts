@@ -104,7 +104,13 @@ export function qualificationTitle(diagnostic: boolean, filtered: boolean) {
 }
 
 export function gatePlan(env: Environment) {
-  const { QUALIFY, PLATFORMS, TALIA_GATE_FAILURES, FILTER } = env;
+  const { QUALIFY, PLATFORMS, TALIA_GATE_FAILURES, FILTER, BASE_COMMIT } = env;
+  const scoped = !!BASE_COMMIT;
+  if (scoped) {
+    if (QUALIFY !== "true") throw Error("Scoped qualification requires qualify=true.");
+    if (!/^[0-9a-f]{40}$/.test(BASE_COMMIT))
+      throw Error("Scoped qualification base_commit must be a 40-hex commit SHA.");
+  }
   const matrix = gateMatrix(PLATFORMS, TALIA_GATE_FAILURES, FILTER);
   if (QUALIFY === "true") {
     if (env.GITHUB_REPOSITORY !== "CLAIRBRIDGE/talia")
@@ -119,6 +125,11 @@ export function gatePlan(env: Environment) {
       !env.GITHUB_REF?.startsWith("refs/heads/")
     )
       throw Error("Choose a protected branch for full qualification.");
+  }
+  if (scoped) {
+    return {
+      include: matrix.include.map((row) => ({ ...row, hooks: false })),
+    };
   }
   return matrix;
 }

@@ -231,7 +231,11 @@ test("each native platform dispatches independently, retaining protected secrets
     const build = builder.steps.find((s) => s.id === "schedule");
     expect(build?.run).toBe("bun scripts/testing/suite.ts " + step);
     expect(build?.shell).toContain("measure.ts build-" + step);
-    expect(build?.env?.FILTER).toBe("$" + "{{ inputs.filter }}");
+    expect(build?.env?.FILTER).toBe(
+      step === "release"
+        ? "$" + "{{ inputs.base-commit != '' && steps.scope.outputs.filter || inputs.filter }}"
+        : "$" + "{{ inputs.filter }}",
+    );
     for (const platform of ["linux-x64", "linux-arm64", "macos-arm64"]) {
       const context = {
         inputs: { platform, hosted: "native", burst: "burst", single: "small" },

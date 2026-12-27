@@ -1,0 +1,295 @@
+# Self-model of Talia's subsystem-scoped release provenance and qualification
+# (`scripts/release/provenance.ts`, `scripts/release/qualify.ts`,
+# `.github/workflows/gate.yml`, `.github/workflows/release.yml`).
+#
+# Models:
+# - An anchored full 3-platform qualification base (`base_qualified`)
+# - Commits modifying carry-forward docs, isolated leaf subsystems (`workbench`,
+#   `cli`, `tla_import`), or `core` engine code (incrementing the tree revision)
+# - A core-to-leaf module boundary violation detected by the boundary guard
+# - Platform qualification runs (Linux x64, Linux ARM64, macOS ARM64) producing
+#   either a full report or a scoped delta report bound to the exact tree hash
+# - Verification of `talia-provenance-v2` (full or carry-forward) and
+#   `talia-provenance-v3` (base + scoped subsystem delta) receipts
+# - Release gating on a verified receipt
+
+type Platform {
+  LinuxX64
+  LinuxArm64
+  MacosArm64
+}
+
+type Subsystem {
+  Workbench
+  Cli
+  TlaImport
+}
+
+type ReceiptKind {
+  NoReceipt
+  CarryForward
+  ScopedDelta
+  FullReceipt
+}
+
+const platforms: Set(Platform)   = {LinuxX64, LinuxArm64, MacosArm64}
+const subsystems: Set(Subsystem) = {Workbench, Cli, TlaImport}
+
+const empty_subsystems: Set(Subsystem) = {}
+
+state base_qualified: Bool
+state tree_rev: 0..2
+state changed_docs: Bool
+state changed_subsystems: Set(Subsystem)
+state changed_core: Bool
+state boundary_clean: Bool
+
+# Per-platform latest report: tree hash it tested, whether it was full, and
+# which subsystems were covered by its scoped run.
+state report_tree: Map(Platform, 0..2)
+state report_present: Map(Platform, Bool)
+state report_is_full: Map(Platform, Bool)
+state report_subsystems: Map(Platform, Set(Subsystem))
+
+# Signed receipt currently committed in `.github/provenance.json`.
+state receipt_kind: ReceiptKind
+state receipt_tree: 0..2
+state receipt_verified: Bool
+state released: Bool
+
+init {
+  base_qualified     = True
+  tree_rev           = 0
+  changed_docs       = False
+  changed_subsystems = {}
+  changed_core       = False
+  boundary_clean     = True
+  report_tree        = {p in platforms |-> 0}
+  report_present     = {p in platforms |-> False}
+  report_is_full     = {p in platforms |-> False}
+  report_subsystems  = {p in platforms |-> empty_subsystems}
+  receipt_kind       = NoReceipt
+  receipt_tree       = 0
+  receipt_verified   = False
+  released           = False
+}
+
+# A non-binary carry-forward commit (docs, site, skills, CI scripts).
+action commit_docs {
+  require !released && tree_rev < 2
+  next {
+    tree_rev'         = tree_rev + 1
+    changed_docs'     = True
+    receipt_verified' = False
+  }
+}
+
+# A commit modifying one isolated leaf subsystem (workbench, cli, or tla_import).
+action commit_subsystem(s: Subsystem) {
+  require !released && tree_rev < 2
+  next {
+    tree_rev'           = tree_rev + 1
+    changed_subsystems' = changed_subsystems union {s}
+    receipt_verified'   = False
+  }
+}
+
+# A commit modifying core engine code (explore, storage, lang, symbolic, etc.).
+action commit_core {
+  require !released && tree_rev < 2
+  next {
+    tree_rev'         = tree_rev + 1
+    changed_core'     = True
+    receipt_verified' = False
+  }
+}
+
+# A commit accidentally introduces an inbound import from core into a leaf
+# subsystem, breaking isolation until fixed.
+action break_module_boundary {
+  require !released && boundary_clean
+  next {
+    boundary_clean'   = False
+    receipt_verified' = False
+  }
+}
+
+action fix_module_boundary {
+  require !released && !boundary_clean
+  next {
+    boundary_clean' = True
+  }
+}
+
+# A platform completes a scoped delta qualification covering `covered` at the
+# current tree revision (cannot run on empty subsystem set).
+action run_scoped_rq(p: Platform, covered: Set(Subsystem)) {
+  require !released && !changed_core && covered != {} && changed_subsystems subseteq covered
+  next {
+    report_tree'       = {..report_tree, p: tree_rev}
+    report_present'    = {..report_present, p: True}
+    report_is_full'    = {..report_is_full, p: False}
+    report_subsystems' = {..report_subsystems, p: covered}
+  }
+}
+
+# A platform completes a full release qualification at the current tree revision.
+action run_full_rq(p: Platform) {
+  require !released
+  next {
+    report_tree'       = {..report_tree, p: tree_rev}
+    report_present'    = {..report_present, p: True}
+    report_is_full'    = {..report_is_full, p: True}
+    report_subsystems' = {..report_subsystems, p: subsystems}
+  }
+}
+
+# `provenance.ts verify` accepts a carry-forward receipt only when nothing
+# outside non-binary carry-forward paths changed since the qualified base.
+action verify_carry_forward {
+  require !released
+  require base_qualified && changed_docs && !changed_core && changed_subsystems == {}
+  next {
+    receipt_kind'     = CarryForward
+    receipt_tree'     = tree_rev
+    receipt_verified' = True
+  }
+}
+
+# `provenance.ts verify` accepts a v3 scoped-delta receipt only when:
+# - a full base exists and module boundaries are clean
+# - no core paths changed since base, and at least one leaf subsystem changed
+# - every platform has a report for the exact current tree covering every
+#   changed subsystem (either via scoped delta or full RQ)
+action verify_scoped_delta {
+  require !released
+  require base_qualified && boundary_clean && !changed_core && changed_subsystems != {}
+  require all p in platforms {
+    report_present[p]
+    && report_tree[p] == tree_rev
+    && (report_is_full[p] || changed_subsystems subseteq report_subsystems[p])
+  }
+  next {
+    receipt_kind'     = ScopedDelta
+    receipt_tree'     = tree_rev
+    receipt_verified' = True
+  }
+}
+
+# `provenance.ts verify` accepts a full release receipt when all 3 platforms
+# completed a full RQ at the exact current tree revision.
+action verify_full_receipt {
+  require !released
+  require all p in platforms {
+    report_present[p] && report_tree[p] == tree_rev && report_is_full[p]
+  }
+  next {
+    receipt_kind'     = FullReceipt
+    receipt_tree'     = tree_rev
+    receipt_verified' = True
+  }
+}
+
+# `release.yml` publishes only when the committed receipt is verified for the
+# exact tagged tree.
+action publish_release {
+  require !released && receipt_verified && receipt_tree == tree_rev
+  next {
+    released' = True
+  }
+}
+
+step {
+  choose {
+    commit_docs
+    choose s in subsystems {
+      commit_subsystem(s)
+    }
+    commit_core
+    break_module_boundary
+    fix_module_boundary
+    choose p in platforms {
+      choose {
+        run_scoped_rq(p, changed_subsystems)
+        run_full_rq(p)
+      }
+    }
+    verify_carry_forward
+    verify_scoped_delta
+    verify_full_receipt
+    publish_release
+  }
+}
+
+# Safety 1: No release can publish without a verified receipt matching the exact tree.
+invariant release_requires_current_verified_receipt {
+  released => (receipt_verified && receipt_tree == tree_rev && receipt_kind != NoReceipt)
+}
+
+# Safety 2: Any core change can ONLY be accepted via a full 3-platform RQ at the current tree.
+invariant core_change_requires_full_rq {
+  (receipt_verified && changed_core) => (
+    receipt_kind == FullReceipt
+      && all p in platforms {
+        report_present[p] && report_tree[p] == tree_rev && report_is_full[p]
+      }
+  )
+}
+
+# Safety 3: Every changed leaf subsystem must be covered by all 3 platforms at the exact current tree.
+invariant every_changed_subsystem_verified_on_all_platforms {
+  (receipt_verified && changed_subsystems != {}) => (
+    all p in platforms {
+      report_present[p]
+      && report_tree[p] == tree_rev
+      && (report_is_full[p] || changed_subsystems subseteq report_subsystems[p])
+    }
+  )
+}
+
+# Safety 4: A scoped delta receipt requires a qualified base, clean module boundaries, and zero core edits.
+invariant scoped_receipt_requires_clean_isolation {
+  (receipt_verified && receipt_kind == ScopedDelta) => (
+    base_qualified && boundary_clean && !changed_core && changed_subsystems != {}
+  )
+}
+
+# Safety 5: A carry-forward receipt can never cover any Rust/binary subsystem or core change.
+invariant carry_forward_never_covers_code {
+  (receipt_verified && receipt_kind == CarryForward) => (!changed_core && changed_subsystems == {})
+}
+
+# Reachability 1: Docs-only change releases via carry-forward with zero RQ runs.
+reach clean_carry_forward_release {
+  released
+    && receipt_kind == CarryForward
+    && all p in platforms { !report_present[p] }
+}
+
+# Reachability 2: Multi-subsystem change (workbench + cli) releases via scoped delta with zero full RQ.
+reach clean_scoped_multi_subsystem_release {
+  released
+    && receipt_kind == ScopedDelta
+    && {Workbench, Cli} subseteq changed_subsystems
+    && all p in platforms { !report_is_full[p] }
+}
+
+# Reachability 3: Core change releases only via full 3-platform RQ.
+reach clean_full_rq_release {
+  released && receipt_kind == FullReceipt && changed_core
+}
+
+scenario provenance_v3 {}
+
+spec main {
+  allow Deadlock
+  run provenance_v3
+  check release_requires_current_verified_receipt,
+    core_change_requires_full_rq,
+    every_changed_subsystem_verified_on_all_platforms,
+    scoped_receipt_requires_clean_isolation,
+    carry_forward_never_covers_code,
+    clean_carry_forward_release,
+    clean_scoped_multi_subsystem_release,
+    clean_full_rq_release
+}
