@@ -10,13 +10,13 @@ optimization, explain [which Lean proofs apply](lean-proofs.md).
 ## Writing pull request descriptions
 
 Write pull request descriptions for a human reviewer, whether you write them yourself or use a
-coding agent. Start with a short plain-English summary of what changed for users or maintainers
-and why, rather than dumping a file-by-file inventory of the diff.
+coding agent. Start with one or two plain-English sentences summarizing what changed for users or
+maintainers and why, followed by 2 to 4 short scannable bullets when there are multiple parts.
 
-Keep sentences connected and natural. Avoid staccato one-line fragments, formulaic openings, and
-dense clusters of inline code spans; include a filename, flag, or symbol only when the reviewer
-actually needs the exact name. Keep lists short, and record the exact commands and results for
-the checks you ran.
+Keep the description easy to scan. Avoid both file-by-file diff dumps and dense multi-paragraph
+walls of prose. Avoid staccato fragments, formulaic openings, and clusters of inline code spans;
+include a filename, flag, or symbol only when the reviewer actually needs the exact name. Record
+the exact commands and results for the checks you ran under **How you checked it**.
 
 ## Follow an engine change
 
