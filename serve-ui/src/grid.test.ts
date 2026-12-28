@@ -639,4 +639,33 @@ describe('a real report', () => {
     const grid = buildGrid(data, axes?.x as string, axes?.y as string);
     expect(grid.cells.reduce((sum, cell) => sum + cell.count, 0)).toBe(16);
   });
+
+  test('declared enum variant order is preserved on grid axes instead of shortest-step permutation', () => {
+    // Edges from NoWrongTries -> LockedOut heavily weight putting them adjacent,
+    // which shortest-step permutation would reorder. Declared enum order must win.
+    const data = dataOf(
+      [
+        { session: 'SignedOut', wrong_tries: 'NoWrongTries' },
+        { session: 'SignedOut', wrong_tries: 'OneWrongTry' },
+        { session: 'SignedOut', wrong_tries: 'TwoWrongTries' },
+        { session: 'SignedOut', wrong_tries: 'LockedOut' },
+        { session: 'SignedIn', wrong_tries: 'NoWrongTries' },
+      ],
+      [
+        [0, 3],
+        [3, 0],
+        [3, 0],
+        [3, 0],
+        [1, 2],
+        [2, 3],
+        [0, 1],
+      ],
+    );
+    const grid = buildGrid(data, 'wrong_tries', 'session', {
+      wrong_tries: ['NoWrongTries', 'OneWrongTry', 'TwoWrongTries', 'LockedOut'],
+      session: ['SignedOut', 'Checking', 'SignedIn'],
+    });
+    expect(grid.cols).toEqual(['NoWrongTries', 'OneWrongTry', 'TwoWrongTries', 'LockedOut']);
+    expect(grid.rows).toEqual(['SignedOut', 'SignedIn']);
+  });
 });

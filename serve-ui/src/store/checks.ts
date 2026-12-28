@@ -93,8 +93,8 @@ export function addRun(report: Report, scope: string): void {
 
 /** Puts the report of an agent's check in the run list and on show, with the job the agent chose. */
 export function showAgentRun(report: Report, jobIndex: number): void {
-  // An agent check omits its graph. Keep the active report and filters when
-  // it selects the exact witness already on the page.
+  // Keep the active report and filters when an incoming graphless agent report
+  // selects the exact witness already on the page, or when a decision flow is active.
   const s = getState();
   const job = report.jobs[jobIndex];
   const run = s.runs.find((r) => r.id === s.reportId && r.gen === s.gen);
@@ -105,7 +105,11 @@ export function showAgentRun(report: Report, jobIndex: number): void {
       j.actual === job.actual &&
       JSON.stringify(j.trace) === JSON.stringify(job.trace),
   );
-  if (job?.trace && index !== undefined && index >= 0 && run && decisionFor(s.model, run.report)) {
+  const keepCurrent =
+    run &&
+    (decisionFor(s.model, run.report) ||
+      ((run.report.graph || run.report.graph_kept) && !report.graph && !report.graph_kept));
+  if (job?.trace && index !== undefined && index >= 0 && keepCurrent) {
     selectJob(index);
     return;
   }

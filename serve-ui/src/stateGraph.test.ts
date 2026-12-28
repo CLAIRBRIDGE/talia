@@ -208,7 +208,7 @@ describe('state graph store integration', () => {
         properties: [],
         state: [],
       }),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       shouldAutoOpenStateGraph({
         machines: [{ state: 'turn', nodes: [], edges: [] }],
@@ -216,7 +216,8 @@ describe('state graph store integration', () => {
         properties: [],
         state: [],
       }),
-    ).toBe(false);
+    ).toBe(true);
+    expect(shouldAutoOpenStateGraph(null)).toBe(false);
 
     // 1. Model load with fallback tags machine + refines does NOT open State graph before a check.
     await applyModel({

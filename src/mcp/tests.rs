@@ -462,6 +462,32 @@ fn the_check_tool_gives_the_same_jobs_with_and_without_exact() {
 }
 
 #[test]
+fn check_tool_keeps_single_scenario_native_graph_on_server() {
+    let app = session();
+    let result = &tool(&app, "check", r#"{"scenario":["two_workers"]}"#)["result"];
+    assert_eq!(result["isError"], false, "{result}");
+    let body: Value = serde_json::from_str(result["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert!(body.get("graph").is_none(), "{body}");
+    assert_eq!(body["graph_kept"], true, "{body}");
+    let run = body["run"].as_u64().expect("kept run id");
+
+    let graph_req = json!({ "scenario": ["two_workers"], "property": [], "run": run });
+    let (status, graph_text) = app.app.graph_json(&graph_req.to_string());
+    assert_eq!(status, 200, "{graph_text}");
+    let graph: Value = serde_json::from_str(&graph_text).unwrap();
+    assert!(graph.get("omitted").is_none(), "{graph}");
+    assert!(
+        !graph["states"].as_array().unwrap().is_empty(),
+        "server kept concrete states: {graph}"
+    );
+
+    let (status, grid_text) = app.app.grid_json(&graph_req.to_string());
+    assert_eq!(status, 200, "{grid_text}");
+    let grid: Value = serde_json::from_str(&grid_text).unwrap();
+    assert!(grid["states"].as_u64().unwrap() > 0, "{grid}");
+}
+
+#[test]
 fn model_index_tells_a_fallback_machine_from_an_enum_machine() {
     let body = r#"{"diagnostics": [], "model": {"machines": [
         {"state": "busy", "kind": "bool", "nodes": [{"name": "False", "kind": "variant"}]},

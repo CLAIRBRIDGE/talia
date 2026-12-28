@@ -375,6 +375,9 @@ pub(super) struct CheckArgs {
     /// Emit talia-check-v1 JSON.
     #[arg(long)]
     pub(super) json: bool,
+    /// Do not save the completed report to the local run cache read by `talia serve`.
+    #[arg(long)]
+    pub(super) no_save: bool,
     /// Color of the text report. `auto` colors on a terminal unless NO_COLOR is set. JSON never has color.
     #[arg(long, value_enum, value_name = "WHEN", default_value_t = clap::ColorChoice::Auto)]
     pub(super) color: clap::ColorChoice,

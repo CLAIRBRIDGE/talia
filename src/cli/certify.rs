@@ -115,15 +115,15 @@ pub(super) fn print_report(
     report: &mut trace::Report,
     finished: &graph_args::Finished,
     files: &[(String, String)],
-) -> Result<bool, String> {
+) -> Result<(bool, String), String> {
     let json = with_tla_names(finished.json(report.json()));
     let Some(checker) = checker else {
         if args.json {
-            print!("{}", memory_report::with_default_memory(json));
+            print!("{}", memory_report::with_default_memory(json.clone()));
         } else {
             print!("{}", report.human_colored(report_color(args.color)));
         }
-        return Ok(true);
+        return Ok((true, json));
     };
     let claims = claims_of(&json)?;
     let interrupted = report.was_interrupted() || trace::interrupted_by_signal();
@@ -256,7 +256,7 @@ pub(super) fn print_report(
         print!(
             "{}",
             memory_report::with_default_memory(talia::source_record::with_field(
-                printed,
+                printed.clone(),
                 "certificate",
                 &summary
             ))
@@ -265,7 +265,7 @@ pub(super) fn print_report(
         print!("{}", report.human_colored(report_color(args.color)));
         print!("{}", text(&summary));
     }
-    Ok(summary.rejected == 0 && summary.error == 0)
+    Ok((summary.rejected == 0 && summary.error == 0, printed))
 }
 
 fn reject(report: &mut trace::Report, claim: &Claim, why: &str, file: &Path) {

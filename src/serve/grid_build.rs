@@ -100,7 +100,7 @@ fn next_permutation(items: &mut [usize]) -> bool {
 const SEARCHED_VALUES: usize = 8;
 
 impl GridData {
-    fn axis_order(&self, names: &[Option<usize>]) -> Vec<String> {
+    fn axis_order(&self, names: &[Option<usize>], declared: Option<&[String]>) -> Vec<String> {
         let mut values: Vec<&str> = Vec::new();
         let mut index: HashMap<&str, usize> = HashMap::new();
         let mut value_of: Vec<Vec<usize>> = names
@@ -121,6 +121,16 @@ impl GridData {
                 }
                 value_of[at][id as usize] = value;
             }
+        }
+        if let Some(order) = declared
+            && !values.is_empty()
+            && values.iter().all(|v| order.iter().any(|d| d == v))
+        {
+            return order
+                .iter()
+                .filter(|d| index.contains_key(d.as_str()))
+                .cloned()
+                .collect();
         }
         let texts = |order: &[usize]| -> Vec<String> {
             order
@@ -204,14 +214,25 @@ impl GridData {
     }
 
     pub(crate) fn build_grid(&self, x: &str, y: &str) -> Grid {
+        self.build_grid_with_orders(x, y, &HashMap::new())
+    }
+
+    pub(crate) fn build_grid_with_orders(
+        &self,
+        x: &str,
+        y: &str,
+        orders: &HashMap<String, Vec<String>>,
+    ) -> Grid {
         let sibling = base(x) == base(y);
         let (x_name, y_name) = (self.column(x), self.column(y));
         let both = [x_name, y_name];
-        let cols = self.axis_order(if sibling { &both[..] } else { &both[..1] });
+        let x_declared = orders.get(base(x)).map(Vec::as_slice);
+        let y_declared = orders.get(base(y)).map(Vec::as_slice);
+        let cols = self.axis_order(if sibling { &both[..] } else { &both[..1] }, x_declared);
         let rows = if sibling {
             cols.clone()
         } else {
-            self.axis_order(&[y_name])
+            self.axis_order(&[y_name], y_declared)
         };
         let place = |axis: &[String], name: Option<usize>, state: usize| {
             let id = self.at(name, state);

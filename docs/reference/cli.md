@@ -315,6 +315,7 @@ The JSON form of the same site:
 | `--engine-log FILE` | Write the events of the run to `FILE` as JSON lines, schema `talia-engine-log-v1`. Talia writes the file line by line, so a killed run keeps the lines before the kill. The log changes no report, verdict or exit code. See [Engine log](check-options.md#engine-log). |
 | `--engine-log-counters` | Needs `--engine-log`. Add the events `encode`, `checks` and `action_cache`: the time of state encoding, the skipped and evaluated checks, and the hits of the action cache. With `--deterministic` or `--tlc-parity` also `stop_counts`: the totals of the stop events. These counters slow the search, so the times in such a log are not those of a plain run. A build with the cargo feature `phase-trace` also writes the spans of the phases of the worker search. |
 | `--json` | Write one `talia-check-v1` JSON object instead of the human report. |
+| `--no-save` | Do not save the completed report to the local run cache (`TALIA_RUN_CACHE_DIR`, `$XDG_CACHE_HOME/talia/runs` or `~/.cache/talia/runs`) that `talia serve` reads automatically when `--report` is omitted. |
 | `--color <when>` | `auto` (default), `always` or `never`. Colors the text report. `auto` colors only on a terminal, and it is off when `NO_COLOR` is set to a non-empty value or when `TERM` is `dumb`. `always` overrides both. JSON never has color. |
 | `--timeout <seconds>` | Positive timeout, default 60 seconds. Native explicit exploration: the timeout is per search, not per run. Each scenario's search starts its own clock. TLC and Apalache apply the timeout to the checker process. The symbolic engine applies it to each job. See [Timeouts by engine](check-options.md#timeouts-by-engine). |
 | `--no-assumption-check` | Skip the extra runs that identify which fairness conjuncts a passing temporal property depends on. Above 200000 states Talia skips them anyway, with a note. |
@@ -1112,6 +1113,12 @@ way with an SSH tunnel.
 While the source stays unchanged, the server reuses completed results when you repeat a check,
 reload the page or change whether to accept an unverified view. It skips caching runs interrupted by
 a budget, timeout, signal or tool error.
+
+Completed `talia check` runs (unless `--no-save`, `--simulate`, `--unverified-view` or an interrupt
+applies, and up to 4 MiB per report) also save their `talia-check-v1` report in a bounded local LRU
+cache (`TALIA_RUN_CACHE_DIR`, `$XDG_CACHE_HOME/talia/runs`, or `~/.cache/talia/runs`; 32 entries and
+16 MiB total). When you run `talia serve model.tal` without `--report`, `serve` loads the matching
+cached report if every source file matches, and falls back to a fresh server if the model changed.
 
 If a model is too large to check locally, run the check on a machine with enough time and memory and
 open the saved report locally.

@@ -433,3 +433,121 @@ fn refinement_over_explicit_host() {
         },
     );
 }
+
+#[test]
+fn check_saves_last_run_cache_for_serve_and_respects_no_save_and_edits() {
+    let Some(port) = free_port_on(IpAddr::V4(Ipv4Addr::LOCALHOST)) else {
+        assert!(crate::support::skip_without(
+            "a loopback socket",
+            false,
+            "check_saves_last_run_cache_for_serve_and_respects_no_save_and_edits"
+        ));
+        return;
+    };
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let dir =
+        std::env::temp_dir().join(format!("talia-serve-cache-{}-{nanos}", std::process::id()));
+    let cache_dir = dir.join("cache");
+    std::fs::create_dir_all(&dir).unwrap();
+    let model = dir.join("door.tal");
+    let v1 = "state x: 0..2\ninit { x = 0 }\naction inc {\n  require x < 2\n  next { x' = x + 1 }\n}\nstep { choose { inc } }\ninvariant small { x <= 2 }\nspec main { allow Deadlock }\n";
+    std::fs::write(&model, v1).unwrap();
+
+    let kept_status = |port: u16| -> (u16, String, String) {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_talia"))
+            .env("TALIA_RUN_CACHE_DIR", &cache_dir)
+            .args([
+                "serve",
+                model.to_str().unwrap(),
+                "--port",
+                &port.to_string(),
+            ])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut line = String::new();
+        BufReader::new(child.stdout.take().unwrap())
+            .read_line(&mut line)
+            .unwrap();
+        assert!(line.contains(&port.to_string()), "{line}");
+        let to = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
+        let mut stream = TcpStream::connect(to).unwrap();
+        let body = r#"{"kept":true,"graph_on_server":true}"#;
+        write!(
+            stream,
+            "POST /api/check HTTP/1.1\r\nHost: {to}\r\nOrigin: http://{to}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        )
+        .unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        let stderr = stop(child);
+        let code = response
+            .lines()
+            .next()
+            .and_then(|l| l.split_whitespace().nth(1))
+            .and_then(|c| c.parse::<u16>().ok())
+            .unwrap_or(0);
+        let payload = response
+            .split_once("\r\n\r\n")
+            .map(|(_, b)| b.to_string())
+            .unwrap_or_default();
+        (code, payload, stderr)
+    };
+
+    // 1. `--no-save` leaves the cache empty.
+    let out = Command::new(env!("CARGO_BIN_EXE_talia"))
+        .env("TALIA_RUN_CACHE_DIR", &cache_dir)
+        .args(["check", "--no-save", model.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let (code, _, _) = kept_status(port);
+    assert_eq!(code, 204, "no cached report after --no-save");
+
+    // 2. Normal `talia check` saves to cache; `talia serve` loads it automatically.
+    let out = Command::new(env!("CARGO_BIN_EXE_talia"))
+        .env("TALIA_RUN_CACHE_DIR", &cache_dir)
+        .args(["check", model.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let port2 = free_port_on(IpAddr::V4(Ipv4Addr::LOCALHOST)).unwrap();
+    let (code, payload, stderr) = kept_status(port2);
+    assert_eq!(code, 200, "serve loads cached check: {payload} / {stderr}");
+    assert!(
+        stderr.contains("Loaded last check result from cache"),
+        "{stderr}"
+    );
+    let report: serde_json::Value = serde_json::from_str(&payload).unwrap();
+    assert_eq!(report["cached"], true, "{report}");
+    assert!(
+        report["jobs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|j| j["property"] == "small" && j["actual"] == "Holds"),
+        "{report}"
+    );
+
+    // 3. Editing the model invalidates the cache on the next `talia serve`.
+    std::fs::write(&model, v1.replace("0..2", "0..3")).unwrap();
+    let port3 = free_port_on(IpAddr::V4(Ipv4Addr::LOCALHOST)).unwrap();
+    let (code, _, stderr) = kept_status(port3);
+    assert_eq!(code, 204, "stale cache ignored after source edit");
+    assert!(!stderr.contains("warning"), "{stderr}");
+
+    std::fs::remove_dir_all(&dir).unwrap();
+}

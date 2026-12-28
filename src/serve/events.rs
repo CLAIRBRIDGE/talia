@@ -1,5 +1,7 @@
 use super::*;
 
+const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(15);
+
 pub(super) fn serve_events(
     stream: &mut TcpStream,
     cache: &RevisionCache,
@@ -21,25 +23,38 @@ pub(super) fn serve_events(
     let mut previous = cache.snapshot().revision;
     let mut awaited: Option<u64> = None;
     let mut next_poll = Instant::now();
+    let mut next_keepalive = Instant::now() + KEEPALIVE_INTERVAL;
     loop {
         thread::sleep(Duration::from_millis(50));
+        let mut wrote = false;
         for command in views.take_commands(page.id) {
             write_event(stream, "view", &command)?;
+            wrote = true;
         }
         if views.agent_works_on(page.id) != agent {
             agent = !agent;
             write_event(stream, "page", &page_json(page.id, agent))?;
+            wrote = true;
         }
         if let Some(revision) = awaited
             && let Some(payload) = previews.payload(revision)
         {
             awaited = None;
             write_event(stream, "preview", &payload)?;
+            wrote = true;
         }
-        if Instant::now() < next_poll {
+        if wrote {
+            next_keepalive = Instant::now() + KEEPALIVE_INTERVAL;
+        }
+        let now = Instant::now();
+        if now >= next_keepalive {
+            next_keepalive = now + KEEPALIVE_INTERVAL;
+            write_keepalive(stream)?;
+        }
+        if now < next_poll {
             continue;
         }
-        next_poll = Instant::now() + Duration::from_millis(300);
+        next_poll = now + Duration::from_millis(300);
         if cache.opened() != opened {
             let snapshot = cache.snapshot();
             let names: Vec<&str> = snapshot.files().into_iter().map(|(name, _)| name).collect();
@@ -53,6 +68,7 @@ pub(super) fn serve_events(
             previous = current;
             let model = snapshot.model_json();
             write_event(stream, "model", &model)?;
+            next_keepalive = Instant::now() + KEEPALIVE_INTERVAL;
             if model.contains("\"model\":null") {
                 awaited = None;
                 previews.clear(current);
@@ -64,6 +80,13 @@ pub(super) fn serve_events(
             }
         }
     }
+}
+
+fn write_keepalive(stream: &mut TcpStream) -> Result<(), String> {
+    stream
+        .write_all(b": keepalive\n\n")
+        .and_then(|_| stream.flush())
+        .map_err(|error| error.to_string())
 }
 
 fn page_json(id: u64, agent: bool) -> String {

@@ -392,10 +392,12 @@ let applying = 0;
 function postAs(body: Record<string, unknown>): Promise<Response> | null {
   const page = getState().page;
   if (page === null) return null;
+  const payload = JSON.stringify({ page, ...body });
   return fetch('/api/views', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ page, ...body }),
+    body: payload,
+    keepalive: payload.length < 60_000,
   });
 }
 

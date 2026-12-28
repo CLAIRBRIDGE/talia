@@ -369,7 +369,7 @@ pub(super) fn run_check(args: CheckArgs) -> Result<(bool, bool), String> {
             thread::park();
         }
     }
-    let certified = certify::print_report(
+    let (certified, report_json) = certify::print_report(
         &args,
         checker.as_ref(),
         &mut report,
@@ -396,6 +396,16 @@ pub(super) fn run_check(args: CheckArgs) -> Result<(bool, bool), String> {
             .max()
             .unwrap_or(0),
     );
+    let interrupted = report.was_interrupted() || trace::interrupted_by_signal();
+    if !args.no_save
+        && args.simulate.is_none()
+        && !args.unverified_view
+        && !interrupted
+        && report.stopped.is_none()
+        && !is_tla(&args.entry)
+    {
+        run_cache::save(&args.entry, &report_json);
+    }
     use std::io::Write;
     std::io::stdout()
         .flush()
@@ -403,7 +413,6 @@ pub(super) fn run_check(args: CheckArgs) -> Result<(bool, bool), String> {
     std::io::stderr()
         .flush()
         .map_err(|error| error.to_string())?;
-    let interrupted = report.was_interrupted() || trace::interrupted_by_signal();
     if retain_tables {
         std::mem::forget(report);
     }

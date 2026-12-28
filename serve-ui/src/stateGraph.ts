@@ -1,4 +1,5 @@
 // Pure formatting, trace-overlay resolution, and deterministic layered SVG layout for the State graph sheet.
+import { pipeline } from './decision';
 import { compactValue, formatBytes, shortAction } from './refinement';
 import { chooseMultiLayerSide, countMultiLayerRails } from './sheetRouter';
 import type {
@@ -15,10 +16,9 @@ import type {
 export const MAX_DRAWN_GRAPH_STATES = 24;
 const MONO_CH = 6.6;
 
-/** Provisional auto-open condition: true when the model has no non-trivial enum machine (fallback tags/bool machines or not). */
+/** Auto-open State graph for small checked non-pipeline models (sized <= MAX_DRAWN_GRAPH_STATES). */
 export function shouldAutoOpenStateGraph(model: Model | null): boolean {
-  if (!model) return false;
-  return !model.machines.some((m) => !m.trivial && (m.kind ?? 'enum') === 'enum');
+  return Boolean(model && !pipeline(model));
 }
 
 export function isGraphOmitted(answer: StateGraphAnswer): answer is StateGraphOmitted {

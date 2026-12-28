@@ -82,30 +82,52 @@ fn project(graph: &Graph) -> Option<Table<'_>> {
     })
 }
 
+#[cfg(test)]
 pub(super) fn compact(checked: &check::Checked, report: &mut trace::Report) -> Option<Flow> {
-    if report.graph.as_ref()?.json_bytes() <= GRAPH_JSON_LIMIT {
+    compact_with(checked, report, false)
+}
+
+pub(super) fn compact_with(
+    checked: &check::Checked,
+    report: &mut trace::Report,
+    also_when_small: bool,
+) -> Option<Flow> {
+    let small = report.graph.as_ref()?.json_bytes() <= GRAPH_JSON_LIMIT;
+    if small && !also_when_small {
         return None;
+    }
+    let eligible = |report: &trace::Report| {
+        let mut selected = report
+            .jobs
+            .iter()
+            .filter(|job| job.reason.as_deref() != Some("not selected"))
+            .peekable();
+        let Some(first) = selected.peek().copied() else {
+            return false;
+        };
+        report.stopped.is_none()
+            && !selected.any(|job| {
+                job.scenario != first.scenario
+                    || job.spec != first.spec
+                    || job.incomplete.is_some()
+                    || matches!(
+                        job.actual,
+                        trace::Actual::Timeout | trace::Actual::ToolError
+                    )
+            })
+            && graph_route::reduction(checked, report).is_none()
+    };
+    if small {
+        if !eligible(report) {
+            return None;
+        }
+        let table = project(report.graph.as_ref()?)?;
+        let data = raw(&table);
+        return (data.get().len() <= GRAPH_JSON_LIMIT).then(|| Arc::from(data));
     }
     let graph = report.graph.take()?;
     report.graph_omitted = Some("too_many_states".into());
-    let mut selected = report
-        .jobs
-        .iter()
-        .filter(|job| job.reason.as_deref() != Some("not selected"))
-        .peekable();
-    let first = *selected.peek()?;
-    if report.stopped.is_some()
-        || selected.any(|job| {
-            job.scenario != first.scenario
-                || job.spec != first.spec
-                || job.incomplete.is_some()
-                || matches!(
-                    job.actual,
-                    trace::Actual::Timeout | trace::Actual::ToolError
-                )
-        })
-        || graph_route::reduction(checked, report).is_some()
-    {
+    if !eligible(report) {
         return None;
     }
     let table = project(&graph)?;

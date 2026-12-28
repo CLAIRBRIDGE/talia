@@ -3,7 +3,7 @@ use super::*;
 use crate::serve::NoAnswer;
 use std::time::Duration;
 
-const PAGE_WAIT: Duration = Duration::from_secs(3);
+const PAGE_WAIT: Duration = Duration::from_secs(8);
 
 const VIEW_KINDS: [&str; 10] = [
     "grid",
