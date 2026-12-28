@@ -78,7 +78,12 @@ impl KeptGrid {
         }
     }
 
-    fn answer(&self, axes: Option<&Axes>, cell: Option<&CellRequest>) -> (u16, String) {
+    fn answer(
+        &self,
+        axes: Option<&Axes>,
+        cell: Option<&CellRequest>,
+        orders: &std::collections::HashMap<String, Vec<String>>,
+    ) -> (u16, String) {
         if let Some(axes) = axes
             && let Some(axis) = [&axes.x, &axes.y]
                 .into_iter()
@@ -111,7 +116,10 @@ impl KeptGrid {
                 answer.cell_total = Some(total);
             }
             (Some(axes), None) => {
-                answer.grid = Some(raw(&self.data.build_grid(&axes.x, &axes.y).slim()));
+                answer.grid = Some(raw(&self
+                    .data
+                    .build_grid_with_orders(&axes.x, &axes.y, orders)
+                    .slim()));
             }
             _ => {}
         }
@@ -142,13 +150,14 @@ pub(super) fn grid_json(cache: &RevisionCache, kept: &KeptResults, body: &str) -
         );
         return (409, error_json(&message));
     }
+    let orders = snapshot.checked().ok().map(enum_orders).unwrap_or_default();
     match kept.grid(
         snapshot.revision,
         &selection,
         (request.file, request.run),
         &snapshot.files(),
     ) {
-        Some(Ok(grid)) => grid.answer(request.axes.as_ref(), request.cell.as_ref()),
+        Some(Ok(grid)) => grid.answer(request.axes.as_ref(), request.cell.as_ref(), &orders),
         Some(Err(error)) => (
             422,
             error_json(&format!("the graph cannot be read: {error}")),
@@ -158,6 +167,41 @@ pub(super) fn grid_json(cache: &RevisionCache, kept: &KeptResults, body: &str) -
             error_json("the server holds no graph for this request"),
         ),
     }
+}
+
+pub(super) fn enum_orders(
+    checked: &check::Checked,
+) -> std::collections::HashMap<String, Vec<String>> {
+    let mut orders = std::collections::HashMap::new();
+    for declaration in &checked.declarations {
+        if !matches!(declaration.kind, crate::ast::DeclKind::State { .. }) {
+            continue;
+        }
+        let Some(&ty) = checked.globals.get(&declaration.name) else {
+            continue;
+        };
+        let mut current = ty;
+        let enum_name = loop {
+            match &checked.types.nodes[checked.types.root(current)] {
+                check::Type::Map(_, value) => current = *value,
+                check::Type::Enum(name) => break Some(name.as_str()),
+                _ => break None,
+            }
+        };
+        let Some(variants) = enum_name.and_then(|name| checked.enums.get(name)) else {
+            continue;
+        };
+        let display: Vec<String> = variants
+            .iter()
+            .map(|variant| checked.names.display(variant).to_owned())
+            .collect();
+        orders.insert(
+            checked.names.display(&declaration.name).to_owned(),
+            display.clone(),
+        );
+        orders.entry(declaration.name.clone()).or_insert(display);
+    }
+    orders
 }
 
 #[cfg(test)]

@@ -2,6 +2,7 @@
 import {
   type Axes,
   candidates,
+  enumOrdersOf,
   fromGraph,
   type Grid,
   type GridData,
@@ -43,6 +44,7 @@ function pageSource(
   axes: Axes | null,
   traceOnly: boolean,
   setAxes: (axes: Axes) => void,
+  enumOrders: Record<string, string[]>,
 ): GridSource {
   return {
     data,
@@ -52,7 +54,7 @@ function pageSource(
     loading: false,
     failed: false,
     setAxes,
-    grid: (at) => gridOf(data, at),
+    grid: (at) => gridOf(data, at, enumOrders),
     ranked: () => rankAxes(data),
   };
 }
@@ -81,6 +83,7 @@ function servedSource(s: GridFields, id: string, served: Served | undefined): Gr
 
 /** A run's graph if the page or the server has one, and otherwise a small graph of the path on show. */
 export function gridSource(s: GridFields): GridSource | null {
+  const enumOrders = enumOrdersOf(getState().model);
   const report = currentReport(s);
   if (report?.graph) {
     let data = graphData.get(report);
@@ -89,11 +92,17 @@ export function gridSource(s: GridFields): GridSource | null {
       graphData.set(report, data);
     }
     const id = String(s.reportId);
-    return pageSource(data, s.reportAxes[id] ?? autoOf(data), false, (axes) => {
-      // A preview replaced since then has axes of its own.
-      if (id === 'preview' && getState().preview !== report) return;
-      update({ reportAxes: { ...getState().reportAxes, [id]: axes } });
-    });
+    return pageSource(
+      data,
+      s.reportAxes[id] ?? autoOf(data),
+      false,
+      (axes) => {
+        // A preview replaced since then has axes of its own.
+        if (id === 'preview' && getState().preview !== report) return;
+        update({ reportAxes: { ...getState().reportAxes, [id]: axes } });
+      },
+      enumOrders,
+    );
   }
   const on = servedOf(s);
   if (on) return servedSource(s, on.id, on.served);
@@ -101,8 +110,12 @@ export function gridSource(s: GridFields): GridSource | null {
   if (!path.length) return null;
   const data = dataOfPath(path);
   const key = traceKey(s, path);
-  return pageSource(data, s.traceAxes?.key === key ? s.traceAxes.axes : autoOf(data), true, (axes) =>
-    update({ traceAxes: { key, axes } }),
+  return pageSource(
+    data,
+    s.traceAxes?.key === key ? s.traceAxes.axes : autoOf(data),
+    true,
+    (axes) => update({ traceAxes: { key, axes } }),
+    enumOrders,
   );
 }
 

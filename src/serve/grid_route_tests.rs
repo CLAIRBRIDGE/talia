@@ -254,7 +254,13 @@ fn a_check_on_the_server_leaves_its_graph_there() {
         let (x, y) = (auto["x"].as_str().unwrap(), auto["y"].as_str().unwrap());
         let (status, answer) = ask(&cache, &kept, json!({"axes": {"x": x, "y": y}}));
         assert_eq!(status, 200, "{answer}");
-        let full = serde_json::to_value(data.build_grid(x, y)).unwrap();
+        let orders = cache
+            .snapshot()
+            .checked()
+            .ok()
+            .map(super::enum_orders)
+            .unwrap_or_default();
+        let full = serde_json::to_value(data.build_grid_with_orders(x, y, &orders)).unwrap();
         assert_eq!(answer["grid"], slim(&full));
     }
     let (status, _) = ask(&cache, &kept, json!({"property": ["<structural>"]}));
@@ -387,6 +393,80 @@ fn a_result_file_with_a_graph_folder_answers_the_grid() {
         serde_json::from_str(&kept::read_report_file(&file, true, &files).unwrap()).unwrap();
     assert!(served.get("graph_kept").is_none() && served.get("graph_dir").is_none());
     fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn grid_route_preserves_declared_enum_variant_order() {
+    let dir = folder("enum-order");
+    let model = dir.join("login.tal");
+    fs::write(
+        &model,
+        "type Session {\n  SignedOut\n  Checking\n  SignedIn\n}\n\
+         type WrongTries {\n  NoWrongTries\n  OneWrongTry\n  TwoWrongTries\n  LockedOut\n}\n\
+         state session: Session\n\
+         state wrong_tries: WrongTries\n\
+         init {\n\
+           session = SignedOut\n\
+           wrong_tries = NoWrongTries\n\
+         }\n\
+         action submit {\n\
+           require session == SignedOut\n\
+           next { session' = Checking }\n\
+         }\n\
+         action ok {\n\
+           require session == Checking\n\
+           next {\n\
+             session' = SignedIn\n\
+             wrong_tries' = NoWrongTries\n\
+           }\n\
+         }\n\
+         action fail {\n\
+           require session == Checking\n\
+           next {\n\
+             session' = SignedOut\n\
+             wrong_tries' = case wrong_tries {\n\
+               NoWrongTries -> OneWrongTry\n\
+               OneWrongTry -> TwoWrongTries\n\
+               TwoWrongTries -> LockedOut\n\
+               LockedOut -> LockedOut\n\
+             }\n\
+           }\n\
+         }\n\
+         action reset {\n\
+           require wrong_tries == LockedOut\n\
+           next { wrong_tries' = NoWrongTries }\n\
+         }\n\
+         step { choose {\n  submit\n  ok\n  fail\n  reset\n} }\n\
+         spec main { allow Deadlock }\n",
+    )
+    .unwrap();
+    let cache = RevisionCache::new(vec![model]);
+    let kept = KeptResults::default();
+    let (status, body) = check_json_within(
+        &cache,
+        &kept,
+        r#"{"graph":true,"graph_on_server":true}"#,
+        Engine::Native,
+        CHECK_TIMEOUT,
+    );
+    assert_eq!(status, 200, "{body}");
+    let (status, answer) = ask(
+        &cache,
+        &kept,
+        json!({"axes": {"x": "wrong_tries", "y": "session"}}),
+    );
+    assert_eq!(status, 200, "{answer}");
+    assert_eq!(
+        answer["grid"]["cols"],
+        json!(["NoWrongTries", "OneWrongTry", "TwoWrongTries", "LockedOut"]),
+        "{answer}"
+    );
+    assert_eq!(
+        answer["grid"]["rows"],
+        json!(["SignedOut", "Checking", "SignedIn"]),
+        "{answer}"
+    );
+    fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]

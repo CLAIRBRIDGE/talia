@@ -125,7 +125,7 @@ test('Overview isolates each direction, pins a variable and follows the trace', 
   await finish.press('Space');
   await expect(finish).toHaveAttribute('aria-pressed', 'false');
   await view.getByRole('button', { name: 'Remove system overview' }).click();
-  await expect(page.locator('.m-title')).toHaveText('stage');
+  await expect(page.locator('[data-region="machines"] .m-title')).toHaveText('stage');
 });
 
 test('Inspector toggles and unwritten enums stay available beside a tutorial', async ({ open }) => {
@@ -139,17 +139,18 @@ test('Inspector toggles and unwritten enums stay available beside a tutorial', a
       await route.fulfill({ json: payload });
     });
   });
-  await expect(page.locator('.m-title')).toHaveText('stage[buyers]');
+  const machineTitles = page.locator('[data-region="machines"] .m-title');
+  await expect(machineTitles).toHaveText('stage[buyers]');
   const source = page.getByRole('button', { name: 'From source' });
   const explanation = page.locator('#machine-source');
   await expect(source).toBeVisible();
   await expect(explanation).toBeHidden();
   await settle(page);
-  const title = await page.locator('.m-title').boundingBox();
+  const title = await machineTitles.boundingBox();
   await source.click();
   await expect(explanation).toBeInViewport();
   await expect(explanation).toContainText('Not written by any action: setting0');
-  expect(await page.locator('.m-title').boundingBox()).toEqual(title);
+  expect(await machineTitles.boundingBox()).toEqual(title);
   await page.keyboard.press('Escape');
   await expect(explanation).toBeHidden();
   await source.press('Enter');
@@ -177,16 +178,16 @@ test('Inspector toggles and unwritten enums stay available beside a tutorial', a
   await expect(action).toHaveAttribute('aria-expanded', 'false');
   await page.locator('.add-grid').click();
   await page.getByRole('option', { name: 'Machine: setting0' }).click();
-  await expect(page.locator('.m-title')).toHaveCount(2);
+  await expect(machineTitles).toHaveCount(2);
   await page.getByRole('button', { name: 'Remove machine setting0' }).click();
-  await expect(page.locator('.m-title')).toHaveCount(1);
+  await expect(machineTitles).toHaveCount(1);
   await page.clock.fastForward(301);
   await page.locator('.add-grid').click();
   await page.getByRole('option', { name: 'System overview' }).click();
   await expect(page.locator('.ov-item.input')).toHaveCount(40);
   for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Zoom out' }).click();
   const note = await page.locator('.machines-note').boundingBox();
-  const first = await page.locator('.m-title').first().boundingBox();
+  const first = await machineTitles.first().boundingBox();
   if (!note || !first) throw new Error('Expected the machine and its disclosure');
   expect(note.y + note.height).toBeLessThanOrEqual(first.y);
 });

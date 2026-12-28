@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Single-scenario native MCP `check` calls now keep the bounded state graph on the server (`graph_kept: true` and `run`, without raw graph JSON in the tool reply) so Workbench State graph, State grid, Decision flow and Refinement views work directly after an agent check.
+- Workbench SSE streams now send periodic keepalives to reap closed or discarded tabs, MCP view commands wait up to 8 seconds for throttled background tabs, and `/api/views` acknowledgments use `keepalive`.
+- Workbench now auto-opens State graph for small checked non-pipeline models (up to 24 states), including models with enum machines, and preserves declared enum variant order on State grid axes.
+- Completed `talia check` runs now save their report in a bounded local LRU cache (opt out with `--no-save`) that `talia serve` loads automatically when `--report` is omitted and the model sources match.
+
 ## 0.7.0
 
 Talia 0.7 is a language and model checker for concurrent and distributed systems.

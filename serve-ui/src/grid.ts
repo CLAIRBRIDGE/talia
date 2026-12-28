@@ -1,5 +1,5 @@
 import { formatValue } from './format';
-import type { Graph, GraphStep, Value } from './types';
+import type { Graph, GraphStep, Model, Value } from './types';
 
 /* The state grid: any model's reachable states, placed on two axes. Every state is flattened to scalar values
    (`stage[2]`, `big`), two of them become the axes, and each state goes to the cell of its two values. States that
@@ -265,9 +265,21 @@ function permutations<T>(items: T[]): T[][] {
   );
 }
 
-/** The order of one axis, which also serves its sibling: numbers in order, false before true, and otherwise the
-    order that makes steps shortest. A tie goes to the initial value coming first. */
-function axisOrder(data: GridData, paths: string[]): string[] {
+/** Declared variant order for every enum machine in the model, keyed by state variable name. */
+export function enumOrdersOf(model: Model | null): Record<string, string[]> {
+  if (!model) return {};
+  const orders: Record<string, string[]> = {};
+  for (const machine of model.machines) {
+    if ((machine.kind ?? 'enum') !== 'enum') continue;
+    const names = machine.nodes.map((node) => node.name);
+    if (names.length) orders[machine.state] = names;
+  }
+  return orders;
+}
+
+/** The order of one axis, which also serves its sibling: declared enum order when available, numbers in order,
+    false before true, and otherwise the order that makes steps shortest. A tie goes to the initial value coming first. */
+function axisOrder(data: GridData, paths: string[], declared?: string[]): string[] {
   const values = [
     ...new Set(
       data.states.flatMap((item) =>
@@ -275,6 +287,10 @@ function axisOrder(data: GridData, paths: string[]): string[] {
       ),
     ),
   ];
+  if (declared?.length && values.length && values.every((value) => declared.includes(value))) {
+    const present = new Set(values);
+    return declared.filter((value) => present.has(value));
+  }
   if (values.every((value) => value !== '' && !Number.isNaN(Number(value)))) {
     return values.sort((a, b) => Number(a) - Number(b));
   }
@@ -315,10 +331,10 @@ function axisOrder(data: GridData, paths: string[]): string[] {
   return best;
 }
 
-export function buildGrid(data: GridData, x: string, y: string): Grid {
+export function buildGrid(data: GridData, x: string, y: string, enumOrders?: Record<string, string[]>): Grid {
   const sibling = base(x) === base(y);
-  const cols = axisOrder(data, sibling ? [x, y] : [x]);
-  const rows = sibling ? cols : axisOrder(data, [y]);
+  const cols = axisOrder(data, sibling ? [x, y] : [x], enumOrders?.[base(x)]);
+  const rows = sibling ? cols : axisOrder(data, [y], enumOrders?.[base(y)]);
   const cellOf = (flat: Flat) => `${flat[y]}|${flat[x]}`;
   const cells = new Map<string, Cell>();
   const byState = new Map<string, Cell>();

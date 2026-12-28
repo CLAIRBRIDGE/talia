@@ -118,6 +118,22 @@ pub(super) fn check_json_limited(
         Ok(selected) => selected,
         Err(error) => return check_error_json("request", &error, None, 422),
     };
+    let agent_graph = matches!(asker, Asker::Agent { .. })
+        && engine == Engine::Native
+        && newest.is_none()
+        && selected
+            .selected
+            .iter()
+            .map(|job| job.scenario.as_str())
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            <= 1;
+    if agent_graph {
+        key.graph = true;
+        key.decision_flow = true;
+    }
+    let graph_on_server = graph_on_server || agent_graph;
+    let graph = graph || agent_graph;
     let original = &compilation.artifacts;
     let artifacts = crate::artifact::Build {
         module: original.module.clone(),
@@ -144,7 +160,7 @@ pub(super) fn check_json_limited(
     };
     if let (Ok(report), false) = (&mut result, from_kept) {
         if key.decision_flow {
-            decision_flow = decision::compact(checked, report);
+            decision_flow = decision::compact_with(checked, report, agent_graph);
         }
         held = kept.keep_result(
             snapshot.revision,

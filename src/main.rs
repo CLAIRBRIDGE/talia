@@ -207,6 +207,8 @@ mod certify;
 mod graph_args;
 #[path = "cli/memory_report.rs"]
 mod memory_report;
+#[path = "cli/run_cache.rs"]
+mod run_cache;
 #[path = "cli/seen_mode.rs"]
 mod seen_mode;
 

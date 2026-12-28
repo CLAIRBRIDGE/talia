@@ -43,16 +43,21 @@ export function traceKey(s: Pick<AppState, 'walk'>, path: PathStep[]): string {
   return key;
 }
 
-export function gridOf(data: GridData, { x, y }: Axes): Grid {
+export function gridOf(data: GridData, { x, y }: Axes, enumOrders?: Record<string, string[]>): Grid {
   let grids = gridCache.get(data);
   if (!grids) {
     grids = new Map();
     gridCache.set(data, grids);
   }
-  const key = JSON.stringify([x, y]);
+  const key = JSON.stringify([
+    x,
+    y,
+    enumOrders?.[x.split('[')[0] as string] ?? null,
+    enumOrders?.[y.split('[')[0] as string] ?? null,
+  ]);
   let grid = grids.get(key);
   if (!grid) {
-    grid = buildGrid(data, x, y);
+    grid = buildGrid(data, x, y, enumOrders);
     grids.set(key, grid);
   }
   return grid;

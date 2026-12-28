@@ -16,6 +16,12 @@ export function stateGraphEntryOf(
   return s.stateGraphs[s.reportId] ?? null;
 }
 
+function reportTooLargeToAutoOpen(report: Report): boolean {
+  if (report.report_file) return true;
+  const counts = report.jobs.map((j) => j.states).filter((n): n is number => typeof n === 'number');
+  return counts.length > 0 && Math.max(...counts) > MAX_DRAWN_GRAPH_STATES;
+}
+
 /** Asks `POST /api/graph` when the State graph sheet is open or eligible to auto-open for a finished run. */
 export function fetchStateGraph(s: AppState): void {
   const report = currentReport(s);
@@ -24,7 +30,8 @@ export function fetchStateGraph(s: AppState): void {
   if (run && run.gen !== s.gen) return;
   const reportId = s.reportId;
   const open = s.views.some((v) => v.kind === 'graph');
-  const canAutoOpen = !open && !s.graphDismissed && shouldAutoOpenStateGraph(s.model);
+  const canAutoOpen =
+    !open && !s.graphDismissed && shouldAutoOpenStateGraph(s.model) && !reportTooLargeToAutoOpen(report);
   if (!open && !canAutoOpen) return;
   if (s.stateGraphs[reportId] !== undefined) return;
 
@@ -56,7 +63,8 @@ async function loadStateGraph(reportId: number, report: Report): Promise<void> {
   const s = getState();
   if (s.stateGraphs[reportId] !== 'loading') return;
   const open = s.views.some((v) => v.kind === 'graph');
-  const canAutoOpen = !open && !s.graphDismissed && shouldAutoOpenStateGraph(s.model);
+  const canAutoOpen =
+    !open && !s.graphDismissed && shouldAutoOpenStateGraph(s.model) && !reportTooLargeToAutoOpen(report);
   if (s.reportId !== reportId || (!open && !canAutoOpen)) {
     const { [reportId]: _, ...rest } = s.stateGraphs;
     update({ stateGraphs: rest });

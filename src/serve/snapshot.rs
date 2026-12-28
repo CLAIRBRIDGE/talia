@@ -147,7 +147,7 @@ impl Snapshot {
         }
     }
 
-    fn checked(&self) -> Result<&check::Checked, Error> {
+    pub(super) fn checked(&self) -> Result<&check::Checked, Error> {
         self.checked
             .get_or_init(|| {
                 let project = self.project.as_ref().map_err(Clone::clone)?;

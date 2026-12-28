@@ -24,7 +24,7 @@ Check JSON-RPC `error`, then `result.isError`, then parse `result.content[0].tex
 - Call `page` for the URL (`page` works before a browser connects).
 - Call `views` (takes no arguments). If it returns `No page is open`, give the person the URL and wait until they open it before sending view commands.
 - When several tabs are open, `views` reports the last-used `page` and lists all tabs in `pages`. Pin that `page` ID on every subsequent view, trace and step call, and reacquire it after a reload.
-- View commands time out after 3 seconds if the browser tab is throttled, and the command can still finish afterward. After a timeout, call `views` to inspect the actual canvas before retrying; never blindly repeat `next`, `take` or `hide_view`.
+- View commands time out after 8 seconds if the browser tab is throttled, and the command can still finish afterward. After a timeout, call `views` to inspect the actual canvas before retrying; never blindly repeat `next`, `take` or `hide_view`.
 
 ## 2. Choose the workflow by evidence needed
 
@@ -50,13 +50,13 @@ focus_step({"step":0,"page":1})
 
 ### C. Show the reachable graph, decision flow or refinement
 
-MCP `check` does not capture a state graph. Trigger a browser single-scenario run instead:
+A single-scenario native MCP `check` captures a bounded state graph on the server (omitting raw graph JSON from the tool reply, setting `graph_kept: true` and `run`). Follow with `select_trace` when walking a counterexample or witness, or trigger a page check when no trace is needed:
 
 ```text
 control_view({"action":"run","name":"two_orders","page":1})
 ```
 
-Poll `views` until `busy: false`, check `diagnostic`, then reread `available`. Do not follow this with `select_trace` from an MCP `check` unless you intend to replace the browser's graph-bearing report with a graphless agent report. A `grid` can fall back to the active trace alone; never describe a trace-only grid as the entire reachable state space.
+Poll `views` until `busy: false`, check `diagnostic`, then reread `available`. Multi-scenario or TLC checks do not keep a graph. A `grid` can fall back to the active trace alone; never describe a trace-only grid as the entire reachable state space.
 
 ## 3. Pick views from the person's question
 

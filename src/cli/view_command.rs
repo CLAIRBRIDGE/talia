@@ -224,13 +224,20 @@ pub(super) fn run_serve(args: ServeArgs) -> Result<(), String> {
         Duration::from_secs(args.results.timeout),
         args.results.memory_limit,
     );
-    serve::run_with_report(
-        args.entry,
-        (args.host, args.port),
-        engine,
-        args.results.report,
-        limits,
-    )
+    let report = match args.results.report {
+        Some(path) => Some(path),
+        None => {
+            let cached = run_cache::lookup(&args.entry);
+            if let Some(path) = &cached {
+                eprintln!(
+                    "Loaded last check result from cache ({}). Pass --report to override.",
+                    path.display()
+                );
+            }
+            cached
+        }
+    };
+    serve::run_with_report(args.entry, (args.host, args.port), engine, report, limits)
 }
 
 /// Where the results of `talia serve` come from.
